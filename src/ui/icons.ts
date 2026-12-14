@@ -16,6 +16,7 @@ export const MENU_ICONS: Record<string, string> = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>',
+  campaign: '<svg viewBox="0 0 24 24"><path d="M3 4h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 8h18M7 4v4M12 11l4 3-4 3z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg>',
 };
 
 export function itemIcon(it: OutfitItem): string {

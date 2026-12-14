@@ -184,6 +184,9 @@ body:not(.ingame) #app {
 .mcard b { font-family: var(--head); font-weight: 500; font-size: 26px; line-height: 1; letter-spacing: 1px; }
 .mcard small { font-size: 11px; letter-spacing: 1.5px; color: var(--mc); }
 .mcard p { font-size: 13px; line-height: 1.25; }
+.briefing { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+.briefing p { font-size: 14px; line-height: 1.4; color: #dfe4ee; }
+.briefing p b { color: var(--acc); letter-spacing: 1px; }
 .mcard .mtag { align-self: flex-start; background: var(--mc); }
 .mcard.sel { border-color: var(--mc); box-shadow: 0 0 0 1px var(--mc), 0 0 24px color-mix(in srgb, var(--mc) 35%, transparent); transform: translateY(-2px); }
 .diffs { display: flex; gap: 6px; }

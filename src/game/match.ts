@@ -19,6 +19,7 @@ import { Gloo } from './gloo';
 import { Plane } from './plane';
 import { Replay, FL, type Snap } from './replay';
 import { Spectator } from './spectator';
+import { MISSION_BY_ID, type Mission } from './missions';
 
 export interface MatchResult {
   mode: ModeId;
@@ -46,6 +47,8 @@ export interface MatchOpts {
   net?: RoomNet;
   netPlayers?: { id: string; name: string }[];
   seed?: number;
+  /** Set for mode 'train' to run a scripted single-player mission instead of the shooting range. */
+  missionId?: string;
 }
 
 
@@ -159,6 +162,9 @@ export class Match {
   private netActorByPeer = new Map<string, Actor>();
   private teammateIds = new Set<string>();
   private voiceOn = false;
+  private mission: Mission | null = null;
+  private missionBeatsSeen = new Set<number>();
+  private missionPlayerSpawn: THREE.Vector3 | null = null;
   private netAcc = 0;
   far: number;
   private camDist = 3;
@@ -197,7 +203,8 @@ export class Match {
     this.camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 700);
     this.camera.rotation.order = 'YXZ';
 
-    const mapId: MapId = this.mode === 'train' ? 'range' : opts.map;
+    this.mission = opts.missionId ? MISSION_BY_ID.get(opts.missionId) || null : null;
+    const mapId: MapId = this.mission ? this.mission.map : this.mode === 'train' ? 'range' : opts.map;
     this.world = new World(mapId, opts.seed ?? ((Math.random() * 1e9) | 0));
     this.net = opts.net || null;
     if (this.net) this.net.onMessage = (from, data) => this.onNetMessage(from, data as NetInputMsg);
@@ -313,13 +320,25 @@ export class Match {
       p.give(1, profile.loadout[1], profile.weaponSkins[profile.loadout[1]] || 'default');
       p.give(2, 'pistol', profile.weaponSkins.pistol || 'default');
       p.equip(0);
-      this.world.targets.forEach((t) => {
-        const b = mkBot(1);
-        b.ai!.passive = true;
-        b.ai!.home.copy(t);
-        b.give(0, 'ar');
-        b.equip(0);
-      });
+      if (this.mission) {
+        const poi = this.world.pois.find((x) => x.name === this.mission!.poi) || this.world.pois[0];
+        this.missionPlayerSpawn = new THREE.Vector3(poi.x - 14, 0, poi.z - 14);
+        const ws = [...PRIMARY_IDS];
+        for (let i = 0; i < this.mission.enemies; i++) {
+          const b = mkBot(1);
+          b.ai!.home.set(poi.x + (Math.random() - 0.5) * poi.r * 1.4, 0, poi.z + (Math.random() - 0.5) * poi.r * 1.4);
+          b.give(0, ws[i % ws.length]);
+          b.equip(0);
+        }
+      } else {
+        this.world.targets.forEach((t) => {
+          const b = mkBot(1);
+          b.ai!.passive = true;
+          b.ai!.home.copy(t);
+          b.give(0, 'ar');
+          b.equip(0);
+        });
+      }
       for (const a of this.actors) this.respawn(a, true);
     }
     this.total = this.actors.length;
@@ -338,8 +357,8 @@ export class Match {
     this.miniBase = this.world.paintMap(this.mode === 'train' ? 256 : 512);
 
     this.hud.banner(
-      this.mode === 'br' ? 'EMBARQUE!' : this.mode === 'squad' ? 'CONTRA SQUAD' : watch ? 'MODO OBSERVADOR' : 'TREINO',
-      this.mode === 'br' ? 'Salta do avião quando quiseres' : this.mode === 'squad' ? `${this.arena?.name} · primeira equipa a 25 abates` : watch ? '48 jogadores · câmaras de transmissão' : 'Prédio, armazém, gelo e alvos móveis',
+      this.mission ? `MISSÃO ${this.mission.number}` : this.mode === 'br' ? 'EMBARQUE!' : this.mode === 'squad' ? 'CONTRA SQUAD' : watch ? 'MODO OBSERVADOR' : 'TREINO',
+      this.mission ? this.mission.title : this.mode === 'br' ? 'Salta do avião quando quiseres' : this.mode === 'squad' ? `${this.arena?.name} · primeira equipa a 25 abates` : watch ? '48 jogadores · câmaras de transmissão' : 'Prédio, armazém, gelo e alvos móveis',
       3,
     );
     this.onResize();
@@ -447,6 +466,7 @@ export class Match {
   private respawn(a: Actor, initial = false) {
     let sp: THREE.Vector3;
     if (this.mode === 'squad') sp = pick(a.team === 0 ? this.world.spawnsA : this.world.spawnsB);
+    else if (this.mission) sp = a.isPlayer ? this.missionPlayerSpawn! : a.ai!.home;
     else if (a.ai?.passive) sp = a.ai.home;
     else sp = this.world.spawnsA[0];
     a.pos.set(sp.x + (Math.random() - 0.5) * 3, 0, sp.z + (Math.random() - 0.5) * 3);
@@ -645,6 +665,22 @@ export class Match {
       if (this.endT < 0 && this.result) this.finish(this.result);
     }
     if (this.mode === 'squad' && !this.over && this.time >= 300) this.endMatch(this.scoreA > this.scoreB);
+    if (this.mission && !this.over) this.updateMissionBeats();
+  }
+
+  private updateMissionBeats() {
+    const m = this.mission!;
+    const killed = m.enemies - this.actors.filter((a) => !a.isPlayer && a.alive).length;
+    const frac = killed / m.enemies;
+    for (let i = 0; i < m.beats.length; i++) {
+      if (this.missionBeatsSeen.has(i)) continue;
+      if (frac >= m.beats[i].at) {
+        this.missionBeatsSeen.add(i);
+        const beat = m.beats[i];
+        this.hud.banner(beat.speaker, beat.line, 4);
+        sfx.click();
+      }
+    }
   }
 
   render() {
@@ -702,6 +738,9 @@ export class Match {
       this.hud.banner('BOOYAH!', winner ? `CAMPEÃO: ${winner.name}` : 'Fim da partida', 4.5);
       if (winner && this.spec) this.spec.target = winner;
       sfx.booyah();
+    } else if (this.mission) {
+      if (win) sfx.booyah();
+      this.hud.banner(win ? 'MISSÃO CUMPRIDA' : 'MISSÃO FALHADA', this.mission.title, 3);
     } else if (win) {
       sfx.booyah();
       this.hud.banner(this.mode === 'br' ? 'BOOYAH!' : 'VITÓRIA!', this.mode === 'br' ? 'Último sobrevivente' : `${this.scoreA} - ${this.scoreB}`, 3);
@@ -1363,7 +1402,7 @@ export class Match {
 
   hurt(v: Actor, dmg: number, by: Actor | null, head: boolean, label: string) {
     if (!v.alive || v.invulnT > 0 || v.dropping) return;
-    if (this.mode === 'train' && v.isPlayer) return;
+    if (this.mode === 'train' && !this.mission && v.isPlayer) return;
     let d = dmg * (1 - ARMOR_RED[v.armor]);
     if (v.shieldT > 0) d *= 0.45;
     v.hp -= d;
@@ -1452,6 +1491,15 @@ export class Match {
       else this.scoreA++;
       v.respawnT = 3.5;
       if (this.scoreA >= 25 || this.scoreB >= 25) this.endMatch(this.scoreA >= 25);
+    } else if (this.mission) {
+      if (v.isPlayer) {
+        setTimeout(() => {
+          if (!this.over && !this.spec && this.input.enabled) this.showDeath(by);
+        }, 1200);
+        this.endMatch(false);
+      } else if (this.actors.filter((a) => !a.isPlayer && a.alive).length === 0) {
+        this.endMatch(true);
+      }
     } else {
       v.respawnT = 2;
     }
@@ -2107,7 +2155,12 @@ export class Match {
     }
 
     const alive = this.actors.filter((a) => a.alive).length;
-    h.text('#tsAlive b', alive);
+    if (this.mission) {
+      h.text('#tsAlive span', 'INIMIGOS');
+      h.text('#tsAlive b', this.actors.filter((a) => !a.isPlayer && a.alive).length);
+    } else {
+      h.text('#tsAlive b', alive);
+    }
     h.text('#tsKills b', p.kills);
     if (this.mode === 'br' || this.mode === 'watch') {
       const z = this.zone;

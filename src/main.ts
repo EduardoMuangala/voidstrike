@@ -83,33 +83,37 @@ function startRoomMatch(opts: NetPlayOpts) {
   }, 60);
 }
 
+function launchMatch(mode: ModeId, diff: Difficulty, missionId?: string) {
+  loading.classList.add('show');
+  setTimeout(() => {
+    match = new Match({
+      mode,
+      difficulty: diff,
+      map: profile.map,
+      missionId,
+      renderer,
+      canvas,
+      root: ui,
+      onEnd: (r) => {
+        match?.dispose();
+        match = null;
+        document.body.classList.remove('ingame');
+        lobby?.show(true);
+        lobby?.showResult(r);
+      },
+    });
+    lobby?.show(false);
+    document.body.classList.add('ingame');
+    loading.classList.remove('show');
+  }, 60);
+}
+
 function boot() {
   lobby = new Lobby(
     ui,
-    (mode: ModeId, diff: Difficulty) => {
-      loading.classList.add('show');
-      setTimeout(() => {
-        match = new Match({
-          mode,
-          difficulty: diff,
-          map: profile.map,
-          renderer,
-          canvas,
-          root: ui,
-          onEnd: (r) => {
-            match?.dispose();
-            match = null;
-            document.body.classList.remove('ingame');
-            lobby?.show(true);
-            lobby?.showResult(r);
-          },
-        });
-        lobby?.show(false);
-        document.body.classList.add('ingame');
-        loading.classList.remove('show');
-      }, 60);
-    },
+    (mode: ModeId, diff: Difficulty) => launchMatch(mode, diff),
     startRoomMatch,
+    (missionId: string) => launchMatch('train', profile.difficulty, missionId),
   );
   applySize();
 }

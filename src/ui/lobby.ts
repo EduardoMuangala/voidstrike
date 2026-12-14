@@ -29,6 +29,7 @@ import { COIN, GEM, MENU_ICONS, heroIcon, itemIcon, weaponIcon } from './icons';
 import { esc } from '../game/hud';
 import type { MatchResult } from '../game/match';
 import { BR_MAPS } from '../game/maps';
+import { MISSIONS, type Mission } from '../game/missions';
 
 type Page = 'home' | 'store' | 'wardrobe' | 'heroes' | 'arsenal' | 'rooms';
 type StoreTab = 'heroes' | 'outfits' | 'weapons' | 'gloo';
@@ -65,6 +66,8 @@ export class Lobby {
   private sparks: THREE.Points;
   private onPlay: (mode: ModeId, diff: Difficulty) => void;
   private onNetPlay: (opts: NetPlayOpts) => void;
+  private onMission: (missionId: string) => void;
+  private activeMissionId: string | null = null;
   private rigKey = '';
   private authUserId: string | null = null;
   private roomList: RoomRow[] = [];
@@ -77,9 +80,10 @@ export class Lobby {
   private net: RoomNet | null = null;
   private netPeers: PeerLink[] = [];
 
-  constructor(root: HTMLElement, onPlay: (mode: ModeId, diff: Difficulty) => void, onNetPlay: (opts: NetPlayOpts) => void) {
+  constructor(root: HTMLElement, onPlay: (mode: ModeId, diff: Difficulty) => void, onNetPlay: (opts: NetPlayOpts) => void, onMission: (missionId: string) => void) {
     this.onPlay = onPlay;
     this.onNetPlay = onNetPlay;
+    this.onMission = onMission;
     this.el = document.createElement('div');
     this.el.id = 'lobby';
     root.appendChild(this.el);
@@ -303,6 +307,7 @@ export class Lobby {
   private homeHtml(hero: (typeof HEROES)[number], dailyReady: boolean, mode: (typeof MODES)[number]) {
     const p = profile;
     const menu = [
+      ['campaign', 'CAMPANHA'],
       ['store', 'LOJA'],
       ['wardrobe', 'GUARDA-ROUPA'],
       ['heroes', 'PERSONAGENS'],
@@ -311,7 +316,7 @@ export class Lobby {
     ];
     return `
       <nav class="lb-menu">
-        ${menu.map(([id, label]) => `<button class="mbtn" data-page="${id}">${MENU_ICONS[id]}<span>${label}</span></button>`).join('')}
+        ${menu.map(([id, label]) => `<button class="mbtn" data-a="${id === 'campaign' ? 'campaign' : ''}" data-page="${id === 'campaign' ? '' : id}">${MENU_ICONS[id]}<span>${label}</span></button>`).join('')}
         <button class="mbtn daily ${dailyReady ? 'ready' : ''}" data-a="daily">${MENU_ICONS.daily}<span>${dailyReady ? 'RECOMPENSA' : 'AMANHÃ'}</span>${dailyReady ? '<i class="dot"></i>' : ''}</button>
       </nav>
       <div class="lb-hero">
@@ -858,6 +863,8 @@ export class Lobby {
         return this.startRoomMatch();
       case 'start':
         return this.matchmaking();
+      case 'campaign':
+        return this.campaignModal();
       case 'modes':
         return this.modeModal();
       case 'settings':
@@ -989,6 +996,46 @@ export class Lobby {
     });
   }
 
+  private campaignModal() {
+    this.modal(`
+      <h2>CAMPANHA</h2>
+      <p class="tip">A VOID tem uma só noite para travar o VX-FANTASMA antes do amanhecer.</p>
+      <div class="mselect">
+        ${MISSIONS.map((m) => `
+          <button class="mcard" data-mission="${m.id}" style="--mc:#ff7a1a">
+            <span class="mtag">MISSÃO ${m.number}</span>
+            <b>${esc(m.title)}</b>
+            <p>${esc(m.location)}</p>
+          </button>`).join('')}
+      </div>
+      <div class="mrow"><button class="btn-ghost" data-a="close">FECHAR</button></div>
+    `, 'wide');
+    this.el.querySelectorAll<HTMLElement>('[data-mission]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        const m = MISSIONS.find((x) => x.id === b.dataset.mission)!;
+        this.missionBriefingModal(m);
+      }),
+    );
+  }
+
+  private missionBriefingModal(m: Mission) {
+    this.modal(`
+      <h2>MISSÃO ${m.number} · ${esc(m.title)}</h2>
+      <p class="tip">${esc(m.location)}</p>
+      <div class="briefing">
+        ${m.briefing.map((l) => `<p><b>${esc(l.speaker)}:</b> ${esc(l.line)}</p>`).join('')}
+      </div>
+      <div class="mrow"><button class="btn-ghost" data-a="close">VOLTAR</button><button class="btn-primary" id="missionGo">INICIAR MISSÃO</button></div>
+    `, 'wide locked');
+    this.el.querySelector('#missionGo')!.addEventListener('click', () => {
+      sfx.buy();
+      this.activeMissionId = m.id;
+      this.closeModal();
+      this.onMission(m.id);
+    });
+  }
+
   private settingsModal() {
     const s = profile.settings;
     const tab = this.settingsTab;
@@ -1086,6 +1133,23 @@ export class Lobby {
 
   showResult(r: MatchResult) {
     this.page = 'home';
+    const mission = this.activeMissionId ? MISSIONS.find((m) => m.id === this.activeMissionId) : null;
+    this.activeMissionId = null;
+    if (mission) {
+      this.render();
+      if (r.quit) return;
+      grantRewards(r.win ? 500 : 80, r.win ? 30 : 0, r.win ? 300 : 60);
+      this.modal(`
+        <h2>${r.win ? 'MISSÃO CUMPRIDA' : 'MISSÃO FALHADA'}</h2>
+        <p class="tip">${esc(mission.title)}</p>
+        ${r.win
+          ? `<div class="briefing">${mission.outro.map((l) => `<p><b>${esc(l.speaker)}:</b> ${esc(l.line)}</p>`).join('')}</div>`
+          : `<p>Kai não sobreviveu a esta tentativa. Reagrupa e tenta de novo.</p>`}
+        <div class="mrow"><button class="btn-primary" data-a="close">CONTINUAR</button></div>
+      `, 'wide locked');
+      if (r.win) sfx.booyah();
+      return;
+    }
     if (r.quit && r.mode === 'train') return this.render();
     if (r.mode === 'watch') {
       grantRewards(0, 0, r.quit ? 0 : 40);
