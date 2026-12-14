@@ -29,7 +29,13 @@ const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, {
 
 interface Link {
   pc: RTCPeerConnection;
+  /** Reliable + ordered — one-shot events where losing or reordering one is a real problem. */
   dc: RTCDataChannel | null;
+  /** Unordered, no retransmits — high-frequency state that the next update supersedes anyway
+   *  (snapshots, guest input, shot tracers). A lost packet on `dc` stalls *everything* behind
+   *  it until it's retransmitted; this channel just drops it and moves on, so one bad packet
+   *  can't freeze the world for a beat and then jump. */
+  dcFast: RTCDataChannel | null;
   status: PeerStatus;
   ping: number | null;
   pingTimer: number;
@@ -84,7 +90,7 @@ export class RoomNet {
     old?.pc.close();
     old?.audioEl?.remove();
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const link: Link = { pc, dc: null, status: 'connecting', ping: null, pingTimer: 0, audioSender: null, audioEl: null };
+    const link: Link = { pc, dc: null, dcFast: null, status: 'connecting', ping: null, pingTimer: 0, audioSender: null, audioEl: null };
     map.set(peerId, link);
     pc.onicecandidate = (e) => {
       if (e.candidate) onIce(e.candidate.toJSON());
@@ -139,11 +145,15 @@ export class RoomNet {
     this.send({ to: peerId, from: this.selfId, kind: 'offer', sdp: link.pc.localDescription!, mesh: true });
   }
 
-  private wireDataChannel(peerId: string, dc: RTCDataChannel) {
+  /** `fast` picks which slot on the Link this channel fills — ping/pong and status tracking
+   *  only happen on the reliable one, so the two channels' onopen/onclose don't race each other. */
+  private wireDataChannel(peerId: string, dc: RTCDataChannel, fast: boolean) {
     const link = this.links.get(peerId);
     if (!link) return;
-    link.dc = dc;
+    if (fast) link.dcFast = dc;
+    else link.dc = dc;
     dc.onopen = () => {
+      if (fast) return;
       link.status = 'connected';
       this.notify();
       link.pingTimer = window.setInterval(() => {
@@ -152,6 +162,7 @@ export class RoomNet {
       dc.send(JSON.stringify({ t: 'ping', n: performance.now() }));
     };
     dc.onclose = () => {
+      if (fast) return;
       link.status = 'closed';
       clearInterval(link.pingTimer);
       this.notify();
@@ -173,8 +184,8 @@ export class RoomNet {
 
   private connectToHost() {
     const link = this.openLink(this.hostId);
-    const dc = link.pc.createDataChannel('game');
-    this.wireDataChannel(this.hostId, dc);
+    this.wireDataChannel(this.hostId, link.pc.createDataChannel('game'), false);
+    this.wireDataChannel(this.hostId, link.pc.createDataChannel('game-fast', { ordered: false, maxRetransmits: 0 }), true);
     link.pc
       .createOffer()
       .then((offer) => link.pc.setLocalDescription(offer))
@@ -186,7 +197,7 @@ export class RoomNet {
     if (msg.mesh) return this.onMeshSignal(msg);
     if (msg.kind === 'offer' && this.isHost) {
       const link = this.openLink(msg.from);
-      link.pc.ondatachannel = (e) => this.wireDataChannel(msg.from, e.channel);
+      link.pc.ondatachannel = (e) => this.wireDataChannel(msg.from, e.channel, e.channel.label === 'game-fast');
       await link.pc.setRemoteDescription(msg.sdp!);
       this.forceSendrecv(link.pc);
       const answer = await link.pc.createAnswer();
@@ -221,11 +232,17 @@ export class RoomNet {
     for (const t of pc.getTransceivers()) if (t.receiver.track.kind === 'audio') t.direction = 'sendrecv';
   }
 
-  /** Send to everyone directly connected (for the host: all guests; for a guest: just the host). */
-  broadcast(data: unknown) {
+  /**
+   * Send to everyone directly connected (for the host: all guests; for a guest: just the host).
+   * `reliable` (default true) picks the channel: false is for high-frequency state that the
+   * next update supersedes anyway (snapshots, shot tracers) — see the Link.dcFast comment.
+   */
+  broadcast(data: unknown, reliable = true) {
     let allOpen = this.links.size > 0;
+    const json = JSON.stringify(data);
     for (const link of this.links.values()) {
-      if (link.dc?.readyState === 'open') link.dc.send(JSON.stringify(data));
+      const dc = reliable ? link.dc : link.dcFast;
+      if (dc?.readyState === 'open') dc.send(json);
       else allOpen = false;
     }
     // Some peer isn't (yet, or ever) reachable P2P — relay it through Supabase too.
@@ -233,9 +250,10 @@ export class RoomNet {
   }
 
   /** Send to one specific peer only (the host talking to one guest, or a guest talking to the host). */
-  sendTo(peerId: string, data: unknown) {
+  sendTo(peerId: string, data: unknown, reliable = true) {
     const link = this.links.get(peerId);
-    if (link?.dc?.readyState === 'open') link.dc.send(JSON.stringify(data));
+    const dc = reliable ? link?.dc : link?.dcFast;
+    if (dc?.readyState === 'open') dc.send(JSON.stringify(data));
     else this.channel.send({ type: 'broadcast', event: 'relay', payload: { to: peerId, from: this.selfId, data } });
   }
 
