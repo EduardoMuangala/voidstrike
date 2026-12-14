@@ -1,0 +1,15 @@
+{
+  "name": "voidstrike-server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
