@@ -1089,7 +1089,7 @@ export class Match {
     if (tracer) {
       this.fx.tracer(muzzle, hit, 0xffe28a);
       this.replay?.shot(this.time, muzzle, hit, 0xffe28a);
-      this.net?.broadcast(netShot(muzzle, hit), false); // cosmetic tracer, fine to drop
+      this.net?.broadcast(netShot(muzzle, hit));
     }
     if (victim) {
       const dist = s.pos.distanceTo(victim.pos);
@@ -1211,9 +1211,7 @@ export class Match {
         crouch: a.crouch, onGround: a.onGround, dropping: a.dropping, glide: a.glide, speed: a.speedNow, vx: a.vel.x, vz: a.vel.z,
       });
     }
-    // Unreliable/unordered: the next snapshot (67ms away) supersedes this one anyway, and a lost
-    // packet on the reliable channel would otherwise stall every later message behind its retransmit.
-    this.net!.broadcast(netSnap(this.time, this.scoreA, this.scoreB, actors), false);
+    this.net!.broadcast(netSnap(this.time, this.scoreA, this.scoreB, actors));
   }
 
   // =============================================================== shared actions
