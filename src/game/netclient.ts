@@ -115,6 +115,7 @@ export class NetMatch {
       this.lastMsgT = performance.now();
       this.onNet(data as NetMsg);
     };
+    this.net.connectVoiceToHost();
     this.lastMsgT = performance.now();
     this.hud.banner('CONTRA SQUAD', 'A ligar ao anfitrião da sala...', 2);
   }
