@@ -159,6 +159,7 @@ export class Match {
   private netActorByPeer = new Map<string, Actor>();
   private teammateIds = new Set<string>();
   private voiceOn = false;
+  private sunShadow: THREE.DirectionalLight | null = null;
   private netAcc = 0;
   far: number;
   private camDist = 3;
@@ -207,6 +208,22 @@ export class Match {
     const sun = new THREE.DirectionalLight(sky.sun, sky.sunInt);
     sun.position.set(...sky.sunPos);
     this.scene.add(sun);
+    const fill = new THREE.DirectionalLight(sky.hemiSky, sky.sunInt * 0.25);
+    fill.position.set(-sky.sunPos[0], sky.sunPos[1] * 0.5, -sky.sunPos[2]);
+    this.scene.add(fill);
+    if (profile.settings.quality === 'high') {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 60;
+      sun.shadow.camera.left = -30;
+      sun.shadow.camera.right = 30;
+      sun.shadow.camera.top = 30;
+      sun.shadow.camera.bottom = -30;
+      sun.shadow.bias = -0.002;
+      this.sunShadow = sun;
+      this.scene.add(sun.target);
+    }
     this.scene.add(this.world.group, this.fx.group);
     this.gloo = new Gloo(this.scene, this.world, this.fx);
 
@@ -636,6 +653,12 @@ export class Match {
     else this.updateCamera(dt);
     this.world.updateVisibility(this.camera.position, (this.scene.fog as THREE.Fog).far);
     this.world.clouds.position.x = Math.sin(this.time * 0.01) * 30;
+    if (this.sunShadow) {
+      const p = this.camera.position;
+      this.sunShadow.position.set(p.x + 20, p.y + 30, p.z + 20);
+      this.sunShadow.target.position.set(p.x, 0, p.z);
+      this.sunShadow.target.updateMatrixWorld();
+    }
     this.updateHud(dt);
     this.replay?.record(dt, this.time, this.actors, this.plane && !this.plane.done ? this.plane.pos : null, (a) => this.onPlane.has(a));
     if (this.net) this.broadcastNet(dt);

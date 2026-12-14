@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HERO_BY_ID, ITEM_BY_ID, type HeroDef, type Outfit, type WeaponId } from '../data';
+import { profile } from '../save';
 import { bake, box, capsule, cone, cyl, glow, mat, part, sphere, torus } from './materials';
 import { weaponMesh } from './weapon';
 
@@ -101,6 +102,7 @@ export class CharacterRig {
     this.disposeParts();
     const add = (parent: THREE.Object3D, ...a: Parameters<typeof part> extends [any, ...infer R] ? R : never) => {
       const m = part(parent, ...a);
+      m.castShadow = profile.settings.quality === 'high';
       this.outfitParts.push(m);
       return m;
     };
