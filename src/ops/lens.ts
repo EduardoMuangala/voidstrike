@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Look } from './detail';
+import { SHADOW } from './surface';
 
 export const NEAR = 0.03, FAR = 160;
 
@@ -89,11 +90,11 @@ export class Lens {
       float l = exp( s / w ), o = texture2D( p, vec2( .5 ) ).r; float sp = l > o ? 3.2 : 1.1;
       gl_FragColor = vec4( first > .5 ? l : mix( o, l, 1. - exp( -dt * sp ) ) ); }`, { t: null, p: null, dt: 0, first: 1 });
     // sunlight is parallel, so the walk through its shadow map is a straight line too
-    this.shaft = sm(`${AT} uniform sampler2D d; uniform highp sampler2DShadow s; uniform mat4 inv, sm; uniform vec3 eye, col, dir; uniform float time; uniform int N;
+    this.shaft = sm(`\n${SHADOW.read}\n${AT} uniform sampler2D d; uniform highp sampler2DShadow s; uniform mat4 inv, sm; uniform vec3 eye, col, dir; uniform float time; uniform int N;
       float n( vec2 p ) { ivec2 i = ivec2( p ) & 3; int a = i.x ^ i.y; return ( float( ( ( a & 1 ) << 3 ) | ( ( i.y & 1 ) << 2 ) | ( a & 2 ) | ( ( i.y & 2 ) >> 1 ) ) + .5 ) / 16.; }
       void main(){ vec4 q = inv * vec4( vec3( uv0, texture2D( d, at( uv0, 0. ) ).r ) * 2. - 1., 1. ); vec3 w = q.xyz / q.w - eye; float L = min( length( w ), 16. ); vec3 r = normalize( w );
         float st = L / float( N ), a = 0., j = n( gl_FragCoord.xy ); vec3 p0 = ( sm * vec4( eye, 1. ) ).xyz - vec3( 0., 0., .0004 ), dp = mat3( sm ) * r;
-        for ( int i = 0; i < N; i++ ) { float k = st * ( float( i ) + j ); float l = textureLod( s, p0 + dp * k, 0. );
+        for ( int i = 0; i < N; i++ ) { float k = st * ( float( i ) + j ); float l = shadowAt( s, p0 + dp * k );
           if ( l > 0. ) { vec3 p = eye + r * k; a += l * ( .75 + .25 * sin( p.x * 2.3 + time * .2 + sin( p.y * 3.1 - time * .13 ) * 1.7 ) * sin( p.z * 1.9 - time * .1 ) ); } }
         float g = .62, mu = dot( r, dir ); float ph = ( 1. - g * g ) / pow( 1. + g * g - 2. * g * mu, 1.5 ) * .08 + .035;
         gl_FragColor = vec4( col * a * st * ph * .034 + vec3( .5, .62, .75 ) * ( 1. - exp( -L * .008 ) ) * .16, L ); }`,

@@ -9,7 +9,7 @@ import { FAR, Lens, NEAR } from './lens';
 import { Level, MOVING, zoneOf } from './level';
 import { Player, type Keys } from './player';
 import { Sound } from './sound';
-import { actorMaterial, setAniso } from './surface';
+import { actorMaterial, direct3d, setAniso } from './surface';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 const ROUTES: [number, number][][] = [
@@ -379,10 +379,23 @@ async function warm() {
 
 const dbg = context.getExtension('WEBGL_debug_renderer_info');
 const gpu = String(context.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : context.RENDERER));
+if (/direct3d/i.test(gpu)) direct3d();
 /** True when the browser is drawing 3D without the graphics card. */
 const software = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
 /** The card's name without the driver's details. */
 const card = software ? 'nenhuma' : gpu.replace(/^ANGLE \([^,]*, (ANGLE Metal Renderer: )?/, '').replace(/( \(0x| Direct3D|, | OpenGL).*$/, '');
+
+/** With error checks off, an effect this card refuses would only show as a black picture. */
+function refused() {
+  const gl = context!;
+  for (const { program, name } of (renderer.info.programs ?? []) as unknown as { program: WebGLProgram; name: string }[]) {
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) continue;
+    const why = [gl.getProgramInfoLog(program), ...(gl.getAttachedShaders(program) ?? []).map((x) => gl.getShaderInfoLog(x))].join(' ').replace(/\s+/g, ' ').trim();
+    console.error(name, why);
+    return `${name}: ${why.slice(0, 160)}`;
+  }
+  return '';
+}
 
 let lastT = 0, lastBeat = 0;
 function loop(t: number) {
@@ -444,7 +457,9 @@ async function boot() {
   $<HTMLSelectElement>('q').value = mode;
   $<HTMLInputElement>('sens').value = String(sens);
   choose();
-  if (software) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
+  const bad = refused();
+  if (bad) $('txt').textContent = `A tua placa gráfica recusou um dos efeitos do jogo. Copia-me esta mensagem para eu o corrigir: ${card} · ${bad}`;
+  else if (software) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
   else if (pacer.period > 1 / 40) $('txt').textContent = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
   requestAnimationFrame(loop);
   const go = $<HTMLButtonElement>('go');

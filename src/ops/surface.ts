@@ -40,18 +40,23 @@ const LIGHTS = CH.lights_fragment_begin.slice(0, from) + `
   #endif
 ` + CH.lights_fragment_begin.slice(to);
 
+/** How to read a shadow map without derivatives. Direct3D needs to hear it as a gradient of zero, which is slow elsewhere. */
+export const SHADOW = { read: '#define shadowAt( m, p ) textureLod( m, p, 0. )' };
+export const direct3d = () => { SHADOW.read = '#define shadowAt( m, p ) textureGrad( m, p, vec2( 0. ), vec2( 0. ) )'; };
+
 /**
  * Five filtered reads on a disc that is turned per pixel, with one sine and cosine instead of ten.
  * They name their mip level, because Direct3D runs any other read even when its branch is not taken.
  */
-const SHADE = `
+const SHADE = () => `
+${SHADOW.read}
   #ifdef USE_SHADOWMAP
     float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c ) {
       vec3 q = c.xyz / c.w; q.z += bias;
       if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return 1.;
       float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ); mat2 t = mat2( k.x * r.x, k.y * r.y, -k.y * r.x, k.x * r.y );
-      return .2 * ( textureLod( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ), 0. )
-        + textureLod( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ), 0. ) );
+      return .2 * ( shadowAt( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ) )
+        + shadowAt( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ) ) );
     }
   #endif`;
 
@@ -65,7 +70,7 @@ function base(s: Shader, amb: number, pars: string) {
   s.uniforms.uAmbRef = { value: amb };
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uAmbRef;\n' + pars)
-    .replace('#include <shadowmap_pars_fragment>', CH.shadowmap_pars_fragment + SHADE)
+    .replace('#include <shadowmap_pars_fragment>', CH.shadowmap_pars_fragment + SHADE())
     .replace('#include <lights_fragment_begin>', LIGHTS)
     .replace('#include <lights_fragment_maps>', MAPS)
     // widen highlights where the bumps change faster than the pixels, or thin joints sparkle

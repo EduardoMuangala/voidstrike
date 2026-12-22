@@ -33,5 +33,4 @@ for (const [name, ratios] of Object.entries(plan)) {
     return e;
   });
 }
-fs.writeFileSync(new URL('lods.bin', dir), Buffer.concat(parts));
-fs.writeFileSync(new URL('lods.json', dir), JSON.stringify(head));
+fs.writeFileSync(new URL('lods.json', dir), JSON.stringify({ parts: head, data: Buffer.concat(parts).toString('base64') }));

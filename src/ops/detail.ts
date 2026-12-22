@@ -196,11 +196,9 @@ export class Lods {
   private lists: Record<string, THREE.BufferAttribute[]> = {};
   private made = new Map<THREE.BufferGeometry, THREE.BufferGeometry[]>();
   async load(base: string) {
-    const [head, bin] = await Promise.all([
-      fetch(base + 'lods.json').then((r) => r.json() as Promise<Record<string, [number, number][]>>),
-      fetch(base + 'lods.bin').then((r) => r.arrayBuffer()),
-    ]);
-    for (const k in head) this.lists[k] = head[k].map(([o, n]) => new THREE.BufferAttribute(new Uint16Array(bin, o * 2, n), 1));
+    const { parts, data } = await (await fetch(base + 'lods.json')).json() as { parts: Record<string, [number, number][]>; data: string };
+    const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+    for (const k in parts) this.lists[k] = parts[k].map(([o, n]) => new THREE.BufferAttribute(new Uint16Array(bin, o * 2, n), 1));
   }
   /** Returns a setter taking the distance to the camera. */
   attach(root: THREE.Object3D, name: string): (d: number) => void {
