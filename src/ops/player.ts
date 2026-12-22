@@ -133,10 +133,10 @@ export class Player {
 
     // ---- free aim: the gun leads, the camera follows once it leaves the dead zone
     this.ads = damp(this.ads, k.ads && alive && this.reloadT <= 0 && this.run < 0.4 ? 1 : 0, 11, dt);
-    const zone = 0.085 * (1 - this.ads) * (1 - this.run);
+    const zone = 0.06 * (1 - this.ads) * (1 - this.run);
     const follow = (c: number, a: number, z: number, r: number) => { const d = a - c; const over = Math.abs(d) > z ? d - Math.sign(d) * z : 0; return c + over * (1 - Math.exp(-r * dt)) + d * (1 - Math.exp(-dt * 0.7)); };
-    this.camYaw = follow(this.camYaw, this.yaw, zone, 17 + this.ads * 14);
-    this.camPitch = follow(this.camPitch, this.pitch, zone * 0.7, 17 + this.ads * 14);
+    this.camYaw = follow(this.camYaw, this.yaw, zone, 26 + this.ads * 10);
+    this.camPitch = follow(this.camPitch, this.pitch, zone * 0.7, 26 + this.ads * 10);
 
     // ---- camera on the chest rig: steps, breath and a loose mount
     const ph = this.stride * Math.PI, mv = Math.min(1, v / 2.4), q = 1 - this.ads * 0.6;
@@ -200,7 +200,8 @@ export class Player {
     this.pose(dt);
     this.level.probe(this.eye, this.probe);
     this.spot.intensity = this.torch && alive ? 42 : 0;
-    this.spot.shadow.autoUpdate = this.torch;
+    // an unlit lamp still costs every pixel its shadow test
+    this.spot.visible = this.spot.intensity > 0;
   }
 
   private shoot() {

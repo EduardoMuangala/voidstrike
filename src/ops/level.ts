@@ -26,6 +26,22 @@ export const zoneOf = (x: number, z: number) => {
   return i < 0 ? 0 : i;
 };
 
+let noiseTex: THREE.Data3DTexture | null = null;
+/** Random lattice in a texture: one lookup instead of eight hashes per sample. */
+function noise3() {
+  if (noiseTex) return noiseTex;
+  const d = new Uint8Array(32 ** 3);
+  let r = 1234567;
+  for (let i = 0; i < d.length; i++) { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; d[i] = r >> 16; }
+  const t = (noiseTex = new THREE.Data3DTexture(d, 32, 32, 32));
+  t.format = THREE.RedFormat;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Shared shader edits. `probe` lights moving objects from the baked probe grid instead of a lightmap. */
 export function patch(m: THREE.MeshStandardMaterial, o: { probe?: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; wall?: boolean; weave?: THREE.Texture }) {
   m.onBeforeCompile = (s) => {
@@ -35,6 +51,8 @@ export function patch(m: THREE.MeshStandardMaterial, o: { probe?: { value: THREE
         .replace('radiance += iblRadiance;', `
           float amb = dot( irradiance, vec3( .3, .6, .1 ) );
           radiance += iblRadiance * clamp( amb / uAmbRef, 0.04, 1.6 );`))
+      // widen highlights where the bumps change faster than the pixels, or thin joints sparkle
+      .replace('#include <lights_physical_fragment>', THREE.ShaderChunk.lights_physical_fragment.replaceAll('nonPerturbedNormal', 'normal'))
       .replace('#include <common>', '#include <common>\nuniform float uAmbRef;');
     s.uniforms.uAmbRef = { value: o.probe ? 0.30 : 0.42 };
     if (o.probe) {
@@ -65,14 +83,13 @@ export function patch(m: THREE.MeshStandardMaterial, o: { probe?: { value: THREE
           'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, texture2D( roughnessMap, vRoughnessMapUv ).g );'));
     }
     if (o.wall !== undefined) {
+      s.uniforms.uNoise = { value: noise3() };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           varying vec3 vW;
-          float h3( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
-          float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f );
-            return mix( mix( mix( h3( i ), h3( i + vec3( 1, 0, 0 ) ), f.x ), mix( h3( i + vec3( 0, 1, 0 ) ), h3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-              mix( mix( h3( i + vec3( 0, 0, 1 ) ), h3( i + vec3( 1, 0, 1 ) ), f.x ), mix( h3( i + vec3( 0, 1, 1 ) ), h3( i + 1. ), f.x ), f.y ), f.z ); }`)
+          uniform mediump sampler3D uNoise;
+          float n3( vec3 p ) { vec3 i = floor( p ), f = p - i; return texture( uNoise, ( i + f * f * ( 3. - 2. * f ) + .5 ) / 32. ).r; }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
           float gr = n3( vW * 1.7 ) * .6 + n3( vW * 5.3 ) * .3 + n3( vW * 17. ) * .1;
           ${o.wall ? `
@@ -220,7 +237,7 @@ export class Level {
     });
     const o = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), m);
     o.position.set(0, 1.5, 10);
-    o.renderOrder = -1;
+    o.renderOrder = 10; // last, so only what the windows show is painted
     return o;
   }
 

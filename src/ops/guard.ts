@@ -28,6 +28,9 @@ export class Guard {
   /** Suspicion, 1 = identified. */
   notice = 0;
   probe = Array.from({ length: 6 }, V);
+  /** Swaps in lighter meshes with distance. */
+  detail?: (d: number) => void;
+  private bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.3);
   private st: Stance = { vx: 0, vz: 0, aim: 0, yaw: 0, pitch: 0, crouch: 0, flinch: 0, reload: 0, kick: 0 };
   private route: THREE.Vector3[];
   private leg = 0;
@@ -56,6 +59,10 @@ export class Guard {
     this.pos.copy(this.route[0]);
     const n = this.route[1 % this.route.length];
     this.yaw = Math.atan2(n.x - this.pos.x, n.z - this.pos.z);
+    scene.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (m.isSkinnedMesh) { m.frustumCulled = true; m.boundingSphere = this.bounds; }
+    });
     this.rig.root.add(this.body.weapon);
     this.body.weapon.add(gun);
     parent.add(this.rig.root);
@@ -129,6 +136,7 @@ export class Guard {
     w.level.probe(this.pos.clone().setY(this.mood === 'dead' ? 0.4 : 1.1), this.probe);
     if (this.mood === 'dead') {
       this.rag!.update(dt);
+      this.bounds.center.copy(this.rig.at.hips);
       this.dropGun(dt);
       return;
     }

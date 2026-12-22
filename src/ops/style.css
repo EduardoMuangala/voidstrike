@@ -5,6 +5,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: #e9ece8; f
 .osd { position: absolute; text-shadow: 0 0 2px #000, 1px 1px 0 #000a; opacity: .86; font-size: clamp(11px, 1.25vw, 17px); letter-spacing: .03em; white-space: pre; font-variant-numeric: tabular-nums; }
 #tl { top: 5.2%; left: 5%; } #tr { top: 5.2%; right: 5%; text-align: right; } #br { bottom: 6%; right: 5%; text-align: right; transition: opacity .5s; }
 #rec { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: #f0281e; margin-right: .5em; }
+#bl { bottom: 6%; left: 5%; } #bl[hidden] { display: none; }
 #msg { bottom: 14%; left: 50%; transform: translateX(-50%); text-align: center; max-width: 80vw; white-space: normal; transition: opacity .4s; opacity: 0; }
 #eye { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 #eye i { position: absolute; left: -34px; top: -33vh; width: 68px; height: 12px; border-top: 4px solid #fff; border-radius: 50%; opacity: .9; }
@@ -18,3 +19,9 @@ html, body { height: 100%; background: #000; overflow: hidden; color: #e9ece8; f
 #panel button { font: inherit; font-weight: 600; padding: 12px 22px; border: 0; background: #e9ece8; color: #0a0c0b; cursor: pointer; }
 #panel button:hover { background: #fff; } #panel button:disabled { background: #3a403c; color: #a9b0ab; cursor: default; }
 #panel button:focus-visible { outline: 3px solid #f0281e; outline-offset: 3px; }
+#opt { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-bottom: 22px; font-size: 14px; color: #fff; }
+#opt label { display: flex; align-items: center; gap: 10px; }
+#opt select { font: inherit; font-size: 16px; padding: 8px 10px; background: #1a1f1c; color: #fff; border: 1px solid #56605a; }
+#opt input { width: 150px; height: 28px; accent-color: #e9ece8; }
+#opt output { flex-basis: 100%; color: #9aa29c; }
+#opt :focus-visible { outline: 3px solid #f0281e; outline-offset: 2px; }

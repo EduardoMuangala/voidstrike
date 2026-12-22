@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
+import { Governor, Lods, PRESETS, choose } from './detail';
 import { Fx } from './fx';
 import { Guard, type GuardWorld } from './guard';
 import { FAR, Lens, NEAR } from './lens';
@@ -21,9 +22,11 @@ const TINTS: [number, number][] = [[0xffffff, 0xffffff], [0xb8c4d8, 0x8f959c], [
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 $('hud').innerHTML = `
-  <div class="osd" id="tl"></div><div class="osd" id="tr"></div><div class="osd" id="br"></div><div class="osd" id="msg" role="status"></div><div id="eye"><i></i></div>
+  <div class="osd" id="tl"><span id="rec"></span>REC\n<span id="now"></span></div><div class="osd" id="tr"></div><div class="osd" id="br"></div><div class="osd" id="bl" hidden></div><div class="osd" id="msg" role="status"></div><div id="eye"><i></i></div>
   <div id="panel"><div><h1 id="ttl">Edifício 9, terceiro piso</h1><p id="txt">Cinco guardas armados. Neutraliza-os e volta à porta por onde entraste. Eles vêem, ouvem e avisam-se uns aos outros.</p>
-  <dl><dt>W A S D</dt><dd>andar</dd><dt>Rato</dt><dd>apontar · botão esquerdo dispara · direito usa a mira</dd><dt>Shift · C</dt><dd>correr · agachar</dd><dt>Q · E</dt><dd>inclinar</dd><dt>R · F</dt><dd>recarregar · lanterna</dd></dl>
+  <dl><dt>W A S D</dt><dd>andar</dd><dt>Rato</dt><dd>apontar · botão esquerdo dispara · direito usa a mira</dd><dt>Shift · C</dt><dd>correr · agachar</dd><dt>Q · E</dt><dd>inclinar</dd><dt>R · F</dt><dd>recarregar · lanterna</dd><dt>P</dt><dd>mostrar imagens por segundo</dd></dl>
+  <form id="opt"><label>Qualidade <select id="q"><option value="auto">Automática</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+  <label>Sensibilidade <input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label><output id="fps"></output></form>
   <button id="go" disabled>A carregar…</button></div></div>`;
 
 const canvas = $<HTMLCanvasElement>('view');
@@ -41,7 +44,10 @@ const down = new Set<string>();
 let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [];
 let models: { guard: GLTF; arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'play' | 'over' = 'menu';
-let time = 0, clock = 0, scale = 1, overT = 0, msgT = 0;
+let time = 0, clock = 0, overT = 0, msgT = 0;
+let mode = 'auto', autoLevel = 1, level_ = 1, sens = 1, ticks = 0;
+const gov = new Governor(), lods = new Lods();
+let owned: THREE.Material[] = [];
 const actors = new THREE.Group();
 
 function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: [number, number]; weave?: boolean } = {}) {
@@ -51,6 +57,7 @@ function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: [number, number
   m.shadowSide = THREE.FrontSide;
   m.envMap = level.env[0];
   for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
+  owned.push(m);
   patch(m, { probe: { value: probe }, tint: { value: (o.tint ?? [0xffffff, 0xffffff]).map((c) => new THREE.Color(c)) }, weave: o.weave ? level.weave : undefined });
   return m;
 }
@@ -75,12 +82,19 @@ function dress(o: THREE.Object3D, m: THREE.Material, shadow = true) {
 
 function reset() {
   actors.clear();
+  const old = owned;
+  owned = [];
   guards = ROUTES.map((r, i) => {
     const probe = Array.from({ length: 6 }, () => new THREE.Vector3());
     const gun = new THREE.Group();
     const gm = gunMaterial(models.gun, probe);
-    gun.add(dress(models.gun.scene.clone(), gm), dress(models.mag.scene.clone(), gunMaterial(models.mag, probe)));
-    const g = new Guard(dress(clone(models.guard.scene), material(models.guard, probe, { tint: TINTS[i], weave: true })), gun, r, actors);
+    const parts = [dress(models.gun.scene.clone(), gm), dress(models.mag.scene.clone(), gunMaterial(models.mag, probe))];
+    for (const p of parts) p.traverse((o) => { o.frustumCulled = true; });
+    gun.add(...parts);
+    const man = dress(clone(models.guard.scene), material(models.guard, probe, { tint: TINTS[i], weave: true }));
+    const g = new Guard(man, gun, r, actors);
+    const set = [lods.attach(man, 'guard'), lods.attach(parts[0], 'carbine'), lods.attach(parts[1], 'mag')];
+    g.detail = (d) => { for (const f of set) f(d); };
     g.probe = probe;
     return g;
   });
@@ -89,6 +103,11 @@ function reset() {
   player.probe = probe;
   player.onFire = playerFire;
   actors.add(player.gun, player.rig.root);
+  // hands and gun hide a good part of the room, so paint them first
+  for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
+  // hold on to the compiled shaders before letting the old materials go
+  if (old.length) for (const lit of [true, false]) { player.spot.visible = lit; renderer.compile(scene, cam); }
+  for (const m of old) m.dispose();
   time = 0;
   lens.dead = lens.damage = 0;
 }
@@ -168,19 +187,39 @@ function finish(win: boolean) {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, 1.5) * scale;
-  renderer.setPixelRatio(r);
-  renderer.setSize(w, h, false);
-  lens.resize(Math.round(w * r), Math.round(h * r));
+  const w = innerWidth, h = innerHeight, q = PRESETS[level_];
+  const r = Math.min(devicePixelRatio, Math.sqrt((q.mp * 1e6) / (w * h)));
+  const W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  lens.resize(W, H, q);
+  const sh = level.sun.shadow;
+  if (sh.mapSize.x !== q.shadow) { sh.mapSize.set(q.shadow, q.shadow / 2); sh.map?.dispose(); sh.map = null; }
+  sh.needsUpdate = true;
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
 
+function setLevel(l: number) {
+  if (l === level_) return;
+  level_ = l;
+  resize();
+  showFps();
+}
+function showFps() {
+  const q = PRESETS[level_], t = `${Math.round(gov.fps)} fps · qualidade ${q.name}`;
+  $('bl').textContent = t;
+  $('fps').textContent = state === 'menu' ? `Escolhida para este computador: ${PRESETS[autoLevel].name}` : t;
+}
+const text = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+
 function osd() {
   const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
-  $('tl').innerHTML = `<span id="rec" style="opacity:${time % 1.2 < 0.7 ? 1 : 0.15}"></span>REC\n${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
-  $('tr').textContent = `VOID CAM 03\nUNIDADE 7 · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}`;
-  $('br').textContent = `${player.ammo} / ${player.reserve}`;
+  const on = time % 1.2 < 0.7 ? '1' : '0.15';
+  if ($('rec').style.opacity !== on) $('rec').style.opacity = on;
+  text('now', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
+  text('tr', `VOID CAM 03\nUNIDADE 7 · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}`);
+  text('br', `${player.ammo} / ${player.reserve}`);
   const eye = $('eye');
   let top: Guard | null = null;
   for (const g of guards) if (g.mood !== 'dead' && g.mood !== 'combat' && g.notice > 0.04 && (!top || g.notice > top.notice)) top = g;
@@ -208,6 +247,7 @@ function step(dt: number) {
   world.visible = 0.42 + player.noise * 0.35 + (player.torch ? 0.7 : 0) - (keys.crouch ? 0.17 : 0);
   if (player.noise > 0.9 && state === 'play' && Math.random() < dt * 3) noise(player.pos, 6.5, false);
   if (state !== 'menu') for (const g of guards) g.update(dt, world);
+  for (const g of guards) g.detail?.(g.pos.distanceTo(player.pos) * (1 - player.ads * 0.3));
   fx.update(dt, renderer.domElement.height);
   lens.damage += (Math.min(1, (100 - player.hp) / 85) - lens.damage) * Math.min(1, dt * 6);
   snd.listen(player.eye, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion));
@@ -226,8 +266,31 @@ function step(dt: number) {
   osd();
 }
 
-/** Trade resolution for frame rate instead of stuttering. */
-let slow = 0, lastT = 0;
+function draw(dt: number) {
+  const s = level.sun.shadow;
+  if (ticks++ % PRESETS[level_].every === 0) s.needsUpdate = true;
+  lens.render(scene, cam, clock, dt);
+}
+
+/** Time a few real frames so the first second of play is already smooth. */
+function benchmark() {
+  const gl = renderer.getContext(), px = new Uint8Array(4), t: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = performance.now();
+    draw(0.016);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the GPU
+    t.push(performance.now() - a);
+    if (t[t.length - 1] > 400) break;
+  }
+  return t.sort((a, b) => a - b)[t.length >> 1];
+}
+/** True when the browser is drawing 3D without the graphics card. */
+function software() {
+  const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
+  return /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+}
+
+let lastT = 0;
 function loop(t: number) {
   requestAnimationFrame(loop);
   const raw = (t - lastT) / 1000;
@@ -235,10 +298,10 @@ function loop(t: number) {
   const paused = !$('panel').hidden && state === 'play';
   const dt = Math.min(raw, 0.05);
   if (!paused) step(dt);
-  lens.render(scene, cam, clock, dt);
-  if (state !== 'play' || paused || raw > 0.5) return;
-  slow = slow * 0.97 + raw * 0.03;
-  if (slow > 0.021 && scale > 0.55) { scale -= 0.1; slow = 0.0165; resize(); }
+  draw(dt);
+  if (state !== 'play' || paused) return;
+  const before = gov.fps, l = gov.frame(raw, level_, mode === 'auto');
+  if (l !== level_) { autoLevel = l; setLevel(l); } else if (gov.fps !== before) showFps();
 }
 
 async function boot() {
@@ -248,6 +311,7 @@ async function boot() {
   const [[guard, arms, gun, mag]] = await Promise.all([
     Promise.all(['guard', 'arms', 'carbine', 'mag'].map((n) => gltf.loadAsync(`${BASE}${n}.glb`))),
     level.load(gltf, BASE, 8),
+    lods.load(BASE),
   ]);
   models = { guard, arms, gun, mag };
   scene.add(level.group, actors);
@@ -257,15 +321,35 @@ async function boot() {
   fx.onShell = (p) => snd.shell(p);
   scene.add(fx.group);
   reset();
+  level.sun.shadow.autoUpdate = false;
   resize();
   addEventListener('resize', resize);
   step(0.001);
-  await renderer.compileAsync(scene, cam);
+  // build every shader and upload every texture now, not at the first shot or when the torch comes on
+  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.lightMap]) if (t) renderer.initTexture(t); });
+  for (const lit of [true, false]) { player.spot.visible = lit; await renderer.compileAsync(scene, cam); draw(0.016); }
+  autoLevel = choose(benchmark());
+  try { const o = JSON.parse(localStorage.getItem('voidstrike.bodycam') ?? '{}') as { q?: string; sens?: number }; if (o.q === 'auto' || PRESETS[Number(o.q)]) mode = o.q!; if (o.sens) sens = o.sens; } catch { /* storage can be off */ }
+  $<HTMLSelectElement>('q').value = mode;
+  $<HTMLInputElement>('sens').value = String(sens);
+  setLevel(mode === 'auto' ? autoLevel : Number(mode));
+  showFps();
+  if (software()) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
   requestAnimationFrame(loop);
   const go = $<HTMLButtonElement>('go');
   go.disabled = false;
   go.textContent = 'Entrar';
 }
+
+function options() {
+  mode = $<HTMLSelectElement>('q').value;
+  sens = Number($<HTMLInputElement>('sens').value);
+  try { localStorage.setItem('voidstrike.bodycam', JSON.stringify({ q: mode, sens })); } catch { /* storage can be off */ }
+  gov.reset();
+  setLevel(mode === 'auto' ? autoLevel : Number(mode));
+}
+$('opt').addEventListener('input', options);
+$('opt').addEventListener('submit', (e) => e.preventDefault());
 
 const locked = () => document.pointerLockElement === canvas;
 let edge = 0;
@@ -287,7 +371,7 @@ document.addEventListener('pointerlockchange', () => {
   $('go').textContent = 'Continuar';
   $('panel').hidden = false;
 });
-addEventListener('mousemove', (e) => { if ((locked() || drag) && $('panel').hidden) player.look(e.movementX * 0.0019, e.movementY * 0.0019);
+addEventListener('mousemove', (e) => { if ((locked() || drag) && $('panel').hidden) player.look(e.movementX * 0.0019 * sens, e.movementY * 0.0019 * sens);
   // without capture the cursor runs out of room, so the borders keep turning
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
@@ -302,6 +386,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   down.add(e.code);
   if (e.code === 'KeyC') keys.crouch = !keys.crouch;
+  if (e.code === 'KeyP') $('bl').hidden = !$('bl').hidden;
   if (e.code === 'KeyR') player.reload();
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });
@@ -309,4 +394,4 @@ addEventListener('keyup', (e) => down.delete(e.code));
 
 boot().catch((e) => { console.error(e); $('go').textContent = 'Não foi possível carregar'; $('txt').textContent = 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.'; });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => lens.render(scene, cam, clock, dt), get lens() { return lens; }, world, renderer, level, get state() { return state; } } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => { if (dt > 0.1) level.sun.shadow.needsUpdate = true; draw(dt); }, setLevel, scene, benchmark, get lens() { return lens; }, world, renderer, level, get state() { return state; } } });

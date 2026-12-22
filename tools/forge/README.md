@@ -6,6 +6,7 @@ Tudo o que se vê na página `bodycam.html` é gerado por estes scripts, sem mod
 |---|---|
 | `people.py guard\|arms <saida.glb>` | guarda completo e braços do jogador, com o mesmo esqueleto |
 | `carbine.py gun\|mag <saida.glb>` | carabina e carregador |
+| `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.bin`, `lods.json`); correr depois de refazer um modelo |
 | `textures.py <pasta>` | paredes, chão, madeira, metal, cartão, tecido |
 | `level.py <pasta> [amostras] [tamanho]` | edifício, colisões, luz pré-calculada (Cycles) e sondas de luz |
 
