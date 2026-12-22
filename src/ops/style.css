@@ -9,9 +9,9 @@ html, body { height: 100%; background: #000; overflow: hidden; color: #e9ece8; f
 #msg { bottom: 14%; left: 50%; transform: translateX(-50%); text-align: center; max-width: 80vw; white-space: normal; transition: opacity .4s; opacity: 0; }
 #eye { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 #eye i { position: absolute; left: -34px; top: -33vh; width: 68px; height: 12px; border-top: 4px solid #fff; border-radius: 50%; opacity: .9; }
-#panel { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: #050706b8; }
+#panel { position: absolute; inset: 0; display: flex; overflow: auto; padding: 16px 0; pointer-events: auto; background: #050706b8; }
 #panel[hidden] { display: none; }
-#panel > div { width: min(560px, 88vw); }
+#panel > div { width: min(560px, 88vw); margin: auto; }
 #panel h1 { font-size: 26px; font-weight: 600; margin-bottom: 10px; text-wrap: balance; }
 #panel p { color: #b9c0ba; margin-bottom: 18px; }
 #panel dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 18px; margin-bottom: 24px; font-size: 14px; }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Level } from './level';
+import { plainMaterial } from './surface';
 
 const PUFFS = 220, HOLES = 90, SHELLS = 28;
 interface Puff { p: THREE.Vector3; v: THREE.Vector3; t: number; life: number; r0: number; r1: number; c: THREE.Color; a: number; g: number }
@@ -19,7 +20,7 @@ export class Fx {
   light = new THREE.PointLight(0xffb066, 0, 14, 2);
   onShell?: (p: THREE.Vector3) => void;
   private puffs: Puff[] = [];
-  private pt: THREE.Points;
+  private pt: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private holes: THREE.InstancedMesh;
   private hi = 0;
   private shells: Shell[] = [];
@@ -30,18 +31,17 @@ export class Fx {
   private flashMat: THREE.MeshBasicMaterial;
 
   private level: Level;
-  constructor(level: Level, shellMat: THREE.Material) {
+  constructor(level: Level, shellMat: THREE.MeshStandardMaterial) {
     this.level = level;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3));
-    g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(PUFFS * 4), 4));
-    g.setAttribute('sz', new THREE.BufferAttribute(new Float32Array(PUFFS * 2), 2));
-    this.pt = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { h: { value: 800 } },
-      vertexShader: `attribute vec4 col; attribute vec2 sz; uniform float h; varying vec4 c; varying float s; void main(){ c = col; s = sz.y; vec4 p = modelViewMatrix * vec4( position, 1. ); gl_Position = projectionMatrix * p; gl_PointSize = min( sz.x * h * projectionMatrix[1][1] / max( -p.z, .05 ), h ); }`,
-      fragmentShader: `varying vec4 c; varying float s; float h( vec2 p ) { return fract( sin( dot( p, vec2( 12.9, 78.2 ) ) ) * 43758.5 ); }
-        float n( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( h( i ), h( i + vec2( 1, 0 ) ), f.x ), mix( h( i + vec2( 0, 1 ) ), h( i + 1. ), f.x ), f.y ); }
-        void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = length( q ); float k = n( q * 2.4 + s * 31. ) * .65 + n( q * 5. + s * 17. ) * .35; float a = ( 1. - smoothstep( .15, 1., r + ( k - .5 ) * .9 ) ) * c.a; if ( a < .004 ) discard; gl_FragColor = vec4( c.rgb, a ); }`,
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.PlaneGeometry(2, 2).attributes.position);
+    g.setIndex([0, 2, 1, 2, 3, 1]);
+    for (const [n, k] of [['at', 3], ['col', 4], ['sz', 2]] as [string, number][]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); }
+    g.instanceCount = 0;
+    this.pt = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { t: { value: puffs() } },
+      vertexShader: 'attribute vec3 at; attribute vec4 col; attribute vec2 sz; varying vec4 c; varying vec2 u; flat varying vec4 k; void main(){ c = col; u = position.xy * .5 + .5; k = vec4( equal( ivec4( int( sz.y * 4. ) ), ivec4( 0, 1, 2, 3 ) ) ); vec4 p = modelViewMatrix * vec4( at, 1. ); p.xy += position.xy * min( sz.x, max( -p.z, .02 ) ); gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform sampler2D t; varying vec4 c; varying vec2 u; flat varying vec4 k; void main(){ gl_FragColor = vec4( c.rgb, c.a * dot( texture2D( t, u ), k ) ); }',
     }));
     this.pt.frustumCulled = false;
     const hole = canvas(64, (c) => {
@@ -51,10 +51,9 @@ export class Fx {
       d.addColorStop(0, 'rgba(5,5,5,1)'); d.addColorStop(0.5, 'rgba(12,11,10,.95)'); d.addColorStop(1, 'rgba(30,28,25,0)');
       c.fillStyle = d; c.fillRect(0, 0, 64, 64);
     });
-    this.holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.075), new THREE.MeshStandardMaterial({ map: hole, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, emissive: 0xffffff, emissiveMap: hole, emissiveIntensity: 0.25 }), HOLES);
+    this.holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.075), plainMaterial(new THREE.MeshStandardMaterial({ map: hole, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, emissive: 0xffffff, emissiveMap: hole, emissiveIntensity: 0.25 })), HOLES);
     this.holes.receiveShadow = true;
-    this.sm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0036, 0.0040, 0.030, 8), shellMat, SHELLS);
-    this.sm.castShadow = true;
+    this.sm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0036, 0.0040, 0.030, 8), plainMaterial(shellMat), SHELLS);
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < HOLES; i++) this.holes.setMatrixAt(i, zero);
     for (let i = 0; i < SHELLS; i++) this.sm.setMatrixAt(i, zero);
@@ -136,9 +135,8 @@ export class Fx {
 
   private rnd(k: number) { return new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k * 2); }
 
-  update(dt: number, height: number) {
-    (this.pt.material as THREE.ShaderMaterial).uniforms.h.value = height;
-    const P = this.pt.geometry.attributes.position, C = this.pt.geometry.attributes.col, S = this.pt.geometry.attributes.sz;
+  update(dt: number) {
+    const g = this.pt.geometry, { at: P, col: C, sz: S } = g.attributes;
     this.puffs = this.puffs.filter((q) => (q.t += dt) < q.life);
     this.puffs.forEach((q, i) => {
       const k = q.t / q.life;
@@ -150,8 +148,8 @@ export class Fx {
       C.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * (1 - k) * Math.min(1, k * 14));
       S.setXY(i, q.r0 + (q.r1 - q.r0) * Math.sqrt(k), (q.r1 * 91.7) % 1);
     });
-    this.pt.geometry.setDrawRange(0, this.puffs.length);
-    P.needsUpdate = C.needsUpdate = S.needsUpdate = true;
+    g.instanceCount = this.puffs.length;
+    if (this.puffs.length) P.needsUpdate = C.needsUpdate = S.needsUpdate = true;
     this.light.intensity *= Math.exp(-dt * 45);
     if (this.light.intensity < 0.05) this.light.intensity = 0;
     for (const f of [...this.flashes, ...this.tracers]) if (f.m.visible && (f.t -= dt) <= 0) f.m.visible = false;
@@ -178,4 +176,25 @@ export class Fx {
     });
     if (dirty) this.sm.instanceMatrix.needsUpdate = true;
   }
+}
+
+/** Four torn puffs, one per channel, drawn once instead of from noise at every pixel. */
+function puffs() {
+  const n = 128, d = new Uint8Array(n * n * 4);
+  const h = (x: number, y: number, s: number) => { const v = Math.sin(x * 12.9 + y * 78.2 + s * 37.7) * 43758.5; return v - Math.floor(v); };
+  const v = (x: number, y: number, s: number) => {
+    const i = Math.floor(x), j = Math.floor(y), S = (t: number) => t * t * (3 - 2 * t), a = S(x - i), b = S(y - j);
+    return (h(i, j, s) * (1 - a) + h(i + 1, j, s) * a) * (1 - b) + (h(i, j + 1, s) * (1 - a) + h(i + 1, j + 1, s) * a) * b;
+  };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let c = 0; c < 4; c++) {
+    const p = (x / (n - 1)) * 2 - 1, q = (y / (n - 1)) * 2 - 1, k = v(p * 2.4 + 9, q * 2.4 + 9, c) * 0.65 + v(p * 5 + 20, q * 5 + 20, c + 5) * 0.35;
+    const r = Math.hypot(p, q);
+    d[(y * n + x) * 4 + c] = 255 * (1 - THREE.MathUtils.smoothstep(r + (k - 0.5) * 0.9, 0.15, 1)) * (1 - THREE.MathUtils.smoothstep(r, 0.8, 1));
+  }
+  const t = new THREE.DataTexture(d, n, n);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
 }

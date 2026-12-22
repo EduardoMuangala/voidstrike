@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GRIME, grime, levelMaterial, plain, stack, type LevelMaps } from './surface';
 
 /** Oriented box: centre, half size, yaw. */
 interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string }
@@ -18,6 +19,8 @@ const ZONES = [
   { b: [1.26, 7, 5, 13], p: [3.9, 1.5, 9] },
   { b: [-6, 6, 16.05, 26], p: [0, 1.5, 21] },
 ];
+/** Layers that only the shadow maps see: the building, and what moves in it. */
+export const SHADE = 2, MOVING = 3;
 const CELL = 0.25;
 const GX = -9, GZ = -1, GW = 68, GH = 106;
 
@@ -26,181 +29,49 @@ export const zoneOf = (x: number, z: number) => {
   return i < 0 ? 0 : i;
 };
 
-let noiseTex: THREE.Data3DTexture | null = null;
-/** Random lattice in a texture: one lookup instead of eight hashes per sample. */
-function noise3() {
-  if (noiseTex) return noiseTex;
-  const d = new Uint8Array(32 ** 3);
-  let r = 1234567;
-  for (let i = 0; i < d.length; i++) { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; d[i] = r >> 16; }
-  const t = (noiseTex = new THREE.Data3DTexture(d, 32, 32, 32));
-  t.format = THREE.RedFormat;
-  t.minFilter = t.magFilter = THREE.LinearFilter;
-  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
-  t.unpackAlignment = 1;
-  t.needsUpdate = true;
-  return t;
-}
-
-/** Shared shader edits. `probe` lights moving objects from the baked probe grid instead of a lightmap. */
-export function patch(m: THREE.MeshStandardMaterial, o: { probe?: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; wall?: boolean; weave?: THREE.Texture }) {
-  m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps
-        .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
-        .replace('radiance += iblRadiance;', `
-          float amb = dot( irradiance, vec3( .3, .6, .1 ) );
-          radiance += iblRadiance * clamp( amb / uAmbRef, 0.04, 1.6 );`))
-      // widen highlights where the bumps change faster than the pixels, or thin joints sparkle
-      .replace('#include <lights_physical_fragment>', THREE.ShaderChunk.lights_physical_fragment.replaceAll('nonPerturbedNormal', 'normal'))
-      .replace('#include <common>', '#include <common>\nuniform float uAmbRef;');
-    s.uniforms.uAmbRef = { value: o.probe ? 0.30 : 0.42 };
-    if (o.probe) {
-      s.uniforms.uProbe = o.probe;
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uProbe[6];')
-        .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-          { vec3 wn = inverseTransformDirection( normal, viewMatrix ); vec3 w2 = wn * wn;
-            irradiance += 1.7 * ( w2.x * ( wn.x > 0. ? uProbe[0] : uProbe[1] ) + w2.y * ( wn.y > 0. ? uProbe[2] : uProbe[3] ) + w2.z * ( wn.z > 0. ? uProbe[4] : uProbe[5] ) ); }`);
-    }
-    if (o.probe) // the sensor lifts dark kit out of the murk
-      s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;\n#include <alphatest_fragment>');
-    if (o.tint) {
-      s.uniforms.uTint = o.tint;
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uTint[2];')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float tm = texture2D( metalnessMap, vMetalnessMapUv ).b;
-          diffuseColor.rgb *= tm > .75 ? uTint[0] : tm > .25 ? uTint[1] : vec3( 1. );`)
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness;');
-    }
-    if (o.weave) {
-      // cloth threads that the sculpt's texture is too coarse to hold
-      s.uniforms.uWeave = { value: o.weave };
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uWeave;')
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',
-          'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, texture2D( roughnessMap, vRoughnessMapUv ).g );'));
-    }
-    if (o.wall !== undefined) {
-      s.uniforms.uNoise = { value: noise3() };
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vW;
-          uniform mediump sampler3D uNoise;
-          float n3( vec3 p ) { vec3 i = floor( p ), f = p - i; return texture( uNoise, ( i + f * f * ( 3. - 2. * f ) + .5 ) / 32. ).r; }`)
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float gr = n3( vW * 1.7 ) * .6 + n3( vW * 5.3 ) * .3 + n3( vW * 17. ) * .1;
-          ${o.wall ? `
-          float ed = 1.12 + ( n3( vW * 9. ) - .5 ) * .012;
-          float dado = 1. - smoothstep( ed - .004, ed + .004, vW.y );
-          vec3 paint = diffuseColor.rgb * vec3( .40, .60, .56 );
-          diffuseColor.rgb = mix( diffuseColor.rgb, paint, dado * smoothstep( .30, .36, gr ) );
-          diffuseColor.rgb *= 1. - .75 * ( 1. - smoothstep( .0, .012, abs( vW.y - 1.13 ) ) ) * step( .34, gr );
-          float run = n3( vec3( vW.x * 7., vW.y * .35, vW.z * 7. ) );
-          diffuseColor.rgb *= 1. - .35 * smoothstep( .58, .85, run );
-          diffuseColor.rgb *= mix( .42, 1., smoothstep( -.05, .55, vW.y + ( gr - .5 ) * .7 ) );` : ''}
-          diffuseColor.rgb *= .72 + .5 * gr;`);
-    }
-  };
-  m.customProgramCacheKey = () => [!!o.probe, !!o.tint, o.wall, !!o.weave].join();
-}
-
 export class Level {
   group = new THREE.Group();
   sunDir = new THREE.Vector3();
   sun = new THREE.DirectionalLight();
+  /** Adds no light, only the shadows of what moves. The building's own never change. */
+  movers = new THREE.DirectionalLight(0, 0);
   env: THREE.Texture[] = [];
   weave!: THREE.Texture;
   private data!: LevelData;
   private cols: Collider[] = [];
   private grid = new Uint8Array(GW * GH);
-  private statics: { mesh: THREE.Mesh; zone: number }[] = [];
+  private lit = new Uint8Array(GW * GH);
+  private mesh!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  private envs = { value: [] as THREE.Texture[] };
+  private maps!: LevelMaps;
 
-  async load(gltf: GLTFLoader, base: string, aniso: number) {
-    const tl = new THREE.TextureLoader();
-    const tex = async (u: string, srgb: boolean) => {
-      const t = await tl.loadAsync(base + u);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = aniso;
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    };
-    const [g, data, light, ...maps] = await Promise.all([
+  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, base: string) {
+    const im = new THREE.ImageLoader();
+    const [g, data, light, ...tiles] = await Promise.all([
       gltf.loadAsync(base + 'level.glb'),
-      fetch(base + 'level.json').then((r) => r.json() as Promise<LevelData>),
-      tex('light.webp', true),
-      ...TILED.flatMap((k) => [tex(`tex/${k}_c.webp`, true), tex(`tex/${k}_n.webp`, false)]),
+      fetch(base + 'level.json').then((q) => q.json() as Promise<LevelData>),
+      new THREE.TextureLoader().loadAsync(base + 'light.webp'),
+      ...['c', 'n'].flatMap((k) => TILED.map((n) => im.loadAsync(`${base}tex/${n}_${k}.webp`))),
     ]);
     this.data = data;
+    light.colorSpace = THREE.SRGBColorSpace;
     light.flipY = false;
     light.channel = 1;
-    light.wrapS = light.wrapT = THREE.ClampToEdgeWrapping;
     light.generateMipmaps = false;
     light.minFilter = THREE.LinearFilter;
-    this.weave = maps[TILED.indexOf('fabric') * 2 + 1];
-
-    const mats = new Map<string, THREE.MeshStandardMaterial>();
-    const flat: Record<string, [number, number]> = { dark: [0x181819, 0.5], paper: [0xc9c6be, 0.9], red: [0x9c1712, 0.35], lamp: [0xffffff, 0.5] };
-    const material = (k: string, zone: number) => {
-      const id = k + zone;
-      let m = mats.get(id);
-      if (m) return m;
-      m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: data.scale, metalness: k === 'metal' ? 0.25 : 0, shadowSide: THREE.FrontSide });
-      const i = TILED.indexOf(k);
-      if (i >= 0) {
-        m.map = maps[i * 2];
-        m.normalMap = maps[i * 2 + 1];
-        m.roughnessMap = maps[i * 2 + 1];
-        m.defines = { ...m.defines, USE_PACKED_NORMALMAP: '' };
-      } else {
-        m.color.set(flat[k][0]);
-        m.roughness = flat[k][1];
-      }
-      if (k === 'lamp') { m.emissive.setRGB(0.86, 1, 0.92); m.emissiveIntensity = 13; }
-      patch(m, { wall: k === 'plaster' });
-      // roughness lives in blue next to the packed normal
-      if (i >= 0) {
-        const f = m.onBeforeCompile;
-        m.onBeforeCompile = (s, r) => {
-          f.call(m, s, r);
-          s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D( roughnessMap, vRoughnessMapUv ).b;');
-        };
-        m.customProgramCacheKey = () => 'tiled' + (k === 'plaster');
-      } else m.customProgramCacheKey = () => 'flat';
-      mats.set(id, m);
-      return m;
-    };
-    g.scene.traverse((o) => {
-      const src = o as THREE.Mesh;
-      if (!src.isMesh) return;
-      const name = (src.material as THREE.Material).name;
-      const pos = src.geometry.attributes.position, idx = src.geometry.index!;
-      const split: number[][] = ZONES.map(() => []);
-      for (let i = 0; i < idx.count; i += 3) {
-        const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
-        split[zoneOf((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3)].push(a, b, c);
-      }
-      split.forEach((ix, zone) => {
-        if (!ix.length) return;
-        const geo = new THREE.BufferGeometry();
-        for (const k in src.geometry.attributes) geo.setAttribute(k, src.geometry.attributes[k]);
-        geo.setIndex(ix);
-        const mesh = new THREE.Mesh(geo, material(name, zone));
-        mesh.castShadow = name !== 'paper';
-        mesh.receiveShadow = true;
-        // attributes are shared between zones, so bounds must come from the zone itself
-        const box = new THREE.Box3();
-        const v = new THREE.Vector3();
-        for (const i of ix) box.expandByPoint(v.fromBufferAttribute(pos, i));
-        geo.boundingBox = box;
-        geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-        mesh.matrixAutoUpdate = false;
-        this.group.add(mesh);
-        this.statics.push({ mesh, zone });
-      });
+    this.weave = new THREE.Texture(tiles[TILED.length + TILED.indexOf('fabric')]);
+    this.weave.wrapS = this.weave.wrapT = THREE.RepeatWrapping;
+    this.weave.needsUpdate = true;
+    const mat = levelMaterial(light, data.scale, this.maps = {
+      color: stack(r, [...tiles.slice(0, TILED.length), plain('#fff')], true),
+      bump: stack(r, [...tiles.slice(TILED.length), plain('rgb(128,128,255)')], false),
+      grime: grime(r), env: this.envs,
     });
+    mat.shadowSide = THREE.FrontSide;
+
+    const src: { m: THREE.Mesh; name: string }[] = [];
+    g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) src.push({ m, name: (m.material as THREE.Material).name }); });
+    this.merge(src, mat);
 
     for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) this.cols.push({ x, y, z, hx, hy, hz, c: Math.cos(r), s: Math.sin(r), mat });
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) this.grid[j * GW + i] = this.blocked(GX + (i + 0.5) * CELL, GZ + (j + 0.5) * CELL, 0.3) ? 1 : 0;
@@ -209,17 +80,92 @@ export class Level {
     const e = new THREE.Color().fromArray(data.sunE);
     this.sun.intensity = e.r;
     this.sun.color.setRGB(1, e.g / e.r, e.b / e.r);
-    this.sun.position.set(-1, 1, 12).addScaledVector(this.sunDir, 30);
-    this.sun.target.position.set(-1, 1, 12);
-    this.sun.castShadow = true;
-    const c = this.sun.shadow.camera;
-    c.left = -13; c.right = 13; c.top = 7; c.bottom = -7; c.near = 5; c.far = 60;
-    this.sun.shadow.mapSize.set(4096, 2048);
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.02;
-    this.group.add(this.sun, this.sun.target);
+    for (const [l, w, layer] of [[this.sun, 4096, SHADE], [this.movers, 2048, MOVING]] as [THREE.DirectionalLight, number, number][]) {
+      l.position.set(-1, 1, 12).addScaledVector(this.sunDir, 30);
+      l.target.position.set(-1, 1, 12);
+      l.castShadow = true;
+      const s = l.shadow, c = s.camera;
+      c.left = -13; c.right = 13; c.top = 7; c.bottom = -7; c.near = 5; c.far = 60;
+      c.layers.set(layer);
+      s.mapSize.set(w, w / 2);
+      s.bias = -0.0006;
+      s.normalBias = 0.02;
+      s.radius = w / 1600; // about 2 cm of soft edge, as from a real window
+      s.autoUpdate = false;
+      s.needsUpdate = true;
+      this.group.add(l, l.target);
+    }
+    // where someone standing would touch the sun
+    const o = new THREE.Vector3();
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) for (let y = 0.15; y < 1.9; y += 0.35) {
+      o.set(GX + (i + 0.5) * CELL, y, GZ + (j + 0.5) * CELL);
+      if (this.lit[j * GW + i] || zoneOutside(o.x, o.z)) continue;
+      const r = this.raycast(o, this.sunDir, 60), d = this.sunDir;
+      // the ceiling only counts over the building
+      if (r && !(r.mat === 'ceiling' && zoneOutside(o.x + d.x * r.t, o.z + d.z * r.t))) continue;
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = (j + b) * GW + i + a; if (k >= 0 && k < this.lit.length) this.lit[k] = 1; }
+    }
     this.group.add(this.sky());
   }
+
+  /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
+  private merge(src: { m: THREE.Mesh; name: string }[], mat: THREE.MeshStandardMaterial) {
+    const n = src.reduce((k, { m }) => k + m.geometry.attributes.position.count, 0), f = (k: number) => new Float32Array(n * k);
+    const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
+    const all: number[] = [], cast: number[] = [];
+    const flat: Record<string, [number, number]> = { dark: [0x181819, 0.5], paper: [0xc9c6be, 0.9], red: [0x9c1712, 0.35], lamp: [0xffffff, 0.5] };
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), c = new THREE.Color();
+    let at = 0;
+    for (const { m, name } of src) {
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, L = g.attributes.uv1, I = g.index!, k = TILED.indexOf(name);
+      c.set(k < 0 ? flat[name][0] : 0xffffff);
+      for (let i = 0; i < P.count; i++) {
+        const j = at + i, x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
+        pos.set([x, y, z], j * 3);
+        nor.set([N.getX(i), N.getY(i), N.getZ(i)], j * 3);
+        uv.set([U.getX(i), -U.getY(i)], j * 2); // the tiles are stored top row first
+        uv1.set([L.getX(i), L.getY(i)], j * 2);
+        const [u, v, w] = nx >= ny && nx >= nz ? [z, y, x] : nz >= ny ? [x, y, z] : [x, z, y];
+        gr.set([u / GRIME + Math.round(w * 8) * 0.377, v / GRIME], j * 2);
+        am.set([k < 0 ? TILED.length : k, name === 'metal' ? 0.25 : 0, k < 0 ? flat[name][1] : 1, name === 'plaster' ? 1 : name === 'lamp' ? 2 : 0], j * 4);
+        col.set([c.r, c.g, c.b, 0], j * 4);
+      }
+      for (let i = 0; i < I.count; i += 3) {
+        const q = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], t = q.map((v) => v + at);
+        const zone = zoneOf((P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3);
+        all.push(...t);
+        if (name !== 'paper') cast.push(...t);
+        // directions in which the tile's axes run over the surface
+        A.fromBufferAttribute(P, q[1]).sub(B.fromBufferAttribute(P, q[0]));
+        const e1 = A.clone(), e2 = A.fromBufferAttribute(P, q[2]).sub(B).clone();
+        const u1 = U.getX(q[1]) - U.getX(q[0]), v1 = U.getY(q[1]) - U.getY(q[0]), u2 = U.getX(q[2]) - U.getX(q[0]), v2 = U.getY(q[2]) - U.getY(q[0]), d = Math.sign(u1 * v2 - u2 * v1) || 1;
+        const T = e1.clone().multiplyScalar(v2 * d).addScaledVector(e2, -v1 * d).normalize(), S = e2.clone().multiplyScalar(u1 * d).addScaledVector(e1, -u2 * d).normalize();
+        for (const j of t) { col[j * 4 + 3] = zone; for (let a = 0; a < 3; a++) { tan[j * 3 + a] += T.getComponent(a); bit[j * 3 + a] += S.getComponent(a); } }
+      }
+      at += P.count;
+    }
+    for (const a of [tan, bit]) for (let i = 0; i < a.length; i += 3) { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; a[i] /= l; a[i + 1] /= l; a[i + 2] /= l; }
+    const attr: Record<string, THREE.BufferAttribute> = {};
+    for (const [k, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['aTan', tan, 3], ['aBit', bit, 3], ['aGr', gr, 2], ['aMat', am, 4], ['aCol', col, 4]] as [string, Float32Array, number][]) attr[k] = new THREE.BufferAttribute(a, s);
+    const geo = (ix: number[], names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); q.setIndex(new THREE.BufferAttribute(new Uint16Array(ix), 1)); return q; };
+    const bare = geo(cast, ['position']);
+    this.mesh = new THREE.Mesh(geo(all), mat);
+    this.mesh.receiveShadow = true;
+    this.mesh.renderOrder = 1;
+    // only its depth, first of all: whatever a wall hides is then never shaded
+    const depth = new THREE.Mesh(bare, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    depth.renderOrder = -4;
+    const shade = new THREE.Mesh(bare, new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide }));
+    shade.castShadow = true;
+    shade.layers.set(SHADE);
+    for (const o of [this.mesh, depth, shade]) { o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); }
+  }
+
+  /** The textures seen at a slant. */
+  get tiles() { return [this.maps.color, this.maps.bump]; }
+
+  /** Can sunlight touch someone standing at p? */
+  sunny(p: THREE.Vector3) { return this.lit[Math.floor((p.z - GZ) / CELL) * GW + Math.floor((p.x - GX) / CELL)] === 1; }
 
   private sky() {
     const s = this.data.sky;
@@ -254,11 +200,9 @@ export class Level {
       return t;
     });
     pm.dispose();
-    for (const { mesh, zone } of this.statics) {
-      const m = mesh.material as THREE.MeshStandardMaterial;
-      m.envMap = this.env[zone];
-      m.needsUpdate = true;
-    }
+    this.envs.value = this.env;
+    this.mesh.material.envMap = this.env[0];
+    this.mesh.material.needsUpdate = true;
   }
 
   /** Trilinear lookup of the baked ambient cube. */
@@ -280,28 +224,26 @@ export class Level {
   }
 
   raycast(o: THREE.Vector3, d: THREE.Vector3, max: number): RayHit | null {
-    let best = max, hit: RayHit | null = null;
-    const test = (t: number, nx: number, ny: number, nz: number, mat: string) => {
-      if (t > 0 && t < best) { best = t; hit = { t, n: new THREE.Vector3(nx, ny, nz), mat }; }
-    };
-    if (d.y < 0) test(-o.y / d.y, 0, 1, 0, 'floor');
-    if (d.y > 0) test((this.data.height - o.y) / d.y, 0, -1, 0, 'ceiling');
+    let best = max, ax = -1, sg = 0, hit: Collider | null = null;
+    if (d.y < 0 && -o.y / d.y > 0 && -o.y / d.y < best) { best = -o.y / d.y; ax = 3; }
+    if (d.y > 0) { const t = (this.data.height - o.y) / d.y; if (t > 0 && t < best) { best = t; ax = 4; } }
+    const iy = 1 / (d.y || 1e-9);
     for (const c of this.cols) {
-      const px = o.x - c.x, py = o.y - c.y, pz = o.z - c.z;
-      const lo = [c.c * px - c.s * pz, py, c.s * px + c.c * pz], ld = [c.c * d.x - c.s * d.z, d.y, c.s * d.x + c.c * d.z], h = [c.hx, c.hy, c.hz];
-      let t0 = -Infinity, t1 = Infinity, ax = 0, sg = 0;
-      for (let i = 0; i < 3; i++) {
-        const inv = 1 / (ld[i] || 1e-9);
-        const a = (-h[i] - lo[i]) * inv, b = (h[i] - lo[i]) * inv;
-        const n = Math.min(a, b);
-        if (n > t0) { t0 = n; ax = i; sg = -Math.sign(ld[i]); }
-        t1 = Math.min(t1, Math.max(a, b));
-      }
-      if (t0 > t1 || t0 <= 0 || t0 >= best) continue;
-      const nx = ax === 0 ? sg : 0, nz = ax === 2 ? sg : 0;
-      test(t0, c.c * nx + c.s * nz, ax === 1 ? sg : 0, -c.s * nx + c.c * nz, c.mat);
+      const px = o.x - c.x, pz = o.z - c.z;
+      const ix = 1 / (c.c * d.x - c.s * d.z || 1e-9), iz = 1 / (c.s * d.x + c.c * d.z || 1e-9);
+      const x = -(c.c * px - c.s * pz) * ix, y = (c.y - o.y) * iy, z = -(c.s * px + c.c * pz) * iz;
+      const rx = c.hx * Math.abs(ix), ry = c.hy * Math.abs(iy), rz = c.hz * Math.abs(iz);
+      const t0 = Math.max(x - rx, y - ry, z - rz);
+      if (t0 <= 0 || t0 >= best || t0 > Math.min(x + rx, y + ry, z + rz)) continue;
+      best = t0;
+      hit = c;
+      ax = t0 === x - rx ? 0 : t0 === y - ry ? 1 : 2;
+      sg = -Math.sign(ax === 0 ? ix : ax === 1 ? iy : iz);
     }
-    return hit;
+    if (ax < 0) return null;
+    if (!hit) return { t: best, n: new THREE.Vector3(0, ax === 3 ? 1 : -1, 0), mat: ax === 3 ? 'floor' : 'ceiling' };
+    const nx = ax === 0 ? sg : 0, nz = ax === 2 ? sg : 0;
+    return { t: best, n: new THREE.Vector3(hit.c * nx + hit.s * nz, ax === 1 ? sg : 0, -hit.s * nx + hit.c * nz), mat: hit.mat };
   }
 
   clear(a: THREE.Vector3, b: THREE.Vector3) {

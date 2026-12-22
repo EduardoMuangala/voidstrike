@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
-import { Governor, Lods, PRESETS, choose } from './detail';
+import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import { Fx } from './fx';
 import { Guard, type GuardWorld } from './guard';
 import { FAR, Lens, NEAR } from './lens';
-import { Level, patch, zoneOf } from './level';
+import { Level, MOVING, zoneOf } from './level';
 import { Player, type Keys } from './player';
 import { Sound } from './sound';
+import { actorMaterial, setAniso } from './surface';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 const ROUTES: [number, number][][] = [
@@ -30,7 +31,11 @@ $('hud').innerHTML = `
   <button id="go" disabled>A carregar…</button></div></div>`;
 
 const canvas = $<HTMLCanvasElement>('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
+const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' }) ?? undefined;
+const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false });
+// asking for the compiler's log stalls the first use of every shader
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -45,71 +50,80 @@ let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [];
 let models: { guard: GLTF; arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'play' | 'over' = 'menu';
 let time = 0, clock = 0, overT = 0, msgT = 0;
-let mode = 'auto', autoLevel = 1, level_ = 1, sens = 1, ticks = 0;
-const gov = new Governor(), lods = new Lods();
-let owned: THREE.Material[] = [];
+let mode = 'auto', best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, sens = 1, osdT = 0, zone = -1, stale = true;
+const pacer = new Pacer(), lods = new Lods();
+let watch: Stopwatch;
 const actors = new THREE.Group();
 
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: [number, number]; weave?: boolean } = {}) {
-  const s = src.scene.getObjectByProperty('type', 'SkinnedMesh') ?? src.scene.getObjectByProperty('type', 'Mesh');
-  const m = ((s as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
-  m.metalness = 0;
-  m.shadowSide = THREE.FrontSide;
+const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: [number, number]; weave?: boolean; metal?: boolean } = {}) {
+  const m = ((src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
+  // gun metal reads the third channel as real metalness, people as a tint mask
+  m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
-  owned.push(m);
-  patch(m, { probe: { value: probe }, tint: { value: (o.tint ?? [0xffffff, 0xffffff]).map((c) => new THREE.Color(c)) }, weave: o.weave ? level.weave : undefined });
-  return m;
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint.map((c) => new THREE.Color(c)) }, weave: o.weave ? level.weave : undefined });
 }
-/** Gun metal reads the third channel as real metalness instead of a tint mask. */
-function gunMaterial(src: GLTF, probe: THREE.Vector3[]) {
-  const m = material(src, probe);
-  m.metalness = 1;
-  patch(m, { probe: { value: probe } });
-  return m;
-}
-function dress(o: THREE.Object3D, m: THREE.Material, shadow = true) {
+/** Materials live as long as the page, so a new round builds nothing the graphics card has to wait for. */
+type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial };
+let kits: Kit[] = [], sharp: THREE.Texture[] = [];
+const kit = (src: GLTF, o: Parameters<typeof material>[2]): Kit => {
+  const probe = cube();
+  return { probe, skin: material(src, probe, o), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }) };
+};
+const shadeMat = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
+
+function dress(o: THREE.Object3D, m: THREE.Material) {
   o.traverse((c) => {
     const k = c as THREE.Mesh;
     if (!k.isMesh) return;
     k.material = m;
-    k.castShadow = shadow;
     k.receiveShadow = true;
     k.frustumCulled = false;
   });
   return o;
 }
+/** Only the shadow maps see this copy, made of the lightest mesh. */
+function caster(o: THREE.Object3D) {
+  const m = o.getObjectByProperty('isMesh', true) as THREE.SkinnedMesh, g = lods.least(o);
+  const c = m.isSkinnedMesh ? new THREE.SkinnedMesh(g, shadeMat) : new THREE.Mesh(g, shadeMat);
+  if (m.isSkinnedMesh) (c as unknown as THREE.SkinnedMesh).bind(m.skeleton, m.bindMatrix);
+  c.castShadow = true;
+  c.frustumCulled = false;
+  c.layers.set(MOVING);
+  m.parent!.add(c);
+}
 
 function reset() {
+  actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
-  const old = owned;
-  owned = [];
   guards = ROUTES.map((r, i) => {
-    const probe = Array.from({ length: 6 }, () => new THREE.Vector3());
-    const gun = new THREE.Group();
-    const gm = gunMaterial(models.gun, probe);
-    const parts = [dress(models.gun.scene.clone(), gm), dress(models.mag.scene.clone(), gunMaterial(models.mag, probe))];
+    const k = kits[i], gun = new THREE.Group();
+    const parts = [dress(models.gun.scene.clone(), k.gun), dress(models.mag.scene.clone(), k.mag)];
     for (const p of parts) p.traverse((o) => { o.frustumCulled = true; });
     gun.add(...parts);
-    const man = dress(clone(models.guard.scene), material(models.guard, probe, { tint: TINTS[i], weave: true }));
+    const man = dress(clone(models.guard.scene), k.skin);
     const g = new Guard(man, gun, r, actors);
     const set = [lods.attach(man, 'guard'), lods.attach(parts[0], 'carbine'), lods.attach(parts[1], 'mag')];
     g.detail = (d) => { for (const f of set) f(d); };
-    g.probe = probe;
+    g.probe = k.probe;
+    caster(man);
+    caster(parts[0]);
     return g;
   });
-  const probe = Array.from({ length: 6 }, () => new THREE.Vector3());
-  player = new Player(dress(clone(models.arms.scene), material(models.arms, probe, { weave: true })), dress(models.gun.scene.clone(), gunMaterial(models.gun, probe)), dress(models.mag.scene.clone(), gunMaterial(models.mag, probe)), level, snd);
-  player.probe = probe;
+  const k = kits[ROUTES.length], arms = dress(clone(models.arms.scene), k.skin), gun = dress(models.gun.scene.clone(), k.gun);
+  player = new Player(arms, gun, dress(models.mag.scene.clone(), k.mag), level, snd);
+  player.probe = k.probe;
   player.onFire = playerFire;
+  lods.attach(gun, 'carbine');
+  caster(gun);
+  arms.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.layers.enable(MOVING); } });
   actors.add(player.gun, player.rig.root);
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
-  // hold on to the compiled shaders before letting the old materials go
-  if (old.length) for (const lit of [true, false]) { player.spot.visible = lit; renderer.compile(scene, cam); }
-  for (const m of old) m.dispose();
   time = 0;
+  zone = -1;
   lens.dead = lens.damage = 0;
+  lens.cut();
 }
 
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
@@ -187,29 +201,39 @@ function finish(win: boolean) {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight, q = PRESETS[level_];
-  const r = Math.min(devicePixelRatio, Math.sqrt((q.mp * 1e6) / (w * h)));
+  const w = innerWidth, h = innerHeight, q = LOOKS[pacer.look];
+  const r = Math.min(devicePixelRatio, Math.sqrt((q.out * 1e6) / (w * h)));
+  pacer.win = (w * h * devicePixelRatio ** 2) / 1e6;
   const W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-  renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
-  lens.resize(W, H, q);
-  const sh = level.sun.shadow;
-  if (sh.mapSize.x !== q.shadow) { sh.mapSize.set(q.shadow, q.shadow / 2); sh.map?.dispose(); sh.map = null; }
-  sh.needsUpdate = true;
+  lens.resize(W, H, dense(pacer.look, pacer.win), q);
+  lens.density(pacer.scale);
+  for (const t of sharp) setAniso(renderer, t, q.aniso);
+  shown = pacer.look;
+  stale = true;
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
-
-function setLevel(l: number) {
-  if (l === level_) return;
-  level_ = l;
-  resize();
+/** Shows what the pacer asks for. */
+function apply() {
+  if (pacer.look !== shown) resize(); else lens.density(pacer.scale);
   showFps();
 }
+function choose() {
+  const ms = pacer.period * 1000, l = Number(mode);
+  pacer.auto = mode === 'auto';
+  if (pacer.auto) pacer.set(best.look, best.scale, best.every);
+  else {
+    let n = 1;
+    while (best.cost(l) > n * ms * 0.9 && (n + 1) * ms < 17.5) n++;
+    pacer.set(l, 1, n);
+  }
+  apply();
+}
 function showFps() {
-  const q = PRESETS[level_], t = `${gov.fps ? Math.round(gov.fps) : '--'} fps · qualidade ${q.name}`;
-  $('bl').textContent = t;
-  $('fps').textContent = state === 'menu' ? `Escolhida para este computador: ${PRESETS[autoLevel].name}` : t;
+  const q = LOOKS[pacer.look];
+  $('bl').textContent = `${pacer.fps ? Math.round(pacer.fps) : '--'} fps · ecrã ${Math.round(1 / pacer.period)} Hz · ${q.name} ${Math.round(pacer.scale * 100)}%${pacer.gpu ? ` · placa ${pacer.gpu.toFixed(1)} ms` : ''}`;
+  $('fps').textContent = `Escolhida para este computador: ${LOOKS[best.look].name}`;
 }
 const text = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 
@@ -220,16 +244,18 @@ function osd() {
   text('now', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
   text('tr', `VOID CAM 03\nUNIDADE 7 · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}`);
   text('br', `${player.ammo} / ${player.reserve}`);
-  const eye = $('eye');
+}
+const eye = $('eye'), arrow = eye.firstElementChild as HTMLElement;
+let eyeOn = false;
+/** Points at whoever is about to notice the player. */
+function warnEye() {
   let top: Guard | null = null;
   for (const g of guards) if (g.mood !== 'dead' && g.mood !== 'combat' && g.notice > 0.04 && (!top || g.notice > top.notice)) top = g;
-  eye.style.opacity = top ? String(Math.min(1, 0.25 + top.notice)) : '0';
-  if (top) {
-    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), t = top.pos.clone().sub(player.pos);
-    const a = Math.atan2(f.x, f.z) - Math.atan2(t.x, t.z);
-    eye.style.transform = `rotate(${a}rad)`;
-    (eye.firstElementChild as HTMLElement).style.borderColor = top.notice > 0.6 ? '#ff5a3c' : '#fff';
-  }
+  if (!top) { if (eyeOn) eye.style.opacity = '0'; eyeOn = false; return; }
+  eyeOn = true;
+  eye.style.opacity = String(Math.min(1, 0.25 + top.notice));
+  eye.style.transform = `rotate(${player.yaw - Math.atan2(top.pos.x - player.pos.x, top.pos.z - player.pos.z)}rad)`;
+  arrow.style.borderColor = top.notice > 0.6 ? '#ff5a3c' : '#fff';
 }
 
 function step(dt: number) {
@@ -241,14 +267,15 @@ function step(dt: number) {
   keys.run = down.has('ShiftLeft');
   if (drag && edge) player.look(edge * dt * 2.4, 0);
   player.update(keys, cam, dt);
-  (player.gun.children[0] as THREE.Object3D).traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m) m.envMap = level.env[zoneOf(player.pos.x, player.pos.z)]; });
+  const at = zoneOf(player.pos.x, player.pos.z);
+  if (at !== zone) { zone = at; for (const m of [kits[ROUTES.length].gun, kits[ROUTES.length].mag]) m.envMap = level.env[at]; }
   world.eye.copy(player.eye);
   world.alive = player.hp > 0;
   world.visible = 0.42 + player.noise * 0.35 + (player.torch ? 0.7 : 0) - (keys.crouch ? 0.17 : 0);
   if (player.noise > 0.9 && state === 'play' && Math.random() < dt * 3) noise(player.pos, 6.5, false);
   if (state !== 'menu') for (const g of guards) g.update(dt, world);
   for (const g of guards) g.detail?.(g.pos.distanceTo(player.pos) * (1 - player.ads * 0.3));
-  fx.update(dt, renderer.domElement.height);
+  fx.update(dt);
   lens.damage += (Math.min(1, (100 - player.hp) / 85) - lens.damage) * Math.min(1, dt * 6);
   snd.listen(player.eye, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion));
   if ((msgT -= dt) < 0) $('msg').style.opacity = '0';
@@ -263,46 +290,106 @@ function step(dt: number) {
     if (player.hp <= 0) lens.dead = Math.min(1, overT / 1.6);
     if (overT > 2.2 && $('panel').hidden) { $('panel').hidden = false; document.exitPointerLock?.(); }
   }
-  osd();
+  warnEye();
+  if ((osdT -= dt) < 0) { osdT = 0.1; osd(); }
 }
 
+const spot_ = new THREE.Vector3();
 function draw(dt: number) {
-  const s = level.sun.shadow;
-  if (ticks++ % PRESETS[level_].every === 0) s.needsUpdate = true;
+  // the building's shadows never change, so only people in the sun cost anything
+  let on = level.sunny(player.pos);
+  for (const g of guards) on ||= level.sunny(g.mood === 'dead' ? spot_.copy(g.joint('hips')) : g.pos);
+  const s = level.movers.shadow;
+  s.needsUpdate = on;
+  s.intensity = on ? 1 : 0;
   lens.render(scene, cam, clock, dt);
 }
 
-/** Time a few real frames so the first second of play is already smooth. */
-function benchmark() {
-  const gl = renderer.getContext(), px = new Uint8Array(4), t: number[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = performance.now();
-    draw(0.016);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the GPU
-    t.push(performance.now() - a);
-    if (t[t.length - 1] > 400) break;
-  }
-  return t.sort((a, b) => a - b)[t.length >> 1];
+const pixel = new Uint8Array(4);
+function drawn() {
+  const gl = renderer.getContext(), a = performance.now();
+  draw(0.016);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // waits for the graphics card
+  return performance.now() - a;
 }
+/** Milliseconds for a frame at the heaviest spot of the building. */
+function measure() {
+  const t: number[] = [], t0 = performance.now();
+  // cards sleep between jobs, so the first frames only wake them up
+  while (t.length < 3 || (performance.now() - t0 < 180 && t.length < 60)) { t.push(drawn()); if (t[0] > 700) break; }
+  return t.slice(t.length >> 1).sort((a, b) => a - b)[t.length >> 2];
+}
+function benchmark(): Plan {
+  const p = cam.position.clone(), q = cam.quaternion.clone();
+  cam.position.set(0.2, 1.6, 16.8);
+  cam.quaternion.setFromEuler(new THREE.Euler(0, Math.PI - 0.1, 0, 'YXZ'));
+  const at = (look: number) => { pacer.look = look; pacer.scale = 1; resize(); lens.cut(); return measure(); };
+  const a = at(1), other = a > 40 ? 0 : a > 9 ? 2 : 4, b = at(other);
+  cam.position.copy(p);
+  cam.quaternion.copy(q);
+  lens.cut();
+  return plan(a, dense(1, pacer.win), b, dense(other, pacer.win), pacer.period, pacer.win);
+}
+
+/** Draws everything there is once, so that nothing has to be built while playing. */
+async function warm() {
+  const hidden: THREE.Object3D[] = [], culled: THREE.Object3D[] = [];
+  fx.puff(player.eye, new THREE.Vector3(), 1, 0.01, 0.01, new THREE.Color(), 0);
+  fx.update(0);
+  scene.traverse((o) => {
+    if (!o.visible) { hidden.push(o); o.visible = true; }
+    if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.lightMap]) if (t) renderer.initTexture(t);
+  });
+  await lens.compile(scene, cam);
+  player.torch = true;
+  for (const d of [1, 5, 20]) {
+    for (const g of guards) g.detail?.(d);
+    player.spot.shadow.needsUpdate = true;
+    level.movers.shadow.intensity = 1;
+    level.movers.shadow.needsUpdate = true;
+    lens.render(scene, cam, clock, 0.016);
+  }
+  player.torch = false;
+  drawn();
+  for (const o of hidden) o.visible = false;
+  for (const o of culled) o.frustumCulled = true;
+}
+
 /** True when the browser is drawing 3D without the graphics card. */
 function software() {
   const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
   return /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
 }
 
-let lastT = 0;
+let lastT = 0, lastBeat = 0;
 function loop(t: number) {
   requestAnimationFrame(loop);
+  pacer.beat((t - lastBeat) / 1000);
+  lastBeat = t;
   const raw = (t - lastT) / 1000;
+  if (!pacer.due(raw)) return;
   lastT = t;
   const paused = !$('panel').hidden && state === 'play';
-  const dt = Math.min(raw, 0.05);
+  if (paused && !stale) return;
+  stale = false;
+  const dt = Math.min(pacer.snap(raw), 0.05);
   if (!paused) step(dt);
+  watch.begin();
   draw(dt);
+  watch.end();
   if (state !== 'play' || paused) return;
-  const before = gov.fps, l = gov.frame(raw, level_, mode === 'auto');
-  if (l !== level_) { autoLevel = l; setLevel(l); } else if (gov.fps !== before) showFps();
+  pacer.gpu = watch.ms;
+  const before = pacer.fps;
+  if (pacer.frame(raw)) apply(); else if (pacer.fps !== before) showFps();
 }
+
+// while the files load, find out how often this screen refreshes
+const beats: number[] = [];
+let beat0 = 0, booting = true;
+function beat(t: number) { if (beat0) beats.push((t - beat0) / 1000); beat0 = t; if (booting) requestAnimationFrame(beat); }
+requestAnimationFrame(beat);
 
 async function boot() {
   // embedded textures then load as plain images, which works under stricter page policies than fetch(blob:)
@@ -310,31 +397,34 @@ async function boot() {
   const gltf = new GLTFLoader();
   const [[guard, arms, gun, mag]] = await Promise.all([
     Promise.all(['guard', 'arms', 'carbine', 'mag'].map((n) => gltf.loadAsync(`${BASE}${n}.glb`))),
-    level.load(gltf, BASE, 8),
+    level.load(gltf, renderer, BASE),
     lods.load(BASE),
   ]);
+  booting = false;
   models = { guard, arms, gun, mag };
+  renderer.setPixelRatio(1);
   scene.add(level.group, actors);
-  lens = new Lens(renderer, level.sun);
+  lens = new Lens(renderer, level.sun, scene);
+  watch = new Stopwatch(renderer.getContext() as WebGL2RenderingContext);
   level.capture(renderer, scene);
   fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, envMap: level.env[0], emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
   fx.onShell = (p) => snd.shell(p);
   scene.add(fx.group);
+  kits = [...TINTS.map((tint) => kit(guard, { tint, weave: true })), kit(arms, { weave: true })];
+  sharp = [...level.tiles, ...kits.flatMap((k) => [k.skin, k.gun]).flatMap((m) => [(m as THREE.MeshStandardMaterial).map!, (m as THREE.MeshStandardMaterial).normalMap!])];
   reset();
-  level.sun.shadow.autoUpdate = false;
   resize();
   addEventListener('resize', resize);
   step(0.001);
-  // build every shader and upload every texture now, not at the first shot or when the torch comes on
-  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.lightMap]) if (t) renderer.initTexture(t); });
-  for (const lit of [true, false]) { player.spot.visible = lit; await renderer.compileAsync(scene, cam); draw(0.016); }
-  autoLevel = choose(benchmark());
-  try { const o = JSON.parse(localStorage.getItem('voidstrike.bodycam') ?? '{}') as { q?: string; sens?: number }; if (o.q === 'auto' || PRESETS[Number(o.q)]) mode = o.q!; if (o.sens) sens = o.sens; } catch { /* storage can be off */ }
+  await warm();
+  if (beats.length > 11) pacer.period = rhythm(beats);
+  best = benchmark();
+  try { const o = JSON.parse(localStorage.getItem('voidstrike.bodycam') ?? '{}') as { q?: string; sens?: number }; if (o.q === 'auto' || LOOKS[Number(o.q)]) mode = o.q!; if (o.sens) sens = o.sens; } catch { /* storage can be off */ }
   $<HTMLSelectElement>('q').value = mode;
   $<HTMLInputElement>('sens').value = String(sens);
-  setLevel(mode === 'auto' ? autoLevel : Number(mode));
-  showFps();
+  choose();
   if (software()) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
+  else if (pacer.period > 1 / 40) $('txt').textContent = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
   requestAnimationFrame(loop);
   const go = $<HTMLButtonElement>('go');
   go.disabled = false;
@@ -345,8 +435,7 @@ function options() {
   mode = $<HTMLSelectElement>('q').value;
   sens = Number($<HTMLInputElement>('sens').value);
   try { localStorage.setItem('voidstrike.bodycam', JSON.stringify({ q: mode, sens })); } catch { /* storage can be off */ }
-  gov.reset();
-  setLevel(mode === 'auto' ? autoLevel : Number(mode));
+  choose();
 }
 $('opt').addEventListener('input', options);
 $('opt').addEventListener('submit', (e) => e.preventDefault());
@@ -359,19 +448,34 @@ function enter() {
   if (state !== 'play') { if (state === 'over') reset(); state = 'play'; snd.beep(); say('Três salas e um átrio. Vai com calma.', 3.5); }
   $('panel').hidden = true;
   drag = false;
-  Promise.resolve(canvas.requestPointerLock?.()).catch(() => { drag = true; });
+  capture();
+}
+let promised = false;
+/** Hides the cursor and reads the mouse directly, without the system's acceleration where the browser can. */
+function capture(raw = true) {
+  const p = canvas.requestPointerLock?.(raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
+  promised = !!p;
+  if (!canvas.requestPointerLock) drag = true;
+  p?.catch(() => { if (raw) capture(false); else drag = true; });
 }
 $('go').addEventListener('click', enter);
-document.addEventListener('pointerlockerror', () => { drag = true; });
+document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
 document.addEventListener('pointerlockchange', () => {
+  if (locked()) drag = false;
   if (locked() || state !== 'play' || drag) return;
   down.clear();
   keys.fire = keys.ads = false;
   $('ttl').textContent = 'Em pausa';
   $('go').textContent = 'Continuar';
   $('panel').hidden = false;
+  stale = true;
 });
-addEventListener('mousemove', (e) => { if ((locked() || drag) && $('panel').hidden) player.look(e.movementX * 0.0019 * sens, e.movementY * 0.0019 * sens);
+let far = 0;
+addEventListener('mousemove', (e) => {
+  // some systems report one huge jump when the hidden cursor is put back in the middle
+  const m = Math.hypot(e.movementX, e.movementY), odd = m > 600 && far < 40;
+  far = m;
+  if ((locked() || drag) && $('panel').hidden && !odd) player.look(e.movementX * 0.0019 * sens, e.movementY * 0.0019 * sens);
   // without capture the cursor runs out of room, so the borders keep turning
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
@@ -394,4 +498,4 @@ addEventListener('keyup', (e) => down.delete(e.code));
 
 boot().catch((e) => { console.error(e); $('go').textContent = 'Não foi possível carregar'; $('txt').textContent = 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.'; });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => { if (dt > 0.1) level.sun.shadow.needsUpdate = true; draw(dt); }, setLevel, scene, benchmark, get lens() { return lens; }, world, renderer, level, get state() { return state; } } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, get lens() { return lens; }, get fx() { return fx; }, world, renderer, level, get state() { return state; } } });

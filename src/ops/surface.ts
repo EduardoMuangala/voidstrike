@@ -1,0 +1,208 @@
+import * as THREE from 'three';
+
+/**
+ * Three's physically based shading with the repeated work removed: every texture is read once,
+ * and a light that is off, behind the surface or in shadow costs one comparison.
+ */
+const CH = THREE.ShaderChunk;
+const from = CH.lights_fragment_begin.indexOf('IncidentLight directLight;'), to = CH.lights_fragment_begin.indexOf('#if defined( RE_IndirectDiffuse )');
+if (from < 0 || to < 0) throw new Error('three.js changed its lighting shader');
+const RE = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+const LIGHTS = CH.lights_fragment_begin.slice(0, from) + `
+  IncidentLight directLight;
+  #if NUM_POINT_LIGHTS > 0
+    if ( pointLights[ 0 ].color.r > 0. ) { getPointLightInfo( pointLights[ 0 ], geometryPosition, directLight ); ${RE} }
+  #endif
+  #if NUM_SPOT_LIGHTS > 0
+    if ( spotLights[ 0 ].color.r > 0. ) {
+      getSpotLightInfo( spotLights[ 0 ], geometryPosition, directLight );
+      if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) {
+        #if NUM_SPOT_LIGHT_SHADOWS > 0
+          directLight.color *= shade( spotShadowMap[ 0 ], spotLightShadows[ 0 ].shadowRadius / spotLightShadows[ 0 ].shadowMapSize, spotLightShadows[ 0 ].shadowBias, vSpotLightCoord[ 0 ] );
+        #endif
+        ${RE}
+      }
+    }
+  #endif
+  #if NUM_DIR_LIGHTS > 0
+    getDirectionalLightInfo( directionalLights[ 0 ], directLight );
+    if ( dot( geometryNormal, directLight.direction ) > 0. ) {
+      float sh = 1.;
+      #if NUM_DIR_LIGHT_SHADOWS > 0
+        sh = shade( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowRadius / directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ] );
+      #endif
+      // the building's shadows are drawn once; whatever moves has its own small map
+      #if NUM_DIR_LIGHT_SHADOWS > 1
+        if ( sh > 0. && directionalLightShadows[ 1 ].shadowIntensity > 0. ) sh *= shade( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowRadius / directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] );
+      #endif
+      if ( sh > 0. ) { directLight.color *= sh; ${RE} }
+    }
+  #endif
+` + CH.lights_fragment_begin.slice(to);
+
+/** Five filtered reads on a disc that is turned per pixel, with one sine and cosine instead of ten. */
+const SHADE = `
+  #ifdef USE_SHADOWMAP
+    float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c ) {
+      vec3 q = c.xyz / c.w; q.z += bias;
+      if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return 1.;
+      float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ); mat2 t = mat2( k.x * r.x, k.y * r.y, -k.y * r.x, k.x * r.y );
+      return .2 * ( texture( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ) )
+        + texture( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ) ) );
+    }
+  #endif`;
+
+/** Reflections fade with the baked light around the point, so dark corners do not shine. */
+const MAPS = CH.lights_fragment_maps
+  .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+  .replace('radiance += iblRadiance;', 'radiance += iblRadiance * clamp( dot( irradiance, vec3( .3, .6, .1 ) ) / uAmbRef, 0.04, 1.6 );');
+
+type Shader = THREE.WebGLProgramParametersWithUniforms;
+function base(s: Shader, amb: number, pars: string) {
+  s.uniforms.uAmbRef = { value: amb };
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uAmbRef;\n' + pars)
+    .replace('#include <shadowmap_pars_fragment>', CH.shadowmap_pars_fragment + SHADE)
+    .replace('#include <lights_fragment_begin>', LIGHTS)
+    .replace('#include <lights_fragment_maps>', MAPS)
+    // widen highlights where the bumps change faster than the pixels, or thin joints sparkle
+    .replace('#include <lights_physical_fragment>', CH.lights_physical_fragment.replaceAll('nonPerturbedNormal', 'normal'));
+}
+
+export interface LevelMaps { color: THREE.Texture; bump: THREE.Texture; grime: THREE.Texture; env: { value: THREE.Texture[] } }
+/** One material for the whole building: surface type, reflection room and tint travel with the vertices. */
+export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMaps) {
+  const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale });
+  m.onBeforeCompile = (s) => {
+    base(s, 0.42, `
+      uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime; uniform samplerCube uEnv[ 4 ];
+      varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; flat varying vec4 vM; flat varying vec4 vC;
+      vec3 room( vec3 d, float l ) { int z = int( vC.w + .5 ); return z == 0 ? textureLod( uEnv[ 0 ], d, l ).rgb : z == 1 ? textureLod( uEnv[ 1 ], d, l ).rgb : z == 2 ? textureLod( uEnv[ 2 ], d, l ).rgb : textureLod( uEnv[ 3 ], d, l ).rgb; }`);
+    Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uEnv: maps.env });
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aMat, aCol; attribute vec3 aTan, aBit; attribute vec2 aGr;
+        varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; flat varying vec4 vM; flat varying vec4 vC;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = uv; vG = aGr; vH = position.y; vTan = normalMatrix * aTan; vBit = normalMatrix * aBit; vM = aMat; vC = aCol;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec4 nr = texture( uNrm, vec3( vT, vM.x ) );
+        diffuseColor.rgb = texture( uCol, vec3( vT, vM.x ) ).rgb * vC.rgb;
+        { vec3 gm = texture2D( uGrime, vG ).rgb; float gr = gm.r;
+          if ( vM.w == 1. ) { // plaster: painted dado, peeling, water stains and scuffed skirting
+            float ed = 1.12 + ( gm.g - .5 ) * .012, dado = 1. - smoothstep( ed - .004, ed + .004, vH );
+            diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .40, .60, .56 ), dado * smoothstep( .30, .36, gr ) );
+            diffuseColor.rgb *= 1. - .75 * ( 1. - smoothstep( .0, .012, abs( vH - 1.13 ) ) ) * step( .34, gr );
+            diffuseColor.rgb *= ( 1. - .35 * smoothstep( .58, .85, gm.b ) ) * mix( .42, 1., smoothstep( -.05, .55, vH + ( gr - .5 ) * .7 ) );
+          }
+          diffuseColor.rgb *= .72 + .5 * gr; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vM.z * nr.b;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.y;')
+      .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; normal = normalize( vTan * b.x + vBit * b.y + normal * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
+      .replace('#include <emissivemap_fragment>', 'if ( vM.w == 2. ) totalEmissiveRadiance = vec3( .86, 1., .92 ) * 13.;')
+      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
+  };
+  m.customProgramCacheKey = () => 'level';
+  return m;
+}
+
+/** People and weapons: lit by the baked probe grid instead of a lightmap. */
+export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture }) {
+  const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
+  m.onBeforeCompile = (s) => {
+    base(s, 0.30, `uniform vec3 uProbe[ 6 ];${o.tint ? ' uniform vec3 uTint[ 2 ];' : ''}${o.weave ? ' uniform sampler2D uWeave;' : ''}`);
+    s.uniforms.uProbe = o.probe;
+    if (o.tint) s.uniforms.uTint = o.tint;
+    if (o.weave) s.uniforms.uWeave = { value: o.weave };
+    s.fragmentShader = s.fragmentShader
+      // the sensor lifts dark kit out of the murk
+      .replace('#include <map_fragment>', `vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>\n${o.tint ? 'diffuseColor.rgb *= orm.b > .75 ? uTint[ 0 ] : orm.b > .25 ? uTint[ 1 ] : vec3( 1. );' : ''}
+        diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;`)
+      .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment))
+      // cloth uses the metal channel to say which parts take the uniform's colour
+      .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
+      .replace('#include <aomap_fragment>', orm(CH.aomap_fragment))
+      .replace(RE_PROBE, `${RE_PROBE}
+          { vec3 wn = inverseTransformDirection( normal, viewMatrix ), w2 = wn * wn;
+            irradiance += 1.7 * ( w2.x * ( wn.x > 0. ? uProbe[ 0 ] : uProbe[ 1 ] ) + w2.y * ( wn.y > 0. ? uProbe[ 2 ] : uProbe[ 3 ] ) + w2.z * ( wn.z > 0. ? uProbe[ 4 ] : uProbe[ 5 ] ) ); }`);
+    // cloth threads that the sculpt's texture is too coarse to hold
+    if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
+      'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
+  };
+  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave].join();
+  return m;
+}
+const RE_PROBE = 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );';
+
+/** The same light sums for small things without a surface of their own. */
+export function plainMaterial<T extends THREE.MeshStandardMaterial>(m: T) {
+  m.onBeforeCompile = (s) => base(s, 0.3, '');
+  m.customProgramCacheKey = () => 'plain';
+  return m;
+}
+
+type State = { bindTexture(a: number, b: WebGLTexture): void; pixelStorei(a: number, b: number | boolean): void };
+const handle = (r: THREE.WebGLRenderer, t: THREE.Texture) => (r.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
+/** Changes how finely slanted surfaces are read, without loading the texture again. */
+export function setAniso(r: THREE.WebGLRenderer, t: THREE.Texture, n: number) {
+  const gl = r.getContext() as WebGL2RenderingContext, x = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (!x || !handle(r, t)) return;
+  const k = (t as THREE.DataArrayTexture).isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+  (r.state as unknown as State).bindTexture(k, handle(r, t));
+  gl.texParameterf(k, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(n, r.capabilities.getMaxAnisotropy()));
+}
+
+/** A stack of same-size tiles, so different surfaces can share one draw. */
+export function stack(r: THREE.WebGLRenderer, tiles: TexImageSource[], srgb: boolean) {
+  const n = 1024, t = new THREE.DataArrayTexture(null, n, n, tiles.length);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.unpackAlignment = 4;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.source.dataReady = false; // only reserves the memory, the tiles go straight in below
+  t.needsUpdate = true;
+  r.initTexture(t);
+  const gl = r.getContext() as WebGL2RenderingContext, st = r.state as unknown as State;
+  st.bindTexture(gl.TEXTURE_2D_ARRAY, handle(r, t));
+  st.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  st.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  st.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  tiles.forEach((im, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, im));
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  return t;
+}
+export function plain(css: string) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const g = c.getContext('2d')!;
+  g.fillStyle = css;
+  g.fillRect(0, 0, 1024, 1024);
+  return c;
+}
+
+/** Metres covered by one repeat of the grime tile. */
+export const GRIME = 10.24;
+/** Dirt, paint edges and water runs, worked out once instead of for every pixel of every frame. */
+export function grime(r: THREE.WebGLRenderer) {
+  const rt = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0., 1. ); }',
+    fragmentShader: `varying vec2 u;
+      float h( ivec2 p, int s ) { uint x = uint( p.x * 374761393 + p.y * 668265263 + s * 1274126177 ); x = ( x ^ ( x >> 13 ) ) * 1274126177u; return float( ( x ^ ( x >> 16 ) ) & 65535u ) / 65535.; }
+      float l( ivec2 per, int s ) { vec2 p = u * vec2( per ); ivec2 i = ivec2( floor( p ) ); vec2 f = fract( p ); f = f * f * ( 3. - 2. * f );
+        ivec2 a = i % per, b = ( i + 1 ) % per; return mix( mix( h( a, s ), h( ivec2( b.x, a.y ), s ), f.x ), mix( h( ivec2( a.x, b.y ), s ), h( b, s ), f.x ), f.y ); }
+      float n( ivec2 per, int s ) { return mix( l( per, s ), l( per, s + 1 ), .3 ); }
+      void main(){ gl_FragColor = vec4( n( ivec2( 17 ), 1 ) * .6 + n( ivec2( 54 ), 3 ) * .3 + n( ivec2( 174 ), 5 ) * .1, n( ivec2( 92 ), 7 ), n( ivec2( 72, 4 ), 9 ), 1. ); }`,
+  }));
+  q.frustumCulled = false;
+  const before = r.getRenderTarget();
+  r.setRenderTarget(rt);
+  r.render(q, new THREE.Camera());
+  r.setRenderTarget(before);
+  q.material.dispose();
+  q.geometry.dispose();
+  return rt.texture;
+}
