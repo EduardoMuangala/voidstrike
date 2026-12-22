@@ -110,17 +110,27 @@ export class Level {
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
   private merge(src: { m: THREE.Mesh; name: string }[], mat: THREE.MeshStandardMaterial) {
-    const n = src.reduce((k, { m }) => k + m.geometry.attributes.position.count, 0), f = (k: number) => new Float32Array(n * k);
+    // a corner shared by two rooms is doubled, so that every triangle reflects only its own
+    const parts = src.map(({ m, name }) => {
+      const g = m.geometry, P = g.attributes.position, I = g.index!, from: number[] = [], seen = new Map<number, number>(), tri: number[] = [];
+      for (let i = 0; i < I.count; i += 3) {
+        const q = [I.getX(i), I.getX(i + 1), I.getX(i + 2)];
+        const zone = zoneOf((P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3);
+        for (const v of q) { const k = v * 4 + zone; if (!seen.has(k)) seen.set(k, from.push(k) - 1); tri.push(seen.get(k)!); }
+      }
+      return { g, name, from, tri };
+    });
+    const n = parts.reduce((k, { from }) => k + from.length, 0), f = (k: number) => new Float32Array(n * k);
     const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
     const all: number[] = [], cast: number[] = [];
     const flat: Record<string, [number, number]> = { dark: [0x181819, 0.5], paper: [0xc9c6be, 0.9], red: [0x9c1712, 0.35], lamp: [0xffffff, 0.5] };
     const A = new THREE.Vector3(), B = new THREE.Vector3(), c = new THREE.Color();
     let at = 0;
-    for (const { m, name } of src) {
-      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, L = g.attributes.uv1, I = g.index!, k = TILED.indexOf(name);
+    for (const { g, name, from, tri } of parts) {
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, L = g.attributes.uv1, k = TILED.indexOf(name);
       c.set(k < 0 ? flat[name][0] : 0xffffff);
-      for (let i = 0; i < P.count; i++) {
-        const j = at + i, x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
+      for (let e = 0; e < from.length; e++) {
+        const i = from[e] >> 2, j = at + e, x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
         pos.set([x, y, z], j * 3);
         nor.set([N.getX(i), N.getY(i), N.getZ(i)], j * 3);
         uv.set([U.getX(i), -U.getY(i)], j * 2); // the tiles are stored top row first
@@ -128,11 +138,10 @@ export class Level {
         const [u, v, w] = nx >= ny && nx >= nz ? [z, y, x] : nz >= ny ? [x, y, z] : [x, z, y];
         gr.set([u / GRIME + Math.round(w * 8) * 0.377, v / GRIME], j * 2);
         am.set([k < 0 ? TILED.length : k, name === 'metal' ? 0.25 : 0, k < 0 ? flat[name][1] : 1, name === 'plaster' ? 1 : name === 'lamp' ? 2 : 0], j * 4);
-        col.set([c.r, c.g, c.b, 0], j * 4);
+        col.set([c.r, c.g, c.b, from[e] & 3], j * 4);
       }
-      for (let i = 0; i < I.count; i += 3) {
-        const q = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], t = q.map((v) => v + at);
-        const zone = zoneOf((P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3);
+      for (let i = 0; i < tri.length; i += 3) {
+        const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 2);
         all.push(...t);
         if (name !== 'paper') cast.push(...t);
         // directions in which the tile's axes run over the surface
@@ -140,9 +149,9 @@ export class Level {
         const e1 = A.clone(), e2 = A.fromBufferAttribute(P, q[2]).sub(B).clone();
         const u1 = U.getX(q[1]) - U.getX(q[0]), v1 = U.getY(q[1]) - U.getY(q[0]), u2 = U.getX(q[2]) - U.getX(q[0]), v2 = U.getY(q[2]) - U.getY(q[0]), d = Math.sign(u1 * v2 - u2 * v1) || 1;
         const T = e1.clone().multiplyScalar(v2 * d).addScaledVector(e2, -v1 * d).normalize(), S = e2.clone().multiplyScalar(u1 * d).addScaledVector(e1, -u2 * d).normalize();
-        for (const j of t) { col[j * 4 + 3] = zone; for (let a = 0; a < 3; a++) { tan[j * 3 + a] += T.getComponent(a); bit[j * 3 + a] += S.getComponent(a); } }
+        for (const j of t) for (let a = 0; a < 3; a++) { tan[j * 3 + a] += T.getComponent(a); bit[j * 3 + a] += S.getComponent(a); }
       }
-      at += P.count;
+      at += from.length;
     }
     for (const a of [tan, bit]) for (let i = 0; i < a.length; i += 3) { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; a[i] /= l; a[i + 1] /= l; a[i + 2] /= l; }
     const attr: Record<string, THREE.BufferAttribute> = {};

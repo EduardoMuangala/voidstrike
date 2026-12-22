@@ -93,7 +93,7 @@ export class Lens {
       float n( vec2 p ) { ivec2 i = ivec2( p ) & 3; int a = i.x ^ i.y; return ( float( ( ( a & 1 ) << 3 ) | ( ( i.y & 1 ) << 2 ) | ( a & 2 ) | ( ( i.y & 2 ) >> 1 ) ) + .5 ) / 16.; }
       void main(){ vec4 q = inv * vec4( vec3( uv0, texture2D( d, at( uv0, 0. ) ).r ) * 2. - 1., 1. ); vec3 w = q.xyz / q.w - eye; float L = min( length( w ), 16. ); vec3 r = normalize( w );
         float st = L / float( N ), a = 0., j = n( gl_FragCoord.xy ); vec3 p0 = ( sm * vec4( eye, 1. ) ).xyz - vec3( 0., 0., .0004 ), dp = mat3( sm ) * r;
-        for ( int i = 0; i < N; i++ ) { float k = st * ( float( i ) + j ); float l = texture( s, p0 + dp * k );
+        for ( int i = 0; i < N; i++ ) { float k = st * ( float( i ) + j ); float l = textureLod( s, p0 + dp * k, 0. );
           if ( l > 0. ) { vec3 p = eye + r * k; a += l * ( .75 + .25 * sin( p.x * 2.3 + time * .2 + sin( p.y * 3.1 - time * .13 ) * 1.7 ) * sin( p.z * 1.9 - time * .1 ) ); } }
         float g = .62, mu = dot( r, dir ); float ph = ( 1. - g * g ) / pow( 1. + g * g - 2. * g * mu, 1.5 ) * .08 + .035;
         gl_FragColor = vec4( col * a * st * ph * .034 + vec3( .5, .62, .75 ) * ( 1. - exp( -L * .008 ) ) * .16, L ); }`,
@@ -104,9 +104,9 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead; varying vec2 c0, mv0; flat varying float ex;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead; varying vec2 c0, mv0; varying float ex;
       // shafts from the small image, taken from the texel on the same surface where depths differ
-      vec3 haze( vec2 u, float z ) { vec4 q = texture2D( v, u ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
+      vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
         for ( int i = 0; i < 4; i++ ) { ivec2 o = ivec2( i & 1, i >> 1 ); vec4 k = texelFetch( v, clamp( b + o, ivec2( 0 ), n - 1 ), 0 ); vec2 w = mix( 1. - f, f, vec2( o ) ); s += vec4( k.rgb, 1. ) * ( w.x * w.y + .001 ) / ( .02 + abs( k.a - z ) / z ); }
         return s.rgb / s.a; }
@@ -115,24 +115,24 @@ export class Lens {
         vec2 c = c0, e = uv0 - .5; float r2 = dot( e, e );
         if ( dead > 0. ) c.x += dead * step( .82, h( vec2( floor( uv0.y * 34. ), floor( time * 13. ) ) ) ) * ( h( vec2( floor( time * 21. ), floor( uv0.y * 34. ) ) ) - .5 ) * .16;
         ivec2 gp = ivec2( gl_FragCoord.xy / 1.5 ); vec4 n0 = texelFetch( grain, ( gp + go ) & 255, 0 ), n1 = texelFetch( grain, ( ( gp >> 1 ) + go.yx ) & 255, 0 );
-        float n = ( n0.z - .5 ) * ${BAND}, z = texture2D( d, at( c, n ) ).r;
+        float n = ( n0.z - .5 ) * ${BAND}, z = textureLod( d, at( c, n ), 0. ).r;
         // fringes belong to the border of a cheap lens and sharpness to its middle, so no pixel pays for both
         vec2 mv = mv0 * ( z < .93 ? .12 : 1. ), ca = e * max( r2 - .08, 0. ) * .0147, mp = mv * res; float m2 = dot( mp, mp ); vec3 s;
         if ( m2 > 2.2 ) {
           // blur along the camera's own movement
           s = vec3( 0. );
-          for ( int i = 0; i < 4; i++ ) { vec2 q = c + mv * ( ( float( i ) + n0.w ) * .25 - .5 ); vec3 x = texture2D( t, at( q + ca, n ) ).rgb, y = texture2D( t, at( q - ca, n ) ).rgb; s += vec3( x.r, .5 * ( x.g + y.g ), y.b ); }
+          for ( int i = 0; i < 4; i++ ) { vec2 q = c + mv * ( ( float( i ) + n0.w ) * .25 - .5 ); vec3 x = textureLod( t, at( q + ca, n ), 0. ).rgb, y = textureLod( t, at( q - ca, n ), 0. ).rgb; s += vec3( x.r, .5 * ( x.g + y.g ), y.b ); }
           s *= .25;
         } else {
-          s = texture2D( t, at( c, n ) ).rgb;
-          if ( r2 > .08 ) { s.r = texture2D( t, at( c + ca, n ) ).r; s.b = texture2D( t, at( c - ca, n ) ).b; }
+          s = textureLod( t, at( c, n ), 0. ).rgb;
+          if ( r2 > .08 ) { s.r = textureLod( t, at( c + ca, n ), 0. ).r; s.b = textureLod( t, at( c - ca, n ), 0. ).b; }
           else {
             // the oversharpened look of a small sensor
-            vec2 px = 1.3 / res; vec3 q = texture2D( t, at( c + vec2( px.x, 0. ), n ) ).rgb + texture2D( t, at( c - vec2( px.x, 0. ), n ) ).rgb + texture2D( t, at( c + vec2( 0., px.y ), n ) ).rgb + texture2D( t, at( c - vec2( 0., px.y ), n ) ).rgb;
+            vec2 px = 1.3 / res; vec3 q = textureLod( t, at( c + vec2( px.x, 0. ), n ), 0. ).rgb + textureLod( t, at( c - vec2( px.x, 0. ), n ), 0. ).rgb + textureLod( t, at( c + vec2( 0., px.y ), n ), 0. ).rgb + textureLod( t, at( c - vec2( 0., px.y ), n ), 0. ).rgb;
             s = max( s + clamp( s - q * .25, -.35 * s, .35 * s ) * .8 * ( 1. - m2 / 2.2 ) * ( 1. - r2 / .08 * r2 / .08 ), 0. );
           }
         }
-        s += haze( c, min( linear( z ), 15.9 ) ); s = mix( s, texture2D( b, c ).rgb, .053 ) * ex;
+        s += haze( c, min( linear( z ), 15.9 ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
         s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
         s = mix( vec3( y ), s, .80 ); s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
@@ -144,7 +144,7 @@ export class Lens {
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
       { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1 },
-      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut; varying vec2 uv0, c0, mv0; flat varying float ex;
+      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut; varying vec2 uv0, c0, mv0; varying float ex;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ); return p * ( tan( r * .98 ) / tan( .98 ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
       void main(){ uv0 = uv; c0 = lens( uv ); vec4 w = cur * vec4( vec3( c0, .9999 ) * 2. - 1., 1. ), o = old * vec4( w.xyz / w.w, 1. );
@@ -155,7 +155,7 @@ export class Lens {
     // closes the middle of the wide view, which the other one shows
     const hole = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       colorWrite: false, depthFunc: THREE.AlwaysDepth, uniforms: { k: { value: MID - BAND * 2 - 0.012 } },
-      vertexShader: 'uniform float k; void main(){ gl_Position = vec4( position.xy * k, -1., 1. ); }', fragmentShader: 'void main(){ gl_FragColor = vec4( 0. ); }',
+      vertexShader: 'uniform float k; void main(){ gl_Position = vec4( position.xy * k, -.9999, 1. ); }', fragmentShader: 'void main(){ gl_FragColor = vec4( 0. ); }',
     }));
     hole.layers.set(1);
     hole.frustumCulled = false;

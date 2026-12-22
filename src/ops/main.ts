@@ -30,9 +30,14 @@ $('hud').innerHTML = `
   <label>Sensibilidade <input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label><output id="fps"></output></form>
   <button id="go" disabled>A carregar…</button></div></div>`;
 
+function refuse() {
+  $('go').textContent = 'Não foi possível carregar';
+  $('txt').textContent = 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.';
+}
 const canvas = $<HTMLCanvasElement>('view');
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
-const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' }) ?? undefined;
+const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
+if (!context) { refuse(); throw new Error('no WebGL 2'); }
 const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false });
 // asking for the compiler's log stalls the first use of every shader
 renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -200,13 +205,14 @@ function finish(win: boolean) {
   $('go').textContent = 'Repetir';
 }
 
-function resize() {
+/** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
+function resize(mp = 0) {
   const w = innerWidth, h = innerHeight, q = LOOKS[pacer.look];
   const r = Math.min(devicePixelRatio, Math.sqrt((q.out * 1e6) / (w * h)));
   pacer.win = (w * h * devicePixelRatio ** 2) / 1e6;
   const W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
   renderer.setSize(W, H, false);
-  lens.resize(W, H, dense(pacer.look, pacer.win), q);
+  lens.resize(W, H, mp || dense(pacer.look, pacer.win), q);
   lens.density(pacer.scale);
   for (const t of sharp) setAniso(renderer, t, q.aniso);
   shown = pacer.look;
@@ -216,11 +222,16 @@ function resize() {
 }
 /** Shows what the pacer asks for. */
 function apply() {
+  stale = true;
   if (pacer.look !== shown) resize(); else lens.density(pacer.scale);
   showFps();
 }
+/** Milliseconds and size of the two scenes that were measured. */
+let sample: [number, number, number, number] = [10, 1, 20, 2], planned = 1;
 function choose() {
   const ms = pacer.period * 1000, l = Number(mode);
+  best = plan(...sample, pacer.period, pacer.win);
+  planned = pacer.win;
   pacer.auto = mode === 'auto';
   if (pacer.auto) pacer.set(best.look, best.scale, best.every);
   else {
@@ -233,7 +244,9 @@ function choose() {
 function showFps() {
   const q = LOOKS[pacer.look];
   $('bl').textContent = `${pacer.fps ? Math.round(pacer.fps) : '--'} fps · ecrã ${Math.round(1 / pacer.period)} Hz · ${q.name} ${Math.round(pacer.scale * 100)}%${pacer.gpu ? ` · placa ${pacer.gpu.toFixed(1)} ms` : ''}`;
-  $('fps').textContent = `Escolhida para este computador: ${LOOKS[best.look].name}`;
+  // laptops with two cards often give the browser the weak one
+  const weak = best.look < 2 && /intel|radeon(\(tm\))? graphics/i.test(card);
+  text('fps', `Placa gráfica: ${card} · qualidade: ${LOOKS[pacer.look].name}.${weak ? ' Se este computador tiver uma segunda placa, escolhe-a para o navegador nas definições gráficas do sistema.' : ''}`);
 }
 const text = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 
@@ -319,16 +332,23 @@ function measure() {
   while (t.length < 3 || (performance.now() - t0 < 180 && t.length < 60)) { t.push(drawn()); if (t[0] > 700) break; }
   return t.slice(t.length >> 1).sort((a, b) => a - b)[t.length >> 2];
 }
-function benchmark(): Plan {
+function benchmark() {
   const p = cam.position.clone(), q = cam.quaternion.clone();
   cam.position.set(0.2, 1.6, 16.8);
   cam.quaternion.setFromEuler(new THREE.Euler(0, Math.PI - 0.1, 0, 'YXZ'));
-  const at = (look: number) => { pacer.look = look; pacer.scale = 1; resize(); lens.cut(); return measure(); };
-  const a = at(1), other = a > 40 ? 0 : a > 9 ? 2 : 4, b = at(other);
+  // both sizes are fixed, because a small window would make them the same
+  const at = (look: number) => { pacer.look = look; pacer.scale = 1; resize(LOOKS[look].mp); lens.cut(); return measure(); };
+  const t0 = performance.now();
+  let a = at(1);
+  const other = a > 40 ? 0 : a > 9 ? 2 : 4;
+  let b = at(other);
+  // pixels that seem to cost nothing usually mean the computer was busy with something else, so look again
+  for (let i = 0; i < 2 && (other ? b - a : a - b) < a * 0.1 && performance.now() - t0 < 2500; i++) { a = Math.min(a, at(1)); b = Math.min(b, at(other)); }
   cam.position.copy(p);
   cam.quaternion.copy(q);
   lens.cut();
-  return plan(a, dense(1, pacer.win), b, dense(other, pacer.win), pacer.period, pacer.win);
+  sample = [a, LOOKS[1].mp, b, LOOKS[other].mp];
+  shown = -1; // these buffers were only for measuring
 }
 
 /** Draws everything there is once, so that nothing has to be built while playing. */
@@ -357,11 +377,12 @@ async function warm() {
   for (const o of culled) o.frustumCulled = true;
 }
 
+const dbg = context.getExtension('WEBGL_debug_renderer_info');
+const gpu = String(context.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : context.RENDERER));
 /** True when the browser is drawing 3D without the graphics card. */
-function software() {
-  const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
-  return /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
-}
+const software = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
+/** The card's name without the driver's details. */
+const card = software ? 'nenhuma' : gpu.replace(/^ANGLE \([^,]*, (ANGLE Metal Renderer: )?/, '').replace(/( \(0x| Direct3D|, | OpenGL).*$/, '');
 
 let lastT = 0, lastBeat = 0;
 function loop(t: number) {
@@ -379,7 +400,7 @@ function loop(t: number) {
   watch.begin();
   draw(dt);
   watch.end();
-  if (state !== 'play' || paused) return;
+  if (paused) return;
   pacer.gpu = watch.ms;
   const before = pacer.fps;
   if (pacer.frame(raw)) apply(); else if (pacer.fps !== before) showFps();
@@ -414,16 +435,16 @@ async function boot() {
   sharp = [...level.tiles, ...kits.flatMap((k) => [k.skin, k.gun]).flatMap((m) => [(m as THREE.MeshStandardMaterial).map!, (m as THREE.MeshStandardMaterial).normalMap!])];
   reset();
   resize();
-  addEventListener('resize', resize);
+  addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
   step(0.001);
   await warm();
   if (beats.length > 11) pacer.period = rhythm(beats);
-  best = benchmark();
+  benchmark();
   try { const o = JSON.parse(localStorage.getItem('voidstrike.bodycam') ?? '{}') as { q?: string; sens?: number }; if (o.q === 'auto' || LOOKS[Number(o.q)]) mode = o.q!; if (o.sens) sens = o.sens; } catch { /* storage can be off */ }
   $<HTMLSelectElement>('q').value = mode;
   $<HTMLInputElement>('sens').value = String(sens);
   choose();
-  if (software()) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
+  if (software) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
   else if (pacer.period > 1 / 40) $('txt').textContent = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
   requestAnimationFrame(loop);
   const go = $<HTMLButtonElement>('go');
@@ -437,6 +458,15 @@ function options() {
   try { localStorage.setItem('voidstrike.bodycam', JSON.stringify({ q: mode, sens })); } catch { /* storage can be off */ }
   choose();
 }
+canvas.addEventListener('webglcontextlost', () => {
+  document.exitPointerLock?.();
+  $('ttl').textContent = 'A placa gráfica reiniciou';
+  $('txt').textContent = 'Pode acontecer quando o computador acorda ou atualiza. Recarrega a página para continuar.';
+  $('go').textContent = 'Recarregar';
+  $('go').onclick = () => location.reload();
+  $<HTMLButtonElement>('go').disabled = false;
+  $('panel').hidden = false;
+});
 $('opt').addEventListener('input', options);
 $('opt').addEventListener('submit', (e) => e.preventDefault());
 
@@ -447,29 +477,37 @@ function enter() {
   snd.start();
   if (state !== 'play') { if (state === 'over') reset(); state = 'play'; snd.beep(); say('Três salas e um átrio. Vai com calma.', 3.5); }
   $('panel').hidden = true;
+  if (pacer.rise()) apply();
   drag = false;
   capture();
 }
-let promised = false;
+const playing = () => state === 'play' && $('panel').hidden;
+let promised = false, tried = 0;
 /** Hides the cursor and reads the mouse directly, without the system's acceleration where the browser can. */
-function capture(raw = true) {
-  const p = canvas.requestPointerLock?.(raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
+function capture(raw = true, again = true) {
+  tried = performance.now();
+  if (!canvas.requestPointerLock) { drag = true; return; }
+  const p = canvas.requestPointerLock(raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
   promised = !!p;
-  if (!canvas.requestPointerLock) drag = true;
-  p?.catch(() => { if (raw) capture(false); else drag = true; });
+  p?.catch(() => {
+    if (raw) return capture(false, again);
+    drag = true;
+    // browsers say no for a second after Esc, so ask once more by itself and then with every click
+    if (again) setTimeout(() => { if (drag && playing()) capture(true, false); }, 1300);
+  });
 }
-$('go').addEventListener('click', enter);
-document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
-document.addEventListener('pointerlockchange', () => {
-  if (locked()) drag = false;
-  if (locked() || state !== 'play' || drag) return;
+function pause() {
+  if (!playing()) return;
   down.clear();
   keys.fire = keys.ads = false;
   $('ttl').textContent = 'Em pausa';
   $('go').textContent = 'Continuar';
   $('panel').hidden = false;
   stale = true;
-});
+}
+$('go').addEventListener('click', enter);
+document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
+document.addEventListener('pointerlockchange', () => { if (locked()) drag = false; else if (!drag) pause(); });
 let far = 0;
 addEventListener('mousemove', (e) => {
   // some systems report one huge jump when the hidden cursor is put back in the middle
@@ -480,12 +518,13 @@ addEventListener('mousemove', (e) => {
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
 });
-addEventListener('mousedown', (e) => { if (!$('panel').hidden) return; if (e.button === 0) keys.fire = true; if (e.button === 2) keys.ads = true; });
+addEventListener('mousedown', (e) => { if (!$('panel').hidden) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (e.button === 0) keys.fire = true; if (e.button === 2) keys.ads = true; });
 addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2) keys.ads = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; });
+addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (drag) pause(); });
 addEventListener('keydown', (e) => {
   if (!$('panel').hidden) return;
+  if (e.code === 'Escape' && drag) return pause();
   if (['Space', 'Tab', 'KeyF', 'KeyR'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   down.add(e.code);
@@ -496,6 +535,6 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 
-boot().catch((e) => { console.error(e); $('go').textContent = 'Não foi possível carregar'; $('txt').textContent = 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.'; });
+boot().catch((e) => { console.error(e); refuse(); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, get lens() { return lens; }, get fx() { return fx; }, world, renderer, level, get state() { return state; } } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, get lens() { return lens; }, get fx() { return fx; }, world, renderer, level, get state() { return state; }, get drag() { return drag; }, get best() { return best; } } });

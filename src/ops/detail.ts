@@ -90,6 +90,14 @@ export class Pacer {
     this.skip = 1; this.cap = Infinity; this.wait = 20; this.from = null; this.stuck = false;
   }
 
+  /** New buffers do no harm between rounds, so a card with time to spare then gets the next look. */
+  rise() {
+    if (!this.auto || !this.gpu || this.scale < 1 || this.look === LOOKS.length - 1) return false;
+    if ((this.gpu * dense(this.look + 1, this.win)) / this.mp > this.every * this.period * 600) return false;
+    this.set(this.look + 1, 1, this.every);
+    return true;
+  }
+
   /** Called at every refresh, drawn or not. A screen can turn out faster than it seemed, never slower. */
   beat(t: number) {
     if (t > 0 && t < 0.2) this.beats.push(t);
@@ -123,7 +131,7 @@ export class Pacer {
     if (this.calm < 4) return false;
     this.from = null;
     this.calm = 0;
-    if (this.scale >= 1) return false; // a richer look means new buffers, so it waits for the menu
+    if (this.scale >= 1) return false; // a richer look means new buffers, so it waits for rise()
     const next = Math.min(dense(this.look, this.win), this.mp * 1.15);
     if (this.gpu > 0 ? (this.gpu * next) / this.mp > budget * 0.7 : next > this.cap * 0.97 && this.t < this.until) return false;
     return this.to(next);

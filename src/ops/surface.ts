@@ -40,15 +40,18 @@ const LIGHTS = CH.lights_fragment_begin.slice(0, from) + `
   #endif
 ` + CH.lights_fragment_begin.slice(to);
 
-/** Five filtered reads on a disc that is turned per pixel, with one sine and cosine instead of ten. */
+/**
+ * Five filtered reads on a disc that is turned per pixel, with one sine and cosine instead of ten.
+ * They name their mip level, because Direct3D runs any other read even when its branch is not taken.
+ */
 const SHADE = `
   #ifdef USE_SHADOWMAP
     float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c ) {
       vec3 q = c.xyz / c.w; q.z += bias;
       if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return 1.;
       float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ); mat2 t = mat2( k.x * r.x, k.y * r.y, -k.y * r.x, k.x * r.y );
-      return .2 * ( texture( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ) )
-        + texture( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ) ) + texture( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ) ) );
+      return .2 * ( textureLod( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ), 0. )
+        + textureLod( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ), 0. ) + textureLod( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ), 0. ) );
     }
   #endif`;
 
@@ -76,20 +79,20 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
       uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime; uniform samplerCube uEnv[ 4 ];
-      varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; flat varying vec4 vM; flat varying vec4 vC;
-      vec3 room( vec3 d, float l ) { int z = int( vC.w + .5 ); return z == 0 ? textureLod( uEnv[ 0 ], d, l ).rgb : z == 1 ? textureLod( uEnv[ 1 ], d, l ).rgb : z == 2 ? textureLod( uEnv[ 2 ], d, l ).rgb : textureLod( uEnv[ 3 ], d, l ).rgb; }`);
+      varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; varying vec4 vM, vC;
+      vec3 room( vec3 d, float l ) { vec3 c; if ( vC.w < .5 ) c = textureLod( uEnv[ 0 ], d, l ).rgb; else if ( vC.w < 1.5 ) c = textureLod( uEnv[ 1 ], d, l ).rgb; else if ( vC.w < 2.5 ) c = textureLod( uEnv[ 2 ], d, l ).rgb; else c = textureLod( uEnv[ 3 ], d, l ).rgb; return c; }`);
     Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uEnv: maps.env });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aMat, aCol; attribute vec3 aTan, aBit; attribute vec2 aGr;
-        varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; flat varying vec4 vM; flat varying vec4 vC;`)
+        varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; varying vec4 vM, vC;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = uv; vG = aGr; vH = position.y; vTan = normalMatrix * aTan; vBit = normalMatrix * aBit; vM = aMat; vC = aCol;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `
         vec4 nr = texture( uNrm, vec3( vT, vM.x ) );
         diffuseColor.rgb = texture( uCol, vec3( vT, vM.x ) ).rgb * vC.rgb;
         { vec3 gm = texture2D( uGrime, vG ).rgb; float gr = gm.r;
-          if ( vM.w == 1. ) { // plaster: painted dado, peeling, water stains and scuffed skirting
+          if ( abs( vM.w - 1. ) < .5 ) { // plaster: painted dado, peeling, water stains and scuffed skirting
             float ed = 1.12 + ( gm.g - .5 ) * .012, dado = 1. - smoothstep( ed - .004, ed + .004, vH );
             diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .40, .60, .56 ), dado * smoothstep( .30, .36, gr ) );
             diffuseColor.rgb *= 1. - .75 * ( 1. - smoothstep( .0, .012, abs( vH - 1.13 ) ) ) * step( .34, gr );
@@ -99,7 +102,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vM.z * nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.y;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; normal = normalize( vTan * b.x + vBit * b.y + normal * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
-      .replace('#include <emissivemap_fragment>', 'if ( vM.w == 2. ) totalEmissiveRadiance = vec3( .86, 1., .92 ) * 13.;')
+      .replace('#include <emissivemap_fragment>', 'if ( vM.w > 1.5 ) totalEmissiveRadiance = vec3( .86, 1., .92 ) * 13.;')
       .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
   };
   m.customProgramCacheKey = () => 'level';

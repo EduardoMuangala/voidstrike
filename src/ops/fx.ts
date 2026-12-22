@@ -40,8 +40,8 @@ export class Fx {
     g.instanceCount = 0;
     this.pt = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { t: { value: puffs() } },
-      vertexShader: 'attribute vec3 at; attribute vec4 col; attribute vec2 sz; varying vec4 c; varying vec2 u; flat varying vec4 k; void main(){ c = col; u = position.xy * .5 + .5; k = vec4( equal( ivec4( int( sz.y * 4. ) ), ivec4( 0, 1, 2, 3 ) ) ); vec4 p = modelViewMatrix * vec4( at, 1. ); p.xy += position.xy * min( sz.x, max( -p.z, .02 ) ); gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'uniform sampler2D t; varying vec4 c; varying vec2 u; flat varying vec4 k; void main(){ gl_FragColor = vec4( c.rgb, c.a * dot( texture2D( t, u ), k ) ); }',
+      vertexShader: 'attribute vec3 at; attribute vec4 col; attribute vec2 sz; varying vec4 c; varying vec2 u; varying vec4 k; void main(){ c = col; u = position.xy * .5 + .5; k = vec4( equal( ivec4( int( sz.y * 4. ) ), ivec4( 0, 1, 2, 3 ) ) ); vec4 p = modelViewMatrix * vec4( at, 1. ); p.xy += position.xy * min( sz.x, max( -p.z, .02 ) ); gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform sampler2D t; varying vec4 c; varying vec2 u; varying vec4 k; void main(){ gl_FragColor = vec4( c.rgb, c.a * dot( texture2D( t, u ), k ) ); }',
     }));
     this.pt.frustumCulled = false;
     const hole = canvas(64, (c) => {
