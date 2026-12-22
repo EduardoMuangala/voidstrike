@@ -1,0 +1,20 @@
+* { margin: 0; box-sizing: border-box; }
+html, body { height: 100%; background: #000; overflow: hidden; color: #e9ece8; font: 500 15px/1.35 ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+.osd { position: absolute; text-shadow: 0 0 2px #000, 1px 1px 0 #000a; opacity: .86; font-size: clamp(11px, 1.25vw, 17px); letter-spacing: .03em; white-space: pre; font-variant-numeric: tabular-nums; }
+#tl { top: 5.2%; left: 5%; } #tr { top: 5.2%; right: 5%; text-align: right; } #br { bottom: 6%; right: 5%; text-align: right; transition: opacity .5s; }
+#rec { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: #f0281e; margin-right: .5em; }
+#msg { bottom: 14%; left: 50%; transform: translateX(-50%); text-align: center; max-width: 80vw; white-space: normal; transition: opacity .4s; opacity: 0; }
+#eye { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+#eye i { position: absolute; left: -34px; top: -33vh; width: 68px; height: 12px; border-top: 4px solid #fff; border-radius: 50%; opacity: .9; }
+#panel { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; background: #050706b8; }
+#panel[hidden] { display: none; }
+#panel > div { width: min(560px, 88vw); }
+#panel h1 { font-size: 26px; font-weight: 600; margin-bottom: 10px; text-wrap: balance; }
+#panel p { color: #b9c0ba; margin-bottom: 18px; }
+#panel dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 18px; margin-bottom: 24px; font-size: 14px; }
+#panel dt { color: #fff; } #panel dd { color: #9aa29c; }
+#panel button { font: inherit; font-weight: 600; padding: 12px 22px; border: 0; background: #e9ece8; color: #0a0c0b; cursor: pointer; }
+#panel button:hover { background: #fff; } #panel button:disabled { background: #3a403c; color: #a9b0ab; cursor: default; }
+#panel button:focus-visible { outline: 3px solid #f0281e; outline-offset: 3px; }

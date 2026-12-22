@@ -1,0 +1,309 @@
+import * as THREE from 'three';
+import type { Level } from './level';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const Q = () => new THREE.Quaternion();
+const X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
+export type Side = 'L' | 'R';
+
+/** Canonical hand frame shared with tools/forge/people.py. */
+const FORE = V(0.177, -0.18, 0.027).normalize();
+const THUMB = V(0, 0, 1).addScaledVector(FORE, -FORE.z).normalize();
+const BACK = V().crossVectors(FORE, THUMB).negate();
+const HAND = {
+  L: { f: FORE.clone(), t: THUMB.clone(), b: BACK.clone(), c: [0.088, 0, -0.038] },
+  R: { f: FORE.clone().setX(-FORE.x), t: THUMB.clone().setX(-THUMB.x), b: BACK.clone().setX(-BACK.x), c: [0.09, 0, -0.034] },
+};
+/** Where each hand holds the carbine, in weapon space (muzzle +Z). */
+const tilt = (17 * Math.PI) / 180, wrap = 0.42;
+const GR = V(0, Math.cos(tilt), Math.sin(tilt));
+const GF = V(0, -Math.sin(tilt), Math.cos(tilt)).applyAxisAngle(GR, wrap);
+export const GRIP = {
+  R: { p: V(0, -0.046, -0.034), f: GF, t: GR },
+  L: { p: V(0, 0.040, 0.262), f: V(-0.88, -0.47, 0).normalize(), t: V(0, 0, 1) },
+};
+
+function basis(a: THREE.Vector3, b: THREE.Vector3) {
+  const c = V().crossVectors(a, b).normalize();
+  const b2 = V().crossVectors(c, a);
+  return new THREE.Matrix4().makeBasis(a, b2, c);
+}
+const handRest: Record<Side, THREE.Matrix4> = {
+  L: basis(HAND.L.f, HAND.L.t).transpose(),
+  R: basis(HAND.R.f, HAND.R.t).transpose(),
+};
+
+/** All bones rest unrotated, so a pose is just "rest direction -> wanted direction". */
+export class Rig {
+  bones: Record<string, THREE.Bone> = {};
+  rest: Record<string, THREE.Vector3> = {};
+  /** Rig-space rotation of every bone. */
+  rot: Record<string, THREE.Quaternion> = {};
+  /** Rig-space position of every joint. */
+  at: Record<string, THREE.Vector3> = {};
+  private order: string[] = [];
+  root = new THREE.Group();
+
+  constructor(scene: THREE.Object3D) {
+    this.root.add(scene);
+    scene.traverse((o) => {
+      if (!(o as THREE.Bone).isBone) return;
+      this.bones[o.name] = o as THREE.Bone;
+      this.order.push(o.name);
+      const p = o.parent && this.rest[o.parent.name];
+      this.rest[o.name] = p ? p.clone().add(o.position) : o.position.clone();
+      this.rot[o.name] = Q();
+      this.at[o.name] = this.rest[o.name].clone();
+    });
+  }
+
+  dir(a: string, b: string) { return this.rest[b].clone().sub(this.rest[a]); }
+
+  /** Recompute one joint position from its parent. */
+  place(n: string) {
+    const p = this.bones[n].parent!.name;
+    if (this.rot[p]) this.at[n].copy(this.rest[n]).sub(this.rest[p]).applyQuaternion(this.rot[p]).add(this.at[p]);
+    return this.at[n];
+  }
+
+  limb(a: string, b: string, c: string, target: THREE.Vector3, pole: THREE.Vector3, up?: THREE.Quaternion) {
+    const s = this.place(a);
+    const u = this.dir(a, b), l = this.dir(b, c), L1 = u.length(), L2 = l.length();
+    const d = target.clone().sub(s);
+    const D = Math.min(Math.max(d.length(), 0.12), (L1 + L2) * 0.998);
+    d.normalize();
+    const k = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+    const ca = (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    const el = s.clone().addScaledVector(d, L1 * ca).addScaledVector(k, L1 * sa);
+    const end = s.clone().addScaledVector(d, D);
+    const base = up ?? this.rot[this.bones[a].parent!.name];
+    this.aim(a, u, el.clone().sub(s), base);
+    this.at[b].copy(el);
+    this.aim(b, l, end.clone().sub(el), this.rot[a]);
+    this.at[c].copy(end);
+  }
+
+  aim(bone: string, rest: THREE.Vector3, want: THREE.Vector3, base: THREE.Quaternion) {
+    const from = rest.clone().normalize().applyQuaternion(base);
+    this.rot[bone].setFromUnitVectors(from, want.clone().normalize()).multiply(base);
+  }
+
+  hand(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, off?: THREE.Vector3, blend = 1) {
+    const g = GRIP[s], h = HAND[s];
+    const f = g.f.clone().applyQuaternion(wq), t = g.t.clone().applyQuaternion(wq);
+    const q = Q().setFromRotationMatrix(basis(f, t).multiply(handRest[s]));
+    const p = g.p.clone().applyQuaternion(wq).add(wp);
+    if (off) p.add(off);
+    const w = p.sub(V().addScaledVector(h.f, h.c[0]).addScaledVector(h.t, h.c[1]).addScaledVector(h.b, h.c[2]).applyQuaternion(q));
+    const sg = s === 'L' ? 1 : -1;
+    this.limb('arm' + s, 'fore' + s, 'hand' + s, w, V(sg * 0.75, -0.9, -0.25));
+    // share the wrist's roll with the forearm
+    const ax = h.f.clone().applyQuaternion(this.rot['fore' + s]);
+    const d = q.clone().multiply(this.rot['fore' + s].clone().invert());
+    let tw = 2 * Math.atan2(d.x * ax.x + d.y * ax.y + d.z * ax.z, d.w);
+    if (tw > Math.PI) tw -= 2 * Math.PI;
+    if (tw < -Math.PI) tw += 2 * Math.PI;
+    this.rot['fore' + s].premultiply(Q().setFromAxisAngle(ax, tw * 0.55 * blend));
+    this.rot['hand' + s].copy(q);
+  }
+
+  apply() {
+    for (const n of this.order) {
+      const b = this.bones[n], p = b.parent!.name;
+      if (this.rot[p]) b.quaternion.copy(this.rot[p]).invert().multiply(this.rot[n]);
+      else { b.quaternion.copy(this.rot[n]); b.position.copy(this.at[n]); }
+    }
+  }
+}
+
+export interface Stance {
+  /** Local velocity, metres per second. */
+  vx: number; vz: number;
+  aim: number; yaw: number; pitch: number; crouch: number; flinch: number; reload: number; kick: number;
+}
+
+/** Procedural full-body animation: feet are planted, everything above reacts to them. */
+export class Body {
+  phase = Math.random();
+  weapon = new THREE.Object3D();
+  stepped = false;
+  private t = Math.random() * 20;
+  private v = new THREE.Vector2();
+  rig: Rig;
+  constructor(rig: Rig) { this.rig = rig; }
+
+  update(s: Stance, dt: number) {
+    const r = this.rig;
+    this.t += dt;
+    this.v.lerp(new THREE.Vector2(s.vx, s.vz), Math.min(1, dt * 9));
+    const sp = this.v.length(), mv = Math.min(1, sp / 0.7);
+    const stride = 0.55 + sp * 0.30; // ground covered by one stance phase, times two
+    const before = this.phase;
+    this.phase = (this.phase + (sp * dt) / (stride * 2) + (sp < 0.05 ? 0 : 0)) % 1;
+    this.stepped = sp > 0.3 && Math.floor(before * 2) !== Math.floor(this.phase * 2);
+    const ph = this.phase * Math.PI * 2, br = Math.sin(this.t * 1.7);
+    const run = THREE.MathUtils.smoothstep(sp, 1.8, 3.6);
+    const dir = sp > 0.01 ? this.v.clone().divideScalar(sp) : new THREE.Vector2(0, 1);
+
+    const drop = 0.035 + 0.02 * s.aim + s.crouch * 0.30 + run * 0.04;
+    const hips = r.at.hips.set(
+      Math.sin(ph) * 0.022 * mv + Math.sin(this.t * 0.5) * 0.008 * (1 - mv),
+      0.97 - drop - Math.cos(ph * 2) * (0.016 + 0.02 * run) * mv + br * 0.002,
+      -0.02 * s.aim - s.crouch * 0.08);
+    const turn = 0.34 * s.aim; // bladed stance, left foot forward
+    const hq = r.rot.hips.setFromEuler(new THREE.Euler(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv, -Math.sin(ph) * 0.035 * mv, 'YXZ'));
+    const lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25;
+    r.place('spine');
+    r.rot.spine.setFromEuler(new THREE.Euler(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv, 'YXZ'));
+    r.place('chest');
+    r.rot.chest.setFromEuler(new THREE.Euler(0.05 + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.03, -turn + s.yaw - Math.sin(ph) * 0.09 * mv, s.flinch * 0.12, 'YXZ'));
+    r.place('neck');
+    r.rot.neck.setFromEuler(new THREE.Euler(0.12 * s.aim + s.pitch * 0.8, s.yaw - turn * 0.3, -0.06 * s.aim, 'YXZ'));
+    r.place('head');
+    r.rot.head.setFromEuler(new THREE.Euler(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3, s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
+
+    // weapon: low ready -> shouldered
+    const c = r.at.chest, cq = Q().setFromEuler(new THREE.Euler(0, s.yaw, 0));
+    const a = THREE.MathUtils.smoothstep(s.aim, 0, 1);
+    const pLow = V(-0.10, -0.03, 0.235), pAim = V(-0.085, 0.205, 0.225 - s.kick * 0.02);
+    const bob = V(Math.sin(ph) * 0.012, Math.cos(ph * 2) * 0.012, 0).multiplyScalar(mv * (1 - a * 0.6));
+    const p = pLow.lerp(pAim, a).add(bob);
+    p.applyQuaternion(cq).add(V(c.x, c.y, c.z));
+    const wq = Q().setFromEuler(new THREE.Euler(s.pitch * a + (1 - a) * 0.62 - s.kick * 0.03 + s.reload * -0.25, s.yaw + (1 - a) * 0.55 + Math.sin(ph) * 0.02 * mv, (1 - a) * -0.25 + s.reload * -0.35, 'YXZ'));
+    this.weapon.position.copy(p);
+    this.weapon.quaternion.copy(wq);
+    r.hand('R', wq, p);
+    const rl = Math.sin(Math.min(1, s.reload) * Math.PI);
+    r.hand('L', wq, p, rl > 0 ? V(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined);
+
+    for (const sd of ['L', 'R'] as const) {
+      const sg = sd === 'L' ? 1 : -1;
+      const f = (this.phase + (sd === 'L' ? 0 : 0.5)) % 1;
+      const duty = 0.60 - run * 0.22;
+      let along: number, lift = 0, roll = 0;
+      if (f < duty) {
+        const k = f / duty;
+        along = (0.5 - k) * stride * 2 * duty;
+        roll = k > 0.62 ? ((k - 0.62) / 0.38) ** 2 * (0.65 + run * 0.4) : k < 0.12 ? -(1 - k / 0.12) * 0.28 : 0;
+      } else {
+        const k = (f - duty) / (1 - duty), e = k * k * (3 - 2 * k);
+        along = (-0.5 + e) * stride * 2 * duty;
+        lift = Math.sin(k * Math.PI) * (0.085 + run * 0.16);
+        roll = (1 - k) * (0.65 + run * 0.5) - k * 0.28;
+      }
+      along *= mv; lift *= mv; roll *= mv;
+      const idle = 1 - mv, fx = sg * (0.105 + 0.03 * s.aim * idle + s.crouch * 0.04);
+      const fz = (sg * 0.13 * s.aim + s.crouch * sg * 0.12) * idle + 0.0;
+      const ank = V(fx + dir.x * along, 0.10 + lift + Math.max(0, Math.sin(roll)) * 0.13, fz - 0.02 + dir.y * along);
+      const toe = -turn * (sd === 'R' ? 1.3 : 0.2) * idle + sg * 0.12;
+      r.rot['foot' + sd].setFromEuler(new THREE.Euler(roll, toe, 0, 'YXZ'));
+      r.limb('leg' + sd, 'shin' + sd, 'foot' + sd, ank, V(sg * 0.18 + Math.sin(toe) * 0.4, 0, 1), hq);
+    }
+    hips.y = Math.max(hips.y, 0.3);
+    r.apply();
+  }
+}
+
+/** Verlet body that takes over at the moment of death. */
+export class Ragdoll {
+  private p: Record<string, THREE.Vector3> = {};
+  private o: Record<string, THREE.Vector3> = {};
+  private links: [string, string, number, number][] = [];
+  private age = 0;
+  private rig: Rig;
+  private level: Level;
+  constructor(rig: Rig, level: Level, vel: THREE.Vector3, hit: THREE.Vector3, push: THREE.Vector3) {
+    this.rig = rig;
+    this.level = level;
+    rig.root.updateMatrixWorld(true);
+    const w = (n: string, off?: THREE.Vector3) => rig.at[n].clone().add((off ?? V()).applyQuaternion(rig.rot[n])).applyMatrix4(rig.root.matrixWorld);
+    const P = this.p;
+    P.hips = w('hips'); P.chest = w('chest', V(0, 0.16, 0)); P.head = w('head', V(0, 0.10, 0.02));
+    for (const s of ['L', 'R']) {
+      P['arm' + s] = w('arm' + s); P['fore' + s] = w('fore' + s); P['hand' + s] = w('hand' + s);
+      P['leg' + s] = w('leg' + s); P['shin' + s] = w('shin' + s); P['foot' + s] = w('foot' + s);
+    }
+    P.back = w('chest', V(0, 0.02, -0.16));
+    for (const k in P) {
+      const i = Math.exp(-P[k].distanceToSquared(hit) / 0.09);
+      this.o[k] = P[k].clone().addScaledVector(vel, -1 / 90).addScaledVector(push, -(i + 0.12) / 90);
+    }
+    const link = (a: string, b: string, lo = 1, hi = 1) => { const d = P[a].distanceTo(P[b]); this.links.push([a, b, d * lo, d * hi]); };
+    const core = ['hips', 'chest', 'back', 'armL', 'armR', 'legL', 'legR'];
+    for (let i = 0; i < core.length; i++) for (let j = i + 1; j < core.length; j++) {
+      const mixed = /arm|chest|back/.test(core[i]) !== /arm|chest|back/.test(core[j]);
+      link(core[i], core[j], mixed ? 0.9 : 1, mixed ? 1.04 : 1);
+    }
+    link('head', 'chest'); link('head', 'armL', 0.8, 1.15); link('head', 'armR', 0.8, 1.15); link('head', 'back', 0.8, 1.05);
+    for (const s of ['L', 'R']) {
+      link('arm' + s, 'fore' + s); link('fore' + s, 'hand' + s); link('leg' + s, 'shin' + s); link('shin' + s, 'foot' + s);
+      this.links.push(['leg' + s, 'foot' + s, 0.42, 9], ['arm' + s, 'hand' + s, 0.24, 9], ['hand' + s, 'chest', 0.2, 9], ['shin' + s, 'chest', 0.45, 9]);
+    }
+    this.links.push(['shinL', 'shinR', 0.14, 9], ['footL', 'footR', 0.14, 9]);
+  }
+
+  update(dt: number) {
+    if (this.age > 5) return;
+    this.age += dt;
+    const n = Math.min(4, Math.max(1, Math.round(dt * 90))), P = this.p, O = this.o;
+    for (let s = 0; s < n; s++) {
+      for (const k in P) {
+        const p = P[k], v = p.clone().sub(O[k]).multiplyScalar(0.988);
+        O[k].copy(p);
+        p.add(v);
+        p.y -= 9.8 / 8100;
+      }
+      for (let it = 0; it < 7; it++) {
+        for (const [a, b, lo, hi] of this.links) {
+          const d = P[b].clone().sub(P[a]), l = d.length() || 1e-4;
+          const w = l < lo ? lo : l > hi ? hi : l;
+          if (w === l) continue;
+          d.multiplyScalar(((l - w) / l) * 0.5);
+          P[a].add(d);
+          P[b].sub(d);
+        }
+        for (const k in P) {
+          const p = P[k], rad = k === 'head' ? 0.13 : k === 'hips' || k === 'chest' || k === 'back' ? 0.13 : 0.075;
+          if (p.y < rad) {
+            p.y = rad;
+            O[k].x += (p.x - O[k].x) * 0.12;
+            O[k].z += (p.z - O[k].z) * 0.12;
+          }
+        }
+      }
+      for (const k in P) this.level.resolve(P[k], k === 'head' ? 0.12 : 0.08, P[k].y - 0.05, P[k].y + 0.05);
+    }
+    this.pose();
+  }
+
+  private pose() {
+    const r = this.rig, inv = r.root.matrixWorld.clone().invert(), L: Record<string, THREE.Vector3> = {};
+    for (const k in this.p) L[k] = this.p[k].clone().applyMatrix4(inv);
+    const frame = (x: THREE.Vector3, y: THREE.Vector3) => {
+      x.normalize();
+      const z = V().crossVectors(x, y).normalize();
+      return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z));
+    };
+    const up = L.chest.clone().sub(L.hips);
+    r.at.hips.copy(L.hips);
+    r.rot.hips.copy(frame(L.legL.clone().sub(L.legR), up.clone()));
+    r.rot.chest.copy(frame(L.armL.clone().sub(L.armR), up.clone()));
+    r.rot.spine.copy(r.rot.hips).slerp(r.rot.chest, 0.5);
+    r.place('spine'); r.place('chest'); r.place('neck');
+    r.aim('neck', r.dir('neck', 'head'), L.head.clone().sub(r.at.neck), r.rot.chest);
+    r.place('head');
+    r.rot.head.copy(r.rot.neck);
+    for (const s of ['L', 'R']) for (const [a, b, c] of [['arm', 'fore', 'hand'], ['leg', 'shin', 'foot']]) {
+      const base = a === 'arm' ? r.rot.chest : r.rot.hips;
+      r.place(a + s);
+      r.aim(a + s, r.dir(a + s, b + s), L[b + s].clone().sub(r.at[a + s]), base);
+      r.place(b + s);
+      r.aim(b + s, r.dir(b + s, c + s), L[c + s].clone().sub(r.at[b + s]), r.rot[a + s]);
+      r.place(c + s);
+      r.rot[c + s].copy(r.rot[b + s]);
+      if (c === 'foot') r.rot[c + s].multiply(Q().setFromAxisAngle(X, 0.45));
+    }
+    r.apply();
+  }
+}
+export { X, Y, Z };
