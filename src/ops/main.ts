@@ -207,7 +207,7 @@ function setLevel(l: number) {
   showFps();
 }
 function showFps() {
-  const q = PRESETS[level_], t = `${Math.round(gov.fps)} fps · qualidade ${q.name}`;
+  const q = PRESETS[level_], t = `${gov.fps ? Math.round(gov.fps) : '--'} fps · qualidade ${q.name}`;
   $('bl').textContent = t;
   $('fps').textContent = state === 'menu' ? `Escolhida para este computador: ${PRESETS[autoLevel].name}` : t;
 }

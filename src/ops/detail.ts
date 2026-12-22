@@ -31,7 +31,8 @@ export function choose(ms: number) {
 
 /** Watches the real frame rate and steps down while the picture cannot keep up. */
 export class Governor {
-  fps = 60;
+  /** 0 until the first measurement. */
+  fps = 0;
   private n = 0;
   private sum = 0;
   private start = -1;
@@ -40,9 +41,10 @@ export class Governor {
   reset() { this.n = this.sum = 0; this.start = -1; this.done = false; }
   /** Returns the level to use from now on. */
   frame(dt: number, level: number, auto: boolean): number {
-    if (dt > 0.25) return level;
+    if (dt > 1) return level; // the tab was hidden
     this.sum += dt;
-    if (++this.n < 40) return level;
+    // about two thirds of a second, sooner in frames when they are very slow
+    if (++this.n < 40 && (this.n < 5 || this.sum < 2)) return level;
     const avg = this.sum / this.n;
     this.fps = 1 / avg;
     this.n = this.sum = 0;
