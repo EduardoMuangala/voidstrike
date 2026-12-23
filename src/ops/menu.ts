@@ -2,15 +2,18 @@ import { ANGOLA, PINS, SABLE } from './atlas';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
+import type { Keep } from './story';
 
 /** What the player keeps between visits. */
-export interface Save { q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; /** Where a mission was left, at the beginning of an act. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', climbed: false, best: {} };
+  const s: Save = { q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
-  if (!LEVELS.some((l) => l.id === s.level)) s.level = 'operacional';
+  s.level = { recruta: 'facil', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
+  if (!LEVELS.some((l) => l.id === s.level)) s.level = 'medio';
+  if (s.run && !MISSIONS.find((m) => m.id === s.run!.id)?.acts?.[s.run.act]) s.run = null;
   if (!PRIMARY.includes(s.gun)) s.gun = 'carbine';
   return s;
 }
@@ -20,7 +23,7 @@ export type Page = 'campanha' | 'missao' | 'treino' | 'definicoes' | 'comandos' 
 export interface Calls {
   /** Loads the place of a mission (or the training floor) and says when it is ready. */
   prepare(m: MissionDef | null): Promise<void>;
-  enter(m: MissionDef | null): void;
+  enter(m: MissionDef | null, from?: Keep): void;
   resume(): void;
   restart(): void;
   quit(): void;
@@ -32,9 +35,10 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
 const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
-  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['F', 'lanterna']]],
+  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['G', 'atirar granada (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas'], ['M', 'mapa, com os trilhos e as revistas'], ['T', 'varrer a zona e mudar de plano'], ['Tab', 'ver os objetivos'], ['G', 'atirar (mantém para ver o arco)'], ['H', 'escolher o que atiras']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'escolher o que dizer numa conversa'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas'], ['M', 'mapa, com os sítios e os trilhos'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver o que falta fazer']]],
+  ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
 
@@ -143,13 +147,13 @@ export class Menu {
   }
 
   /** A button that waits for the place to load. */
-  private start(m: MissionDef | null, text: string) {
+  private start(m: MissionDef | null, text: string, from?: Keep) {
     const b = h('<button type="button" class="go" id="go" disabled>A carregar…</button>') as HTMLButtonElement, t = ++this.ticket;
     this.waiting = b;
     this.from = [...this.files];
     this.part = 0;
     this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; b.textContent = text; }, (e) => { console.error(e); if (t === this.ticket) b.textContent = 'Não foi possível carregar'; });
-    b.onclick = () => this.calls.enter(m);
+    b.onclick = () => this.calls.enter(m, from);
     return b;
   }
 
@@ -165,13 +169,18 @@ export class Menu {
     this.mission = m;
     const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief file"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
     for (const p of m.brief) story.append(h(`<p>${p}</p>`));
-    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`), h('<h3>Quatro maneiras de lá chegar</h3>'), h(`<dl class="ways">${m.ways.map((w) => `<div><dt>${w.title}</dt><dd>${w.about}</dd></div>`).join('')}</dl>`));
+    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`), ...(m.acts ? [h('<h3>As partes da missão</h3>'), h(`<ol class="acts">${m.acts.map((a) => `<li><b>${a.title}</b><span>${a.about}</span></li>`).join('')}</ol>`)] : []), h('<h3>Quatro maneiras de acabar</h3>'), h(`<dl class="ways">${m.ways.map((w) => `<div><dt>${w.title}</dt><dd>${w.about}</dd></div>`).join('')}</dl>`));
     for (const t of T) side.append(h(`<figure><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
     side.append(this.pickLevel(), this.pickGun());
     const back = h('<button type="button" class="link">Voltar ao mapa</button>');
     back.onclick = () => this.open('campanha');
     const row = h('<div class="row"></div>');
-    row.append(this.start(m, 'Entrar'), back);
+    const run = this.save.run?.id === m.id && this.save.run.act > 0 ? this.save.run : null;
+    if (run) {
+      const go = this.start(m, `Continuar: ${run.act + 1}. ${m.acts![run.act].title}`, run), anew = h('<button type="button" class="link">Começar do início</button>') as HTMLButtonElement;
+      anew.onclick = () => { if (!go.disabled) this.calls.enter(m); };
+      row.append(go, anew, back);
+    } else row.append(this.start(m, 'Entrar'), back);
     return [h(`<p class="kicker">${m.province}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
   }
 
@@ -238,7 +247,9 @@ s.q = q<HTMLSelectElement>('q').value;
     out.push(two);
     const add = (t: string, main: boolean, run: () => void) => { const b = h(`<button type="button" class="${main ? 'go' : 'link'}"${main ? ' id="go"' : ''}>${t}</button>`) as HTMLButtonElement; b.onclick = run; row.append(b); };
     if (next) add(`Seguir para ${next.province}: ${next.title}`, true, () => this.open('missao', { mission: next }));
-    add('Repetir', !next, () => this.calls.restart());
+    const run = !r.won && m && this.save.run?.id === m.id && this.save.run.act > 0 ? this.save.run : null;
+    if (run) add(`Tentar outra vez: ${run.act + 1}. ${m!.acts![run.act].title}`, true, () => this.calls.enter(m, run));
+    add(run ? 'Começar do início' : 'Repetir', !next && !run, () => this.calls.restart());
     add('Voltar ao menu', false, () => this.calls.quit());
     return [...out, row];
   }

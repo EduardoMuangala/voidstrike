@@ -133,6 +133,10 @@ export interface Stance {
   hands?: Hands;
   /** A pistol comes out only for trouble: 0 hidden, 1 in both hands. */
   draw?: number;
+  /** A blow with the fist or the butt of a rifle, 0..1. */
+  jab?: number;
+  /** Barely on his feet. */
+  daze?: number;
 }
 export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number; talk: number; work: number; dance: number; sit: number; cross: number; carry: number }
 export type Act = keyof Hands;
@@ -184,7 +188,8 @@ export class Body {
     const turn = 0.34 * s.aim; // bladed stance, left foot forward
     const hq = r.rot.hips.setFromEuler(E(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv + Math.sin(bt * 0.5) * 0.22 * dn, -Math.sin(ph) * 0.035 * mv + sway * 0.13 * big, 'YXZ'));
     if (sit > 0.01) hq.multiply(R().setFromAxisAngle(X, -0.16 * sit));
-    const lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
+    const reel = s.daze ?? 0;
+    const lean = Math.sin(this.t * 3.1) * 0.16 * reel + 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
     r.place('spine');
     r.rot.spine.setFromEuler(E(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv - sway * 0.06, 'YXZ'));
     r.place('chest');
@@ -200,6 +205,8 @@ export class Body {
     const pLow = H0 ? T(-0.03, -0.12, 0.34) : T(-0.10, -0.03, 0.235), pAim = H0 ? T(-0.03, 0.235, 0.455 - s.kick * 0.03) : T(-0.085, 0.205, 0.225 - s.kick * 0.02);
     const bob = T(Math.sin(ph) * 0.012, Math.cos(ph * 2) * 0.012, 0).multiplyScalar(mv * (1 - a * 0.6));
     const p = pLow.lerp(pAim, a).add(bob);
+    const jab = s.jab ?? 0;
+    if (jab > 0 && !h) p.add(T(0.06, 0.10, 0.30).multiplyScalar(jab));
     p.applyQuaternion(cq).add(T(c.x, c.y, c.z));
     const wq = R().setFromEuler(E(s.pitch * a + (1 - a) * 0.62 - s.kick * 0.03 + s.reload * -0.25, s.yaw + (1 - a) * 0.55 + Math.sin(ph) * 0.02 * mv, (1 - a) * -0.25 + s.reload * -0.35, 'YXZ'));
     if (!h) {
@@ -239,6 +246,7 @@ export class Body {
         const q1 = Math.sin(bt + (sd === 'L' ? 0 : Math.PI));
         to(h.dance, sg * (0.21 + 0.03 * q1), -0.14 + 0.10 * q1 * big, 0.23 + 0.06 * q1, cr, C, sg, -0.7, -0.45);
       }
+      if (jab > 0.01 && h) { to(1, sg * 0.10, -0.10, 0.24, hr, H, sg * 0.7, -0.9, -0.1); if (sd === 'R') to(jab, -0.02, -0.02, 0.56, hr, H, -0.7, -0.6, 0); }
       to(s.held, sg * 0.05, -0.085 + tr, 0.13, hr, H, sg * 0.8, -0.7, 0.3);
       r.limb('arm' + sd, 'fore' + sd, 'hand' + sd, at, pole);
       r.rot['hand' + sd].copy(r.rot['fore' + sd]);

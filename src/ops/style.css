@@ -34,7 +34,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .air { position: absolute; left: 50%; bottom: 22%; width: 160px; height: 4px; margin-left: -80px; background: linear-gradient(90deg, var(--paper) calc(var(--k) * 100%), #0008 0); }
 .mark { position: absolute; left: 0; top: 0; font-size: .82em; white-space: nowrap; text-shadow: 0 0 3px #000, 1px 1px 0 #000a; }
 .mark i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; background: var(--paper); rotate: 45deg; box-shadow: 0 0 0 1px #000a; } .mark span { position: absolute; left: 12px; top: -.7em; }
-.mark.target i { background: var(--hot); } .mark.exit i { background: #58d07c; } .mark.thing i { background: var(--sun); }
+.mark.target i { background: var(--hot); } .mark.exit i { background: #58d07c; } .mark.task i { background: #ffd23f; width: 12px; height: 12px; left: -6px; top: -6px; } .mark.task span { color: #ffe58a; font-weight: 600; } .mark.thing i { background: var(--sun); }
 
 .plan { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #050807a8; font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; }
 .plan canvas { max-width: 88vw; max-height: 76vh; border: 1px solid var(--line); background: #0b100e; }
@@ -114,5 +114,19 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .words { list-style: none; display: grid; gap: 8px; margin: 20px 0 0 !important; } .words li { display: flex; align-items: center; gap: 14px; font-size: 19px; }
 .lamps { list-style: none; margin: 20px 0 0 !important; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); } .lamps li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 14px; background: #0a0f0d; padding: 11px 14px; } .lamps i { width: 14px; height: 14px; border-radius: 50%; background: #2a302c; } .lamps .lit i { background: #ffd069; box-shadow: 0 0 12px #ffb93e; } .lamps b { font-weight: 550; } .lamps span { color: var(--soft); font-size: 14px; } .lamps .fine span { color: #8fe3a8; }
 .switches { display: flex; gap: 10px; margin-top: 16px; } .switches kbd { flex: 1; font-size: 22px; padding: 14px 0; }
-.riddle .notes ul { list-style: none; display: grid; gap: 14px; } .riddle .notes li { border-left: 2px solid var(--sun); padding-left: 12px; } .riddle .notes b { display: block; font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 2px; } .riddle .notes span, .riddle .none { line-height: 1.45; color: #dfe4de; }
+.riddle .notes .things { margin-bottom: 26px; } .riddle .notes .things li { border-left-color: #4db2ff; } .riddle .notes ul { list-style: none; display: grid; gap: 14px; } .riddle .notes li { border-left: 2px solid var(--sun); padding-left: 12px; } .riddle .notes b { display: block; font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 2px; } .riddle .notes span, .riddle .none { line-height: 1.45; color: #dfe4de; }
 .riddle .none { color: var(--soft); }
+
+/* ---- talks, money and the parts of a mission */
+.purse { position: absolute; right: 5%; bottom: calc(6% + 4.6em); display: flex; gap: .7em; align-items: baseline; opacity: 0; transition: opacity .35s; text-shadow: 0 0 2px #000, 1px 1px 0 #000a; font-variant-numeric: tabular-nums; }
+.purse.on { opacity: 1; } .purse b { font-size: 1.15em; } .purse .in { color: #7fe39b; font-style: normal; } .purse .out { color: #ff9a80; font-style: normal; }
+.riddle.chat { background: linear-gradient(0deg, #050807e0 0, #05080700 46%); place-content: end center; padding-bottom: clamp(26px, 6vh, 70px); }
+.riddle.chat .notes { display: none; }
+.riddle.chat .lock { width: min(760px, 86vw); border-top: 0; border-left: 3px solid var(--sun); padding: 18px 24px 16px; background: #0a0f0dee; }
+.riddle.chat h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; color: var(--sun); } .riddle.chat .purse { position: static; opacity: 1; font: 600 14px ui-monospace, Consolas, monospace; font-style: normal; color: var(--soft); }
+.riddle.chat .about { font-size: 18px; color: var(--paper); line-height: 1.4; margin: 6px 0 12px; }
+.riddle.chat .words { list-style: none; display: grid; gap: 5px; } .riddle.chat .words li { display: grid; grid-template-columns: max-content 1fr max-content; gap: 12px; align-items: baseline; padding: 6px 8px; font-size: 16px; }
+.riddle.chat .words li:hover { background: #ffffff0d; } .riddle.chat .words em { font: 600 14px ui-monospace, Consolas, monospace; color: #ffd98a; } .riddle.chat .words .off { opacity: .42; } .riddle.chat .words .off em { color: #ff9a80; }
+.riddle.chat .help { margin-top: 10px; }
+.plan .goal { --c: #ffd23f; } .plan .way { --c: #4db2ff; } .mark.way i { background: #4db2ff; } .mark.way span { color: #bfe2ff; } .mark.off i { rotate: 0deg; border-radius: 50%; } .mark.off span { opacity: .85; }
+.acts { list-style: none; counter-reset: a; padding: 0; margin: 0 0 6px; display: grid; gap: 9px; max-width: 700px; font-size: 15px; } .acts li { counter-increment: a; display: grid; grid-template-columns: 26px max-content 1fr; gap: 0 10px; align-items: baseline; } .acts li::before { content: counter(a); font-weight: 650; color: var(--sun); } .acts span { color: var(--soft); }

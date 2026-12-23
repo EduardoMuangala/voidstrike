@@ -193,6 +193,28 @@ export class Player {
     this.sway.y += y;
   }
 
+  private rungs: { path: THREE.Vector3[]; len: number; at: number; k: number } | null = null;
+  /** Hands on a ladder. */
+  get climbing() { return !!this.rungs; }
+  /** Up or down a ladder: to its foot, along it, and off at the other end. */
+  climb(from: THREE.Vector3, to: THREE.Vector3, x: number, z: number) {
+    const path = [from.clone(), V(x, from.y, z), V(x, to.y, z), to.clone()];
+    this.vel.set(0, 0, 0);
+    this.rungs = { path, len: path.slice(1).reduce((l, p, i) => l + p.distanceTo(path[i]), 0), at: 0, k: 0 };
+  }
+  private climbs(dt: number) {
+    const r = this.rungs!;
+    this.noise = 0.2;
+    r.at += dt * 1.75;
+    if (Math.floor(r.at / 0.36) !== r.k) { r.k = Math.floor(r.at / 0.36); this.snd.click(0, 900 + (r.k % 2) * 160, 0.16); }
+    let l = r.at;
+    for (let i = 1; i < r.path.length; i++) {
+      const a = r.path[i - 1], b = r.path[i], d = a.distanceTo(b);
+      if (l <= d || i === r.path.length - 1) { this.pos.copy(a).lerp(b, d > 1e-6 ? Math.min(1, l / d) : 1); break; }
+      l -= d;
+    }
+    if (r.at >= r.len) { this.pos.copy(r.path.at(-1)!); this.rungs = null; this.settled = false; }
+  }
   /** Moves to a place and turns, a little every frame. */
   glide(p: THREE.Vector3, yaw: number, dt: number) {
     const k = 1 - Math.exp(-dt * 11);
@@ -209,9 +231,10 @@ export class Player {
     if (w.single) this.snd.click(0.12, 1500, 0.7); else this.snd.reload(w.reload / 2.35);
   }
 
-  hurt(d: number) {
+  hurt(d: number, loud = true) {
     this.hp = Math.max(0, this.hp - d);
     this.hurtT = 0;
+    if (!loud) return;
     this.jar = Math.min(1.6, this.jar + 0.9);
     this.roll += (Math.random() - 0.5) * 0.30;
     this.jolt += (Math.random() - 0.5) * 0.12;
@@ -236,7 +259,8 @@ export class Player {
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
     const h = 1.62 - this.crouch * 0.62, seat = this.seat;
     let v = 0;
-    if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
+    if (this.rungs) this.climbs(dt);
+    else if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
     const sp = (alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
     const go = V(-k.r, 0, k.f);
     if (go.lengthSq() > 1) go.normalize();
@@ -245,7 +269,8 @@ export class Player {
     this.vel.z = damp(this.vel.z, go.z, 10, dt);
     const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
-    this.level.resolve(this.pos, 0.28, this.pos.y + 0.32, this.pos.y + h + 0.1);
+    // who crawls fits through where the wall has given way
+    this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch);
     const floor = this.level.tread(this.pos, ax, az, this.pos.y);
     // steps are taken softly; from an edge one falls
     if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }

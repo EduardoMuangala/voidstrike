@@ -5,6 +5,12 @@ import type { Player } from './player';
 
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 
+/** Small pictures for the places worth knowing, on a field of 24 by 24. */
+const ICONS: Record<string, string> = {
+  bar: 'M5 4h14l-1.6 7.2A5.6 5.6 0 0 1 13 15.4V19h4v2H7v-2h4v-3.6a5.6 5.6 0 0 1-4.4-4.2z', loja: 'M4 9h16l-1.6 11H5.6zM8 9l2.6-5M16 9l-2.6-5M8.5 8 11 3h2l2.500 5z', oficina: 'M20 6.5 16.6 9.900l-2.500-2.500L17.500 4a5 5 0 0 0-6.300 6.300L4 17.500 6.500 20l7.200-7.200A5 5 0 0 0 20 6.500z',
+  casa: 'M3 12 12 4l9 8h-2.500v8h-5v-5h-3v5h-5v-8z', porta: 'M6 3h12v18H6zm8 8v2.500h2V11z', cofre: 'M4 4h16v15H4zM12 8a3.500 3.500 0 1 0 .01 0zM6 19h3v2H6zM15 19h3v2h-3z', luz: 'M13 2 5 13.500h5.500L9.500 22 19 9.500h-6z', barco: 'M3 14h18l-3 6H6zM11 4h2v9h-2zM13 5l6 7h-6z',
+  pessoa: 'M12 3a4 4 0 1 0 .01 0zM4 21c0-5 3.500-8 8-8s8 3 8 8z', trabalho: 'M3 8h18v12H3zM9 8V5h6v3M9 5h6v3H9z', escada: 'M7 2h2v20H7zM15 2h2v20h-2zM8 5h8v2H8zM8 10h8v2H8zM8 15h8v2H8z', roupa: 'M8 3 3 6.500 5 11l2-1v11h10V10l2 1 2-4.500L16 3c-.6 1.600-2 2.500-4 2.500S8.600 4.600 8 3z',
+};
 /** A drawing of the whole place from above, north at the top: walls, doors, who may be where, and the player. */
 export class Chart {
   open = false;
@@ -16,17 +22,27 @@ export class Chart {
   private x1 = 0;
   private z1 = 0;
   private t = 0;
+  /** The hand on the map, in pixels of the drawing. */
+  private hand = { x: 0, y: 0 };
 
   constructor(to: HTMLElement) {
     this.root.className = 'plan';
     this.root.hidden = true;
     const key = document.createElement('p');
-    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><kbd>M</kbd> fecha a planta';
+    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="way">A tua marca: clica para pôr ou tirar</span><kbd>M</kbd> fecha o mapa';
     this.root.append(this.step, this.cv, key);
     to.append(this.root);
   }
-  toggle(on = !this.open) { this.open = on; this.root.hidden = !on; this.root.parentElement?.classList.toggle('planning', on); this.t = 0; }
+  toggle(on = !this.open) { this.open = on; if (on) this.hand = { x: this.cv.width / 2, y: this.cv.height / 2 }; this.root.hidden = !on; this.root.parentElement?.classList.toggle('planning', on); this.t = 0; }
 
+  /** Moves the hand over the map. */
+  point(dx: number, dy: number) { const k = this.cv.width / Math.max(1, this.cv.clientWidth); this.hand.x = Math.max(0, Math.min(this.cv.width, this.hand.x + dx * k * 0.9)); this.hand.y = Math.max(0, Math.min(this.cv.height, this.hand.y + dy * k * 0.9)); this.t = 0; }
+  /** Puts a mark where the hand is, or takes it away. */
+  click(m: Mission, off: boolean) {
+    const x = this.x1 - this.hand.x / this.s, z = this.z1 - this.hand.y / this.s, w = m.waypoint;
+    m.waypoint = off || (w && Math.hypot(w.x - x, w.z - z) < 14 / this.s) ? null : { x, z };
+    this.t = 0;
+  }
   private X = (x: number) => (this.x1 - x) * this.s;
   private Y = (z: number) => (this.z1 - z) * this.s;
 
@@ -93,6 +109,13 @@ export class Chart {
       used.push([cx, cy, w]);
       g.strokeStyle = '#050807d0'; g.lineWidth = 4; g.strokeText(t, cx, cy); g.fillStyle = '#a9f0bd'; g.fillText(t, cx, cy);
     }
+    // where to find a bar, a shop, somebody who knows something
+    const P0 = def.places ?? [];
+    for (const q of P0) {
+      const x = X(q.at[0]), y = Y(q.at[1]);
+      if (x < 0 || y < 0 || x > W || y > H || q.after) continue;
+      this.sign(g, x, y, q.icon, q.name, W, used);
+    }
     // where one is searched: a hand in a ring
     for (const q of def.checks ?? []) {
       const x = X(q.at[0]), y = Y(q.at[1]);
@@ -121,6 +144,21 @@ export class Chart {
       g.fillStyle = '#f2f4f0';
       g.fillText(z.name, cx, cy);
     }
+  }
+
+  /** A picture on a dark field, with its name beside it. */
+  private sign(g: CanvasRenderingContext2D, x: number, y: number, icon: string, name: string, W: number, used: number[][]) {
+    g.save();
+    g.beginPath(); g.roundRect(x - 13, y - 13, 26, 26, 5); g.fillStyle = '#0b1f2a'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8fd4ff'; g.stroke();
+    g.translate(x - 9.6, y - 9.6); g.scale(0.8, 0.8); g.fillStyle = '#d6f0ff'; g.fill(new Path2D(ICONS[icon] ?? ICONS.casa), 'evenodd');
+    g.restore();
+    g.font = '600 15px system-ui, sans-serif';
+    const w = g.measureText(name).width, right = x + 22 + w < W, cx = right ? x + 19 + w / 2 : x - 19 - w / 2;
+    let cy = y;
+    for (let k = 0; k < 6 && used.some((u) => Math.abs(u[0] - cx) < (u[2] + w) / 2 + 4 && Math.abs(u[1] - cy) < 17); k++) cy += 18;
+    used.push([cx, cy, w], [x, y, 28]);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.strokeStyle = '#050807d0'; g.lineWidth = 4; g.strokeText(name, cx, cy); g.fillStyle = '#d6f0ff'; g.fillText(name, cx, cy);
   }
 
   update(dt: number, m: Mission, p: Player) {
@@ -164,7 +202,29 @@ export class Chart {
       g.fillText(t, a, Y(z));
     };
     if (m.level.ways) for (const e of m.def.exits) dot(e.at[0], e.at[1], '#58d07c', '');
-    for (const q of m.marks) dot(q.p.x, q.p.z, q.kind === 'target' ? '#ff5038' : q.kind === 'exit' ? '#58d07c' : '#f0b13a', q.text);
+    // places that had to be found out about first
+    { const used: number[][] = []; for (const q of m.def.places ?? []) if (q.after && (m.done.has(q.after) || m.has.has(q.after))) this.sign(g, X(q.at[0]), Y(q.at[1]), q.icon, q.name, W, used); }
+    for (const q of m.marks) if (q.kind !== 'task') dot(q.p.x, q.p.z, q.kind === 'target' ? '#ff5038' : q.kind === 'exit' ? '#58d07c' : '#f0b13a', q.text);
+    // what is to be done now, on every level of difficulty: a pin that cannot be missed
+    const goals = m.story.marks();
+    goals.forEach((q) => {
+      const x = Math.min(W - 16, Math.max(16, X(q.p.x))), y = Math.min(H - 8, Math.max(34, Y(q.p.z)));
+      g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4, y - 9, x - 13, y - 13, x - 13, y - 22); g.arc(x, y - 22, 13, Math.PI, 0); g.bezierCurveTo(x + 13, y - 13, x + 4, y - 9, x, y); g.closePath();
+      g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
+      g.beginPath(); g.arc(x, y - 22, 5, 0, 7); g.fillStyle = '#050807'; g.fill();
+      g.font = '700 16px system-ui, sans-serif'; g.textBaseline = 'middle';
+      const w = g.measureText(q.text).width, right = x + 20 + w < W;
+      g.textAlign = right ? 'left' : 'right'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#050807e0'; g.strokeText(q.text, x + (right ? 18 : -18), y - 22); g.fillStyle = '#ffe58a'; g.fillText(q.text, x + (right ? 18 : -18), y - 22);
+    });
+    // a place of one's own choosing, and the way there as the crow flies
+    const way = m.waypoint;
+    if (way) {
+      g.save(); g.setLineDash([4, 7]); g.lineWidth = 2; g.strokeStyle = '#7cc7ff'; g.beginPath(); g.moveTo(X(p.pos.x), Y(p.pos.z)); g.lineTo(X(way.x), Y(way.z)); g.stroke(); g.restore();
+      const x = X(way.x), y = Y(way.z);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 26); g.lineTo(x + 17, y - 19.5); g.lineTo(x, y - 13); g.closePath(); g.fillStyle = '#4db2ff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
+      dot(way.x, way.z, '#4db2ff', `${Math.round(Math.hypot(way.x - p.pos.x, way.z - p.pos.z))} m`, 4);
+    }
+    { const { x, y } = this.hand; g.strokeStyle = '#050807'; g.lineWidth = 5; for (const c of ['#050807', '#fff']) { g.strokeStyle = c; g.lineWidth = c === '#fff' ? 2 : 5; g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 13, y); g.moveTo(x, y - 13); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 13); g.stroke(); } }
     // the player, pointing where he looks
     g.save();
     g.translate(X(p.pos.x), Y(p.pos.z));

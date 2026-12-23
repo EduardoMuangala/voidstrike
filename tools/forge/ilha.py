@@ -2,7 +2,7 @@
 
 +z is the ocean, -z the bay with the lights of the city, +x lies to the left of someone who comes in from the street."""
 import numpy as np
-import level as K
+import level as K, venda
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, roof, seat, pot, picture, lamp, bench, smooth as sm, value
 
 R = np.random.default_rng(73)
@@ -18,7 +18,7 @@ def splat(x, z):
 
 row = lambda P, s0, s1: np.column_stack([np.array(P, float), R.uniform(0, 6.283, len(P)), R.uniform(s0, s1, len(P)), R.random(len(P))])
 def plants():
-    palms = [(x, -46.6) for x in range(-45, 50, 10)] + [(24.6, -8.5), (24.4, 6.6), (3.4, 11.6), (-13.0, 15.8), (4.6, -9.6), (-25.0, 21.8), (25.6, 21.6), (-40, 24.5), (41, 24), (-33, 29), (33.5, 26.5), (-46.5, 31), (47, 32), (8.5, 23), (-11, 23.4), (21, 27.6)]
+    palms = [(x, -46.6) for x in range(-45, 50, 10) if x not in (-25, -15, 35)] + [(24.6, -8.5), (24.4, 6.6), (3.4, 11.6), (-13.0, 15.8), (4.6, -9.6), (-25.0, 21.8), (25.6, 21.6), (-40, 24.5), (41, 24), (-33, 29), (33.5, 26.5), (-46.5, 31), (47, 32), (8.5, 23), (-11, 23.4), (21, 27.6)]
     beds = [(x + R.uniform(-.3, .3), z + R.uniform(-.25, .25)) for x0, x1, z0, z1, n in ((-26.3, -6, -27.6, -26.7, 26), (6, 26.3, -27.6, -26.7, 26), (24.0, 26.2, -11, 5.4, 22), (2.6, 4.6, 10.4, 13, 6), (-26.3, -5, 20.9, 21.9, 24), (7, 26.4, 20.9, 21.9, 22), (3.6, 5.8, -11.4, -8.6, 8)) for x, z in zip(R.uniform(x0, x1, n), R.uniform(z0, z1, n))]; R.shuffle(beds); b = np.array(beds); far = [(R.uniform(-52, 52), R.uniform(21.6, 27)) for _ in range(60)]
     return dict(coqueiro=row(palms, .82, 1.18), folha=row(b[:46], .45, .85), arbusto=row(b[46:96], .45, .8), feto=row(b[96:], .5, .8), moita=row(far, .5, 1.0))
 FLORA = plants()
@@ -51,13 +51,52 @@ def shelf_(x, y, z, w, r=0):
 def sofa(x, z, r, w=.85, y=0, m='cream'):
     with at(x, y, z, r): seat(0, 0, 0, m, w)
 
+KIOSK = (-19.5, -46.6)
+def kiosk():
+    """A bar with a roof of straw and no walls: a counter in a square, tables around it, strings of bulbs."""
+    K.roof('thatch', 3.3, 2.0, 2.65, .95, .7); [(tube('bark', (x, 0, z), (x, 2.7, z), .07, 7), rod(x, 1.3, z, .09, 1.3, 'wood')) for x in (-3.1, 3.1) for z in (-1.8, 1.8)]
+    for c, h in (((-1.0, .53, .55), (1.7, .53, .22)), ((-2.5, .53, -.5), (.22, .53, .85)), ((.5, .53, -.5), (.22, .53, .85))): box('whitewood', c, h)
+    for c, h in (((-1.0, 1.08, .58), (1.85, .025, .32)), ((-2.5, 1.08, -.5), (.30, .025, .95)), ((.5, 1.08, -.5), (.30, .025, .95))): box('marble', c, h, solid=False)
+    box('whitewood', (-1.0, 1.0, -1.65), (1.5, 1.0, .06)); [(box('walnut', (-1.0, y, -1.48), (1.35, .016, .12), solid=False), venda.bottles(-2.2, .2, y + .016, -1.48, 10)) for y in (1.05, 1.45, 1.85)]; box('cwhite', (-1.9, .45, -1.3), (.45, .45, .28)); prop('radio', .5, 1.105, -.9, 250)
+    for x, z in KTABLES: venda.round_(x, z, 'cyellow'); [venda.stool(x + .6 * np.cos(a), z + .6 * np.sin(a), 'cblue') for a in (.6, 3.7)]
+    [K.bulb(x, 2.1, z) for x, z in ((-1.0, .2), (2.2, -.6), (2.2, 1.0))]
+    string_lights((-3.1, 2.5, 1.8), (3.1, 2.5, 1.8), 9, .2); string_lights((3.1, 2.5, 1.8), (6.2, 2.7, 1.6), 5, .2); [pole(6.2, z, 2.8) for z in (-1.6, 1.6)]; string_lights((3.1, 2.5, -1.6), (6.2, 2.7, -1.6), 5, .2)
+KTABLES = ((2.6, .9), (5.0, .8), (5.2, -1.2), (2.7, -1.3), (-4.8, .9), (-4.9, -1.1))
+def tailor():
+    """White shirts on a rail, a sewing machine under a lamp."""
+    venda.shell(2.6, 1.9, 2.6, 'teal', None, front=[(-1.9, 1.0, 0, 2.2), (1.5, 2.2, 1.0, 1.9)]); tube('steel', (-2.3, 1.85, -1.3), (1.4, 1.85, -1.3), .016, 6)
+    [box(m, (-2.1 + i * .24, 1.45, -1.3), (.02, .38, .24), R_.uniform(-6, 6), solid=False) for i, m in enumerate(('white', 'white', 'cream', 'white', 'cblue', 'cred', 'white', 'cushion', 'cyellow', 'white', 'dark', 'dark', 'cream', 'white'))]
+    K.table(1.5, -.7, 90, .7, .38); box('black', (1.5, .84, -.7), (.10, .09, .2), solid=False); box('black', (1.5, 1.0, -.62), (.05, .10, .12), solid=False); chair_(.9, -.7, 90); K.bulb(.6, 2.0, -.4); box('glass', (-2.48, 1.1, .3), (.02, .8, .32), solid=False)
+def corner():
+    """Cigarettes, batteries, sweets: a shop two steps wide."""
+    venda.shell(2.4, 1.9, 2.6, 'cred', None, front=[(-1.6, 1.6, .95, 2.15)], back=[(1.2, 2.1, 0, 2.05)]); box('marble', (0, .97, 1.95), (1.7, .02, .26), solid=False)
+    for y in (.4, .9, 1.4, 1.9): box('oldwood', (-.3, y, -1.55), (1.4, .016, .17), solid=False); venda.goods(-1.6, 1.0, y + .016, -1.55)
+    solid(-.3, 1.0, -1.55, 1.4, 1.0, .2, 'wood'); K.bulb(0, 2.05, .4)
+R_ = np.random.default_rng(3)
+def far_street():
+    """The avenue along the bay beyond the ends of the place, with lit windows on one side and the wall by the water on the other."""
+    q = np.random.default_rng(23)
+    for a, b in ((-190, -52), (52, 190)):
+        c, h = (a + b) / 2, (b - a) / 2; box('street', (c, -.05, -38.5), (h, .05, 5.5), skip='d', solid=False); [box('calcada', (c, .06, z), (h, .06, w), skip='d', solid=False) for z, w in ((-46.6, 2.6), (-29.5, 3.5))]; box('white', (c, .55, -49.1), (h, .42, .14), solid=False); [box('white', (x, .006, -38.5), (1.1, .004, .06), solid=False) for x in np.arange(a + 2, b, 4.4)]
+        for x in np.arange(a + 10, b, 20): tube('steel', (x, .1, -44.9), (x, 6.4, -44.9), .07, 5); tube('steel', (x, 6.4, -44.9), (x, 6.7, -43.0), .045, 4); box('sodium', (x, 6.63, -42.8), (.09, .006, .24), solid=False, skip='u')
+        x = a
+        while x < b:
+            w_ = q.uniform(7, 14); h_ = q.uniform(4, 13); box(['terracotta', 'dirty', 'cream', 'stucco', 'teal'][int(q.integers(5))], (x + w_ / 2, h_ / 2, -20), (w_ / 2 - .2, h_ / 2, 5.6), skip='d', solid=False)
+            for i in range(int(w_ // 2.4)):
+                for j in range(int(h_ // 3)): box(['lantern', 'glass', 'glass', 'screen', 'glass'][int(q.integers(5))], (x + 1.4 + i * 2.4, 1.6 + j * 3, -25.62), (.5, .65, .02), solid=False)
+            x += w_
 def street():
     room('street', None, -52, 52, -44, -33); room('calcada', None, -52, 52, -49.2, -44, y=.12); room('calcada', None, -52, 52, -33, -26, y=.12); [box('concrete', (0, .06, z), (52, .07, .09), solid=False) for z in (-44, -33)]
+    far_street()
     for y0, z0, z1 in ((.12, -49.2, -44), (.12, -33, -26)): deck(0, (z0 + z1) / 2, 52, (z1 - z0) / 2, y0)
     for x in np.arange(-50, 51, 4.2): box('white', (x, .006, -38.5), (1.1, .004, .06), solid=False)
     box('white', (0, .55, -49.1), (52, .42, .14)); box('stone', (0, 1.0, -49.1), (52, .04, .19), solid=False)
     for x in (-40, -20, 0, 20, 40): tube('steel', (x, .1, -44.9), (x, 6.4, -44.9), .07, 9); rod(x, 1.5, -44.9, .09, 1.5, 'metal'); tube('steel', (x, 6.4, -44.9), (x, 6.7, -43.0), .045, 7); box('dark', (x, 6.70, -42.8), (.13, .05, .30), solid=False); box('sodium', (x, 6.645, -42.8), (.09, .006, .24), solid=False, skip='u')
     prop('candongueiro', 17.5, 0, -41.7, 90); solid(17.5, .95, -41.7, 2.4, .95, .84, 'metal'); prop('candongueiro', -31, 0, -41.8, 90); solid(-31, .95, -41.8, 2.4, .95, .84, 'metal'); prop('jipe', 7.8, 0, -34.6, -90); solid(7.8, .9, -34.6, 2.45, .9, .92, 'metal'); prop('jipe', 32, 0, -34.7, 90); solid(32, .9, -34.7, 2.45, .9, .92, 'metal')
+    # on the promenade by the bay: a kiosk that serves drinks, a tailor and a small shop
+    with at(KIOSK[0], .12, KIOSK[1], 0): kiosk()
+    for (x, z, f_) in ((-39.0, -46.75, tailor), (33.6, -46.75, corner)):
+        with at(x, .12, z, 0): f_()
     # she sells grilled fish and cold drinks across the road
     prop('grelha', 6.2, .12, -46.4, 0); solid(6.2, .6, -46.4, .46, .5, .3, 'metal'); tube('bark', (8.6, .12, -46.6), (8.6, 2.4, -46.6), .025, 7); cone('cred', (8.6, 2.05, -46.6), (8.6, 2.42, -46.6), 1.35, .04, 12); tube('lantern', (8.45, 1.86, -46.6), (8.45, 1.98, -46.6), .05, 8, True)
     with at(8.4, .12, -46.9, 0): box('whitewood', (0, .62, 0), (.65, .02, .32)); [box('oldwood', (i * .58, .30, j * .26), (.025, .30, .025), solid=False) for i in (-1, 1) for j in (-1, 1)]; [box(m, (x, .72, z), (.13, .08, .10), 6 * i, solid=False) for i, (m, x, z) in enumerate((('cgreen', -.4, .05), ('cred', -.1, -.05), ('cyellow', .22, .06), ('cblue', .5, -.02)))]
@@ -203,4 +242,4 @@ PLACE = dict(build=build, H=3.6, sun=(.38, .60, .52), sunE=.42, sunC=(.70, .84, 
     ground=ground, extent=(-54, 54, -54, 78, 1.5), groundpx=512, splat=splat, splatpx=768, layers=['sand', 'mud', 'moss'], tiles=['sand', 'mud', 'moss', 'bark'], tints=[(.90, .88, .86), (1, 1, 1), (.8, .9, .7)], flora=FLORA, floraextent=(-54, 54, -54, 78), soil=(.42, .34, .24), nightground=True, music=[-5, 2.0, 11.4], beams=[[x, 4.6, 10.05] for x in (-8.2, -6.6, -5, -3.4, -1.8)],
     sources=[dict(kind='mar', at=[0, -.8, 50], r=46), dict(kind='fogo', at=[-12.2, .2, 30.4], r=9), dict(kind='fogo', at=[6.2, .9, -46.4], r=6), dict(kind='gerador', at=[-38.7, .5, 1], r=11), dict(kind='grilos', at=[30, 1, 24], r=22)],
     probes=[dict(box=(-50, 50, -49, 62), step=2.4, ys=(.4, 1.5, 3.6, 8.)), dict(box=(-27, 27, -26, -13), step=1.1, ys=(.4, 1.3, 2.2)), dict(box=(-27, -14, 8, 19), step=1.0, ys=(.4, 1.3, 2.1)), dict(box=(-13, 9, -10, 14), step=1.3, ys=(.4, 1.3, 2.6))],
-    far=lambda c: np.where((c[:, 2] < -33) | (np.abs(c[:, 0]) > 40) | (c[:, 2] > 34), .45, 1.) * np.where((c[:, 2] > 70) | (c[:, 2] < -60), .1, 1.))
+    far=lambda c: np.where((c[:, 2] < -33) | (np.abs(c[:, 0]) > 40) | (c[:, 2] > 34), .45, 1.) * np.where((c[:, 2] > 70) | (c[:, 2] < -60), .1, 1.) * np.where(np.abs(c[:, 0]) > 54, .06, 1.))

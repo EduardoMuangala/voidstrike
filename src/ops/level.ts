@@ -123,6 +123,12 @@ export class Level {
   private probes: Probes[] = [];
   private grounds: { on: THREE.Texture; off: THREE.Texture; splat: THREE.Texture } | null = null;
   private land_: THREE.MeshStandardMaterial | null = null;
+  /** Rooms under a floor: x0, x1, z0, z1, height of their own floor, and below which height one is down there. */
+  cellars: number[][] = [];
+  /** The room under the floor that a point is in, if it is. */
+  under(x: number, z: number, y: number) { for (const c of this.cellars) if (y < c[5] && x > c[0] && x < c[1] && z > c[2] && z < c[3]) return c; return null; }
+  /** What lies under one's feet at this height. */
+  floorAt(x: number, z: number, y: number) { return this.under(x, z, y)?.[4] ?? this.ground(x, z); }
   /** Ground lower than the floor: x0, x1, z0, z1, height. */
   pits: number[][] = [];
   private mat!: THREE.MeshStandardMaterial;
@@ -637,6 +643,11 @@ export class Level {
   }
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
   tread(p: THREE.Vector3, ax: number, az: number, y: number) {
+    if (this.cellars.length && this.under(ax, az, y)) {
+      const c = this.under(p.x, p.z, y) ?? this.under(p.x, az, y) ?? this.under(ax, p.z, y) ?? this.under(ax, az, y)!;
+      if (!this.under(p.x, p.z, y)) { if (this.under(p.x, az, y)) p.z = az; else { p.x = ax; if (!this.under(ax, p.z, y)) p.z = az; } }
+      return c[4];
+    }
     let g = this.ground(p.x, p.z);
     // on a mountain nobody walks straight up a cliff, or over the edge of one: feet follow the slope instead
     if (this.data.road && Math.abs(g - this.land(p.x, p.z)) < 0.02) {

@@ -217,6 +217,28 @@ export class Sound {
   }
   // ---- a car
   private motor: { g: GainNode; o: OscillatorNode[]; lp: BiquadFilterNode; road: GainNode; tyre: GainNode; stop: () => void } | null = null;
+  /** The one car that is closest while it goes by. */
+  private pass: { o: OscillatorNode; g: GainNode; road: GainNode; pan: StereoPannerNode; stop: () => void } | null = null;
+  passing(p: THREE.Vector3 | null, v: number, big: boolean) {
+    const a = this.ac;
+    if (!a) return;
+    if (!this.pass) {
+      if (!p) return;
+      const o = new OscillatorNode(a, { type: 'sawtooth', frequency: 60 }), s = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), g = new GainNode(a, { gain: 0 }), road = new GainNode(a, { gain: 0 }), pan = new StereoPannerNode(a, { pan: 0 });
+      o.connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 330 })).connect(g).connect(pan);
+      s.connect(new BiquadFilterNode(a, { type: 'bandpass', frequency: 620, Q: 0.5 })).connect(road).connect(pan);
+      pan.connect(this.dry);
+      o.start(); s.start();
+      this.pass = { o, g, road, pan, stop: () => { o.stop(); s.stop(); pan.disconnect(); } };
+    }
+    const m = this.pass, t = a.currentTime;
+    if (!p) { m.g.gain.setTargetAtTime(0, t, 0.3); m.road.gain.setTargetAtTime(0, t, 0.3); return; }
+    const d = this.ear.distanceTo(p), k = 1 / (1 + d * d * 0.02), to = p.clone().sub(this.ear).normalize();
+    m.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, to.dot(this.right))) * 0.8, t, 0.08);
+    m.o.frequency.setTargetAtTime((big ? 34 : 46) + v * (big ? 3.2 : 5), t, 0.1);
+    m.g.gain.setTargetAtTime(k * (big ? 0.16 : 0.10), t, 0.12);
+    m.road.gain.setTargetAtTime(k * Math.min(0.22, v * 0.016), t, 0.12);
+  }
   engine(what: 'start' | 'run' | 'stop', rpm = 800, load = 0, speed = 0, slip = 0, p?: THREE.Vector3) {
     const a = this.ac;
     if (!a) return;
@@ -353,6 +375,9 @@ export class Sound {
   click(at: number, f = 2200, g = 0.5) { if (this.ac) { const o = this.out(undefined, 1, g); this.hiss(o, at, 0.05, 0.9, 'bandpass', f, f * 0.6, 3); this.tone(o, at, 0.03, 0.4, 260, 120); } }
   reload(k = 1) { this.click(0.35 * k, 1900); this.click(1.25 * k, 1500, 0.7); this.click(1.95 * k, 2600, 0.7); this.click(2.05 * k, 1700, 0.6); }
   breath(hold: boolean) { if (this.ac) this.hiss(this.out(undefined, 1, 0.35), 0, hold ? 0.45 : 0.7, 0.4, 'bandpass', hold ? 900 : 1500, hold ? 1900 : 600, 0.9); }
+  /** A fist through the air, and where it lands. */
+  swing(hard: boolean) { if (this.ac) { const o = this.out(undefined, 1, hard ? 0.5 : 0.34); this.hiss(o, 0, hard ? 0.18 : 0.12, 0.7, 'bandpass', 520, hard ? 1500 : 1900, 1.2); } }
+  punch(p: THREE.Vector3, hard: boolean) { if (this.ac) { const o = this.out(p, 6, hard ? 1.5 : 1.0); this.hiss(o, 0, 0.07, 1.5, 'lowpass', 1500, 240); this.tone(o, 0, 0.13, 0.9, 150, 62, 'sine'); this.hiss(o, 0.012, 0.03, 0.8, 'bandpass', 2300, 1500, 1.1); if (hard) this.tone(o, 0.01, 0.2, 0.7, 96, 44, 'sine'); } }
   hit() { if (this.ac) { const o = this.out(undefined, 1, 1.2); this.hiss(o, 0, 0.12, 1.2, 'lowpass', 800, 120); this.tone(o, 0, 0.6, 0.05, 3900, 3700); } }
   radio(p: THREE.Vector3, hot: boolean) {
     if (!this.ac) return;
@@ -403,6 +428,11 @@ export class Sound {
     this.hiss(o, 0.14 + words * 0.16, 0.08, 0.5, 'bandpass', 2600, 2000, 2);
   }
   tick() { if (this.ac) this.tone(this.out(undefined, 1, 0.3), 0, 0.05, 0.5, 2100, 2100, 'square'); }
+  /** Coins and notes, taken or given. */
+  coins(got: boolean) { if (this.ac) { const o = this.out(undefined, 1, 0.5); for (let i = 0; i < 5; i++) { const t = i * 0.055 + Math.random() * 0.02; this.tone(o, t, 0.09, 0.22, 3100 + Math.random() * 1900 + (got ? i * 160 : -i * 160), 2900 + Math.random() * 1500, 'triangle'); } this.hiss(o, 0.05, 0.2, 0.35, 'highpass', 4200, 2600); } }
+  glass() { if (this.ac) { const o = this.out(undefined, 1, 0.4); this.tone(o, 0, 0.16, 0.3, 2350, 2300, 'sine'); this.tone(o, 0.02, 0.10, 0.2, 3910, 3850, 'sine'); this.hiss(o, 0, 0.03, 0.5, 'highpass', 5000, 3000); } }
+  /** Somebody at a table wants something. */
+  bell() { if (this.ac) { const o = this.out(undefined, 1, 0.35); this.tone(o, 0, 0.5, 0.3, 1870, 1860, 'sine'); this.tone(o, 0.13, 0.6, 0.25, 2490, 2480, 'sine'); } }
   paper() { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.hiss(o, 0, 0.12, 0.5, 'highpass', 3200, 2300); this.hiss(o, 0.13, 0.18, 0.4, 'highpass', 4200, 2600); } }
   beep() { if (this.ac) { const o = this.out(undefined, 1, 0.25); this.tone(o, 0, 0.12, 0.5, 1850, 1850, 'square'); this.tone(o, 0.18, 0.12, 0.5, 1850, 1850, 'square'); } }
 }

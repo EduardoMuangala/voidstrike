@@ -3,7 +3,7 @@
 +z is north, +x the west, where the ground ends and the road goes down in loops. The sun comes up on the other side,
 behind the gate, so the house and the acacias throw their shadows towards the drop."""
 import numpy as np
-import level as K
+import level as K, venda
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, seat, pot, picture, lamp, desk, bookcase, bench, table, hut, window_, quad, smooth as sm, value
 
 R = np.random.default_rng(57); rs = np.random.default_rng(12)
@@ -28,12 +28,12 @@ def spline(P, step=2.):
     """Smooth line through points, sampled evenly. Heights change without kinks."""
     from scipy.interpolate import PchipInterpolator, CubicSpline
     P = np.array(P, float); d = np.r_[0, np.cumsum(np.hypot(np.diff(P[:, 0]), np.diff(P[:, 2])) ** .5)]; c = CubicSpline(d, P[:, [0, 2]]); q = c(np.linspace(0, d[-1], 9000)); l = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; at_ = np.interp(d, np.linspace(0, d[-1], 9000), l); y = PchipInterpolator(at_, P[:, 1]); s = np.linspace(0, l[-1], int(l[-1] / step) + 1); return np.stack([np.interp(s, l, q[:, 0]), y(s), np.interp(s, l, q[:, 1])], 1)
-ROAD = spline(_road()); HALF = 3.9
+FULL = spline([(470, -121.5, 60), (430, -119.6, 55), (390, -117.2, 47), (352, -114.6, 38.5)] + _road()); ROAD = FULL[int(np.argmin(np.hypot(FULL[:, 0] - 318, FULL[:, 2] - 31))):]; HALF = 3.9
 from scipy.spatial import cKDTree
-_tree = cKDTree(ROAD[:, [0, 2]])
+_tree = cKDTree(FULL[:, [0, 2]])
 def road_at(x, z):
     """Distance to the middle of the road, its height there, and which way along it."""
-    q = np.stack([np.asarray(x, float).ravel(), np.asarray(z, float).ravel()], 1); d, i = _tree.query(q); i = np.clip(i, 1, len(ROAD) - 2); a, b = ROAD[i - 1], ROAD[i + 1]; t = b - a; k = np.clip(((q[:, 0] - a[:, 0]) * t[:, 0] + (q[:, 1] - a[:, 2]) * t[:, 2]) / (t[:, 0] ** 2 + t[:, 2] ** 2), 0, 1); p = a + t * k[:, None]; return np.hypot(q[:, 0] - p[:, 0], q[:, 1] - p[:, 2]).reshape(np.shape(x)), p[:, 1].reshape(np.shape(x)), i.reshape(np.shape(x))
+    q = np.stack([np.asarray(x, float).ravel(), np.asarray(z, float).ravel()], 1); d, i = _tree.query(q); i = np.clip(i, 1, len(FULL) - 2); a, b = FULL[i - 1], FULL[i + 1]; t = b - a; k = np.clip(((q[:, 0] - a[:, 0]) * t[:, 0] + (q[:, 1] - a[:, 2]) * t[:, 2]) / (t[:, 0] ** 2 + t[:, 2] ** 2), 0, 1); p = a + t * k[:, None]; return np.hypot(q[:, 0] - p[:, 0], q[:, 1] - p[:, 2]).reshape(np.shape(x)), p[:, 1].reshape(np.shape(x)), i.reshape(np.shape(x))
 from scipy.interpolate import PchipInterpolator
 _side = PchipInterpolator([-420, -230, -175, -150, -128, -112, -85, -58, -31, -4, 22, 44, 70, 102, 134, 165, 200, 270, 400], [6, 16, 24, 14, 0, -15, -36, -56, -77, -97, -112, -120, -106, -72, -32, -5, 9, 14, 4])
 def valley(x, z):
@@ -42,6 +42,11 @@ def valley(x, z):
     y = y + k * (5.5 * value(x / 15, z / 70, 32) + 2.6 * value(x / 6.5, z / 24, 33)) + 1.3 * value(x / 8, z / 8, 34) + (1 - k) * 8 * value(x / 30, z / 44, 38); return y + (-237 + 3 * value(x / 50, z / 50, 34) - y) * sm(330, 575, x + 14 * value(z / 40, 0 * z, 39))
 # level ground beside the road: where the climb begins, an old quarry near the top, and the booth of the general's men
 PADS = [(275, 5.5, -109.75, 9.5), (206, -127, -19.95, 11.5), (104, -119.6, -9.15, 4.4)]
+# the village where everybody stops before the climb: terraces on both sides of the road, as x, z, height, radius and how far they take to give way
+TERRACES = [(299, 7.5, -111.6, 11.5, 13), (284.5, 39.5, -110.95, 9.5, 14), (296.5, 42.5, -111.4, 9.5, 14), (308, 45.5, -112.0, 8.5, 14)]
+# what stands there: kind, x, z, turn
+VILLAGE = [('bar', 284.0, 37.6, 164.5), ('shop', 295.4, 40.6, 164.5), ('home', 305.6, 43.6, 164.5), ('workshop', 294.6, 13.2, -15.5), ('home2', 304.6, 13.6, -15.5)]
+SITES = PADS + [t[:4] for t in TERRACES]
 def lane(x): i = int(np.argmin(np.abs(ROAD[:, 0] - x) + 99 * ((ROAD[:, 2] > -98) | (ROAD[:, 0] < 72)))); return ROAD[i]
 # the ways of those who walk: the gorge of the smugglers behind the mountain, the path of the goats from the leg below, and a ledge under the wall of the road
 GORGE = spline([(199, -19.7, -130), (188, -18.4, -136), (173, -16.3, -141), (157, -14.0, -142), (143, -12.2, -139), (128, -10.0, -137.5), (112, -7.6, -140), (97, -5.2, -142), (82, -3.0, -138), (69, -1.4, -130), (57, -.6, -121), (47, -.3, -114), (38, -.1, -107.5), (27, 0, -101)], 1.5)
@@ -61,7 +66,7 @@ def walked(x, z, y):
     return y
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); y = natural(x, z)
-    for px, pz, py, r in PADS: k = 1 - sm(r, r + 6.5, np.hypot(x - px, z - pz)); y = y * (1 - k) + py * k
+    for px, pz, py, r, soft in [(*p, 6.5) for p in PADS] + TERRACES: k = 1 - sm(r, r + soft, np.hypot(x - px, z - pz)); y = y * (1 - k) + py * k
     d, ry, _ = road_at(x, z); c = np.clip(np.abs(y - ry) / 14, 0, 1); wide = (8.5 + 7.5 * c) * (1 + .28 * value(x / 9, z / 9, 72)); k = 1 - sm(0, 1, (d - 6.2) / wide); y = y * (1 - k) + (ry - .16 * sm(5.4, 4.6, d)) * k + 4 * k * (1 - k) * c * (2.0 * value(x / 4.6, z / 4.6, 71) + 1.1 * value(x / 2.2, z / 7, 73)); return walked(x, z, y)
 g = lambda x, z: float(ground(x, z))
 def splat(x, z):
@@ -84,12 +89,13 @@ def plants():
     A = np.array(ac); near = lambda x, z: float(np.min(np.hypot(A[:, 0] - x, A[:, 1] - z)) < 3.2)
     bush = scatter(120, .3, 1.6, f=lambda x, z: .35 + .65 * (value(x / 11, z / 11, 21) > 0)); beds = [(x + R.uniform(-.3, .3), 7.0 + R.uniform(-.2, .2)) for x in np.arange(-11.5, 12, .8) if abs(x) > 1.9] + [(x, 34.6 + R.uniform(-.3, .3)) for x in np.arange(-13, 14, .9)]; grass = scatter(4600, -.6, .26, f=lambda x, z: .30 + .70 * (value(x / 6, z / 6, 22) > -.2)); edge = [(float(rim(z)) + R.uniform(-1.6, .4), z) for z in R.uniform(-56, 54, 160)]
     # the sides of the gorge: thorn and dry grass wherever something can hold on, and a green line along the stream
-    X, Z = R.uniform(47, 297, 17000), R.uniform(-162, 57, 17000); d = road_at(X, Z)[0]; e = 1.2; st = np.hypot(ground(X + e, Z) - ground(X - e, Z), ground(X, Z + e) - ground(X, Z - e)) / (2 * e); q = value(X / 13, Z / 13, 23) + .5 * value(X / 5, Z / 5, 24); wild = (X > rim(Z) + 3) & (d > 5.6) & (np.min([np.hypot(X - a, Z - b) - c for a, b, _, c in PADS], 0) > -1); G = np.stack([X, Z], 1); wild &= (np.min([t.query(G)[0] - h for (_, h, _), t in zip(PATHS, _trees)], 0) > .9) & (np.hypot(X - CAVE[0], Z - CAVE[1]) > CAVE[3] + .6) & ~((np.abs(X - 212.8) < 3.6) & (np.abs(Z + 132.6) < 3.0))
+    X, Z = R.uniform(47, 318, 17000), R.uniform(-162, 57, 17000); d = road_at(X, Z)[0]; e = 1.2; st = np.hypot(ground(X + e, Z) - ground(X - e, Z), ground(X, Z + e) - ground(X, Z - e)) / (2 * e); q = value(X / 13, Z / 13, 23) + .5 * value(X / 5, Z / 5, 24); wild = (X > rim(Z) + 3) & (d > 5.6) & (np.min([np.hypot(X - a, Z - b) - c for a, b, _, c in PADS], 0) > -1) & (np.min([np.hypot(X - a, Z - b) - r_ - .5 for a, b, _, r_ in SITES], 0) > 0); G = np.stack([X, Z], 1); wild &= (np.min([t.query(G)[0] - h for (_, h, _), t in zip(PATHS, _trees)], 0) > .9) & (np.hypot(X - CAVE[0], Z - CAVE[1]) > CAVE[3] + .6) & ~((np.abs(X - 212.8) < 3.6) & (np.abs(Z + 132.6) < 3.0))
     screen = np.array([(196.6, -125.2), (195.4, -132.4), (199.6, -133.6), (55.0, -117.4), (52.6, -121.6), (48.4, -109.6), (203.0, -92.0), (198.6, -91.9), (201.6, -87.4)])  # what hides the beginnings of the footpaths
     tuft = G[wild & (st < 1.5) & (q > -.35)][:6200]; low = G[wild & (st < 1.3) & (q > .22) & (d > 8)]; tree_ = G[wild & (st < .95) & (q > .30) & (d > 11)]; keep = [tree_[0]]
     for t in tree_[1:]:
         if len(keep) < 90 and min((t[0] - k[0]) ** 2 + (t[1] - k[1]) ** 2 for k in keep) > 42: keep.append(t)
-    return dict(acacia=np.concatenate([row(ac, .72, 1.28), row(np.array(keep), .5, 1.0)]), arbusto=np.concatenate([row(bush[:70], .45, 1.05), row(low[:520], .5, 1.35), row(screen, 1.0, 1.4)]), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=np.concatenate([row(grass + edge, .45, 1.1), row(tuft, .5, 1.35)]), moita=np.concatenate([row(bush[70:], .5, 1.1), row(low[520:900], .6, 1.3)]))
+    town = [(290.2, 39.6), (277.6, 40.2), (301.8, 49.8), (312.6, 50.4), (289.4, 9.6), (299.4, 5.4), (310.6, 7.4), (277.4, 33.4)]
+    return dict(acacia=np.concatenate([row(ac, .72, 1.28), row(np.array(keep), .5, 1.0), row(town, .75, 1.05)]), arbusto=np.concatenate([row(bush[:70], .45, 1.05), row(low[:520], .5, 1.35), row(screen, 1.0, 1.4)]), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=np.concatenate([row(grass + edge, .45, 1.1), row(tuft, .5, 1.35)]), moita=np.concatenate([row(bush[70:], .5, 1.1), row(low[520:900], .6, 1.3)]))
 FLORA = plants()
 
 def house():
@@ -223,7 +229,7 @@ def drop():
         for i in range(X.shape[0] - 1):
             for j in range(X.shape[1] - 1):
                 c = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)); m_ = np.mean([n[a] for a in c], 0); s = m_[1]; m = 'serra'; ax = (0, 2) if s > .72 else (0, 1) if abs(m_[2]) > abs(m_[0]) else (2, 1); quad(m, np.array([P[a] for a in c]), np.array([n[a] for a in c]), np.array([P[a][list(ax)] for a in c]) / 9)
-    X1, Z0, Z1 = 300., -165., 60.; far_x = np.append(np.arange(X1, 640, 14.), 652.); mid = np.concatenate([np.arange(-330, -68, 24.), [-68.], np.arange(-56, 30, 12.), np.arange(33, X1, 6.4), [X1]])
+    X1, Z0, Z1 = 321., -165., 60.; far_x = np.append(np.arange(X1, 640, 14.), 652.); mid = np.concatenate([np.arange(-330, -68, 24.), [-68.], np.arange(-56, 30, 12.), np.arange(33, X1, 6.4), [X1]])
     sheet(ground, far_x, np.concatenate([np.arange(-430, -176, 18.), np.linspace(-165, 60, 39), np.arange(74, 350, 18.)]), 'W'); sheet(ground, mid, np.concatenate([np.arange(-430, -204, 20.), np.linspace(-198, Z0, 7)]), 'N'); sheet(ground, mid, np.concatenate([np.linspace(Z1, 130, 16), np.arange(138, 400, 16.)]), 'S'); sheet(ground, np.append(np.arange(-330, -68, 24.), -68.), np.linspace(Z0, Z1, 16), 'E'); n = 0
     for _ in range(9000):
         x, z = R.uniform(-220, 330), R.uniform(-300, 240)
@@ -238,11 +244,11 @@ def drop():
     ang = np.radians(np.linspace(-14, 194, 104)); rad = np.array([590, 640, 700, 770, 850, 940, 1040, 1160, 1300, 1460, 1650, 1880, 2150, 2500, 3100, 4300, 6800.]); X, Z = 40 + rad[:, None] * np.sin(ang), rad[:, None] * np.cos(ang); Y = -238 + np.clip(value(X / 300, Z / 300, 51) + .6 * value(X / 120, Z / 120, 52) - .05, 0, 1.2) ** 1.2 * 105 * sm(640, 1000, rad)[:, None] * sm(2600, 1500, rad)[:, None]
     for i in range(len(rad) - 1):
         for j in range(len(ang) - 1): q = np.array([(X[a, b], Y[a, b], Z[a, b]) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]); n = np.cross(q[1] - q[0], q[3] - q[0]); n = n / np.linalg.norm(n); q = q if n[1] > 0 else q[::-1]; quad('serra', q, n if n[1] > 0 else -n, q[:, [0, 2]] / 60)
-    climb(); outpost()
+    climb(); village(); outpost()
 
 def climb():
     """Tar, lines, parapets on the side of the drop, lamps, signs, and the stall at the foot of the mountain."""
-    P = ROAD; d = np.gradient(P, axis=0); flat2 = np.hypot(d[:, 0], d[:, 2])[:, None]; S = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1) / flat2; up = np.array([0, 1., 0]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    P = FULL; d = np.gradient(P, axis=0); flat2 = np.hypot(d[:, 0], d[:, 2])[:, None]; S = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1) / flat2; up = np.array([0, 1., 0]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     def strip(m, i, a, b, h, per=1., U=None): q = np.array([P[i] + S[i] * a, P[i] + S[i] * b, P[i + 1] + S[i + 1] * b, P[i + 1] + S[i + 1] * a]) + up * h; quad(m, q, np.cross(q[1] - q[0], q[3] - q[0]) / (np.linalg.norm(np.cross(q[1] - q[0], q[3] - q[0])) + 1e-9) * np.sign(np.cross(q[1] - q[0], q[3] - q[0])[1]), np.array([(a, L[i]), (b, L[i]), (b, L[i + 1]), (a, L[i + 1])]) / per) if np.cross(q[1] - q[0], q[3] - q[0])[1] > 0 else quad(m, q[::-1], up, np.array([(a, L[i + 1]), (b, L[i + 1]), (b, L[i]), (a, L[i])]) / per)
     side = np.stack([natural(P[:, 0] + S[:, 0] * k * 10, P[:, 2] + S[:, 2] * k * 10) for k in (-1, 1)], 1) - P[:, 1:2]; low = side < -1.3; X = P[:, 0]
     for i in range(len(P) - 1):
@@ -253,12 +259,12 @@ def climb():
         if i % 6 < 3: strip('cream_', i, -.06, .06, .042)
         if X[i] > 298 or X[i] < 33: continue
         for k in (0, 1):
-            if not low[i, k] or min(np.hypot(P[i, 0] - a, P[i, 2] - b) - r_ for a, b, _, r_ in PADS) < 14: continue
+            if not low[i, k] or min(np.hypot(P[i, 0] - a, P[i, 2] - b) - r_ for a, b, _, r_ in SITES) < 14: continue
             t = -1 if k == 0 else 1; o = 4.55 * t
             if i % 2: continue  # blocks of stone with a gap between them, whitewashed on top
             c = (P[i] + P[i + 1]) / 2 + (S[i] + S[i + 1]) / 2 * o; r = np.degrees(np.arctan2(d[i, 0], d[i, 2])); box('pedra_', c + up * .22, (.20, .42, 1.42), r, skip='d', solid=P[i, 1] > -24 and P[i, 2] < -100); box('caiado', c + up * .69, (.24, .06, 1.47), r, skip='d', solid=False)
     for i in range(9, len(P) - 40, 17):
-        if any(np.hypot(P[i, 0] - a, P[i, 2] - b) < r_ + 7.5 for a, b, _, r_ in PADS): continue
+        if any(np.hypot(P[i, 0] - a, P[i, 2] - b) < r_ + 7.5 for a, b, _, r_ in SITES): continue
         k = 1 if side[i, 1] > side[i, 0] else 0; t = -1 if k == 0 else 1; c = P[i] + S[i] * 5.1 * t; n_ = -S[i] * t; tube('steel', c - up * .5, c + up * 6.4, .07, 7); tube('steel', c + up * 6.4, c + up * 6.75 + n_ * 1.7, .04, 5); q = c + up * 6.75 + n_ * 1.9; r = np.degrees(np.arctan2(n_[0], n_[2])); box('dark', q + up * .06, (.15, .05, .34), r, solid=False); box('farol', q, (.11, .012, .26), r, solid=False, skip='u')
     # warning signs before each bend, a board at the foot
     for i in range(20, len(P) - 60):
@@ -276,6 +282,29 @@ def climb():
         k = dict(m='planks', h=2.4, foot=None, t=.05); wall('x', -1.5, -2.4, 2.4, **k); wall('z', -2.4, -1.5, 1.2, **k); wall('z', 2.4, -1.5, 1.2, **k); box('planks', (0, .52, 1.15), (2.4, .52, .10)); box('timber', (0, 1.07, 1.2), (2.5, .025, .30), solid=False); K.roof('zinc', 2.6, 1.9, 2.4, .5, .5); [tube(m, (-1.8 + i * .42, 1.10, 1.15), (-1.8 + i * .42, 1.10 + h, 1.15), .04, 9, True) for i, (m, h) in enumerate((('cgreen', .24), ('cgreen', .24), ('cyellow', .2), ('white', .16), ('cred', .2), ('cyellow', .2), ('cgreen', .24)))]; [box(m, (x, .32, -1.0), (.34, .30, .28), solid=False) for x, m in ((-1.6, 'cred'), (-.8, 'cblue'), (1.4, 'cyellow'))]; K.bulb(0, 2.0, 0)
     [(prop('tambor', x0 - 3.4 + i * .7, y0, z0 - 6.2 + .2 * i, 20 * i), rod(x0 - 3.4 + i * .7, y0 + .44, z0 - 6.2 + .2 * i, .29, .44, 'metal')) for i in range(2)]; prop('jerrican', x0 - 2.6, y0, z0 - 5.1, 40); prop('candongueiro', x0 + 7.0, y0 + .02, z0 - 1.0, 12); tube('steel', (x0 - 4.8, y0 - .3, z0 - 1.5), (x0 - 4.8, y0 + 5.2, z0 - 1.5), .06, 7); box('farol', (x0 - 4.6, y0 + 5.2, z0 - 1.5), (.26, .012, .11), solid=False, skip='u'); box('dark', (x0 - 4.6, y0 + 5.26, z0 - 1.5), (.34, .05, .15), solid=False)
 climb.last = 0
+
+def village():
+    """Bar, shop, workshop and houses at the foot of the mountain, with what people leave outside them."""
+    for kind, x, z, r in VILLAGE:
+        y = float(np.median([g(x + a, z + b) for a in (-2, 0, 2) for b in (-2, 0, 2)])) + .06
+        with at(x, y, z, r):
+            hx, hz = dict(bar=(5.0, 3.4), shop=(3.6, 3.2), workshop=(4.4, 3.4)).get(kind, (3.2, 2.6)); K.deck(0, .6, hx, hz + .9, 0); box('concrete', (0, -.42, .7), (hx + .25, .42, hz + 1.0), skip='d', solid=False)
+            dict(bar=lambda: venda.bar(m='cyellow'), shop=lambda: venda.shop(m='sky_'), workshop=venda.workshop, home=lambda: venda.home(m='caiado', top='telha'), home2=lambda: venda.home(m='terracotta', top='zinc'))[kind]()
+    for x, z, m, w, r in ((288.6, 15.2, 'cyellow', 'fruta', -14), (284.6, 14.2, 'cred', 'pano', -14), (290.0, 32.6, 'cblue', 'lata', 164)):
+        with at(x, g(x, z), z, r): venda.stand(m, 1.3, w)
+    # a well with its bucket under a tree, benches, washing, wood for the fire
+    y = g(*WELL)
+    with at(WELL[0], y, WELL[1], 20):
+        tube('pedra_', (0, -.2, 0), (0, .72, 0), .72, 16); tube('dark', (0, .5, 0), (0, .52, 0), .62, 16, True); rod(0, .35, 0, .74, .4, 'stone'); [tube('oldwood', (s * .8, 0, 0), (s * .8, 1.9, 0), .05, 6) for s in (-1, 1)]; tube('oldwood', (-.9, 1.85, 0), (.9, 1.85, 0), .05, 7); prop('balde', .3, .72, .5)
+    for x, z, r in ((299.6, 34.6, 164), (278.0, 34.6, 170)):
+        with at(x, g(x, z), z, r): bench(0, 0, 0, .9)
+    y = g(300.4, 46.6); tube('cream', (298.6, y + 1.8, 47.2), (303.4, y + 1.8, 48.0), .008, 4); [tube('bark', (x, y - .3, z), (x, y + 1.95, z), .04, 6) for x, z in ((298.6, 47.2), (303.4, 48.0))]; [box(m, (299.2 + i * .8, y + 1.42, 47.3 + i * .13), (.28, .36, .012), -9, solid=False) for i, m in enumerate(('cred', 'white', 'cyellow', 'cushion', 'white'))]
+    for i in range(14): x, z = 310.2 + (i % 5) * .27, 12.6 + .05 * i; y = g(x, z) + .10 + .2 * (i // 5); tube('bark', (x, y, z - .5), (x, y, z + .5), .10, 6, True)
+    # who has stopped here: a lorry, a taxi, somebody's cattle
+    for m, x, z, r, h in (('candongueiro', 279.2, 30.4, 74, (2.4, .95, .84)), ('camiao', 311.6, 21.6, 252, (4.2, 1.4, 1.25))): prop(m, x, g(x, z) + .02, z, r); solid(x, g(x, z) + h[1], z, *h, 'metal', np.radians(r - 90))
+    for x, z, r, k in ((313.6, 38.6, 40, 'boi2'), (316.0, 41.0, 200, 'boi')): prop(k, x, g(x, z), z, r, .95); solid(x, g(x, z) + .7, z, .45, .7, .9, 'earth', np.radians(r))
+    for x, z in ((291.0, 28.6 + 3.4), (300.4, 20.2)): y = g(x, z); tube('steel', (x, y - .4, z), (x, y + 5.6, z), .06, 7); rod(x, y + 1, z, .09, 1.2, 'metal'); box('dark', (x, y + 5.6, z), (.12, .05, .24), solid=False); box('sodium', (x, y + 5.545, z), (.09, .006, .18), solid=False, skip='u')
+WELL = (291.4, 38.0 - 1.0)
 
 def outpost():
     """What the general keeps along the upper leg: the booth and its barrier, the old quarry with the house of the road menders, and what is hidden in the gorge."""
@@ -331,9 +360,9 @@ def build():
     # the end of the world, except where the gorge comes up
     for x, z, hx, hz, r in ((-67, 0, .4, 60, 0), (-33, -58.4, 37, .4, 0), (4, -85, .4, 27, 0), (20, -112, 16, .4, 0), (50, -122.5, 17.5, .4, .6435), (0, 56.5, 60, .4, 0)): solid(x, 2, z, hx, 5, hz, 'edge', r)
 
-PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 2.8, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 224, -152, 55), walk=[(-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(1.06, .97, .80),
+PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 2.8, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 319, -152, 55), walk=[(252, 318, -7, 54), (-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(1.06, .97, .80),
     zones=[(1.2, 12, 17, 24, 1), (-2.5, 12, 8, 17, 2), (-12, -2.5, 8, 24, 3), (-2.5, 1.2, 13, 24, 2), (-14, 14, 24, 35, 4), (36, 60, 8, 20, 5), (-90, 340, -170, 90, 0)], eyes=[(0, 1.8, -20), (7.0, 1.6, 20.6), (4.6, 1.6, 12.4), (-7.0, 1.6, 12.8), (6.5, 1.7, 30), (44.0, 1.8, 14)], roofs=[(-12, 12, 8, 24), (-36, -22, -7.6, -1.2), (-39, -29, 23.8, 30.2)],
-    ground=ground, extent=(-68, 300, -165, 60, 1.5), groundpx=1100, splat=splat, splatpx=1600, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.5, 1.22, .50)], flora=FLORA, floraextent=(-68, 300, -165, 60), road=np.round(ROAD, 3).tolist(), beyond=.03, bays=[(275.5, 8.5, 6.5), (204.5, -125.5, 7.2)], soil=(.17, .105, .050),
+    ground=ground, extent=(-68, 320.5, -165, 60, 1.5), groundpx=1160, splat=splat, splatpx=1600, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.5, 1.22, .50)], flora=FLORA, floraextent=(-68, 320.5, -165, 60), road=np.round(ROAD, 3).tolist(), beyond=.03, bays=[(275.5, 8.5, 6.5), (204.5, -125.5, 7.2)], soil=(.17, .105, .050),
     sources=[dict(kind='vento', at=[60, 4, 14], r=46), dict(kind='agua', at=[0, 1, -4], r=9), dict(kind='galo', at=[-34, 1, 34], r=60), dict(kind='bois', at=[-53, 1, -35], r=42)],
-    probes=[dict(box=(-67, 298, -163, 58), step=5.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(50, 200, -148, -125), step=2.6, ys=(.4, 1.5, 3.2)), dict(box=(210.3, 215.3, -134.5, -130.7), step=1.2, ys=(.4, 1.4, 2.2)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
-    far=lambda c: np.select([np.hypot(c[:, 0] - 40, c[:, 2]) > 480, (c[:, 0] > 299) | (c[:, 2] < -164) | (c[:, 2] > 59.5) | (c[:, 0] < -68), road_at(c[:, 0], c[:, 2])[0] < 9], [.0025, .035, .30], 1.) * np.where((c[:, 2] < -46) & (c[:, 0] < 40) | (c[:, 0] < -46), .5, 1.))
+    probes=[dict(box=(-67, 319, -163, 58), step=5.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(276, 312, 6, 48), step=2.2, ys=(.4, 1.5, 3.2)), dict(box=(50, 200, -148, -125), step=2.6, ys=(.4, 1.5, 3.2)), dict(box=(210.3, 215.3, -134.5, -130.7), step=1.2, ys=(.4, 1.4, 2.2)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
+    far=lambda c: np.select([np.hypot(c[:, 0] - 40, c[:, 2]) > 480, (c[:, 0] > 320) | (c[:, 2] < -164) | (c[:, 2] > 59.5) | (c[:, 0] < -68), road_at(c[:, 0], c[:, 2])[0] < 9], [.0025, .035, .30], 1.) * np.where((c[:, 2] < -46) & (c[:, 0] < 40) | (c[:, 0] < -46), .5, 1.))

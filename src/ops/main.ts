@@ -21,7 +21,10 @@ import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
 import { POST } from './post';
 import { Serra } from './serra';
+import { Fists } from './fight';
+import { Life } from './life';
 import { Mouse } from './mouse';
+import type { Keep } from './story';
 import { bundle, sight } from './sight';
 import { Signs } from './signs';
 import { Sound } from './sound';
@@ -108,7 +111,11 @@ type Extra = { root: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.MeshStan
 const props = new Map<string, Extra>();
 /** Models that a round moves around: trunks that roll, a crate on a hook. */
 /** Things of which there may be several, each with the light of its own place. */
-let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material }[] = [];
+let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far?: (d: number) => void }[] = [];
+let life: Life | null = null;
+let fists: Fists;
+/** Large things that are swapped for lighter ones when far away. */
+const moved_: { o: THREE.Object3D; far: (d: number) => void }[] = [];
 let heavy = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial; one?: THREE.Object3D }>();
 const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x050505 }));
 
@@ -143,6 +150,8 @@ function reset() {
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
   yard.clear();
+  life = null;
+  snd.passing(null, 0, false);
   if (ride) { snd.engine('stop'); snd.music(level.data.music ?? null); lens.shade(0); ride.dispose(); ride = null; }
   for (const l of loose) l.mat.dispose();
   loose = [];
@@ -169,6 +178,7 @@ function reset() {
     g.voice = who.voice;
     if (who.safe) g.safe = who.safe;
     if (def) g.exit = def.flee;
+    g.depth = who.y ?? null;
     caster(man);
     if (parts[0] && who.gun !== 'pistola') caster(parts[0]);
     by.set(who.id, g);
@@ -184,6 +194,8 @@ function reset() {
   for (const k in rack) { const g = rack[k as GunId]!, root = new THREE.Group(); root.add(dress(g.src.scene.clone(), g.mat)); gear[k as GunId] = { root, mag: null }; }
   player = new Player(arms, gear, level, snd);
   player.probe = hands.probe;
+  fists = new Fists(player, snd, () => guards, world);
+  fists.onPunch = (at) => { noise(at, 7, false); mission?.violence(); };
   player.onFire = playerFire;
   player.outfit([save.gun, 'pistol'], diff.ammo);
   player.regen = diff.regen;
@@ -233,7 +245,9 @@ function lightThings() {
     if (n === 'cabine' || n === 'volante') for (const v of h.probe) v.multiplyScalar(0.5);
   }
   for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(p.root.position.y + 0.3), p.probe);
-  for (const l of loose) level.probe(l.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.3, 0)), l.probe);
+  for (const l of loose) { const at = l.o.getWorldPosition(spot_); l.far?.(at.distanceTo(cam.position)); level.probe(at.setY(at.y + 0.6), l.probe); }
+  for (const l of moved_) l.far(l.o.position.distanceTo(cam.position));
+  life?.shine(lightAt);
   signs.light(level, lightAt);
   if (ride) { const g = ride.at(def!.ride!.gate); ride.shine(lightAt(new THREE.Vector3(g.x, g.y + 1.2, g.z))); }
 }
@@ -326,7 +340,7 @@ const box = cube();
 function lightAt(p: THREE.Vector3) { level.probe(p, box); return amb(box); }
 
 const world: GuardWorld = {
-  get level() { return level; }, eye: new THREE.Vector3(), alive: true, visible: 0.5, acuity: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
+  get level() { return level; }, eye: new THREE.Vector3(), alive: true, bare: false, visible: 0.5, acuity: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
   hazy: (a, b) => throws.blocks(a, b),
   grave: (g) => (mission ? mission.grave(g) : true),
   veil: (a, b) => level.flora?.veil(a, b) ?? 1,
@@ -363,6 +377,7 @@ const world: GuardWorld = {
     for (const o2 of guards) if (o2 !== g && o2.mood !== 'combat' && o2.pos.distanceTo(g.pos) < 16) o2.hear(player.pos.clone(), true, world);
   },
   step(p) { snd.step(p); },
+  blow(g, dmg) { const left = fists.take(dmg * menu.level.damage, g.pos); player.hurt(left, left > 6); },
   call(g, kind) {
     if (mission) mission.call(g, kind); else bark(g, kind, kind === 'contact');
     if (kind === 'contact') for (const o of guards) if (o !== g && o.pos.distanceTo(g.pos) < 11) o.hear(player.pos.clone(), true, world);
@@ -386,6 +401,7 @@ function finish(r: Result) {
   overT = 0;
   result = r;
   if (!r.won || !def) return;
+  save.run = null;
   const b = save.best[def.id];
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
   store(save);
@@ -516,6 +532,8 @@ function step(dt: number) {
   keys.run = down.has('ShiftLeft') && !sits;
   if (drag && edge) player.look(edge * dt * 2.4, 0);
   hurl(dt);
+  fists.update(dt, keys.ads && play && !riddle.open && !chart.open);
+  world.bare = fists.free;
   player.update(keys, cam, dt);
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
@@ -555,6 +573,7 @@ function step(dt: number) {
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
   }
+  if (play) life?.update(dt);
   if (ride) {
     lens.shade(ride.deep);
     heavy.get('camiao')!.one = ride.truck;
@@ -605,6 +624,7 @@ function draw(dt: number) {
   if (on) level.follow(player.pos);
   level.tick(clock, cam);
   things.show(cam.position);
+  life?.show();
   shown_++;
   for (const g of guards) g.show(cam.position, on, shown_, world);
   lens.render(scene, cam, clock, dt);
@@ -707,7 +727,7 @@ function loop(t: number) {
   const dt = Math.min(pacer.snap(raw), 0.05);
   // the hand first, so that the picture shows where it is now
   const turn = mouse.take(t, raw * 1000);
-  if (playing() && (turn.x || turn.y)) player.look(turn.x, turn.y);
+  if (playing() && (turn.x || turn.y)) { if (chart.open) chart.point(turn.x, turn.y); else player.look(turn.x, turn.y); }
   if (!paused) { step(dt); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
   watch.begin();
   draw(dt);
@@ -750,7 +770,7 @@ async function visit(m: MissionDef | null) {
   if (ready && def === m && state === 'menu' && place === map) return;
   await common;
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).map((j) => (j.kind === 'haul' ? j.model ?? 'load' : j.kind === 'gather' ? j.model : 'copo')), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n)).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -817,7 +837,7 @@ async function visit(m: MissionDef | null) {
   });
   heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }
-  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); things_.add(root); props.set(n, { root, probe, mat }); });
+  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); if (m?.items[i - 1]?.ring) bunch(root); things_.add(root); props.set(n, { root, probe, mat }); });
   const all = [hands.skin, hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
   for (const x of all) x.envMap = level.env[0];
   for (const n of ['cabine', 'volante']) if (heavy.has(n)) heavy.get(n)!.mat.envMapIntensity = 0.4;
@@ -850,19 +870,23 @@ async function visit(m: MissionDef | null) {
   ready = true;
   stale = true;
 }
-function stage() {
+function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
-  secret = d.secrets?.(Math.random) ?? {};
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve, sack: sack_ };
-  const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; return o; };
+  secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
+  level.cellars = d.cellars ?? [];
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { save.run = k.act > 0 ? k : null; store(save); } };
+  const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); return o; };
   yard.clear();
+  moved_.length = 0;
+  life = d.life ? new Life(d.life, { level, player, snd, guards: () => guards, thing: s.thing }) : null;
+  if (life) { s.life = life; yard.add(life.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }
   if (d.wagon) { s.wagon = new Wagon(y, put('vagao'), [0, 1, 2, 3, 4].map(() => put()), d.wagon.at, d.wagon.to); yard.add(s.wagon.group); level.refit(new THREE.Vector3(d.wagon.at[0], 0, d.wagon.at[1]), 8); }
   if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
   if (d.birds) { s.birds = new Birds(d.birds.slice(0, Number(secret.aves ?? d.birds.length)), snd); yard.add(s.birds.mesh); }
   if (d.ride && level.data.road) {
-    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi') }, { player, snd, hud, fx, level });
+    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi') }, { player, snd, hud, fx, level, people: () => guards });
     yard.add(ride.group);
   }
   packed.bag = packed.o = null;
@@ -893,7 +917,29 @@ function stage() {
   hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
 }
 /** A copy with light of its own. */
-function single(n: string) { const h = heavy.get(n)!, probe = cube(), mat = material(h.src, probe, { metal: true }), o = dress(h.src.scene.clone(), mat); mat.envMap = level.env[0]; loose.push({ o, probe, mat }); return o; }
+/** Makes a bunch of keys out of one: three on a ring of wire. */
+function bunch(root: THREE.Object3D) {
+  const one = root.getObjectByProperty('isMesh', true) as THREE.Mesh, ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.0022, 6, 20).rotateX(Math.PI / 2), one.material);
+  // the ring takes its colour from the metal of the key
+  const uv = one.geometry.attributes.uv, u = ring.geometry.attributes.uv;
+  if (uv) for (let i = 0; i < u.count; i++) u.setXY(i, uv.getX(0), uv.getY(0));
+  ring.position.y = 0.008;
+  [0.5, 1.5, 2.3].forEach((a, i) => { const k = i ? one.clone() : one; k.rotation.set(0, a, i * 0.05); k.position.set(-Math.cos(a) * 0.045, i * 0.007, Math.sin(a) * 0.045); if (i) one.parent!.add(k); });
+  one.parent!.add(ring);
+}
+function single(n: string) {
+  const h = heavy.get(n)!, probe = cube(), mat = material(h.src, probe, { metal: true }), o = dress(h.src.scene.clone(), mat);
+  mat.envMap = level.env[0];
+  loose.push({ o, probe, mat, far: lighter(o, n) });
+  return o;
+}
+/** Swaps a thing for its lighter versions the further away it is. */
+function lighter(o: THREE.Object3D, n: string) {
+  const g = (o.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry;
+  g.boundingSphere ?? g.computeBoundingSphere();
+  const r = g.boundingSphere!.radius;
+  return lods.attach(o, 'props/' + n, [r * 3.5, r * 22]);
+}
 /** The part of the place that is drawn on the plan: where the player is, or everything from the wheel of a car. */
 function plan_() {
   const w = level.data.walk, p = player.pos;
@@ -923,13 +969,17 @@ function sack_(at: THREE.Vector3 | null, lost = false) {
 function idle() { if (ride?.state === 'in') snd.engine('run', 820); }
 
 /** Starts the round. */
-function enter(m: MissionDef | null) {
+function enter(m: MissionDef | null, from?: Keep) {
   if (!ready || def !== m) return;
   snd.start();
   snd.volume(save.vol);
   reset();
   hud.base = null;
-  if (def) { stage(); mission!.begin(); }
+  if (def) {
+    stage(from?.secret);
+    if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
+    mission!.begin(from);
+  }
   else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
   state = 'play';
   snd.beep();
@@ -1013,7 +1063,8 @@ addEventListener('mousemove', (e) => {
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
 });
-addEventListener('mousedown', (e) => { if (menu.visible) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) { if (wind >= 0) release_(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
+riddle.pocket = () => mission?.pocket ?? [];
+addEventListener('mousedown', (e) => { if (menu.visible) return; if (chart.open && mission && playing()) { chart.click(mission, e.button === 2); snd.tick(); return; } if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) { if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
 addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
 addEventListener('wheel', (e) => { if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1047,4 +1098,4 @@ addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); els
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false) { enter(m); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

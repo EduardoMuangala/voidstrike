@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export interface Prompt { key: string; label: string; /** 0..1 while the key is held. */ k: number }
 export interface Goal { text: string; done: boolean; extra?: boolean }
-export interface Mark { p: THREE.Vector3; text: string; kind: 'target' | 'thing' | 'exit' }
+export interface Mark { p: THREE.Vector3; text: string; kind: 'target' | 'thing' | 'exit' | 'task' | 'way' }
 
 const el = (cls: string, to: HTMLElement, tag = 'div') => { const e = document.createElement(tag); e.className = cls; to.append(e); return e; };
 const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
@@ -31,6 +31,8 @@ export class Hud {
   private stamp_ = el('stamp', this.root);
   private tip_ = el('tip', this.root);
   private badge_ = el('badge', this.root);
+  private purse_ = el('purse', this.root);
+  private purseT = 0;
   private stampT = 0;
   private badgeSig = '';
   private pool: HTMLElement[] = [];
@@ -83,8 +85,10 @@ export class Hud {
       this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = g.text; if (g.done) d.className = 'done'; else if (g.extra) d.className = 'extra'; return d; }));
       flash = true;
     }
-    if (flash) this.goalT = 9;
+    if (flash) this.goalT = 12;
   }
+  /** What is in the pocket, for a while after it changed. */
+  purse(all: string, by: number) { this.purse_.replaceChildren(); el('', this.purse_, 'b').textContent = all; el(by > 0 ? 'in' : 'out', this.purse_, 'i').textContent = (by > 0 ? '+' : '−') + Math.abs(by); this.purseT = 5; this.purse_.classList.add('on'); }
   /** One line in the middle, for the few moments that matter. */
   stamp(text: string) { set(this.stamp_, text); this.stampT = 3.4; this.stamp_.classList.add('on'); }
   /** The next step of the way the player follows. */
@@ -135,12 +139,19 @@ export class Hud {
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
-      const [x, y, d] = this.bend(q.p, cam), on = d > 0 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92;
+      let [x, y, d] = this.bend(q.p, cam), on = d > 0 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92, off = false;
+      // what matters now is never lost: it waits at the border of the picture, on the side one has to turn to
+      if (!on && (q.kind === 'task' || q.kind === 'way')) {
+        const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse), l = Math.hypot(p.x, p.z) || 1, a = Math.atan2(p.x, -p.z);
+        d = p.length(); on = off = true;
+        x = Math.max(-0.88, Math.min(0.88, (a / 1.1) * 0.9)); y = Math.max(-0.6, Math.min(0.6, (p.y / l) * 0.8));
+        if (Math.abs(x) < 0.88 && Math.abs(y) < 0.6) y = Math.sign(p.y || 1) * 0.6;
+      }
       show(m, on);
       if (!on) return;
-      m.className = 'mark ' + q.kind;
+      m.className = 'mark ' + q.kind + (off ? ' off' : '');
       m.style.transform = `translate(${((x + 1) / 2) * w}px, ${((1 - y) / 2) * h}px)`;
-      set(m.lastElementChild as HTMLElement, `${q.text} ${Math.round(d)} m`);
+      set(m.lastElementChild as HTMLElement, off && x > 0 ? '' : off ? `${Math.round(d)} m` : `${q.text} ${Math.round(d)} m`);
     });
   }
 
@@ -156,6 +167,7 @@ export class Hud {
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);
+    if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
     if ((this.osdT -= dt) > 0) return;
     this.osdT = 0.1;

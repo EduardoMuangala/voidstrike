@@ -3,13 +3,15 @@
 +z is the bay, -z the avenue with the gate, +x lies to the left of someone who comes in. A lorry road runs from the gate
 to the quay; the warehouse stands on its left, the containers and the old office of the forwarding agent on its right."""
 import numpy as np
-import level as K
+import level as K, venda
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, seat, pot, picture, lamp, bench, table, container, crate, shelf, desk, bookcase, smooth as sm, value, quad
 
 R = np.random.default_rng(91)
 WATER = -1.7
 QUAY = 40.0
 T1, T2 = 16.4, 21.4  # the two tracks
+HOLE = -54.9  # where the wall gives way, in the corner on the right
+SHOPS = (-17.8, 9.0)  # the part of the row across the avenue that is open for business
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); y = -.02 + .035 * value(x / 7, z / 7, 1) * sm(QUAY - 1, QUAY - 4, z)
     # rocks and a strip of beach past the east end of the wall
@@ -58,9 +60,23 @@ def rails():
     # signal and lever of the points
     tube('white', (8.2, 0, 18.9), (8.2, 3.6, 18.9), .05, 9); rod(8.2, 1.5, 18.9, .08, 1.5, 'metal'); box('dark', (8.2, 3.5, 18.9), (.13, .32, .10), solid=False); box('red', (8.09, 3.62, 18.9), (.02, .08, .08), solid=False)
 
+def far_street():
+    """The avenue beyond the ends of the place: tar, pavements, walls and house fronts, seen only from afar."""
+    q = np.random.default_rng(17)
+    for a, b in ((-190, -62), (62, 190)):
+        c, h = (a + b) / 2, (b - a) / 2; box('street', (c, -.05, -45.3), (h, .05, 4.3), skip='d', solid=False); [box('calcada', (c, .06, z), (h, .06, w), skip='d', solid=False) for z, w in ((-38.55, 2.45), (-51.3, 1.7))]; box('dirty', (c, 1.45, -36), (h, 1.45, .12), skip='d', solid=False); box('sky_', (c, .55, -36.13), (h, .55, .012), solid=False)
+        box('soil_' if 'soil_' in K.MAT else 'earth', (c, -.12, -20), (h, .05, 16), skip='d', solid=False); [box('white', (x, .006, -45.3), (1.1, .004, .06), solid=False) for x in np.arange(a + 2, b, 4.4)]; [(tube('steel', (x, .1, -40.4), (x, 6.2, -40.4), .07, 5), tube('steel', (x, 6.2, -40.4), (x, 6.5, -42.4), .045, 4)) for x in np.arange(a + 8, b, 22)]
+        x = a
+        while x < b:
+            w_ = q.uniform(5, 10); h_ = q.uniform(3.4, 8.5); box(['terracotta', 'sky_', 'dirty', 'cream', 'stucco'][int(q.integers(5))], (x + w_ / 2, h_ / 2, -55), (w_ / 2 - .05, h_ / 2, 2), skip='d', solid=False); [box('glass', (x + 1.1 + i * 2.05, 1.35 + j * 2.9, -52.98), (.48, 1.2 if not j else .62, .02), solid=False) for i in range(int(w_ // 2)) for j in range(int(h_ // 2.9))]; x += w_
+        for i in range(5): X = a + (i + .5) * (b - a) / 5 + q.uniform(-6, 6); box(['cgrey', 'dirty', 'crust', 'zinc'][i % 4], (X, 3.2, -22 + q.uniform(-4, 8)), (q.uniform(7, 12), 3.2, 6), skip='d', solid=False)
 def gate():
     """Outer wall, gate with its hut and barrier, avenue."""
-    for a, b in ((-58, -6), (6, 64)): wall('x', -36, a, b, m='dirty', h=2.9, foot=None, t=.12); box('sky_', ((a + b) / 2, .55, -36.13), ((b - a) / 2, .55, .012), solid=False)
+    wall('x', -36, 6, 64, m='dirty', h=2.9, foot=None, t=.12); wall('x', -36, -58, -6, [(HOLE - .47, HOLE + .47, 0, .92)], m='dirty', h=2.9, foot=None, t=.12)
+    for a, b in ((-58, HOLE - .47), (HOLE + .47, -6), (6, 64)): box('sky_', ((a + b) / 2, .55, -36.13), ((b - a) / 2, .55, .012), solid=False)
+    for x, y, z, k in ((-.52, .10, -36.5, .16), (.5, .08, -36.4, .13), (.62, .3, -36.05, .12), (-.58, .5, -36.0, .10), (.1, .06, -35.5, .11), (-.3, .05, -35.3, .08)): box('dirty', (HOLE + x, y + .1, z), (k * 1.2, k * .7, k), 30 * x + 200 * k, solid=False)
+    # a sheet of zinc leans against it, half pulled aside, with old pallets
+    box('zinc', (HOLE + .95, .72, -36.62), (.62, .74, .015), solid=False, tilt=np.array([[1, 0, 0], [0, .955, -.297], [0, .297, .955]])); [box('oldwood', (HOLE - 1.6, .10 + i * .16, -36.9), (.6, .05, .5), 4 * i, solid=False) for i in range(5)]; solid(HOLE - 1.6, .4, -36.9, .6, .45, .5, 'wood')
     for x in np.arange(-56, 57, 4.0):
         if abs(x) > 6: tube('dark', (x, 2.9, -36), (x, 3.35, -36.25), .02, 5)
     for y, z in ((3.05, -36.08), (3.2, -36.17), (3.35, -36.25)): [tube('dark', (a, y, z), (b, y, z), .006, 4) for a, b in ((-58, -6), (6, 58))]
@@ -69,19 +85,25 @@ def gate():
     # hut with a window on the lane
     with at(3.4, 0, -32.6, 0):
         w = dict(m='sky_', h=2.7, foot=None, t=.08); wall('x', -1.9, -1.5, 1.5, [(-1.0, 1.0, 1.0, 2.1)], **w); wall('x', 1.9, -1.5, 1.5, **w); wall('z', -1.5, -1.8, 1.8, [(-1.3, .4, 1.0, 2.1)], **w); wall('z', 1.5, -1.8, 1.8, [(.5, 1.5, 0, 2.08)], **w); box('concrete', (0, 2.77, 0), (1.9, .07, 2.3)); box('floor', (0, .015, 0), (1.45, .015, 1.85), solid=False); box('walnut', (-1.1, .98, -.45), (.30, .02, 1.0)); chair(-.5, -.4, -90); lamp(0, 0, True, 'z', H=2.7); leaf(1.5, .5, -90, 1.0, 2.04, 'ferro', 1, name='guarita'); box('card', (0, 1.6, 1.81), (.6, .4, .012), solid=False); [box('paper', (-.4 + i * .27, 1.6 + R.uniform(-.15, .15), 1.795), (.10, .14, .003), solid=False) for i in range(4)]; box('dark', (-1.1, 1.12, .2), (.14, .12, .10), 14, solid=False)
-    box('metal', (1.2, .5, -34.4), (.16, .5, .16)); box('white', (-2.3, 1.0, -34.4), (3.5, .05, .04), solid=False); [box('red', (-5.2 + i * 1.3, 1.0, -34.4), (.32, .054, .044), solid=False) for i in range(5)]; box('metal', (-5.7, .45, -34.4), (.10, .45, .10)); solid(-2.3, 1.0, -34.4, 3.5, .10, .06, 'metal')
+    box('metal', (1.2, .5, -34.4), (.16, .5, .16)); box('metal', (-5.7, .45, -34.4), (.10, .45, .10))  # the pole itself moves, so the game draws it
     # avenue
     room('street', None, -62, 62, -49.6, -41, y=.0); [box('concrete', (0, .06, z), (62, .07, .10), solid=False) for z in (-41, -49.6)]; room('calcada', None, -62, 62, -41, -36.1, y=.12); room('calcada', None, -62, 62, -53, -49.6, y=.12); deck(0, -38.55, 62, 2.45, .12); deck(0, -51.3, 62, 1.7, .12)
     for x in np.arange(-60, 61, 4.4): box('white', (x, .006, -45.3), (1.1, .004, .06), solid=False)
     for x in (-32, -10, 12, 34): tube('steel', (x, .1, -40.4), (x, 6.2, -40.4), .07, 9); rod(x, 1.5, -40.4, .09, 1.5, 'metal'); tube('steel', (x, 6.2, -40.4), (x, 6.5, -42.4), .045, 7); box('dark', (x, 6.5, -42.6), (.13, .05, .30), solid=False)
     prop('candongueiro', -20.5, 0, -42.6, 90); solid(-20.5, .95, -42.6, 2.4, .95, .84, 'metal'); prop('camiao', 12.6, 0, -43.0, -90); solid(12.2, 1.4, -43.0, 4.2, 1.4, 1.25, 'metal')
+    far_street()
     # low houses across the road, only their fronts
     x = -60.
     while x < 60:
-        w_ = R.uniform(5, 9); h_ = R.uniform(3.4, 7.2); m = ['terracotta', 'sky_', 'dirty', 'cream', 'stucco'][int(R.integers(5))]; box(m, (x + w_ / 2, h_ / 2, -55), (w_ / 2 - .05, h_ / 2, 2)); box('white', (x + w_ / 2, h_ + .06, -54.95), (w_ / 2, .09, 2.1), solid=False)
+        if SHOPS[0] - 3 < x < SHOPS[1]: x = SHOPS[1]
+        w_ = min(R.uniform(5, 9), SHOPS[0] - x if x < SHOPS[0] else 99); h_ = R.uniform(3.4, 7.2); m = ['terracotta', 'sky_', 'dirty', 'cream', 'stucco'][int(R.integers(5))]; box(m, (x + w_ / 2, h_ / 2, -55), (w_ / 2 - .05, h_ / 2, 2)); box('white', (x + w_ / 2, h_ + .06, -54.95), (w_ / 2, .09, 2.1), solid=False)
         for i in range(int(w_ // 2)):
             for j in range(int(h_ // 2.9)): u = x + 1.1 + i * 2.05; box('glass' if j else ['cblue', 'cgreen', 'crust', 'glass'][int(R.integers(4))], (u, 1.35 + j * 2.9, -52.98), (.48, 1.2 if not j else .62, .02), solid=False); box('white', (u, 1.35 + j * 2.9, -52.985), (.56, 1.28 if not j else .70, .012), solid=False)
         x += w_
+    # open for business: somebody who mends things, a bar, a shop
+    for (x, f_, z) in ((-13.4, venda.workshop, -56.45), (-3.6, venda.bar, -56.45), (5.4, venda.shop, -56.25)):
+        with at(x, .12, z, 0): f_(); deck(0, 0, 5.0 if f_ is venda.bar else 4.4 if f_ is venda.workshop else 3.6, 3.4, 0)
+    [K.pot(x, z, 1.1) for x, z in ((-8.9, -52.6), (1.7, -52.6))]
     # she sells cold water and fruit by the bus stop
     prop('balde', -14.9, .12, -38.4); tube('bark', (-16.4, .12, -38.0), (-16.4, 2.4, -38.0), .025, 7); cone('cyellow', (-16.4, 2.05, -38.0), (-16.4, 2.42, -38.0), 1.3, .04, 12); box('cblue', (-15.4, .40, -37.6), (.36, .28, .26)); box('cwhite', (-15.4, .70, -37.6), (.38, .03, .28), solid=False)
     with at(-17.2, .12, -37.7, 0): box('whitewood', (0, .60, 0), (.55, .02, .30)); [box('oldwood', (i * .48, .29, j * .24), (.025, .29, .025), solid=False) for i in (-1, 1) for j in (-1, 1)]; [tube(m, (u, .62, v_), (u, .62 + .09, v_), .05, 10, True) for u, v_, m in ((-.4, .05, 'cyellow'), (-.27, -.08, 'cyellow'), (-.12, .1, 'cgreen'), (.05, -.05, 'cgreen'), (.2, .08, 'cred'), (.36, -.03, 'cred'))]
@@ -224,6 +246,40 @@ def quay():
 K_tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
 
 DECK = 3.0
+HOLD = -2.6
+def below(zc, hx0, hx1):
+    """The hold under both hatches, and behind it the engine room."""
+    X0, X1 = -19., 8.45
+    with at(0, HOLD, zc, 0):
+        box('dark', ((X0 + X1) / 2, -.05, 0), ((X1 - X0) / 2, .05, 5.2), skip='d', solid=False); [box('crust', ((X0 + X1) / 2, 2.75, s * 5.25), ((X1 - X0) / 2, 2.8, .05)) for s in (-1, 1)]; box('crust', (X0 - .05, 2.75, 0), (.05, 2.8, 5.2)); wall('z', X1, -5.2, 5.2, [(1.7, 2.8, 0, 2.05)], m='crust', h=5.55, t=.05, foot=None); frame('z', X1, 1.7, 2.8, 2.03, 'yellow')
+        for x in np.arange(X0 + 1.4, X1, 2.7): [box('hullred', (x, 2.7, s * 5.12), (.06, 2.75, .10), solid=False) for s in (-1, 1)]; (x < hx0 or x > hx1) and box('hullred', (x, 5.45, 0), (.06, .10, 5.1), solid=False)
+        # the way down, in the corner of the open hatch
+        for s in (-.22, .22): tube('steel', (LADDER[0] + s, 0, 3.32), (LADDER[0] + s, 6.55, 3.32), .024, 6)
+        for y in np.arange(.3, 6.5, .31): tube('steel', (LADDER[0] - .22, y, 3.32), (LADDER[0] + .22, y, 3.32), .014, 5)
+        # cargo: timber under the open hatch, crates and sacks further in
+        solid(2.9, .75, -.2, 4.4, .75, 1.5, 'wood')
+        for x, z, a, b, c, r in ((-6.2, -3.6, .8, .6, .7, 4), (-7.9, -3.7, .7, .55, .65, -6), (-6.9, -3.5, .6, .45, .55, 9), (-10.4, -3.8, .85, .6, .7, 0), (-5.4, 3.9, .8, .6, .7, 3), (-8.4, 3.8, .75, .65, .7, -4), (-11.6, 3.7, .8, .6, .75, 6)): crate(x, 1.2 if (x, z) == (-6.9, -3.5) else 0, z, (a, b, c), r, 'planks')
+        crate(*MARFIM[:1], 0, MARFIM[1], (.85, .5, .62), 0, 'planks'); box('sand', (MARFIM[0], 1.005, MARFIM[1]), (.78, .012, .55), solid=False); [prop('tusk', MARFIM[0] - .3 + i * .24, 1.03, MARFIM[1] - .15 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (MARFIM[0] + 1.25, .5, MARFIM[1] + .5), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
+        for i in range(14): x, z = -14.2 + (i % 5) * .62, -3.7 + .5 * (i // 5 % 2); box('canvas', (x, .14 + .26 * (i // 5), z), (.33, .14, .24), R.uniform(-8, 8), solid=False)
+        solid(-13.0, .4, -3.5, 1.7, .42, .55, 'wood')
+        # somebody has been sleeping here
+        box('cushion', (-17.6, .10, 3.6), (.5, .10, .95), solid=False); box('cream', (-17.6, .24, 4.3), (.3, .05, .16), solid=False); prop('garrafao', -16.8, 0, 4.3, 0); K.carton(-16.6, 0, 2.6, (.25, .2, .22), 12); tube('brass', (-16.9, 0, 3.4), (-16.9, .05, 3.4), .09, 9, True)
+        [bulb_(x, 3.6, z) for x, z in ((-15.5, 1.2), (-9.4, -.6), (6.9, 3.6))]
+    # ---- the engine
+    with at(14.05, HOLD, zc, 0):
+        k = dict(m='cgrey', h=4.3, t=.06, foot=None); box('metal', (0, -.04, 0), (5.55, .04, 4.2), skip='d', solid=False); [wall('x', s * 4.2, -5.5, 5.5, **k) for s in (-1, 1)]; wall('z', 5.55, -4.2, 4.2, **k); wall('z', -5.52, -4.2, 4.2, [(1.7, 2.8, 0, 2.05)], **k); box('cgrey', (0, 4.34, 0), (5.55, .04, 4.2), skip='u', solid=False)
+        box('cgreen', (.4, .75, 0), (2.7, .75, .85)); box('cgreen', (.4, 1.62, 0), (2.5, .14, .5), solid=False)
+        for i in range(5): tube('steel', (-1.6 + i * 1.0, 1.7, 0), (-1.6 + i * 1.0, 2.15, 0), .26, 12, True); tube('crust', (-1.6 + i * 1.0, 1.5, .55), (-1.6 + i * 1.0, 2.6, 1.0), .07, 6)
+        tube('crust', (-2.2, 2.6, 1.0), (3.2, 2.6, 1.0), .17, 9); tube('crust', (3.2, 2.6, 1.0), (3.2, 4.3, 1.0), .17, 9); tube('steel', (-3.1, .8, 0), (-2.6, .8, 0), .62, 18, True); tube('steel', (-5.4, .8, 0), (-3.1, .8, 0), .10, 9)
+        solid(-4.2, .8, 0, 1.2, .14, .14); [tube(m, (-5.4, y, z), (5.4, y, z), .07, 6) for y, z, m in ((3.6, -3.7, 'cred'), (3.8, -3.4, 'cwhite'), (3.6, 3.8, 'cblue'), (2.2, -4.0, 'steel'))]
+        # the switchboard, a bench, drums
+        box('metal', (PANEL[0] - 14.05, 1.35, PANEL[1] + .16), (.95, .85, .14)); [tube(m, (PANEL[0] - 14.05 - .6 + i * .3, 1.72, PANEL[1] + .02), (PANEL[0] - 14.05 - .6 + i * .3, 1.72, PANEL[1] - .01), .045, 9, True) for i, m in enumerate(('red', 'yellow', 'cgreen', 'cgreen', 'red'))]; [box('dark', (PANEL[0] - 14.05 - .6 + i * .3, 1.3, PANEL[1]), (.05, .10, .03), solid=False) for i in range(5)]
+        box('oldwood', (-3.4, .86, -3.75), (1.3, .04, .32)); [box('oldwood', (-3.4 + a, .42, -3.75), (.05, .42, .28), solid=False) for a in (-1.1, 1.1)]; box('cred', (-3.9, .99, -3.75), (.24, .09, .14), solid=False); prop('jerrican', -2.4, .9, -3.75, 30); [(prop('tambor', x, 0, z, 40 * x), rod(x, .44, z, .29, .44, 'metal')) for x, z in ((4.9, 3.6), (4.3, 3.7), (4.9, -3.6))]
+        [bulb_(x, 3.4, z) for x, z in ((-3.4, -1.9), (3.6, 2.2), (0, -2.4))]
+    # nobody sees through the deck
+    solid(-10.8, DECK - .10, zc, 8.2, .05, 5.2, 'metal'); solid(14.05, DECK - .10, zc, 5.65, .05, 5.2, 'metal'); [solid((hx0 + hx1) / 2, DECK - .10, zc + s * 4.3, 5.5, .05, .85, 'metal') for s in (-1, 1)]
+# the ladder of the hold, the crates with the tusks and the switchboard, as the missions know them
+LADDER = (-2.05, 51.7); MARFIM = (-15.2, 1.2); PANEL = (16.4, 3.98)
 def ship():
     """MV Estrela do Sul, seventy metres, tied up with her bow to the east."""
     zc = QUAY + 8.4; half = 6.6; x0, x1 = -38., 34.  # bow, stern
@@ -246,7 +302,7 @@ def ship():
     for a, b, c, d in ((-31, hx0, zc - 6.4, zc + 6.4), (hx1, 33.8, zc - 6.4, zc + 6.4), (hx0, hx1, zc - 6.4, hz0), (hx0, hx1, hz1, zc + 6.4)): deck((a + b) / 2, (c + d) / 2, (b - a) / 2 + .01, (d - c) / 2 + .01, DECK)
     for c, h in (((-.4, DECK + .40, hz0), (2.3, .42, .10)), ((6.15, DECK + .40, hz0), (2.35, .42, .10)), (((hx0 + hx1) / 2, DECK + .40, hz1), ((hx1 - hx0) / 2 + .1, .42, .10)), ((hx0, DECK + .40, zc), (.10, .42, 3.4)), ((hx1, DECK + .40, zc), (.10, .42, 3.4))): box('crust', c, h, solid=False)
     solid((hx0 + hx1) / 2, DECK + .3, zc, (hx1 - hx0) / 2, .55, 3.35, 'edge')
-    box('dark', ((hx0 + hx1) / 2, -2.6, zc), (5.5, .05, 3.4), skip='d', solid=False); [box('crust', c, h, solid=False) for c, h in ((((hx0 + hx1) / 2, .2, hz0 - .05), (5.5, 2.8, .05)), (((hx0 + hx1) / 2, .2, hz1 + .05), (5.5, 2.8, .05)), ((hx0 - .05, .2, zc), (.05, 2.8, 3.4)), ((hx1 + .05, .2, zc), (.05, 2.8, 3.4)))]
+    below(zc, hx0, hx1)
     for i in range(6): prop('toro', .2 + (i % 3) * 2.7, -2.1 + .8 * (i // 3), zc - 1.2 + (i % 2) * 2.0, 90 + R.uniform(-4, 4), .9)
     # second hatch, closed; containers on deck; winches
     box('crust', (-13.6, DECK + .42, zc), (5.6, .42, 3.4)); [box('cgreen', (-13.6 + i * 2.2, DECK + .90, zc), (1.05, .07, 3.5), solid=False) for i in range(-2, 3)]; container(-25.4, zc - 1.4, 90, 'cblue', y=DECK); container(-22.6, zc - 1.4, 90, 'cgrey', y=DECK); container(-22.6, zc - 1.3, 90, 'crust', y=DECK + 2.6)
@@ -257,7 +313,7 @@ def ship():
     X0, X1 = 14.6, 29.4; k = dict(m='hullwhite', h=2.6, foot=None, t=.08, base=0)
     with at(0, DECK, zc, 0):
         wall('z', X0, -4.6, 4.6, [(-.55, .55, 0, 2.1), (-3.6, -2.7, 1.1, 1.9), (2.7, 3.6, 1.1, 1.9)], **k); wall('z', X1, -4.6, 4.6, **k); [wall('x', s * 4.6, X0, X1, [(16.6, 17.5, 1.1, 1.9), (20.2, 21.1, 1.1, 1.9), (23.8, 24.9, 0, 2.1)] if s < 0 else [(18.2, 19.1, 1.1, 1.9), (24, 24.9, 1.1, 1.9)], **k) for s in (-1, 1)]; box('hullwhite', (22, 2.66, 0), (7.6, .06, 4.9)); room('floor', None, X0, X1, -4.6, 4.6, y=.012); leaf(X0, -.55, -90, 1.1, 2.05, 'branca', 1, name='ponte'); leaf(23.8, -4.6, 0, 1.1, 2.05, 'branca', 1, name='bordo'); frame('z', X0, -.55, .55, 2.08, 'steel'); frame('x', -4.6, 23.8, 24.9, 2.08, 'steel')
-        wall('z', 22.6, -4.5, 4.5, [(.8, 1.9, 0, 2.1)], m='hullwhite', h=2.6, foot=None, t=.05); frame('z', 22.6, .8, 1.9, 2.08, 'walnut'); table(18.2, 2.6, 0, 1.1, .5); [bench(18.2, z, 0, 1.1) for z in (1.6, 3.6)]; box('white', (16.6, .45, -4.1), (1.3, .45, .32)); box('steel', (16.6, .915, -4.1), (1.35, .015, .36), solid=False); prop('panela', 17.3, .93, -4.1, 0, .55); [box('metal', (20.4 + i * .5, .95, 4.32), (.235, .95, .2)) for i in range(4)]; [box('walnut', (28.6, .5 + j * 1.0, z), (.45, .05, .95), solid=False) for z in (-3.2, 3.2) for j in range(2)]; solid(28.6, .8, -3.2, .46, .8, .96, 'wood'); solid(28.6, .8, 3.2, .46, .8, .96, 'wood'); [box('navy', (28.6, .62 + j * 1.0, z), (.42, .06, .9), solid=False) for z in (-3.2, 3.2) for j in range(2)]; lamp(18.4, 0, True, 'x', H=2.6); lamp(26, 0, True, 'x', H=2.6); box('red', (22.5, 1.5, -2.2), (.03, .2, .14), solid=False)
+        wall('z', 22.6, -4.5, 4.5, [(.8, 1.9, 0, 2.1)], m='hullwhite', h=2.6, foot=None, t=.05); frame('z', 22.6, .8, 1.9, 2.08, 'walnut'); table(18.2, 2.6, 0, 1.1, .5); [bench(18.2, z, 0, 1.1) for z in (1.6, 3.6)]; box('white', (16.6, .45, -4.1), (1.3, .45, .32)); box('steel', (16.6, .915, -4.1), (1.35, .015, .36), solid=False); prop('panela', 17.3, .93, -4.1, 0, .55); [box('metal', (20.4 + i * .5, .95, 4.32), (.235, .95, .2)) for i in range(4)]; [box('walnut', (28.6, .5 + j * 1.0, z), (.45, .05, .95), solid=False) for z in (-3.2, 3.2) for j in range(2)]; solid(28.6, .8, -3.2, .46, .8, .96, 'wood'); solid(28.6, .8, 3.2, .46, .8, .96, 'wood'); [box('navy', (28.6, .62 + j * 1.0, z), (.42, .06, .9), solid=False) for z in (-3.2, 3.2) for j in range(2)]; lamp(18.4, 0, True, 'x', H=2.6); lamp(26, 1.6, True, 'x', H=2.6); lamp(26, -2.4, True, 'x', H=2.6); wall('x', -.3, 22.65, 29.3, [(23.3, 24.3, 0, 2.1)], m='hullwhite', h=2.6, foot=None, t=.05); frame('x', -.3, 23.3, 24.3, 2.08, 'walnut'); leaf(23.3, -.3, 0, 1.0, 2.05, 'madeira', -1, lock='comandante', name='comandante'); desk(26.2, -3.75, 180, False); chair(26.2, -2.9, 0); picture(26.4, 1.7, -4.5, .45, .3, 0, ['bay', 'cblue', 'brass', 'cream']); box('walnut', (22.95, .5, -3.4), (.25, .5, .7)); box('red', (22.5, 1.5, -2.2), (.03, .2, .14), solid=False)
         # upper levels, only to look at
         box('hullwhite', (22.6, 4.0, 0), (5.6, 1.35, 4.2), solid=False); [box('glass', (17.9 + i * 1.5, 4.2, s * 4.21), (.32, .28, .012), solid=False) for i in range(7) for s in (-1, 1)]; box('hullwhite', (22.0, 6.6, 0), (3.8, 1.25, 5.6), solid=False); box('glass', (18.19, 6.95, 0), (.012, .48, 5.2), solid=False); [box('glass', (21.2, 6.95, s * 5.61), (2.6, .48, .012), solid=False) for s in (-1, 1)]; box('hullwhite', (22, 7.95, 0), (4.2, .10, 6.0), solid=False); tube('cblue', (26.4, 5.3, 0), (26.8, 10.4, 0), 1.0, 18, True); tube('cyellow', (26.52, 7.6, 0), (26.62, 8.7, 0), 1.03, 18); tube('white', (21, 8, 0), (21, 12.5, 0), .09, 8); box('white', (21, 11.2, 0), (.06, .10, 1.5), solid=False)
         [box('cred', (19.6 + i * 2.6, 3.1, 5.35), (1.0, .36, .55), solid=False) for i in range(2)]
@@ -274,18 +330,19 @@ def ship():
 def build():
     rails(); gate(); warehouse(); office(); yard(); quay(); ship()
     for x, z, _, s, _ in FLORA['coqueiro']: rod(x, g(x, z) + 3, z, .17 * s, 3.2, 'wood')
-    solid(0, 2, -53.2, 64, 4, .3, 'edge'); solid(-64.2, 3, -5, .4, 6, 62, 'edge'); solid(64.2, 3, -5, .4, 6, 62, 'edge')
+    [solid((a + b) / 2, 2, z, (b - a) / 2, 4, .3, 'edge') for a, b, z in ((-64, SHOPS[0], -53.2), (SHOPS[1], 64, -53.2), (SHOPS[0], SHOPS[1], -60.4))]; [solid(x, 2, -56.8, .1, 4, 3.6, 'edge') for x in SHOPS]; solid(-64.2, 3, -5, .4, 6, 62, 'edge'); solid(64.2, 3, -5, .4, 6, 62, 'edge')
     # the edge of the quay, open where the gangway starts; the ship's own rails take over from there
     for a, b in ((-58.4, -10.45), (-8.75, 58)): solid((a + b) / 2, .3, QUAY + .22, (b - a) / 2, .7, .12, 'edge')
     solid(-61, 0, 47.4, 3.4, 2, .3, 'edge'); solid(-57.9, -.6, 44, .3, 2, 4.2, 'edge')
-    K.quad('bay_', np.array([(-190, WATER, 34), (-190, WATER, 210), (190, WATER, 210), (190, WATER, 34)], float), np.array([0, 1., 0]), np.array([(-190, 34), (-190, 210), (190, 210), (190, 34)], float) / 3)
+    # the bay, with a gap where the ship keeps it out
+    for x0, x1, z0, z1 in ((-190, 190, 34, 43.2), (-190, -19.0, 43.2, 53.6), (19.6, 190, 43.2, 53.6), (-190, 190, 53.6, 210)): K.quad('bay_', np.array([(x0, WATER, z0), (x0, WATER, z1), (x1, WATER, z1), (x1, WATER, z0)], float), np.array([0, 1., 0]), np.array([(x0, z0), (x0, z1), (x1, z1), (x1, z0)], float) / 3)
     # the sand spit across the bay: palms and houses, very small
     for i in range(46): x = R.uniform(-150, 150); box(['white', 'terracotta', 'sky_', 'cream'][i % 4], (x, 2.2 + (i % 3), 172 + R.uniform(-6, 6)), (R.uniform(3, 7), R.uniform(2, 4.5), 3), solid=False)
     box('sand', (0, -.6, 176), (190, 1.0, 14), solid=False)
 
-PLACE = dict(build=build, H=4., sun=(.78, .40, .34), sunE=12.5, sunC=(1, .80, .56), sky=(.78, .94, 1.22), scale=4.6, look=(.40, 2.4, .035, .10, 1.0), backdrop=5, shadow=[0, 1, 0, 70, 56], inside=(-64.5, 64.5, -53, 56), heavy=(11.6, 1.6, -13.3, 0), cell=.36, reach=26., fog=(.62, .60, .56, .0022), water=WATER, dry=True,
+PLACE = dict(build=build, H=4., sun=(.78, .40, .34), sunE=12.5, sunC=(1, .80, .56), sky=(.78, .94, 1.22), scale=4.6, look=(.40, 2.4, .035, .10, 1.0), backdrop=5, shadow=[0, 1, 0, 70, 56], inside=(-64.5, 64.5, -60.2, 56), heavy=(11.6, 1.6, -13.3, 0), cell=.36, reach=26., fog=(.62, .60, .56, .0022), water=WATER, dry=True,
     zones=[(11, 43, -29, 5, 1), (-44, -21, -7.4, 6.6, 2), (14.6, 29.4, 43.8, 53, 3), (-58, -7, -34, -14, 4), (-90, 90, 25, 90, 5), (-90, 90, -90, 90, 0)], eyes=[(0, 1.8, 3), (24, 1.8, -13), (-32.6, 1.7, -4.4), (18, 4.6, 48.4), (-30, 1.8, -24.8), (-2, 1.8, 32)], roofs=[(11, 43, -29, 5), (-44, -21, -7.4, 6.6), (14.6, 29.4, 43.8, 53), (51.4, 55.4, 7.2, 11.6)],
-    ground=ground, extent=(-66, 66, -54, 54, 1.5), groundpx=768, splat=splat, splatpx=1024, layers=['concrete', 'sand', 'asphalt'], tiles=['concrete', 'sand', 'asphalt', 'bark'], tints=[(.92, .88, .82), (.72, .66, .60), (1.5, 1.45, 1.4)], flora=FLORA, floraextent=(-66, 66, -54, 54), soil=(.30, .27, .23),
+    ground=ground, extent=(-66, 66, -63, 54, 1.5), groundpx=768, splat=splat, splatpx=1024, layers=['concrete', 'sand', 'asphalt'], tiles=['concrete', 'sand', 'asphalt', 'bark'], tints=[(.92, .88, .82), (.72, .66, .60), (1.5, 1.45, 1.4)], flora=FLORA, floraextent=(-66, 66, -54, 54), soil=(.30, .27, .23),
     sources=[dict(kind='mar', at=[0, -1.2, 42], r=34), dict(kind='gerador', at=[-51, 1.8, 16.4], r=16), dict(kind='gerador', at=[53.6, 1, 9.4], r=7), dict(kind='gaivotas', at=[0, 8, 44], r=70), dict(kind='navio', at=[24, 8, 50], r=90), dict(kind='fogo', at=[-12, 1, 5.1], r=6)],
-    probes=[dict(box=(-60, 60, -50, 56), step=2.6, ys=(.4, 1.5, 4.0, 8.)), dict(box=(11, 43, -29, 5), step=1.5, ys=(.4, 1.4, 3.)), dict(box=(-44, -21, -7.4, 10), step=1.1, ys=(.5, 1.4, 2.4)), dict(box=(14.6, 29.4, 43.8, 53), step=1.2, ys=(DECK + .4, DECK + 1.4, DECK + 2.3))],
-    far=lambda c: np.where((c[:, 1] > 6) | (c[:, 2] < -49), .5, 1.) * np.where((c[:, 2] > 56) | (c[:, 2] < -53.2), .12, 1.) * np.where(c[:, 1] > 9, .6, 1.))
+    probes=[dict(box=(-60, 60, -60, 56), step=2.6, ys=(.4, 1.5, 4.0, 8.)), dict(box=(-17.8, 9.0, -59.8, -53), step=1.3, ys=(.5, 1.4, 2.4)), dict(box=(-19, 19.6, 43.2, 53.6), step=1.4, ys=(HOLD + .4, HOLD + 1.5, HOLD + 3.)), dict(box=(11, 43, -29, 5), step=1.5, ys=(.4, 1.4, 3.)), dict(box=(-44, -21, -7.4, 10), step=1.1, ys=(.5, 1.4, 2.4)), dict(box=(14.6, 29.4, 43.8, 53), step=1.2, ys=(DECK + .4, DECK + 1.4, DECK + 2.3))],
+    far=lambda c: np.where((c[:, 1] > 6) | (c[:, 2] < -49), .5, 1.) * np.where((c[:, 2] > 56) | (c[:, 2] < -60.6), .12, 1.) * np.where(c[:, 1] > 9, .6, 1.) * np.where(np.abs(c[:, 0]) > 64, .06, 1.))

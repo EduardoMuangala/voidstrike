@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Fx } from './fx';
 import type { Hud } from './hud';
+import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
 import type { Sound } from './sound';
@@ -46,7 +47,10 @@ function under(w: number, l: number) {
   return m;
 }
 
-/** One car on one road. It is steered, it slides when bends are taken too fast, and it scrapes along what stands beside the tar. */
+/**
+ * One car, free to go wherever the ground lets it: along the road, into a yard, between houses. Its tyres
+ * hold it as far as they can and then slide; walls, posts, cars, cattle and people are in its way for real.
+ */
 export class Drive {
   state: 'out' | 'in' = 'out';
   /** Are the headlights on, is it under its tarpaulin? */
@@ -56,15 +60,19 @@ export class Drive {
   gate = { k: 0, want: 0, broken: false };
   /** Somebody broke through the barrier; the driver got out. */
   onRam?: () => void;
+  /** Somebody was run into, at this speed. */
+  onHit?: (g: Guard, v: number) => void;
   onLeave?: () => void;
   group = new THREE.Group();
-  /** Metres along the road and to the left of its middle, heading against the road, speed. */
+  /** Where it is, which way it points, and how it moves over the ground. */
+  pos = V();
+  yaw = 0;
+  vel = V();
+  /** The same as seen from the road: metres along it, to the left of its middle, heading against it, and the speed forward. */
   s: number;
   d = -3.1;
   psi = 0;
   v = 0;
-  pos = V();
-  yaw = 0;
   q = new THREE.Quaternion();
   private steer = 0;
   private roll = 0;
@@ -94,14 +102,14 @@ export class Drive {
   private hud: Hud;
   private fx: Fx;
   private level: Level;
-  private bays: number[][];
+  private people: () => Guard[];
   private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number }[];
   private oxen: { o: THREE.Object3D; s: number; d: number; to: number; ph: number }[] = [];
   private lamps: THREE.Mesh[] = [];
   /** Help with the steering, 0..1. */
   assist = 0.5;
 
-  constructor(road: number[][], def: RideDef, parts: Parts, on: { player: Player; snd: Sound; hud: Hud; fx: Fx; level: Level }) {
+  constructor(road: number[][], def: RideDef, parts: Parts, on: { player: Player; snd: Sound; hud: Hud; fx: Fx; level: Level; people: () => Guard[] }) {
     const n = (this.n = road.length);
     this.def = def;
     this.parts = parts;
@@ -110,7 +118,7 @@ export class Drive {
     this.hud = on.hud;
     this.fx = on.fx;
     this.level = on.level;
-    this.bays = on.level.data.bays ?? [];
+    this.people = on.people;
     this.P = Float64Array.from(road.flat());
     this.L = new Float64Array(n);
     this.H = new Float64Array(n);
@@ -138,12 +146,34 @@ export class Drive {
       this.pole.add(m);
     }
     this.pole.position.set(at.x, at.y + 1.02, at.z - 5.2);
+    this.set(this.s, this.d);
     this.park();
     this.pose();
     this.place();
   }
+  /** Puts it on the road, s metres along and d to the left. */
+  private set(s: number, d: number, psi = 0) { const r = this.at(s); this.s = s; this.d = d; this.psi = psi; this.yaw = r.h + psi; this.pos.set(r.x + Math.cos(r.h) * d, 0, r.z - Math.sin(r.h) * d); this.pos.y = this.under(this.pos.x, this.pos.z); this.vel.set(0, 0, 0); this.v = 0; }
+  /** Where on the road it is: the nearest point of the middle, looked for around the last one. */
+  private track() {
+    let s = this.s;
+    for (let i = 0; i < 4; i++) { const r = this.at(s); s = clamp(s + (this.pos.x - r.x) * Math.sin(r.h) + (this.pos.z - r.z) * Math.cos(r.h), 0, this.end); }
+    const r = this.at(s);
+    this.s = s;
+    this.d = (this.pos.x - r.x) * Math.cos(r.h) - (this.pos.z - r.z) * Math.sin(r.h);
+    this.psi = turn(this.yaw - r.h);
+    return r;
+  }
+  /** Height of what a wheel stands on there: tar, or the ground beside it. */
+  private under(x: number, z: number) {
+    let s = this.s, r = this.at(s);
+    for (let i = 0; i < 3; i++) { s = clamp(s + (x - r.x) * Math.sin(r.h) + (z - r.z) * Math.cos(r.h), 0, this.end); r = this.at(s); }
+    const d = Math.abs((x - r.x) * Math.cos(r.h) - (z - r.z) * Math.sin(r.h)), along = Math.abs((x - r.x) * Math.sin(r.h) + (z - r.z) * Math.cos(r.h));
+    return d < 4.6 && along < 1 ? r.y + 0.04 : this.level.ground(x, z) + 0.03;
+  }
+  /** Is there level ground beside the road, or a parapet with nothing behind it? */
+  private verge(side: number) { const r = this.at(this.s), h = (d: number) => this.level.ground(r.x + Math.cos(r.h) * d * side, r.z - Math.sin(r.h) * d * side) - r.y; return Math.abs(h(6.4)) < 0.8 && Math.abs(h(9.5)) < 1.25; }
   /** What people and bullets run into while it stands. */
-  private park() { if (this.wall) this.wall.off = true; const r = this.at(this.s); this.yaw = r.h + this.psi; this.pos.set(r.x + Math.cos(r.h) * this.d, r.y + 0.04, r.z - Math.sin(r.h) * this.d); this.wall = this.level.add(this.body); this.level.refit(this.pos, 3); }
+  private park() { if (this.wall) this.wall.off = true; this.wall = this.level.add(this.body); this.level.refit(this.pos, 3); }
   /** The light that falls on the barrier. */
   shine(c: THREE.Color) { this.poleMat.color.copy(c); }
   get end() { return this.L[this.n - 1]; }
@@ -159,11 +189,16 @@ export class Drive {
   /** A thing on the road at s, d to the left of the middle, turned by a against it. */
   private put(o: THREE.Object3D, s: number, d: number, a: number) { const r = this.at(s), h = r.h + a; o.position.set(r.x + Math.cos(r.h) * d, r.y + 0.04, r.z - Math.sin(r.h) * d); o.rotation.set(-Math.atan(r.up) * Math.cos(a), h, 0, 'YXZ'); }
 
-  private pose() {
-    const r = this.at(this.s);
-    this.yaw = r.h + this.psi;
-    this.pos.set(r.x + Math.cos(r.h) * this.d, r.y + 0.04 + this.bump, r.z - Math.sin(r.h) * this.d);
-    this.q.setFromEuler(new THREE.Euler(-Math.atan(r.up) * Math.cos(this.psi) + this.dip, this.yaw, this.roll, 'YXZ'));
+  private pitch = 0;
+  private bank = 0;
+  private pose(dt = 1) {
+    const f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), { x, z } = this.pos, h = (a: number, b: number) => this.under(x + f.x * a + f.z * b, z + f.z * a - f.x * b);
+    // four wheels on whatever is under them, with springs in between
+    const F = (h(1.38, 0.7) + h(1.38, -0.7)) / 2, R = (h(-1.38, 0.7) + h(-1.38, -0.7)) / 2, A = (h(1.38, 0.7) + h(-1.38, 0.7)) / 2, C = (h(1.38, -0.7) + h(-1.38, -0.7)) / 2, k = 1 - Math.exp(-dt * 13);
+    this.pitch += (clamp(-Math.atan2(F - R, 2.76), -0.6, 0.6) - this.pitch) * k;
+    this.bank += (clamp(Math.atan2(A - C, 1.4), -0.4, 0.4) - this.bank) * k;
+    this.pos.y += ((F + R) / 2 + this.bump - this.pos.y) * (dt < 1 ? 1 - Math.exp(-dt * 18) : 1);
+    this.q.setFromEuler(new THREE.Euler(this.pitch + this.dip, this.yaw, this.roll + this.bank, 'YXZ'));
     const inn = this.state === 'in';
     this.parts.car.visible = !inn && !this.covered;
     this.parts.cover.visible = !inn && this.covered;
@@ -203,6 +238,7 @@ export class Drive {
     const p = this.p;
     this.state = 'out';
     this.v = this.steer = this.bump = this.dip = this.roll = 0;
+    this.vel.set(0, 0, 0);
     this.lights = p.torch;
     this.pose();
     this.park();
@@ -223,13 +259,42 @@ export class Drive {
     this.onLeave?.();
   }
   /** Puts the car somewhere else on the road. */
-  move(s: number, d = -1.75) { this.s = s; this.d = d; this.psi = this.v = 0; this.pose(); if (this.state === 'out') { this.park(); this.onLeave?.(); } }
-  /** Is this place on the road, or where one can pull over? */
-  private bay(s: number, d: number) { const r = this.at(s), x = r.x + Math.cos(r.h) * d, z = r.z - Math.sin(r.h) * d; return this.bays.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]) || Math.abs(d) < EDGE; }
-
+  move(s: number, d = -1.75) { this.set(s, d); this.pose(); if (this.state === 'out') { this.park(); this.onLeave?.(); } }
   private place() {
     for (const k of this.trucks) this.put(k.o, k.s, k.d, Math.PI);
     for (const x of this.oxen) { this.put(x.o, x.s, x.d, x.to > x.d + 0.05 ? 1.45 : x.to < x.d - 0.05 ? -1.45 : 1.2 + x.ph * 0.35); x.o.position.y += x.to === x.d ? 0 : Math.abs(Math.sin(this.t * 7 + x.ph)) * 0.03; }
+  }
+  /** Thrown back, and to the side. */
+  private kick(v: number, side = 0) { const h = this.at(this.s).h; this.v = v; this.vel.set(Math.sin(this.yaw) * v, 0, Math.cos(this.yaw) * v); this.pos.x += Math.cos(h) * side; this.pos.z -= Math.sin(h) * side; }
+  /** Everything solid around: the car is a row of three discs, and each is pushed out of what it touches. Returns how hard it hit. */
+  private bumps() {
+    const { pos, vel, level } = this;
+    let hard = 0;
+    for (const off of [1.5, -1.5, 0]) {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), q = V(pos.x + fx * off, pos.y, pos.z + fz * off), w = q.clone();
+      level.resolve(w, 0.93, pos.y + 0.45, pos.y + 1.5);
+      const x = w.x - q.x, z = w.z - q.z, l = Math.hypot(x, z);
+      if (l < 1e-4) continue;
+      const nx = x / l, nz = z / l, m = Math.min(l, 0.6);
+      pos.x += nx * m; pos.z += nz * m;
+      // hit at one end, it turns away from the wall
+      this.yaw += clamp((off * (fz * nx - fx * nz) * m) / (off * off + 1.9), -0.05, 0.05);
+      const into = -(vel.x * nx + vel.z * nz);
+      if (into > 0) { hard = Math.max(hard, into); vel.x += nx * into * 1.18; vel.z += nz * into * 1.18; }
+    }
+    return hard;
+  }
+  /** Whoever stands in the way: pushed aside at a walk, run over at speed. Others have the sense to jump. */
+  private crowd(dt: number) {
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), go = Math.abs(this.v), way = Math.sign(this.v || 1);
+    for (const g of this.people()) {
+      if (!g.alive || g.hidden || Math.abs(g.pos.y - this.pos.y) > 1.6) continue;
+      const x = g.pos.x - this.pos.x, z = g.pos.z - this.pos.z, a = x * fx + z * fz, b = x * fz - z * fx;
+      if (a * way > 0 && a * way < 4 + go * 1.1 && Math.abs(b) < 1.5 && go > 2.5) { const o = (b >= 0 ? 1 : -1) * dt * 3.4; g.pos.x += fz * o; g.pos.z -= fx * o; }
+      if (Math.abs(a) > 2.55 || Math.abs(b) > 1.18) continue;
+      if (go > 4.2) { this.onHit?.(g, this.v); this.crash(1.5 + go * 0.2); this.vel.multiplyScalar(0.86); }
+      else { const o = (b >= 0 ? 1 : -1) * (1.2 - Math.abs(b)); g.pos.x += fz * o; g.pos.z -= fx * o; }
+    }
   }
   private crash(k: number, what = '') {
     const p = this.p;
@@ -262,13 +327,13 @@ export class Drive {
       c.o.visible = Math.abs(c.s - this.s) < 260;
       c.horn -= dt;
       if (this.state === 'in' && ahead > 6 && ahead < 46 && this.d > 0.1 && c.horn < 0) { c.horn = 3; snd.horn(c.o.position, true); }
-      if (this.state === 'in' && Math.abs(ahead) < 6.4 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0) { this.crash(5 + this.v * 0.7, 'Bateste num camião. Mantém-te à direita nas curvas.'); this.v = ahead > 0 ? -2.4 : 3; c.stop = 2.6; this.d = Math.min(this.d, -0.6); }
+      if (this.state === 'in' && Math.abs(ahead) < 6.4 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0) { this.crash(5 + this.v * 0.7, 'Bateste num camião. Mantém-te à direita nas curvas.'); this.kick(ahead > 0 ? -2.4 : 3, Math.min(this.d, -0.6) - this.d); c.stop = 2.6; }
     }
     for (const x of this.oxen) {
       const gap = x.s - this.s;
       if (this.state === 'in' && gap > -3 && gap < 34 && x.to === x.d && ((k.horn && gap < 30) || (gap < 11 && this.v < 3 && (this.idle += dt) > 3))) { for (const y of this.oxen) if (y.to === y.d) y.to = 5.5 + (y.d + 2.3) * 0.25; snd.moo(x.o.position); }
       if (x.to !== x.d) { const m = Math.sign(x.to - x.d) * 1.25 * dt; x.d = Math.abs(x.to - x.d) < Math.abs(m) ? x.to : x.d + m; }
-      if (this.state === 'in' && gap > -2 && gap < 3.4 && Math.abs(this.d - x.d) < 1.35 && this.bumpT <= 0) { this.crash(2.5 + this.v * 0.35, 'Cuidado com os bois! Buzina com H e espera que saiam.'); this.v = -1.6; for (const y of this.oxen) y.to = 5.5 + (y.d + 2.3) * 0.25; }
+      if (this.state === 'in' && gap > -2 && gap < 3.4 && Math.abs(this.d - x.d) < 1.35 && this.bumpT <= 0) { this.crash(2.5 + this.v * 0.35, 'Cuidado com os bois! Buzina com H e espera que saiam.'); this.kick(-1.6); for (const y of this.oxen) y.to = 5.5 + (y.d + 2.3) * 0.25; }
     }
     this.place();
 
@@ -278,58 +343,75 @@ export class Drive {
     if (this.state !== 'in') { this.pose(); return; }
 
     // ---- engine, brakes, slope
-    const r = this.at(this.s), going = Math.abs(this.v), dead = p.hp <= 0, was = { s: this.s, d: this.d, psi: this.psi };
-    const gas = dead ? 0 : k.gas;
-    let a = -9.81 * 0.42 * (r.up / Math.hypot(1, r.up)) - Math.sign(this.v) * (0.35 + going * 0.022);
-    if (gas > 0) a += this.v < -0.3 ? 8 : 6.4 * (1 - clamp(this.v / 24, 0, 1) ** 1.5);
-    else if (gas < 0) a += this.v > 0.3 ? -9.5 : -3.2 * (1 - clamp(-this.v / 4.5, 0, 1));
-    else a -= Math.sign(this.v) * 0.9;
-    if (k.hand || dead) a = -Math.sign(this.v) * 7;
-    const before = this.v;
-    this.v += a * dt;
-    if ((gas === 0 || k.hand || dead) && before * this.v < 0) this.v = 0;
+    const r = this.track(), dead = p.hp <= 0, wasS = this.s;
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    let long = this.vel.x * fx + this.vel.z * fz, lat = this.vel.x * fz - this.vel.z * fx;
+    const going = Math.abs(long), gas = dead ? 0 : k.gas, tar = Math.abs(this.d) < EDGE;
+    let a = 9.81 * 0.42 * Math.sin(this.pitch) - Math.sign(long) * (0.35 + going * 0.022 + (tar ? 0 : 0.9));
+    if (gas > 0) a += long < -0.3 ? 9 : 6.8 * (1 - clamp(long / (tar ? 25 : 15), 0, 1) ** 1.5);
+    else if (gas < 0) a += long > 0.3 ? -10.5 : -3.6 * (1 - clamp(-long / 5.5, 0, 1));
+    else a -= Math.sign(long) * 0.9;
+    if (k.hand || dead) a = -Math.sign(long) * 6;
+    const before = long;
+    long += a * dt;
+    if ((gas === 0 || k.hand || dead) && before * long < 0) long = 0;
     // a parked car does not roll back
-    if (gas === 0 && Math.abs(this.v) < 0.25) this.v = 0;
-    // ---- steering: the faster, the finer
-    const most = Math.min(0.62, Math.atan((8.6 * 2.75) / Math.max(16, this.v * this.v)) + 0.05), hands = dead ? 0 : k.wheel;
-    const follow = clamp(Math.atan(2.75 * this.at(this.s + going * 0.35).bend) - this.psi * 0.55 - (this.d + 1.75) * 0.018, -0.5, 0.5) * this.assist;
+    if (gas === 0 && Math.abs(long) < 0.25) long = 0;
+    // ---- steering: the faster, the finer. On the road the wheel helps to follow it
+    const most = Math.min(0.62, Math.atan((8.8 * 2.75) / Math.max(16, long * long)) + 0.05), hands = dead ? 0 : k.wheel;
+    const along = tar && Math.abs(this.psi) < 1.1 && going > 3;
+    const follow = along ? clamp(Math.atan(2.75 * this.at(this.s + going * 0.35).bend) - this.psi * 0.55 - (this.d + 1.75) * 0.018, -0.5, 0.5) * this.assist : 0;
     const want = hands ? hands * most + follow * 0.35 : follow;
-    this.steer += clamp(want - this.steer, -(hands ? 1.5 : 2.2) * dt, (hands ? 1.5 : 2.2) * dt);
-    // ---- grip: beyond it the car turns less than the wheels ask, and drifts to the outside
-    let w = (this.v * Math.tan(this.steer)) / 2.75;
-    const side = this.v * w, grip = k.hand ? 4.6 : 7.4;
-    this.slip = near(this.slip, clamp((Math.abs(side) - grip * 0.86) / 3, 0, 1) + (k.hand && going > 3 ? 0.6 : 0) + (gas < 0 && this.v > 9 ? 0.25 : 0), 9, dt);
-    if (Math.abs(side) > grip) w = (Math.sign(side) * grip) / Math.max(1, going) * Math.sign(this.v || 1);
-    const ds = (this.v * Math.cos(this.psi)) / Math.max(0.35, 1 - r.bend * this.d);
-    this.s += ds * dt;
-    this.d += this.v * Math.sin(this.psi) * dt;
-    this.psi = turn(this.psi + (w - r.bend * ds) * dt);
-    if (Math.abs(side) > grip) this.d -= Math.sign(r.bend || side) * (Math.abs(side) - grip) * 0.05 * dt * going * 0.2;
-    // ---- what stands beside the road, unless there is room to pull over
-    const room = EDGE - 0.96 * Math.abs(Math.cos(this.psi)) - 1.7 * Math.abs(Math.sin(this.psi));
-    if (Math.abs(this.d) > room && !(Math.abs(this.d) > EDGE ? this.bay(this.s, this.d) : this.bay(this.s, Math.sign(this.d) * (EDGE + 1.6)))) {
-      const hit = Math.abs(this.v * Math.sin(this.psi)) * (Math.sign(this.psi * this.v) === Math.sign(this.d) ? 1 : 0);
-      if (Math.abs(this.d) > EDGE + 0.4) { this.s = was.s; this.d = was.d; this.psi = was.psi; if (going > 2) this.crash(going * 0.6); this.v *= -0.2; }
-      else {
-        this.d = Math.sign(this.d) * room;
-        if (hit > 1.1) { this.crash(hit); this.v *= clamp(1 - hit * 0.09, 0.3, 0.92); this.psi *= -0.25; } else if (going > 2) { this.v -= Math.sign(this.v) * 5 * dt; this.psi -= Math.sign(this.d) * Math.sign(this.v) * 0.5 * dt; if (Math.random() < dt * 9) snd.scrape(); }
+    this.steer += clamp(want - this.steer, -(hands ? 1.7 : 2.6) * dt, (hands ? 1.7 : 2.6) * dt);
+    // ---- tyres: they turn the car as far as they grip; what is left of the old direction slides
+    const grip = (k.hand ? 3.6 : 8.4) * (tar ? 1 : 0.72);
+    let w = (long * Math.tan(this.steer)) / 2.75;
+    const side = long * w;
+    if (Math.abs(side) > grip * 1.1) w *= (grip * 1.1) / Math.abs(side);
+    if (k.hand && going > 4 && hands) w += hands * Math.sign(long) * 0.55;
+    this.yaw += w * dt;
+    lat -= clamp(lat * 10 * dt, -grip * dt, grip * dt);
+    this.slip = near(this.slip, clamp((Math.abs(lat) - 0.5) / 2.2, 0, 1) + (k.hand && going > 3 ? 0.6 : 0) + (gas < 0 && long > 9 ? 0.25 : 0), 9, dt);
+    { const x = Math.sin(this.yaw), z = Math.cos(this.yaw); this.vel.set(fx * long + fz * lat, 0, fz * long - fx * lat); void x; void z; }
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    // ---- what stands in the way
+    const hit = this.bumps();
+    if (hit > 1.3) this.crash(hit); else if (hit > 0.05 && going > 2 && Math.random() < dt * 10) snd.scrape();
+    this.crowd(dt);
+    // a slope no car climbs, or an edge no driver wants
+    { const x = Math.sin(this.yaw) * Math.sign(long || 1), z = Math.cos(this.yaw) * Math.sign(long || 1), h0 = this.under(this.pos.x, this.pos.z), h1 = this.under(this.pos.x + x * 1.9, this.pos.z + z * 1.9); if (Math.abs(h1 - h0) > 1.35 && Math.abs(this.d) > EDGE - 0.5) { this.pos.x -= this.vel.x * dt; this.pos.z -= this.vel.z * dt; if (going > 2.5) this.crash(going * 0.5); this.vel.multiplyScalar(-0.15); } }
+    // ---- the parapet, wherever there is nothing behind it
+    const n = this.track(), out = Math.sign(this.d), room = EDGE - 0.96 * Math.abs(Math.cos(this.psi)) - 1.7 * Math.abs(Math.sin(this.psi));
+    if (Math.abs(this.d) > room && Math.abs(this.d) < EDGE + 2.5 && !this.verge(out)) {
+      const lx = Math.cos(n.h) * out, lz = -Math.sin(n.h) * out, over = Math.abs(this.d) - room, into = this.vel.x * lx + this.vel.z * lz;
+      this.pos.x -= lx * over; this.pos.z -= lz * over;
+      if (into > 0) {
+        this.vel.x -= lx * into * 1.15; this.vel.z -= lz * into * 1.15;
+        // it scrapes along and straightens up, unless it came in hard
+        this.yaw -= clamp(this.psi * 0.6, -0.9, 0.9) * dt * Math.min(3, going * 0.3) * (Math.cos(this.psi) > 0 ? 1 : -1);
+        if (into > 1.4) { this.crash(into); this.vel.multiplyScalar(clamp(1 - into * 0.08, 0.35, 0.94)); } else if (going > 2) { this.vel.multiplyScalar(1 - 0.35 * dt); if (Math.random() < dt * 9) snd.scrape(); }
       }
+      this.track();
     }
+    this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
     // the ends of the road, and the pole across it
-    if (this.s < 24) { this.s = 24; this.v = Math.max(0, this.v); }
-    if (this.s > def.to) { this.s = def.to; if (this.v > 4) this.crash(this.v * 0.4); this.v = Math.min(0, this.v); }
+    const hold = (at: number) => { const q = this.at(at), back = at - this.s; this.pos.x += Math.sin(q.h) * back; this.pos.z += Math.cos(q.h) * back; const f = this.vel.x * Math.sin(q.h) + this.vel.z * Math.cos(q.h); this.vel.x -= Math.sin(q.h) * f; this.vel.z -= Math.cos(q.h) * f; this.s = at; return f; };
+    if (this.s < 4 && Math.abs(this.d) < 30) hold(4);
+    if (this.s > this.end - 4) hold(this.end - 4);
     const g_ = this.gate, nose = def.gate - 2.5, tail = def.gate + 2.5;
-    if (g_.k < 0.75 && !g_.broken) {
-      if (was.s <= nose && this.s > nose) { if (this.v > 10.5) { g_.broken = true; this.crash(6, 'Rebentaste com a barreira!'); this.onRam?.(); } else { this.s = nose; if (this.v > 1.5) this.crash(this.v * 0.45); this.v = Math.min(0, -this.v * 0.15); } }
-      else if (was.s >= tail && this.s < tail) { this.s = tail; if (this.v < -1.5) this.crash(-this.v * 0.45); this.v = 0; }
+    if (g_.k < 0.75 && !g_.broken && Math.abs(this.d) < 6) {
+      if (wasS <= nose && this.s > nose) { if (this.v > 10.5) { g_.broken = true; this.crash(6, 'Rebentaste com a barreira!'); this.onRam?.(); } else { const f = hold(nose); if (f > 1.5) this.crash(f * 0.45); } }
+      else if (wasS >= tail && this.s < tail) { const f = hold(tail); if (f < -1.5) this.crash(-f * 0.45); }
     }
+    this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);
 
     // ---- the body leans, dives and shakes
-    this.roll = near(this.roll, clamp(-side * 0.0085, -0.07, 0.07), 5, dt);
+    this.roll = near(this.roll, clamp(-this.v * w * 0.0085, -0.07, 0.07), 5, dt);
     this.dip = near(this.dip, clamp(-(this.v - before) / Math.max(dt, 1e-3) * 0.0034, -0.03, 0.035), 5, dt);
     const rough = Math.min(1, going / 14);
-    this.bump = (Math.sin(this.s * 1.9) * 0.6 + Math.sin(this.s * 4.3 + 1) * 0.4) * 0.007 * rough;
-    this.pose();
+    { const q = tar ? this.s : this.pos.x + this.pos.z; this.bump = (Math.sin(q * 1.9) * 0.6 + Math.sin(q * 4.3 + 1) * 0.4) * (tar ? 0.007 : 0.02) * rough; }
+    this.pose(dt);
 
     // ---- engine sound: revs climb within each gear
     const g = GEARS.findIndex((x) => going < x), top = GEARS[Math.max(0, g)], low = g > 0 ? GEARS[g - 1] * 0.62 : 0;
@@ -344,15 +426,15 @@ export class Drive {
     p.yaw += turn(this.yaw - (p.seat?.yaw ?? this.yaw));
     let rel = turn(p.yaw - this.yaw);
     // the head looks into the bend by itself and comes back to the road when the mouse rests
-    const lead = clamp(this.at(this.s + 7 + going * 0.7).h - r.h - this.psi, -0.55, 0.55) * 0.62 * Math.min(1, going / 5);
+    const lead = (tar ? clamp(this.at(this.s + 7 + going * 0.7).h - r.h - this.psi, -0.55, 0.55) * 0.62 : this.steer * 0.8 * Math.sign(this.v || 1)) * Math.min(1, going / 5);
     if (Math.abs(p.turned) > 1e-4) this.glance = 1.4;
     this.glance -= dt;
     if (this.glance < 0 && going > 1) { const c = near(rel, lead, 1.9, dt); p.yaw += c - rel; rel = c; p.pitch = near(p.pitch, 0.045, 1.6, dt); }
     rel = clamp(rel, -2.3, 2.3);
     p.yaw = this.yaw + rel;
     p.pitch = clamp(p.pitch, -0.8, 0.75);
-    const up = Math.atan(r.up) - this.dip;
-    p.seat = { eye, yaw: this.yaw, pitch: -up * Math.cos(rel), roll: this.roll * Math.cos(rel) - up * Math.sin(rel) * 0.6, q: this.q };
+    const up = -this.pitch - this.dip, lean = this.roll + this.bank;
+    p.seat = { eye, yaw: this.yaw, pitch: -up * Math.cos(rel), roll: lean * Math.cos(rel) - up * Math.sin(rel) * 0.6, q: this.q };
     p.pos.copy(this.pos);
     const grip_ = (x: number) => { const f = clamp(this.steer * 4.2, -0.95, 0.95), h = V(x * 0.176, 0.055, -0.012).applyAxisAngle(V(0, 0, 1), -f); return h.applyQuaternion(TILT).add(HUB).applyQuaternion(this.q).add(this.pos); };
     p.reach = { L: grip_(1), R: this.t % 14 > 12.9 && going > 6 ? this.spot(V(0.03, 1.0, 0.09)) : grip_(-1) };

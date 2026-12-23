@@ -8,7 +8,9 @@ import { CONTROL_LINES, CRIES, ENDINGS, SCOLDS, TARGET_LINES, TRADE, VOICES, ree
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
+import { Story, type Keep } from './story';
 import type { Door, Things } from './things';
+import { Wits } from './wits';
 
 /** What a mission needs from the game around it. */
 export interface Stage {
@@ -27,12 +29,18 @@ export interface Stage {
   sack(at: THREE.Vector3 | null, lost?: boolean): void;
   /** Has the player been here before? */
   known: boolean;
+  /** Cars, boats and machines on the move. */
+  life?: { halt(what: string): void; bring(ids: string[], then: () => void): boolean };
+  /** A thing of its own to be moved about, with the light of its place. */
+  thing(model: string): THREE.Object3D;
+  /** Where one begins again after a failure. */
+  keep(k: Keep): void;
   /** Somebody of the other side says one of the usual lines. */
   bark(g: Guard, kind: Bark, now?: boolean): void;
 }
 export interface Result { won: boolean; title: string; text: string[]; stars: number; rank: string; checks: { text: string; ok: boolean }[]; extra?: { text: string; ok: boolean }[]; way?: string; time: number; ending?: string }
 
-export interface Action { key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; run(): void }
+export interface Action { /** Has to be in sight, not behind a wall. */ seen?: boolean; /** Comes after whatever else is at hand. */ last?: boolean; key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; run(): void }
 /** Rules that only one place has. */
 export interface Local {
   actions(): Action[];
@@ -41,6 +49,8 @@ export interface Local {
   cover(g: Guard, dist: number): number | null;
   readonly visible: number | null;
   marks?: Mark[];
+  /** Where something is that has no fixed place. */
+  place?(id: string): THREE.Vector3 | null;
   /** Is what carries the player on the move? */
   readonly moving?: boolean;
   /** Asks for the word of the day; and has waited for it long enough. */
@@ -48,7 +58,26 @@ export interface Local {
   slow?(g: Guard): void;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** What can be bought, earned or found: what it is called, and what one sees when looking closely. */
+export interface Goods { name: string; look: string | ((s: Secret) => string) }
+export const GOODS: Record<string, Goods> = {
+  passe: { name: 'Passe de fornecedora', look: 'A fotografia já se apagou. O carimbo não.' },
+  estiva: { name: 'Cartão de estiva', look: '«Só a bordo, só hoje.» Assinado à pressa.' },
+  cigarros: { name: 'Um maço de cigarros', look: 'Cheio. Num navio parado há três dias, isto é uma fortuna.' },
+  vinho: { name: 'Uma garrafa de vinho', look: 'Tinto, do barato. Quem espera muito não olha ao rótulo.' },
+  comida: { name: 'Pão e peixe seco', look: 'Dá para dois. Ou para um que não come há dias.' },
+  gazua: { name: 'Uma gazua', look: 'Fechaduras velhas gostam disto. As novas não.' },
+  camisa: { name: 'Camisa branca engomada', look: 'Ainda cheira a ferro. Com isto, ninguém te olha para a cara.' },
+  bilhete: { name: 'Bilhete da Tia Guida', look: '«Alda, este não parte copos. G.»' },
+  raizes: { name: 'Raízes amargas', look: 'Cheiram a terra e a hospital.' },
+  remedio: { name: 'Remédio da Mãe Zefa', look: 'Um frasco quente, tapado com uma folha.' },
+  ficha: { name: 'Chapa de trabalhador', look: 'Latão, número 27. Alguém riscou por baixo: «volta para casa».' },
+  gasolina: { name: 'Um bidão de gasolina', look: 'Vinte litros. Pesa mais do que o caminho todo.' },
+  guia: { name: 'Guia de entrega', look: '«Quatro caixas para a cozinha do general. Entregar em mão.»' },
+  medalha: { name: 'Medalha de um regimento', look: 'No verso, dois nomes: Sarmento e Lucas. Um deles ficou rico.' },
+};
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ACCIDENT: Fate[] = ['poison', 'crushed', 'drowned', 'fell', 'burnt'];
 const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Eletrocutado', strangled: 'Em silêncio, por trás', shot: 'A tiro' };
 
@@ -72,6 +101,10 @@ export class Mission {
   notes: Clue[] = [];
   local: Local | null = null;
   checks: Checks;
+  /** What the other side notices. */
+  private wits: Wits;
+  /** Acts, talks, jobs and money. */
+  story: Story;
   /** Guns that were left somewhere. */
   sack: { at: THREE.Vector3; safe: boolean; was: ReturnType<Player['disarm']>; t: number } | null = null;
   private slips = new Map<string, number>();
@@ -82,7 +115,7 @@ export class Mission {
   over = false;
   zone: Zone;
   s: Stage;
-  private grab: { g: Guard; t: number; len: number; how: Fate } | null = null;
+  private grab: { g: Guard; t: number; len: number; how: Fate; /** Held down until it is over. */ key?: 'V' | 'X'; slack: number } | null = null;
   private carried: Guard | null = null;
   private poison = false;
   private sip = 0;
@@ -107,6 +140,8 @@ export class Mission {
   /** The next step of the way that is followed, in words. */
   get advice() { return this.shown; }
   private trapT = 0;
+  /** A place the player has marked on the map. */
+  waypoint: { x: number; z: number } | null = null;
   /** What is marked right now, for the plan as well. */
   marks: Mark[] = [];
   private flick = 0;
@@ -120,22 +155,46 @@ export class Mission {
     this.zone = def.zones.at(-1)!;
     this.breaker = def.power.at;
     const P = s.props;
-    for (const i of def.items) { P[i.id].position.set(i.at[0], i.inside ? s.level.ground(...i.at) + (i.y ?? 0.35) : i.y ?? s.level.ground(...i.at), i.at[1]); P[i.id].rotation.y = i.turn ?? 0; P[i.id].visible = true; }
+    for (const i of def.items) { P[i.id].position.set(i.at[0], i.inside ? s.level.ground(...i.at) + (i.y ?? 0.35) : i.y ?? s.level.ground(...i.at), i.at[1]); P[i.id].rotation.y = i.turn ?? 0; P[i.id].visible = !i.when; }
     P.cup.position.set(...def.cup.at);
     this.checks = new Checks(def.checks ?? [], this, s);
+    this.wits = new Wits(this, s);
+    this.story = new Story(this, s);
   }
-  /** Everybody is in place and the player is there: the clock starts. */
-  begin() {
+  /** Everybody is in place and the player is there: the clock starts. Or it goes on from where an act began. */
+  begin(k?: Keep) {
     const { def, level, s } = this;
-    for (const l of def.open) this.radio(l);
-    if (level.ways) s.hud.say('', 'T mostra uma maneira de lá chegar. M abre a planta do sítio.', 6);
+    if (k) {
+      this.has = new Set(k.has);
+      this.done = new Set(k.done);
+      this.free = new Set(k.free);
+      this.worn = new Set(k.worn);
+      this.notes = k.notes.map((n) => ({ ...n }));
+      this.suit = k.suit;
+      this.time = k.time;
+      Object.assign(this.stats, k.stats);
+      s.dress(def.suits[k.suit].sleeve);
+      if (k.bare) s.player.disarm();
+      for (const i of def.items) if (this.has.has(i.id)) s.props[i.id].visible = false;
+      for (const l of def.locks ?? []) if (this.done.has(l.id) && l.opens) for (const d of s.things.doors) if (d.data.lock === l.opens) d.locked = false;
+      for (const c of this.checks.list) if (c.d.opens.every((z) => this.free.has(z))) c.state = 'done';
+      this.story.recall(k);
+    } else for (const l of def.open) this.radio(l);
+    this.story.begin(k);
+    if (level.ways && !k) s.hud.say('', 'M abre o mapa com os sítios. T pede uma dica. N abre o caderno.', 6);
     this.goals(true);
   }
 
   // ---- voices
+  /** Controlo says something over the radio. */
+  tellMe(l: Line, now = false) { this.radio(l, now); }
+  /** How this person is called on the screen. */
+  called(g: Guard) { return g.name || (TRADE[g.suit] ?? 'Guarda'); }
+  /** Somebody says something that was not meant for the player. */
+  overhear(who: string, voice: string, text: string, at: THREE.Vector3) { this.s.hud.say(who, text, undefined, true, () => this.s.snd.line(reel(voice, text), { p: at })); }
   private radio(l: Line, now = false) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line(reel(VOICES[l.who], l.text), { radio: true })); }
   private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Controlo', text: CONTROL_LINES[k] }, now); }
-  aloud(g: Guard, text: string, now = false) { this.s.hud.say(g.name ? short(g.name) : TRADE[g.suit] ?? 'Guarda', text, undefined, now, () => this.s.snd.line(reel(g.voice, text), { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
+  aloud(g: Guard, text: string, now = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Guarda', text, undefined, now, () => this.s.snd.line(reel(g.voice, text), { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
   get where() { return this.s.player.pos; }
   get world() { return this.s.world; }
   /** Someone in particular, if he is on his feet, at ease and close by. */
@@ -144,6 +203,55 @@ export class Mission {
   /** Counts a mistake. */
   slip(id: string) { const n = (this.slips.get(id) ?? 0) + 1; this.slips.set(id, n); return n; }
   get powered() { return this.s.level.powered; }
+  /** Blows are not something one can explain. */
+  violence() { this.crimeT = Math.max(this.crimeT, 1.4); }
+  // ---- small things that happen in a story
+  flag(id: string) { this.done.add(id); this.goals(); }
+  /** Something comes into the pocket. */
+  give(id: string, text?: string) { this.has.add(id); this.s.snd.paper(); this.note(text ?? `Guardaste: ${(this.good(id)?.name ?? id).toLowerCase()}.`, text ? 7 : 3); this.goals(); }
+  private good(id: string): Goods | undefined { return this.def.goods?.[id] ?? GOODS[id]; }
+  /** What is in the pockets, and what it looks like up close. */
+  get pocket(): Clue[] {
+    const out: Clue[] = [], s = this.s.secret;
+    for (const id of this.has) {
+      const i = this.def.items.find((q) => q.id === id), g = this.good(id);
+      if (i) out.push({ title: i.name ?? cap(i.label.replace(/^(Levar|Apanhar) (a |o |os |as )?/, '')), text: (typeof i.look === 'function' ? i.look(s) : i.look) ?? i.got ?? i.say ?? '' });
+      else if (g) out.push({ title: g.name, text: typeof g.look === 'function' ? g.look(s) : g.look });
+    }
+    return out;
+  }
+  private due: { t: number; run: () => void }[] = [];
+  /** Something that happens a while later. */
+  later(s: number, run: () => void) { this.due.push({ t: s, run }); }
+  /** Somebody takes the bag with the guns somewhere else. */
+  send(to: [number, number], s: number, text: string) {
+    const p = this.s.player;
+    if (p.bare) return;
+    const was = p.disarm();
+    this.s.snd.rustle();
+    this.sack = null;
+    this.later(s, () => { const at = V(to[0], this.s.level.ground(...to), to[1]); this.sack = { at, safe: true, was, t: 0 }; this.s.sack(at); this.note(text, 7); });
+  }
+  /** Somebody goes for some air and does not come back so soon. */
+  goesOut(id: string) { const g = this.s.guards.find((q) => q.id === id); if (!g) return; g.chat = null; this.later(1.5, () => { this.s.riddle.close(); this.s.snd.rustle(); g.enter(false, this.s.level); }); this.done.add('fora:' + id); }
+  /** The winches stand still, the lights flicker, and somebody runs for the telephone. */
+  stopShip() { const { snd, player } = this.s; snd.siren(player.eye, 0.5); this.flick = 1.4; this.note('Os guinchos pararam. Lá em cima já se ouvem gritos.', 6); this.s.life?.halt('grua'); }
+  /** Those who were not there until now: by car, or, when the story is taken up again, simply there. */
+  coming = new Set<string>();
+  comes(ids: string[], again: boolean) {
+    if (!again) for (const id of ids) this.coming.add(id);
+    const out = this.def.life?.ride?.out ?? this.def.life?.out;
+    const go = () => {
+      ids.forEach((id, i) => { const g = this.s.guards.find((q) => q.id === id); if (!g) return; g.enter(true, this.s.level); if (out && !again) g.land([out[0] + i * 0.9, out[1] - i * 0.8]); });
+      this.coming.clear();
+      this.done.add('chegou'); this.goals(true);
+    };
+    if (again || !this.s.life?.bring(ids, go)) go();
+  }
+  /** Somebody goes about something else from now on. */
+  moves(id: string, stops: Stop[]) { const g = this.s.guards.find((q) => q.id === id); if (g?.alive) g.reroute(stops); }
+  /** Brings the target to one of his places, whatever he is doing. */
+  lure(tag: string) { const T = this.target, i = T.stops.findIndex((q) => q.tag === tag); if (i < 0 || !T.calm) return; T.leg = (i + T.stops.length - 1) % T.stops.length; T.next(this.s.level); }
   note(text: string, s = 4) { this.s.hud.say('', text, s); }
 
   // ---- the state the definitions ask about
@@ -156,7 +264,10 @@ export class Mission {
   killed(f: Fate) { return this.target.fate === f; }
 
   goals(flash = false) {
-    const d = this.def, g: Goal[] = [{ text: `Elimina ${this.target.name}`, done: !this.target.alive }];
+    const d = this.def, g: Goal[] = this.story.goals();
+    // the contract itself comes last
+    if (!d.acts || this.story.last) g.push({ text: `Elimina ${this.target.name}`, done: !this.target.alive });
+    else return this.s.hud.goals(g, flash);
     for (const i of d.items) if (i.goal) g.push({ text: i.goal, done: this.has.has(i.id), extra: !i.need });
     for (const e of d.extra ?? []) g.push({ text: e.text, done: e.done(this), extra: true });
     if (d.talk) {
@@ -168,7 +279,7 @@ export class Mission {
   }
 
   // ---- what others see of the player
-  private zoneAt(p: THREE.Vector3) { return this.def.zones.find((z) => p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3]) ?? this.def.zones.at(-1)!; }
+  private zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3]) ?? this.def.zones.at(-1)!; }
   /** Does someone dressed like this belong here? */
   get welcome() { return !this.zone.suits || this.zone.suits.includes(this.suit) || this.free.has(this.zone.name); }
   /** Would a search find anything? */
@@ -230,7 +341,7 @@ export class Mission {
     if (!first) return;
     this.stats.alarms++;
     for (const g of guards) if ((g.role === 'guard' || g.role === 'chief') && flat(g.pos, p) < 48 && g.stops.length > 1 && g.range < 40) g.warn(p, world);
-    if (!targets[0].alive) return;
+    if (!targets[0].alive || targets[0].away) return;
     for (const t of targets) t.warn(p, world);
     if (this.leaving < 0) { this.leaving = this.level.escape; this.control('seen'); }
   }
@@ -345,6 +456,10 @@ export class Mission {
     const { player, guards, level, props, hud, snd, things } = this.s, d = this.def, out: Action[] = [];
     if (this.grab || player.hp <= 0 || this.s.riddle.open) return out;
     out.push(...this.checks.actions());
+    if (this.story.job?.hand && this.story.job.d.kind === 'haul') { for (const o of things.doors) if (o.k === o.want && !o.locked && !o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o)); return [...out, ...this.story.actions()]; }
+    out.push(...this.story.actions());
+    if (player.climbing) return [];
+    for (const c of d.climbs ?? []) for (const [a, b, label] of [[c.top, c.foot, c.down], [c.foot, c.top, c.up]] as const) if (Math.abs(player.pos.y - a[1]) < 1.2) out.push({ key: 'V', label, at: V(...a), reach: 1.5, plain: true, run: () => player.climb(player.pos.clone(), V(...b), c.at[0], c.at[1]) });
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
@@ -357,12 +472,15 @@ export class Mission {
     for (const g of guards) {
       if (g.hidden || Math.abs(g.pos.y - player.pos.y) > 1.6) continue;
       if (g.alive) {
-        if (!g.calm && !(g.mood === 'suspect' && !g.sees) && g.mood !== 'panic') continue;
+        if (!g.calm && !(g.mood === 'suspect' && !g.sees) && g.mood !== 'panic' && g.dizzy <= 0) continue;
+        // guests, and whoever one works or talks with, are left in peace
+        if (g.role === 'civil' && g.mood !== 'panic' && (g.suit === 'cliente' || this.story.job || d.talks?.some((t) => t.who === g.id && (!t.when || t.when(this))))) continue;
         const to = player.pos.clone().sub(g.pos), l = Math.hypot(to.x, to.z), back = (to.x * Math.sin(g.yaw) + to.z * Math.cos(g.yaw)) / (l || 1);
-        if (l > 1.45 || back > -0.15 && g.mood !== 'panic') continue;
+        if (l > 1.45 || back > -0.15 && g.mood !== 'panic' && g.dizzy <= 0) continue;
         const target = g.role === 'target', e = target && g.there ? d.edges?.find((q) => q.tag === g.stop.tag) : undefined;
         if (e) out.push({ key: 'X', label: e.label, at: g.pos, reach: 1.6, run: () => this.take(g, e.fate, 0.55) });
-        out.push({ key: 'V', label: target ? 'Eliminar em silêncio' : 'Pôr a dormir', at: g.pos, reach: 1.6, run: () => this.take(g, target ? 'strangled' : 'ko', target ? 2.3 : 1.8) });
+        out.push({ key: 'V', label: target ? 'Enforcar' : 'Enforcar até adormecer', at: g.pos, reach: 1.6, run: () => this.take(g, target ? 'strangled' : 'ko', target ? 2.6 : 2.0, 'V') });
+        if (!target && !e) out.push({ key: 'X', label: 'Enforcar até ao fim', at: g.pos, reach: 1.6, run: () => this.take(g, 'strangled', 3.4, 'X') });
       } else if (!this.sunk.has(g)) {
         const at = g.chest, suit = d.suits[g.suit];
         if (player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.8, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
@@ -370,32 +488,32 @@ export class Mission {
         if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
-    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside))) out.push({ key: 'V', label: i.label, at: V(i.at[0], i.y ?? y(...i.at), i.at[1]), hold: 0.45, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); this.goals(true); } });
+    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.45, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
     if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Está feito. Agora é esperar que ele beba.'); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
     }
-    for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', label: l.label, at: V(l.at[0], l.y ?? y(...l.at), l.at[1]), reach: l.reach ?? 1.5, plain: l.plain, run: () => this.work(l.id) });
+    for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), plain: l.plain, run: () => this.work(l.id) });
     out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
     for (const o of things.doors) if (o.k === o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o));
     if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) out.push({ key: 'V', label: x.label, at: V(x.at[0], 0, x.at[1]), reach: 1.9, hold: 1, plain: true, run: () => this.leave() });
     return out;
   }
   private door(o: Door): Action {
-    const { things, snd } = this.s, key = o.data.lock && this.has.has(o.data.lock);
+    const { things, snd } = this.s, key = o.data.lock && (this.has.has(o.data.lock) || this.def.items.some((q) => q.opens === o.data.lock && this.has.has(q.id)));
     // where there are keys to press, nobody picks the lock
     const l = o.locked && this.def.locks?.find((q) => q.opens === o.data.lock);
     if (l) return { key: 'V', label: l.label, at: o.mid, reach: l.reach ?? 1.6, plain: l.plain, run: () => this.work(l.id) };
     if (o.locked) return key
       ? { key: 'V', label: 'Abrir com a chave', at: o.mid, reach: 1.6, hold: 0.6, plain: true, run: () => { o.locked = false; things.toggle(o); } }
-      : { key: 'V', label: 'Forçar a fechadura', at: o.mid, reach: 1.6, hold: 5, run: () => { o.locked = false; snd.locker(); things.toggle(o); } };
+      : { key: 'V', label: this.has.has('gazua') ? 'Abrir com a gazua' : 'Forçar a fechadura', at: o.mid, reach: 1.6, hold: this.has.has('gazua') ? 1.3 : 5, run: () => { o.locked = false; snd.locker(); things.toggle(o); } };
     return { key: 'V', label: o.want ? 'Fechar a porta' : 'Abrir a porta', at: o.mid, reach: 1.6, plain: true, run: () => things.toggle(o) };
   }
 
-  private take(g: Guard, how: Fate, len: number) {
+  private take(g: Guard, how: Fate, len: number, key?: 'V' | 'X') {
     g.seize();
-    this.grab = { g, t: 0, len, how };
+    this.grab = { g, t: 0, len, how, key, slack: 0 };
     const p = this.s.player;
     p.free = p.busy = true;
     if (how === 'drowned' || how === 'fell') { this.s.snd.rustle(); this.aloud(g, TARGET_LINES.shove, true); } else this.s.snd.choke();
@@ -420,6 +538,7 @@ export class Mission {
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais dicas para isto. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
     this.scanT = this.level.marks ? 25 : 9;
@@ -451,9 +570,11 @@ export class Mission {
   }
 
   /** Where the marker of a step points. */
-  private spot(id: string): { p: THREE.Vector3; text: string } | null {
+  spot(id: string): { p: THREE.Vector3; text: string } | null {
     const d = this.def, y = (x: number, z: number) => this.s.level.ground(x, z);
     if (id === 'copo') return { p: V(...d.cup.at), text: d.cup.label };
+    const own = this.local?.place?.(id);
+    if (own) return { p: own, text: '' };
     const l = d.locks?.find((q) => q.id === id);
     if (l) return this.done.has(id) ? null : { p: V(l.at[0], (l.y ?? y(...l.at)) + 0.5, l.at[1]), text: l.mark ?? l.label };
     const i = d.items.find((q) => q.id === id);
@@ -469,17 +590,26 @@ export class Mission {
     if (!this.over) this.time += dt;
     this.shotT += dt;
     this.crimeT -= dt;
+    for (const q of [...this.due]) if ((q.t -= dt) <= 0) { this.due.splice(this.due.indexOf(q), 1); q.run(); }
     this.scanT -= dt;
     this.scanWait -= dt;
+    for (const i of d.items) if (i.when) props[i.id].visible = !this.has.has(i.id) && i.when(this);
     this.zone = this.zoneAt(player.pos);
 
     // ---- the action closest to where the player looks
     const fwd = V(Math.sin(player.yaw), 0, Math.cos(player.yaw)), best: Partial<Record<'V' | 'X', { a: Action; s: number }>> = {};
+    const low = level.cellars.length > 0 && !!level.under(player.pos.x, player.pos.z, player.pos.y + 0.1);
     if (!this.over) for (const a of this.actions()) {
       const x = a.at.x - player.pos.x, z = a.at.z - player.pos.z, l = Math.hypot(x, z), dot = l < 0.35 ? 1 : (x * fwd.x + z * fwd.z) / l;
       if (l > (a.reach ?? 1.4) || dot < 0.35) continue;
-      const s = l - dot * 1.2;
-      if (!best[a.key] || s < best[a.key]!.s) best[a.key] = { a, s };
+      // nothing reaches through a deck
+      if (low !== (level.cellars.length > 0 && !!level.under(a.at.x, a.at.z, a.at.y))) continue;
+      // what is looked at counts for more than what is closest
+      const s = l * 0.75 - dot * 2 + (a.last ? 0.7 : 0);
+      if (best[a.key] && s >= best[a.key]!.s) continue;
+      // and nothing through a wall
+      if (a.seen && l > 0.5 && level.raycast(player.eye, V(x / l, 0, z / l), l - 0.2)) continue;
+      best[a.key] = { a, s };
     }
     const show: Prompt[] = [];
     let held = '';
@@ -502,7 +632,7 @@ export class Mission {
     }
     if (!held) this.hold = { id: '', t: 0, plain: false };
     player.busy = !!this.grab || this.hold.t > 0 || this.s.riddle.open;
-    if (!this.over) this.checks.update(dt);
+    if (!this.over) { this.checks.update(dt); this.story.update(dt); this.wits.update(dt); }
     this.local?.update(dt);
     if (this.sack && !this.sack.safe && (this.sack.t += dt) > 0.5) {
       this.sack.t = 0;
@@ -514,13 +644,28 @@ export class Mission {
     for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
     if (this.s.riddle.open && (player.hp <= 0 || guards.some((g) => g.mood === 'combat' && flat(g.pos, player.pos) < 40))) this.s.riddle.close();
     { const q = this.checks.prompt(); if (q) show.unshift(q); }
+    if (this.grab?.key) show.unshift({ key: this.grab.key, label: 'Aguenta, não largues', k: Math.min(1, this.grab.t / this.grab.len) });
     if (this.bag) show.push({ key: 'B', label: 'Apanhar as armas', k: 0 });
     else if (this.armed && !player.seat && !player.free && this.checks.ahead) show.push({ key: 'B', label: 'Esconder as armas aqui', k: 0 });
     hud.prompts(show);
 
     // ---- an arm around the neck
     if (this.grab) {
-      const { g, how, len } = this.grab, f = V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), left = V(f.z, 0, -f.x), t = (this.grab.t += dt);
+      const { g, how, len, key } = this.grab, f = V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), left = V(f.z, 0, -f.x), tight = !key || keys[key] || this.grab.t < 0.35;
+      this.grab.slack = tight ? 0 : this.grab.slack + dt;
+      const t = (this.grab.t += tight ? dt : -dt * 0.8);
+      // whoever lets go has a man in front of him who knows everything
+      if (key && this.grab.slack > (this.level.id === 'facil' ? 1.6 : 0.7)) {
+        this.grab = null;
+        player.free = false;
+        player.reach = null;
+        g.mood = 'patrol';
+        g.wind = Math.min(g.wind, 60);
+        this.crimeT = 2;
+        g.alert(world, 0.7);
+        this.note('Soltou-se! Não largues a tecla a meio.');
+        return;
+      }
       const push = how === 'drowned' || how === 'fell';
       player.glide(g.pos.clone().addScaledVector(f, push ? -0.62 : -0.42), g.yaw, dt);
       const neck = g.joint('neck', 0.03);
@@ -640,8 +785,8 @@ export class Mission {
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }
     const m: Mark[] = [];
     if (!this.over && (this.level.marks || this.scanT > 0)) {
-      targets.forEach((t, i) => { if (t.alive && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : 'Alvo', kind: 'target' }); });
-      for (const i of this.needs) { const q = this.spot(i.id); if (q) m.push({ ...q, kind: 'thing' }); }
+      targets.forEach((t, i) => { if (t.alive && !t.away && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : 'Alvo', kind: 'target' }); });
+      if (!d.acts || this.story.last) for (const i of this.needs) { const q = this.spot(i.id); if (q) m.push({ ...q, kind: 'thing' }); }
       if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) m.push({ p: V(x.at[0], level.ground(...x.at) + 1.4, x.at[1]), text: 'Saída', kind: 'exit' });
       if (this.carried) d.hides.forEach((h) => { if (flat({ x: h.at[0], z: h.at[1] }, player.pos) < 30) m.push({ p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); });
       if (this.sack) m.push({ p: this.sack.at.clone().setY(this.sack.at.y + 0.6), text: 'As tuas armas', kind: 'thing' });
@@ -650,7 +795,11 @@ export class Mission {
       if (this.scanT > 0) for (const u of d.uses) if (u.mark && !this.done.has(u.id) && step?.at !== u.id && flat({ x: u.at[0], z: u.at[1] }, player.pos) < 26) { const w = this.spot(u.id); if (w) m.push({ ...w, kind: 'thing' }); }
     }
     if (this.local?.marks && this.level.ways) m.push(...this.local.marks);
+    if (!this.over && (this.level.marks || this.scanT > 0 || this.story.job)) m.push(...this.story.marks());
     this.marks = m;
-    hud.marks(m, cam);
+    if (this.waypoint && !this.over) {
+      const w = this.waypoint;
+      if (flat(w, player.pos) < 2.5) { this.waypoint = null; snd.tick(); } else hud.marks([...m, { p: V(w.x, level.ground(w.x, w.z) + 1.8, w.z), text: 'A tua marca', kind: 'way' }], cam);
+    } else hud.marks(m, cam);
   }
 }

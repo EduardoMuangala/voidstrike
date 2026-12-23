@@ -2,7 +2,7 @@
 
 +z is north, +x is west. A river crosses the place; the camp lies on its north bank, the player lands in the south."""
 import numpy as np
-import level as K
+import level as K, venda
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, roof, window_, hut, bulb, table, bench, smooth as sm, value
 
 R = np.random.default_rng(41)
@@ -10,8 +10,8 @@ RIVER = np.array([(-120, 8), (-90, 3), (-62, -5), (-36, -16), (-12, -13), (12, -
 ROAD = np.array([(-60, -84), (-56, -58), (-47, -38), (-37.5, -25), (-36, -16), (-34, -6), (-27, 5), (-16, 11), (-3, 15), (9, 19)], float)
 SPUR = np.array([(-27, 5), (-31, 16), (-29, 27), (-22, 31)], float)
 SKID = np.array([(9, 19), (17, 30), (24, 44), (33, 53), (44, 58)], float)
-TRAILS = [np.array(t, float) for t in ([(8, -76), (7, -58), (9, -42), (6, -26), (5, -15)], [(9, -42), (24, -38), (42, -32), (56, -25), (62, -12), (61, 4), (57, 20), (47, 29), (36, 32)], [(7, -58), (-14, -52), (-34, -50), (-52, -56)], [(10, 0), (13, 7), (12, 16)], [(24, -3), (21, 5), (13, 13)], [(57, 20), (55, 38), (47, 52)])]
-CLEAR = [(-6, 20, 27, 16, 0), (-19, 36, 17, 10, 0), (12, 38, 11, 9, 0), (33, 31, 8, 6.5, 0), (32, 56, 19, 7.5, -12), (-54, -56, 7, 6, 0), (23, -5.5, 5, 3.4, 0), (-36, -5, 5, 5, 0), (-36, -26, 5, 5, 0), (20, 12, 4.4, 5.6, 0), (24.5, 21.8, 4.4, 5.6, 0), (0, 47, 5, 4, 0), (-44, 13, 3, 3, 0), (-9.5, 6.6, 5, 3, 0)]
+TRAILS = [np.array(t, float) for t in ([(8, -68), (14, -64.5), (22, -62), (31, -61)], [(8, -76), (7, -58), (9, -42), (6, -26), (5, -15)], [(9, -42), (24, -38), (42, -32), (56, -25), (62, -12), (61, 4), (57, 20), (47, 29), (36, 32)], [(7, -58), (-14, -52), (-34, -50), (-52, -56)], [(10, 0), (13, 7), (12, 16)], [(24, -3), (21, 5), (13, 13)], [(57, 20), (55, 38), (47, 52)])]
+CLEAR = [(-6, 20, 27, 16, 0), (-19, 36, 17, 10, 0), (12, 38, 11, 9, 0), (33, 31, 8, 6.5, 0), (32, 56, 19, 7.5, -12), (-54, -56, 7, 6, 0), (23, -5.5, 5, 3.4, 0), (-36, -5, 5, 5, 0), (-36, -26, 5, 5, 0), (20, 12, 4.4, 5.6, 0), (24.5, 21.8, 4.4, 5.6, 0), (0, 47, 5, 4, 0), (-44, 13, 3, 3, 0), (-9.5, 6.6, 5, 3, 0), (31, -61.5, 20, 11.5, 0)]
 WATER = -1.75
 
 def dist(x, z, line):
@@ -35,7 +35,7 @@ def broad(x, z):
     h = h + 8.6 * np.exp(-(((x - 67) / 13.) ** 2 + ((z - 24) / 23) ** 2)) + 4.0 * np.exp(-(((x + 66) / 13) ** 2 + ((z - 42) / 20) ** 2)) + 3.2 * np.exp(-(((x - 2) / 20) ** 2 + ((z - 74) / 11) ** 2)) + 2.4 * np.exp(-(((x - 40) / 16) ** 2 + ((z + 66) / 12) ** 2))
     return h
 # flat places: x, z, half sizes, height, how soon they give way to the wild ground
-PADS = [(-6, 20, 24, 12, 1.30, 7), (-19, 36, 13, 7.5, 1.45, 5), (12, 39, 7.5, 6.5, 1.50, 4), (0, 47, 3.4, 2.6, 1.6, 3), (20, 12, 5, 4, 1.35, 3), (24.5, 21.5, 5, 4, 1.45, 3), (33, 31, 5.5, 4, 1.7, 4), (30, 56, 14, 4, 2.1, 6), (-54, -56, 5, 4.2, .35, 4), (-44, 13, 2, 2, 1.7, 3)]
+PADS = [(-6, 20, 24, 12, 1.30, 7), (-19, 36, 13, 7.5, 1.45, 5), (12, 39, 7.5, 6.5, 1.50, 4), (0, 47, 3.4, 2.6, 1.6, 3), (20, 12, 5, 4, 1.35, 3), (24.5, 21.5, 5, 4, 1.45, 3), (33, 31, 5.5, 4, 1.7, 4), (30, 56, 14, 4, 2.1, 6), (-54, -56, 5, 4.2, .35, 4), (-44, 13, 2, 2, 1.7, 3), (31, -61.5, 16, 7.5, .62, 6)]
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); low = broad(x, z); h = low + .13 * value(x / 4.6, z / 4.6, 3) + .06 * value(x / 1.9, z / 1.9, 4)
     # the slope where the logs wait
@@ -101,6 +101,10 @@ def bunk(x, z, r):
         solid(0, .75, 0, .98, .75, .42, 'wood')
 def stump(x, z, r=.42, h=.55): y = g(x, z); cone('bark', (x, y - .15, z), (x, y + h, z), r * 1.35, r, 14); tube('ends', (x, y + h, z), (x, y + h + .005, z), r * .98, 14, True); rod(x, y + h / 2, z, r * 1.05, h / 2, 'wood')
 
+VILLAGE = [('bar', 31.0, -70.2, 0), ('shop', 21.6, -69.6, 14), ('healer', 43.2, -66.4, -52), ('hunter', 42.4, -56.0, -118), ('home', 33.4, -52.2, 180)]
+def healer():
+    """Bundles of leaves under the roof, roots in jars."""
+    [tube(['leaves', 'moss', 'thatch'][i % 3], (-2.6 + i * .5, 2.05, -1.9 + .3 * (i % 2)), (-2.6 + i * .5, 1.6, -1.9 + .3 * (i % 2)), .07, 6) for i in range(9)]; [venda.bottles(-2.4, -.6, y, -2.35, 6) for y in (1.02,)]; box('oldwood', (-1.5, 1.0, -2.35), (1.1, .018, .16), solid=False)
 def camp():
     # ---- sawmill: open on every side, saw in the middle
     with at(-20, 1.45, 37, 0):
@@ -131,6 +135,8 @@ def camp():
     with at(-21.5, 1.22, 13.4, 62):
         for y, x, r in ((1.72, -.62, .44), (1.70, .30, .46), (2.42, -.16, .42)): log((x, y, -3.9), (x, y, 2.0), r, hard=False)
         for z in (-3.0, .4): [tube('steel', (s * 1.12, 1.2, z), (s * 1.12, 2.7, z), .035, 6) for s in (-1, 1)]
+        # one of them is hollow, and not empty
+        tube('dark', (.30, 1.70, -3.905), (.30, 1.70, -3.915), .30, 14, True); [prop('tusk', .22 + i * .14, 1.62 + i * .06, -3.95, 84 + i * 9, .8) for i in range(2)]; box('sand', (.30, 1.50, -3.93), (.20, .05, .03), solid=False)
     # ---- canteen
     with at(4.5, 1.3, 14.5, 8):
         for x in (-3.4, 0, 3.4):
@@ -172,8 +178,8 @@ def camp():
         for i in range(5): box('oldwood', (0, .085 + i * .17, -4.55 + i * .235), (.72, .025, .14), solid=False)
         for s in (-1, 1): box("oldwood", (s * .74, .40, -4.0), (.03, .10, .72), tilt=np.array([[1, 0, 0], [0, .81, .586], [0, -.586, .81]]), solid=False)
         deck(0, -4.07, .62, .74, f, 0, 90)
-        for i in range(5): box('oldwood', (-2.75, .085 + i * .17, 5.05 - i * .235), (.6, .025, .14), solid=False)
-        deck(-2.75, 4.5, .66, .60, 0, f, 90)
+        for i in range(5): box('oldwood', (2.75, .085 + i * .17, 5.05 - i * .235), (.6, .025, .14), solid=False)
+        deck(2.75, 4.5, .66, .60, 0, f, 90)
     # ---- generator, drums, tower, stores
     with at(0, 1.6, 47.2, 0):
         [tube('bark', (x, -.2, z), (x, 2.3, z), .07, 8) for x in (-1.9, 1.9) for z in (-1.4, 1.4)]; [rod(x, 1.1, z, .07, 1.1, 'wood') for x in (-1.9, 1.9) for z in (-1.4, 1.4)]; roof('zinc', 2.1, 1.5, 2.3, .5, .3); wall('x', 1.4, -1.9, 1.9, t=.04, m='planks', h=2.2, foot=None); prop('gerador', .2, 0, .1); solid(.2, .5, .1, .85, .5, .42, 'metal'); box('metal', (-1.35, 1.35, 1.30), (.22, .30, .06)); box('red', (-1.35, 1.32, 1.235), (.03, .05, .012), solid=False)
@@ -212,12 +218,25 @@ def camp():
     deck(24, -3.55, .75, .95, g(24, -2.8) + .02, -.55, 90); prop('canoa', 26.0, WATER - .10, -8.4, 75)
     # ---- gate on the road
     with at(-54, .35, -56, 0):
-        with at(-1.0, 0, 0, 0): box('concrete', (2.9, .5, 0), (.22, .5, .22)); tube('red', (2.9, 1.02, 0), (-2.6, 1.02, 0), .045, 8, True); [tube('white', (2.2 - i * 1.1, 1.02, 0), (1.7 - i * 1.1, 1.02, 0), .047, 8) for i in range(4)]; box('metal', (3.35, 1.02, 0), (.25, .16, .12), solid=False); solid(.1, .9, 0, 2.8, .2, .05, 'metal'); box('concrete', (-2.7, .45, 0), (.14, .45, .14))
+        with at(-1.0, 0, 0, 0): box('concrete', (2.9, .5, 0), (.22, .5, .22)); box('concrete', (-2.7, .45, 0), (.14, .45, .14))
         with at(4.6, 0, -.6, 90):
             hut(1.3, 1.2, 2.2, gaps_n=[(-.9, .9, .95, 1.8)], gaps_w=[(-.5, .5, 0, 2.08)], rise=.45); chair(-.5, -.3, 40); table(.3, .75, 0, .6, .26); bulb(0, 1.9, 0)
         for i in range(3):
             for j in range(4 - i): box('canvas', (-4.3 + j * .52 + i * .26, .12 + i * .2, 1.4), (.25, .10, .16), R.uniform(-6, 6), solid=False)
         solid(-3.5, .35, 1.4, 1.0, .35, .18, 'fabric')
+    # ---- the village on the south bank: people were here long before the camp
+    for kind, x, z, r in VILLAGE:
+        with at(x, .66, z, r):
+            hx, hz = dict(bar=(5.0, 3.4), shop=(3.6, 3.2)).get(kind, (3.2, 2.6)); K.deck(0, .5, hx, hz + .8, 0); box('mud', (0, -.24, .5), (hx + .2, .24, hz + .9), skip='d', solid=False)
+            dict(bar=lambda: venda.bar(m='oldwood', foot=None, top='thatch', rise=1.5, floor='planks'), shop=lambda: venda.shop(m='planks', foot=None, top='zinc', rise=.7, floor='planks'), healer=lambda: (venda.home(m='mud', top='thatch', back=False), healer()), hunter=lambda: venda.home(m='planks', top='thatch'), home=lambda: venda.home(m='oldwood', top='zinc', back=False))[kind]()
+    for x, z, m, w, r in ((24.0, -58.8, 'cgreen', 'fruta', 10),):
+        with at(x, g(x, z), z, r): venda.stand(m, 1.3, w)
+    y = g(32.6, -60.2)
+    with at(32.6, y, -60.2, 0):
+        [box('stone', (np.cos(a) * .62, .07, np.sin(a) * .62), (.15, .10, .12), np.degrees(a), solid=False) for a in np.linspace(0, 6.283, 9)[:-1]]; [tube('bark', (np.cos(a) * .55, .06, np.sin(a) * .55), (0, .30, 0), .05, 5) for a in (.4, 1.6, 2.9, 4.1, 5.3)]; tube('ember', (0, .03, 0), (0, .05, 0), .34, 12, True); prop('panela', .05, .30, 0, 0, .8)
+        for a in (.5, 2.4, 3.9, 5.4): log((np.cos(a) * 2.0 - .7 * np.sin(a), .20, np.sin(a) * 2.0 + .7 * np.cos(a)), (np.cos(a) * 2.0 + .7 * np.sin(a), .20, np.sin(a) * 2.0 - .7 * np.cos(a)), .20)
+    for i in range(12): x, z = 38.6 + (i % 4) * .27, -56.6 + .03 * i; y = g(x, z) + .10 + .2 * (i // 4); tube('bark', (x, y, z - .5), (x, y, z + .5), .10, 6, True)
+    y = g(27.4, -66.4); tube('cream', (24.4, y + 1.8, -66.6), (28.8, y + 1.8, -66.2), .008, 4); [tube('bark', (x, y - .3, z), (x, y + 1.95, z), .04, 6) for x, z in ((24.4, -66.6), (28.8, -66.2))]; [box(m, (24.9 + i * .8, y + 1.42, -66.55 + i * .07), (.28, .36, .012), -5, solid=False) for i, m in enumerate(('cyellow', 'white', 'cred', 'cblue'))]
     # ---- stumps and fallen timber
     for x, z, r in ((25, 60.5, .5), (18.5, 53, .42), (36, 51, .55), (30, 61.5, .38), (21, 59, .36), (14.5, 57, .5), (38.5, 60.5, .4), (-1, 27, .45), (-8.5, 30.4, .38), (6, 28, .5), (-24, 21, .4), (-37, 9, .45), (25, 28, .4), (36, 24, .42), (4, 5.8, .4), (-17, 3, .38)): stump(x, z, r, R.uniform(.35, .7))
     for x, z, a, L, r in ((-6, -28, 20, 7, .38), (30, -26, 70, 6, .34), (48, -14, 10, 8, .42), (-42, -46, 100, 6, .32), (14, -52, -30, 7, .36), (-22, -46, 50, 6, .34), (60, -36, 120, 5, .30), (46, 44, 80, 6, .36), (54, 6, 30, 6.5, .38), (-50, 30, 60, 7, .4), (-28, 52, 15, 6, .34), (22, 48.5, 155, 6.5, .42), (-58, -8, 40, 6, .33), (0, -66, 75, 6, .35)):

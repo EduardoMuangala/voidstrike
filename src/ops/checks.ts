@@ -19,6 +19,10 @@ export interface CheckDef {
   /** Clothes that are waved through, gun and all; and clothes without which nobody is even searched. */
   known?: string[];
   need?: string[];
+  /** Something one has to carry besides the clothes. */
+  card?: string;
+  /** Something to show that does as well as the right clothes. */
+  pass?: string;
   /** The lock with the word of the day, and clothes that need not know it. */
   word?: string;
   friends?: string[];
@@ -33,6 +37,8 @@ export const SEARCH = {
   still: 'Quieto, já disse!',
   back: 'Ei! Volta aqui! Falta a revista!',
   known: 'Passa, camarada.',
+  pass: 'Mostra lá esse papel. Está em ordem.',
+  card: 'E a chapa? Sem chapa não passas.',
 };
 interface Post { d: CheckDef; state: 'idle' | 'ask' | 'search' | 'done'; t: number; patience: number; told: boolean; rest: number; face?: number }
 
@@ -96,8 +102,11 @@ export class Checks {
         }
         if (!this.spots(g)) continue;
         if (d.known?.includes(m.suit)) { this.pass(p, g, SEARCH.known); continue; }
-        if (d.need && !d.need.includes(m.suit)) { p.patience = 1; continue; }
-        if (d.word && !m.done.has(d.word) && !d.friends?.includes(m.suit)) { p.state = 'ask'; p.patience = 20; m.local?.asks?.(g); } else this.search(p, g);
+        const shows = !!d.pass && m.has.has(d.pass);
+        if (d.need && !d.need.includes(m.suit) && !shows) { p.patience = 1; continue; }
+        if (d.card && !m.has.has(d.card)) { p.patience = 1; p.rest = 7; this.say(g, SEARCH.card); continue; }
+        if (shows && !d.need?.includes(m.suit)) this.say(g, SEARCH.pass);
+        if (d.word && !shows && !m.done.has(d.word) && !d.friends?.includes(m.suit)) { p.state = 'ask'; p.patience = 20; m.local?.asks?.(g); } else this.search(p, g);
         continue;
       }
       if (off > d.r + 5 || side < -1.4) { p.state = 'idle'; p.rest = 5; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); continue; }

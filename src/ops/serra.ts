@@ -36,11 +36,15 @@ export class Serra implements Local {
     this.at = V(g.x, g.y, g.z);
     m.checks.onPass = () => { this.open = 9; };
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
+    car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall(Math.abs(v) > 8 ? 'crushed' : 'ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
     const home = m.def.exits.find((x) => x.car);
     car.onLeave = () => { const p = car.spot(V(1.6, 0, 0.1)); if (home) home.at = [p.x, p.z]; };
     car.onLeave();
   }
   private who(id: string) { const g = this.s.guards.find((q) => q.id === id); return g?.alive && g.mood !== 'held' ? g : undefined; }
+  place(id: string) { return id === 'jipe' ? this.car.pos.clone().setY(this.car.pos.y + 1.9) : null; }
+  /** Nothing in the tank yet. */
+  private get dry() { const t = this.m.def.tank; return !!t && !this.m.done.has(t); }
   private get post() { return this.who('posto1') ?? this.who('posto2') ?? this.who('posto3'); }
   private get calm() { return this.m.hot <= 0 && !this.m.shady; }
   private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now); }
@@ -56,9 +60,10 @@ export class Serra implements Local {
     if (car.state === 'in') { if (Math.abs(car.v) < 1.2) out.push({ key: 'V', label: 'Sair do jipe', at: here, reach: 9, plain: true, run: () => car.exit() }); }
     // once everything is done the jeep is the way home
     else if (car.near(here) && !m.clear) {
-      out.push({ key: 'V', label: car.covered ? 'Tirar a lona e entrar' : 'Entrar no jipe', at: car.pos, reach: 4, hold: car.covered ? 1.6 : 0, plain: true, run: () => { car.enter(); if (!m.done.has('volante')) { m.done.add('volante'); m.note('W acelera, S trava, A e D viram, Espaço é o travão de mão. F são os faróis, H a buzina.', 6); } } });
+      if (this.dry && m.has.has('gasolina')) { out.push({ key: 'V', label: 'Deitar a gasolina no depósito', at: car.pos, reach: 4, hold: 2.4, plain: true, run: () => { m.has.delete('gasolina'); m.flag(m.def.tank!); m.note('O depósito está cheio. Já podes subir.'); } }); return out; }
+      out.push({ key: 'V', label: car.covered ? 'Tirar a lona e entrar' : 'Entrar no jipe', at: car.pos, reach: 4, hold: car.covered ? 1.6 : 0, plain: true, run: () => { if (this.dry) { snd.locker(); m.note('O motor roda, mas não pega. O depósito está vazio.'); return; } car.enter(); if (!m.done.has('volante')) { m.done.add('volante'); m.note('W acelera, S trava, A e D viram, Espaço é o travão de mão. F são os faróis, H a buzina.', 6); } } });
       if (!car.covered) out.push({ key: 'X', label: 'Tapar o jipe com a lona', at: car.pos, reach: 4, hold: 2.2, plain: true, run: () => { car.covered = true; car.lights = false; snd.rustle(); m.note('Assim parece carga. De noite ninguém olha duas vezes.'); } });
-      if (this.s.known && !m.done.has('volante') && car.s < 80) out.push({ key: 'X', label: 'Saltar para a pedreira, lá em cima', at: car.pos, reach: 4, hold: 1.1, plain: true, run: () => { car.move(m.def.ride!.gate - 104, -2.9); const q = car.spot(V(-1.7, 0, 0.3)); player.pos.set(q.x, this.s.level.ground(q.x, q.z), q.z); player.yaw = car.yaw; } });
+      if (this.s.known && !this.dry && !m.done.has('volante') && car.s < 80) out.push({ key: 'X', label: 'Saltar para a pedreira, lá em cima', at: car.pos, reach: 4, hold: 1.1, plain: true, run: () => { car.move(m.def.ride!.gate - 104, -2.9); const q = car.spot(V(-1.7, 0, 0.3)); player.pos.set(q.x, this.s.level.ground(q.x, q.z), q.z); player.yaw = car.yaw; } });
     }
     return out;
   }

@@ -1,16 +1,27 @@
 import type { CheckDef } from './checks';
 import type { RideDef } from './drive';
 import type { Skill, Stop } from './guard';
-import type { Mission } from './mission';
+import type { Goods, Mission } from './mission';
 import { board, mix, pick, two, type Puzzle, type Secret } from './riddle';
+import { HUILA } from './tales/huila';
+import { LUANDA } from './tales/luanda';
+import { MAIOMBE } from './tales/maiombe';
+import { PORTO } from './tales/porto';
 import type { Sign } from './signs';
+import type { LifeDef } from './life';
+import type { Act, Job, Place, Talk } from './story';
 import type { CamDef } from './watch';
+import type { Miss } from './wits';
 
 /** Everything that makes one contract: the place, who works there and why, what can be used, and the story. */
 export interface Suit { name: string; /** May carry a gun in the open. */ armed?: boolean; /** Colour of the sleeves. */ sleeve: [number, number, number] }
-export interface Zone { name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
+export interface Zone { /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
 export interface Person {
   id: string; role: 'target' | 'chief' | 'guard' | 'civil'; model: string; suit: string; voice: string; name?: string; stops: Stop[];
+  /** The acts in which this person is there; always, when left out. */
+  from?: number; until?: number;
+  /** Height of the floor, in a room under another. */
+  y?: number;
   /** Where to hide when it gets bad. */
   safe?: [number, number];
   gun?: 'ak' | 'pistola';
@@ -24,7 +35,13 @@ export interface Person {
 }
 export interface Spot { at: [number, number]; y?: number; label: string }
 /** Something to pick up. */
-export interface Item extends Spot { /** Lies in the safe of this name. */ inside?: string; id: string; model: string; turn?: number; goal?: string; need?: boolean; say?: string; /** Shown once it is in the pocket. */ got?: string }
+export interface Item extends Spot { /** Lies in the safe of this name. */ inside?: string; id: string; model: string; turn?: number; goal?: string; need?: boolean; say?: string; /** Shown once it is in the pocket. */ got?: string;
+  /** What it is called in the pocket, and what one sees on it when looking closely: never what it is for. */
+  name?: string; look?: string | ((s: Secret) => string);
+  /** Doors with a lock of this name open with it. */
+  opens?: string; when?: (m: Mission) => boolean;
+  /** Three keys on a ring. */
+  ring?: boolean }
 /** Something to do somewhere. */
 export interface Use extends Spot {
   id: string; hold?: number; reach?: number; key?: 'V' | 'X';
@@ -67,13 +84,27 @@ export interface MissionDef {
   zones: Zone[];
   people: Person[];
   start: [number, number, number];
+  /** The story in parts, what people have to say, work to be had, and what is worth knowing on the plan. */
+  acts?: Act[]; talks?: Talk[]; jobs?: Job[]; places?: Place[];
+  /** Traffic, boats, cranes, and poles across a road. */
+  life?: LifeDef;
+  /** What the target looks for at his places. */
+  misses?: Miss[];
+  /** Things that only turn up in this story, with what one sees on them. */
+  goods?: Record<string, Goods>;
+  /** Kwanzas in the pocket at the start. */
+  money?: number;
+  /** Rooms under a floor, and the ladders that lead there. */
+  cellars?: number[][];
+  climbs?: { at: [number, number]; top: [number, number, number]; foot: [number, number, number]; down: string; up: string }[];
   /** Arrives with the gun hidden. */
   quiet?: boolean;
   /** People who work here do not care who walks by. */
   aloof?: boolean;
   exits: (Spot & { needs?: string; /** Moves to where the car was left. */ car?: boolean })[];
-  /** The road that is driven before the place itself. */
+  /** The road that is driven before the place itself; and what has to be done before the car goes anywhere. */
   ride?: RideDef;
+  tank?: string;
   flee: [number, number];
   hides: Spot[];
   power: Spot & { on: string; off: string };
@@ -111,6 +142,24 @@ export interface MissionDef {
   won: string[];
   /** Lines said by nobody in particular, so that they get recorded too. */
   lines?: { voice: string; text: string; mood?: string }[];
+}
+/** What turns a contract into a longer story. */
+export interface Tale {
+  money: number; quiet?: boolean; brief?: string[]; acts: Act[]; talks: Talk[]; jobs: Job[]; places: Place[]; people: Person[];
+  cellars?: MissionDef['cellars']; climbs?: MissionDef['climbs']; life?: LifeDef; misses?: Miss[]; goods?: MissionDef['goods'];
+  /** These come before those that are there already, because the first that fits counts. */
+  zones?: Zone[];
+  /** Whatever else has to be different. */
+  edit?: (d: MissionDef) => void;
+}
+function told(d: MissionDef, t: Tale): MissionDef {
+  const { people, zones, edit, brief, ...rest } = t;
+  Object.assign(d, rest);
+  if (brief) d.brief = brief;
+  d.people.push(...people);
+  d.zones.unshift(...(zones ?? []));
+  edit?.(d);
+  return d;
 }
 const f = (x: number, z: number, o: Partial<Stop> = {}): Stop => ({ x, z, ...o });
 const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
@@ -414,7 +463,7 @@ const huila: MissionDef = {
   start: [281.4, 9.4, -0.62], flee: [5.4, -51.0],
   exits: [{ at: [-18, -49.4], label: 'Voltar ao jipe', car: true }, { at: [-30.4, -49.4], label: 'Apanhar o táxi' }, { at: [-22.6, 5.2], label: 'Fugir num jipe do general' }],
   ride: {
-    car: 'jipe', from: 44, to: 1214, trucks: [330, 610, 870], top: 884, oxen: { at: 668 }, gate: 1042.7,
+    car: 'jipe', from: 44, to: 1214, trucks: [330, 610, 870], top: 884, oxen: { at: 668 }, gate: 1043.2,
     lines: [
       { at: 62, who: 'Controlo', text: 'Último contrato, Palanca. Farda clara, boina vermelha. Mais ninguém interessa, ouviste?' },
       { at: 200, who: 'Controlo', text: 'O general fechou a estrada. Há um posto na última perna, com homens e uma barreira.' },
@@ -599,7 +648,7 @@ const maiombe: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [luanda, maiombe, benguela, huila];
+export const MISSIONS: MissionDef[] = [told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {
@@ -608,11 +657,13 @@ export const ENDINGS: Record<string, { title: string; text: string[] }> = {
   verdade: { title: 'À luz do dia', text: ['Não morreu ninguém nessa manhã. Saíste da serra com o que te faltava: a voz de Controlo a dizer quem é.', 'As contas, o livro, o manifesto e a gravação saíram em todos os jornais no mesmo dia. O general foi preso de farda. Tomás Varela, no aeroporto.', 'No fim da notícia falavam de uma fonte sem nome. Só dois chifres compridos, desenhados à mão.'] },
 };
 
-export interface Difficulty { id: string; name: string; /** What changes, line by line. */ facts: [string, string][]; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill }
+export interface Difficulty { /** Seconds without progress after which Controlo helps; 0 for never. */ hint: number; id: string; name: string; /** What changes, line by line. */ facts: [string, string][]; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
+  /** How sharp the other side is: seconds between roll calls, until the target misses his man, and until he knows a face (0: never). */
+  wits: { roll: number; alone: number; face: number } }
 export const LEVELS: Difficulty[] = [
-  { id: 'recruta', name: 'Recruta', facts: [['Ajuda', 'O ecrã mostra o alvo e guia-te passo a passo.'], ['Guardas', 'Demoram a reparar em ti, avisam antes de atirar, disparam dois de cada vez e acertam pouco.'], ['Disfarce', 'Engana toda a gente, menos o chefe.'], ['Saúde', 'Volta depressa.'], ['Fuga', 'O alvo demora quase dois minutos a sair.']], acuity: 0.5, damage: 0.5, regen: 20, escape: 110, calm: 22, more: false, marks: true, scan: true, ways: true, steps: true, faces: 0, ammo: 1.35, skill: { react: 1.0, spread: 2.3, hide: 1.6, tactics: 0, turns: 2, frags: 0, run: 2.6 } },
-  { id: 'operacional', name: 'Operacional', facts: [['Ajuda', 'Varres a zona com T e sabes os planos por alto. O resto descobres tu.'], ['Guardas', 'Usam cobertura, dão a volta e atiram granadas.'], ['Disfarce', 'Quem veste o mesmo estranha a tua cara de perto.'], ['Saúde', 'Volta devagar.'], ['Fuga', 'Se deres nas vistas, o alvo sai em 75 segundos.']], acuity: 1, damage: 1, regen: 12, escape: 75, calm: 32, more: false, marks: false, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3 } },
-  { id: 'fantasma', name: 'Fantasma', facts: [['Ajuda', 'Nenhuma. Só o que vires e ouvires.'], ['Guardas', 'São mais dois, rápidos, certeiros e a trabalhar em equipa.'], ['Disfarce', 'Colegas e chefe reconhecem-te a vários passos.'], ['Saúde', 'Não volta.'], ['Fuga', 'O alvo sai em 45 segundos.']], acuity: 1.4, damage: 1.35, regen: 0, escape: 45, calm: 45, more: true, marks: false, scan: false, ways: false, steps: false, faces: 4.5, ammo: 0.7, skill: { react: 0.27, spread: 0.86, hide: 0.75, tactics: 2, turns: 6, frags: 1, run: 3.9 } },
+  { id: 'facil', name: 'Fácil', hint: 45, facts: [['Ajuda', 'O ecrã mostra o alvo e guia-te passo a passo.'], ['Guardas', 'Demoram a reparar em ti, avisam antes de atirar, disparam dois de cada vez e acertam pouco.'], ['Disfarce', 'Engana toda a gente, menos o chefe.'], ['Saúde', 'Volta depressa.'], ['Fuga', 'O alvo demora quase dois minutos a sair.']], acuity: 0.5, damage: 0.5, regen: 20, escape: 110, calm: 22, more: false, marks: true, scan: true, ways: true, steps: true, faces: 0, ammo: 1.35, skill: { react: 1.0, spread: 2.3, hide: 1.6, tactics: 0, turns: 2, frags: 0, run: 2.6, soft: 1.35 }, wits: { roll: 260, alone: 30, face: 0 } },
+  { id: 'medio', name: 'Médio', hint: 90, facts: [['Ajuda', 'Varres a zona com T e sabes os planos por alto. O resto descobres tu.'], ['Guardas', 'Usam cobertura, dão a volta e atiram granadas.'], ['Disfarce', 'Quem veste o mesmo estranha a tua cara de perto.'], ['Saúde', 'Volta devagar.'], ['Fuga', 'Se deres nas vistas, o alvo sai em 75 segundos.']], acuity: 1, damage: 1, regen: 12, escape: 75, calm: 32, more: false, marks: false, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 } },
+  { id: 'dificil', name: 'Difícil', hint: 0, facts: [['Ajuda', 'Nenhuma. Só o que vires e ouvires.'], ['Guardas', 'São mais dois, rápidos, certeiros e a trabalhar em equipa.'], ['Disfarce', 'Colegas e chefe reconhecem-te a vários passos.'], ['Saúde', 'Não volta.'], ['Fuga', 'O alvo sai em 45 segundos.']], acuity: 1.4, damage: 1.35, regen: 0, escape: 45, calm: 45, more: true, marks: false, scan: false, ways: false, steps: false, faces: 4.5, ammo: 0.7, skill: { react: 0.27, spread: 0.86, hide: 0.75, tactics: 2, turns: 6, frags: 1, run: 3.9, soft: 0.72 }, wits: { roll: 60, alone: 8, face: 28 } },
 ];
 
 /** What guards shout and mutter. Every line is recorded in three voices. */
@@ -640,6 +691,8 @@ export const CHATTER = {
   power: ['A luz foi-se! Alguém que vá ver.'],
   help: ['Vão ver! Está ali um homem!'],
   sack: ['Um saco com armas! Há aqui alguém!'],
+  roll: ['Falta um. Não responde ao rádio. Vou lá ver.', 'Posto, responde. Nada? Vou lá eu.'],
+  door: ['Quem é que deixou isto aberto?', 'Esta porta estava fechada.'],
 };
 export type Bark = keyof typeof CHATTER;
 /** What people without a gun shout, by voice. */
@@ -647,7 +700,7 @@ export const CRIES: Record<string, string[]> = { m: ['Socorro! Há um homem arma
 /** Staff to a stranger in their kitchen, first and last time. */
 export const SCOLDS: Record<string, string[]> = { m: ['Ei, amigo! Aqui é só para o pessoal.', 'Vou chamar o segurança.'], f: ['Meu filho, aqui não podes entrar.', 'Vou chamar o segurança, ouviste?'] };
 /** Said by the target, whoever it is. */
-export const TARGET_LINES = { contact: 'Socorro! Ele está aqui!', poison: 'Isto… O que é que… Ar…', shove: 'Mas o que…' };
+export const TARGET_LINES = { contact: 'Socorro! Ele está aqui!', poison: 'Isto… O que é que… Ar…', shove: 'Mas o que…', alone: 'Onde é que se meteu o meu homem? Mandem outro!', face: 'Tu outra vez? Já te vi hoje em sítios a mais.', dark: 'Ninguém se mexe até a luz voltar.' };
 /** The handler reacts to what happens. */
 export const CONTROL_LINES = {
   seen: 'Deram por ti. O alvo vai tentar fugir.',
@@ -656,7 +709,7 @@ export const CONTROL_LINES = {
   civil: 'Era um trabalhador, Palanca. Não estamos aqui para isto.',
 };
 /** What someone without a name is called in the subtitles, by clothes. */
-export const TRADE: Record<string, string> = { empregado: 'Empregado', cozinha: 'Cozinheira', cliente: 'Cliente', festa: 'DJ', mercado: 'Vendedora', mumuila: 'Vendedora de mel', candongueiro: 'Motorista', trabalhador: 'Trabalhador', estivador: 'Estivador', marinheiro: 'Marinheiro', escrita: 'Conferente', escritorio: 'Escriturário', camionista: 'Camionista', pescador: 'Pescador', pessoal: 'Pessoal da casa', pastor: 'Pastor', seguranca: 'Segurança', portuario: 'Segurança' };
+export const TRADE: Record<string, string> = { bar: 'Dona do bar', loja: 'Dono da loja', oficina: 'Mecânico', maquinista: 'Maquinista', empregado: 'Empregado', cozinha: 'Cozinheira', cliente: 'Cliente', gerente: 'Chefe de sala', capataz: 'Recrutador', festa: 'DJ', mercado: 'Vendedora', mumuila: 'Vendedora de mel', candongueiro: 'Motorista', trabalhador: 'Trabalhador', estivador: 'Estivador', marinheiro: 'Marinheiro', escrita: 'Conferente', escritorio: 'Escriturário', camionista: 'Camionista', pescador: 'Pescador', pessoal: 'Pessoal da casa', pastor: 'Pastor', seguranca: 'Segurança', portuario: 'Segurança' };
 /** Whose voice a name has. */
 export const VOICES: Record<string, string> = { Controlo: 'controlo', 'A visita': 'controlo' };
 /** Name of a recording: who says it, and what. */
