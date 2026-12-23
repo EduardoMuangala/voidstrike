@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Level } from './level';
 import type { Bark } from './missions';
+import { aim, sight } from './sight';
 import { Body, Ragdoll, Rig, rest, type Act, type Hands, type Stance } from './rig';
 
+const at_ = new THREE.Vector3(), step_ = new THREE.Vector3();
 /** Between suspicion and a fight there is a warning: someone unarmed in the wrong place is told to leave first. */
 export type Mood = 'patrol' | 'suspect' | 'escort' | 'combat' | 'panic' | 'held' | 'dead';
 export type Role = 'guard' | 'chief' | 'target' | 'civil';
@@ -213,12 +215,60 @@ export class Guard {
     this.yaw = stops[0].face ?? Math.atan2(n.x - this.pos.x, n.z - this.pos.z);
     scene.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
-      if (m.isSkinnedMesh) { m.frustumCulled = true; m.boundingSphere = this.bounds; }
+      if (m.isSkinnedMesh) { m.frustumCulled = false; m.boundingSphere = this.bounds; }
     });
     this.rig.root.add(this.body.weapon);
     if (gun) this.body.weapon.add(gun);
     parent.add(this.rig.root);
+    // whoever is not seen need not be posed, so nobody asks for more than that here
+    const root = this.rig.root;
+    root.updateMatrixWorld = (force?: boolean) => { if (force) THREE.Object3D.prototype.updateMatrixWorld.call(root, true); };
   }
+  /** What the views draw of this person: the body, and the gun. */
+  private skins: THREE.Mesh[] | null = null;
+  private irons: THREE.Mesh[] = [];
+  /** What only the shadow maps see. */
+  private shades: THREE.Mesh[] = [];
+  /** The joints are not where they should be by now. */
+  private stale = true;
+  private lost = true;
+  private moved = true;
+  private bones: THREE.Skeleton | null = null;
+  private lit = new THREE.Vector3(1e9, 0, 0);
+  /** Puts the joints where they belong at this moment. */
+  pose() {
+    if (!this.stale || this.mood === 'dead') return;
+    this.stale = false;
+    this.moved = true;
+    this.body.pose(this.st);
+    this.rig.root.updateMatrixWorld(true);
+  }
+  /** Before every picture: poses and draws only who can be seen, or whose shadow can. */
+  show(eye: THREE.Vector3, shades: boolean, tick: number, w: GuardWorld) {
+    if (this.hidden) return;
+    const root = this.rig.root, dead = this.mood === 'dead', c = dead ? this.chest : this.pos, y = c.y + (dead ? 0 : 0.95), d = Math.hypot(c.x - eye.x, y - eye.y, c.z - eye.z);
+    if (!this.skins) {
+      this.skins = [];
+      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o.layers.isEnabled(0) ? this.skins! : this.shades).push(o as THREE.Mesh); });
+      // the bones are only sent to the card after they have moved
+      for (const m of [...this.skins, ...this.shades]) {
+        const k = (m as THREE.SkinnedMesh).skeleton as THREE.Skeleton | undefined;
+        if (k && this.bones !== k) { this.bones = k; k.update = () => { if (this.moved || !k.boneTexture) { this.moved = false; THREE.Skeleton.prototype.update.call(k); } }; }
+      }
+      this.gun?.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(0)) this.irons.push(o as THREE.Mesh); });
+    }
+    const k = sight.need(c.x, y, c.z, 1.4), cast = shades && d < 17;
+    root.visible = k > 0 || cast;
+    for (const m of this.skins) aim(m, k);
+    for (const m of this.shades) m.visible = cast;
+    if (dead) { if (this.gun) { const g = this.gun.position, q = sight.need(g.x, g.y, g.z, 0.6); for (const m of this.irons) aim(m, q); } return; }
+    if (!root.visible) { this.lost = true; return; }
+    // light of the place, wherever it may have changed
+    if (this.lit.distanceToSquared(this.pos) > 0.02 || (tick + this.n) % 20 === 0) { this.lit.copy(this.pos); w.level.probe(at_.copy(this.pos).setY(this.pos.y + 1.1), this.probe); }
+    if (this.lost || (tick + this.n) % (d < 16 ? 1 : d < 36 ? 2 : 3) === 0) this.pose();
+    this.lost = false;
+  }
+  private n = Math.floor(Math.random() * 60);
 
   get alive() { return this.mood !== 'dead'; }
   /** Does what someone who suspects nothing would do. */
@@ -256,7 +306,8 @@ export class Guard {
   /** Capsule test against the posed skeleton. */
   trace(o: THREE.Vector3, d: THREE.Vector3, max: number): { t: number; part: 'head' | 'body' | 'limb' } | null {
     if (this.mood === 'dead') return null;
-    if (this.pos.clone().setY(this.pos.y + 1).sub(o).cross(d).length() > 1.3) return null;
+    if (at_.copy(this.pos).setY(this.pos.y + 1).sub(o).cross(d).length() > 1.3) return null;
+    this.pose();
     let best: { t: number; part: 'head' | 'body' | 'limb' } | null = null;
     const seg = (a: THREE.Vector3, b: THREE.Vector3, r: number, part: 'head' | 'body' | 'limb') => {
       const u = b.clone().sub(a), w = o.clone().sub(a);
@@ -289,6 +340,7 @@ export class Guard {
   /** Goes limp. */
   fall(fate: Fate, at: THREE.Vector3, push: THREE.Vector3, w: GuardWorld) {
     if (this.mood === 'dead') return;
+    this.pose();
     this.mood = 'dead';
     this.fate = fate;
     this.path = [];
@@ -631,10 +683,8 @@ export class Guard {
   update(dt: number, w: GuardWorld) {
     if (this.hidden) return;
     const dead = this.mood === 'dead';
-    const at = dead ? this.chest.clone() : this.pos.clone();
-    w.level.probe(at.setY(at.y + (dead ? 0.25 : 1.1)), this.probe);
     if (dead) {
-      this.rag!.update(dt);
+      if (this.rag!.update(dt)) { this.moved = true; this.rig.root.updateMatrixWorld(true); at_.copy(this.chest); w.level.probe(at_.setY(at_.y + 0.25), this.probe); }
       this.bounds.center.copy(this.rig.at.hips);
       if (this.gun) this.dropGun(dt);
       return;
@@ -673,7 +723,7 @@ export class Guard {
     const s = this.st, aim = m.aim ?? 0;
     let face = m.face;
     // follow the path; keep the gun on the threat while moving
-    const mv = V(), seated = this.mood === 'patrol' && this.there && this.stop.act === 'sit';
+    const mv = step_.set(0, 0, 0), seated = this.mood === 'patrol' && this.there && this.stop.act === 'sit';
     this.seat += ((seated ? 1 : 0) - this.seat) * Math.min(1, dt * 3);
     if (this.seat < 0.02) this.seat = 0;
     if (m.speed > 0 && this.path.length) {
@@ -717,12 +767,17 @@ export class Guard {
     s.kick *= Math.exp(-dt * 16);
     this.rig.root.position.copy(this.pos);
     this.rig.root.rotation.y = this.yaw;
-    this.body.update(s, dt);
-    this.rig.root.updateMatrixWorld(true);
+    this.body.tick(s, dt);
+    this.stale = true;
+    // where the joints are follows later, if anyone looks; where the person is, now
+    const r = this.rig.root;
+    r.updateMatrix();
+    r.matrixWorld.copy(r.matrix);
     if (this.body.stepped) w.step(this.pos);
   }
 
   private fire(w: GuardWorld, dist: number, blindly = false) {
+    this.pose();
     const m = this.gun!.localToWorld(this.small ? V().set(0, 0.03, 0.17) : V().set(0, 0.045, 0.59)), at = blindly ? w.squad.spot : w.eye;
     const d = at.clone().setY(at.y - 0.22).sub(m).normalize();
     // it takes a moment to get someone into the sights, and longer when they keep moving

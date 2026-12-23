@@ -314,7 +314,8 @@ export class Player {
     const sw = this.swapT > 0 ? Math.sin((this.swapT / SWAP) * Math.PI) : 0, low = Math.max(this.stow, sw);
     this.toss = Math.max(0, this.toss - dt);
     this.tossV = damp(this.tossV, this.toss > 0 ? 1 : 0, 16, dt);
-    const sx = Math.max(-0.16, Math.min(0.16, this.sway.x * 0.55)), sy = Math.max(-0.12, Math.min(0.12, this.sway.y * 0.55));
+    // the gun trails a little in a turn, and never runs into a stop
+    const sx = 0.16 * Math.tanh((this.sway.x * 0.55) / 0.16), sy = 0.12 * Math.tanh((this.sway.y * 0.55) / 0.12);
     const R = w.reload, hip = 1 - this.ads, rl = this.reloadT > 0 ? Math.sin(Math.min(1, (R - this.reloadT) / (w.single ? 0.2 : 0.4)) * Math.PI / 2) * (w.single ? 1 : Math.min(1, this.reloadT / 0.35)) : 0;
     const aimF = V(0, 0, 1).applyEuler(E(this.pitch, this.yaw));
     const near = this.level.raycast(this.eye, aimF, 0.95);
@@ -378,6 +379,14 @@ export class Player {
   /** The torch becomes the headlights of a car, or a torch again. */
   beam(b: { at: THREE.Vector3; to: THREE.Vector3 } | null) { this.far = b; }
 
+  private deep = 12;
+  /** The same for the eye: things near and far pass by in a turn, and the dot glides from one to the other. */
+  aims(dt: number) {
+    const f = V(0, 0, 1).applyQuaternion(this.gunQ), o = this.gun.localToWorld(this.weapon.sight.clone()), d = Math.max(this.level.raycast(o, f, 40)?.t ?? 40, 2);
+    // as angles, because that is how the eye sees it
+    this.deep = 1 / damp(1 / this.deep, 1 / d, 15, dt);
+    return o.addScaledVector(f, this.deep);
+  }
   /** Where the gun points at right now. */
   target(far = 60) {
     const f = V(0, 0, 1).applyQuaternion(this.gunQ), o = this.gun.localToWorld(this.weapon.sight.clone()), hit = this.level.raycast(o, f, far);

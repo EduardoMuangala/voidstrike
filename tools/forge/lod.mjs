@@ -6,7 +6,8 @@ import { MeshoptSimplifier as S } from 'meshoptimizer';
 
 const dir = new URL('../../public/ops/', import.meta.url);
 const people = fs.readdirSync(new URL('people/', dir)).filter((f) => f.endsWith('.glb')).map((f) => 'people/' + f.slice(0, -4));
-const plan = { guard: [0.30, 0.10], carbine: [0.26, 0.07], mag: [0.25, 0.08], 'guns/ak': [0.24, 0.06], ...Object.fromEntries(people.map((k) => [k, [0.30, 0.09]])) };
+const things = fs.readdirSync(new URL('props/', dir)).filter((f) => f.endsWith('.glb')).map((f) => 'props/' + f.slice(0, -4));
+const plan = { guard: [0.30, 0.09, 0.024], carbine: [0.26, 0.07], mag: [0.25, 0.08], 'guns/ak': [0.24, 0.06], ...Object.fromEntries(people.map((k) => [k, [0.30, 0.09, 0.024]])), ...Object.fromEntries(things.map((k) => [k, [0.30, 0.07]])) };
 await S.ready;
 
 const head = {}, parts = [];
@@ -23,12 +24,27 @@ for (const [name, ratios] of Object.entries(plan)) {
   };
   const p = g.meshes[0].primitives[0];
   const idx = read(p.indices, 1), pos = read(p.attributes.POSITION, 3), nor = read(p.attributes.NORMAL, 3);
-  head[name.split('/').at(-1)] = ratios.map((r, far) => {
-    const target = Math.floor((idx.length * r) / 3) * 3;
+  const thing = name.startsWith('props/');
+  // small things are light as they are
+  if (thing && idx.length < 2700) continue;
+  let light = idx;
+  head[thing ? name : name.split('/').at(-1)] = ratios.map((r, far) => {
+    // from afar a car is a few dozen pixels, whatever it was made of
+    const target = Math.min(thing ? (far ? 2100 : 9000) : Infinity, Math.floor((idx.length * r) / 3) * 3);
     // far away guns are a few dozen pixels long, so their silhouette is all that matters
-    const [out, err] = far && (name === 'carbine' || name === 'mag' || name === 'guns/ak')
+    let [out, err] = far && (name === 'carbine' || name === 'mag' || name === 'guns/ak')
       ? S.simplifySloppy(idx, pos, 3, null, target, 0.1)
+      // someone at the other end of the street: a few hundred triangles that walk
+      : !thing && far === 2 ? S.simplifySloppy(idx, pos, 3, null, target, 0.08)
+      : thing && far ? S.simplifySloppy(idx, pos, 3, null, target, 0.07)
+      : thing ? S.simplifyWithAttributes(idx, pos, 3, nor, 3, [0.05, 0.05, 0.05], null, target, 0.02, ['Prune'])
       : S.simplifyWithAttributes(idx, pos, 3, nor, 3, [0.3, 0.3, 0.3], null, target, 0.06, []);
+    if (thing) {
+      // made of many small parts: those only give way when the outline is all that counts
+      if (!far && out.length > target * 1.5) { const q = S.simplifySloppy(idx, pos, 3, null, Math.floor(target / 3) * 3, 0.007); if (q[0].length < out.length) [out, err] = q; }
+      if (far && out.length > light.length) out = light;
+      light = out;
+    }
     const u = Uint16Array.from(out);
     parts.push(Buffer.from(u.buffer));
     const e = [at, u.length];

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Flora, type FloraData } from './flora';
+import { Parts, still } from './sight';
 import { GRIME, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
@@ -122,7 +123,6 @@ export class Level {
   private probes: Probes[] = [];
   private grounds: { on: THREE.Texture; off: THREE.Texture; splat: THREE.Texture } | null = null;
   private land_: THREE.MeshStandardMaterial | null = null;
-  private pieces: THREE.Mesh[] = [];
   /** Ground lower than the floor: x0, x1, z0, z1, height. */
   pits: number[][] = [];
   private mat!: THREE.MeshStandardMaterial;
@@ -219,6 +219,7 @@ export class Level {
       for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = (j + b) * GW + i + a; if (k >= 0 && k < this.lit.length) this.lit[k] = 1; }
     }
     this.group.add(this.sky());
+    still(this.group);
   }
   /** Too large to draw or to search as one piece. */
   get big() { return !!this.data.ground; }
@@ -272,45 +273,45 @@ export class Level {
     const n = Math.round(CHUNK / G.step), e = G.step;
     const steep = !!this.data.road;
     const h = (i: number, j: number) => H[Math.min(G.nz - 1, Math.max(0, j)) * G.nx + Math.min(G.nx - 1, Math.max(0, i))];
+    const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], lists: number[][] = [], balls: THREE.Sphere[] = [], v = new THREE.Vector3(), box = new THREE.Box3();
     for (let cj = 0; cj < G.nz - 1; cj += n) for (let ci = 0; ci < G.nx - 1; ci += n) {
-      const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], zone: number[] = [];
+      const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), I: number[] = [], at = P.length / 3;
+      box.makeEmpty();
       for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
-        const x = G.x + (ci + i) * e, z = G.z + (cj + j) * e, v = new THREE.Vector3(h(ci + i - 1, cj + j) - h(ci + i + 1, cj + j), 2 * e, h(ci + i, cj + j - 1) - h(ci + i, cj + j + 1)).normalize();
-        P.push(x, h(ci + i, cj + j), z);
+        const x = G.x + (ci + i) * e, z = G.z + (cj + j) * e, y = h(ci + i, cj + j);
+        P.push(x, y, z);
+        box.expandByPoint(v.set(x, y, z));
+        v.set(h(ci + i - 1, cj + j) - h(ci + i + 1, cj + j), 2 * e, h(ci + i, cj + j - 1) - h(ci + i, cj + j + 1)).normalize();
         N.push(v.x, v.y, v.z);
         U.push((x - G.x) / X, (z - G.z) / Z);
-        zone.push(this.reflects(x, z));
-        if (i < w && j < d) { const a = j * (w + 1) + i, b = a + w + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
+        Z0.push(this.reflects(x, z));
+        if (i < w && j < d) { const a = at + j * (w + 1) + i, b = a + w + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
       }
+      lists.push(I);
+      balls.push(box.getBoundingSphere(new THREE.Sphere()));
+    }
+    const lay = () => {
       const q = new THREE.BufferGeometry();
-      q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      q.setAttribute('uv1', new THREE.Float32BufferAttribute(U, 2));
-      q.setAttribute('aZone', new THREE.Float32BufferAttribute(zone, 1));
-      q.setIndex(I);
-      const m = new THREE.Mesh(q, mat);
+      for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv1', U, 2], ['aZone', Z0, 1]] as [string, number[], number][]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
+      const m = new Parts(q, mat, lists, balls).mesh;
       m.receiveShadow = true;
       m.renderOrder = 2;
-      m.matrixAutoUpdate = false;
       this.group.add(m);
-    }
-    if (!steep) return;
+    };
+    if (!steep) return lay();
     // the edge hangs down a little, so that no light shows where other land begins
-    const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], I: number[] = [];
+    const I: number[] = [];
+    box.makeEmpty();
     const rim = (list: [number, number][]) => list.forEach(([i, j], k) => {
       const x = G.x + i * e, z = G.z + j * e, y = h(i, j), at = P.length / 3;
-      for (const d of [0, 5]) { P.push(x, y - d, z); N.push(0, 1, 0); U.push((x - G.x) / X, (z - G.z) / Z); Z0.push(0); }
+      for (const d of [0, 5]) { P.push(x, y - d, z); box.expandByPoint(v.set(x, y - d, z)); N.push(0, 1, 0); U.push((x - G.x) / X, (z - G.z) / Z); Z0.push(0); }
       if (k) I.push(at - 2, at - 1, at, at, at - 1, at + 1, at - 2, at, at - 1, at, at + 1, at - 1);
     });
     for (const j of [0, G.nz - 1]) rim(Array.from({ length: G.nx }, (_, i) => [i, j]));
     for (const i of [0, G.nx - 1]) rim(Array.from({ length: G.nz }, (_, j) => [i, j]));
-    const q = new THREE.BufferGeometry();
-    for (const [k, v, n] of [['position', P, 3], ['normal', N, 3], ['uv1', U, 2], ['aZone', Z0, 1]] as [string, number[], number][]) q.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-    q.setIndex(I);
-    const m = new THREE.Mesh(q, mat);
-    m.renderOrder = 2;
-    m.matrixAutoUpdate = false;
-    this.group.add(m);
+    lists.push(I);
+    balls.push(box.getBoundingSphere(new THREE.Sphere()));
+    lay();
   }
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
@@ -367,23 +368,19 @@ export class Level {
     for (const a of [tan, bit]) for (let i = 0; i < a.length; i += 3) { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; a[i] /= l; a[i + 1] /= l; a[i + 2] /= l; }
     const attr: Record<string, THREE.BufferAttribute> = {};
     for (const [k, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['aTan', tan, 3], ['aBit', bit, 3], ['aGr', gr, 2], ['aMat', am, 4], ['aCol', col, 4]] as [string, Float32Array, number][]) attr[k] = new THREE.BufferAttribute(a, s);
-    const geo = (ix: number[], names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); q.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); return q; };
     const thin = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), dull = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
-    all.forEach((list, i) => {
-      const box = new THREE.Sphere();
-      if (this.big) { const b = new THREE.Box3(); for (const k of list) b.expandByPoint(A.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); b.getBoundingSphere(box); }
-      const mesh = new THREE.Mesh(geo(list), mat);
-      mesh.receiveShadow = true;
-      mesh.renderOrder = 1;
-      this.pieces.push(mesh);
-      // only its depth, first of all: whatever a wall hides is then never shaded
-      const depth = new THREE.Mesh(geo(bare_[i], ['position']), thin);
-      depth.renderOrder = -4;
-      const shade = new THREE.Mesh(geo(cast[i], ['position']), dull);
-      shade.castShadow = true;
-      shade.layers.set(SHADE);
-      for (const o of cast[i].length ? [mesh, depth, shade] : [mesh, depth]) { o.frustumCulled = this.big; if (this.big) o.geometry.boundingSphere = box; o.matrixAutoUpdate = false; this.group.add(o); }
-    });
+    const box = new THREE.Box3(), balls = all.map((list) => { box.makeEmpty(); for (const k of list) box.expandByPoint(A.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); return box.getBoundingSphere(new THREE.Sphere()); });
+    const geo = (names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); return q; };
+    const mesh = new Parts(geo(), mat, all, balls).mesh;
+    mesh.receiveShadow = true;
+    mesh.renderOrder = 1;
+    // only its depth, first of all: whatever a wall hides is then never shaded
+    const depth = new Parts(geo(['position']), thin, bare_, balls).mesh;
+    depth.renderOrder = -4;
+    const shade = new Parts(geo(['position']), dull, cast, balls).mesh;
+    shade.castShadow = true;
+    shade.layers.set(SHADE);
+    this.group.add(mesh, depth, shade);
   }
 
   /** Room of a point, and the reflection it uses. */

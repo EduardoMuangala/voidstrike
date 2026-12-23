@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SHADE_LEAVES, words, type Level } from './level';
-import { MID_ONLY, HOLE } from './lens';
+import { HOLE, MID, MID_ONLY, boxed, planes } from './sight';
 import { SHADOW, type LevelMaps } from './surface';
 
 /** Plants as the map lists them: kind, x, z, turn, size and a random number for each. */
@@ -8,8 +8,21 @@ export interface FloraData { kinds: string[]; box: number[]; n: number; data: st
 interface Light { o: number[]; s: number[]; ys: number[]; d: number[]; on: Float32Array; off: Float32Array }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** Side of the squares in which plants are kept, and how far they are drawn. */
-const CELL = 8, FAR = 118;
+/** Side of the squares in which plants are kept. All of a place is drawn, however far: nothing appears while one walks. */
+const CELL = 8;
+/** Metres over which a plant changes from one version to the next, a few pixels at a time. */
+const MELT = 3;
+/**
+ * The lists of plants hold more than the picture shows: a view wider by `spare` radians on every side,
+ * and `slack` metres more than each version reaches. They last until the camera has turned by `turn`
+ * or moved by `move`, so that most pictures have nothing to prepare. Near plants and far ones take turns.
+ */
+const LISTS = [
+  { lods: [0, 1], spare: 0.16, turn: Math.cos(0.066), slack: 1.6, move: 1.2 },
+  { lods: [2], spare: 0.36, turn: Math.cos(0.150), slack: 7, move: 5.5 },
+];
+/** Every list exists three times, so that none is written while the card still draws from it. */
+const COPIES = 3;
 /** Cells of the leaf picture: column, row, width (in quarters). */
 const FERN = [0, 0, 1], LEAF = [1, 0, 0.5], BANANA = [1.5, 0, 0.5], FROND = [2, 0, 1], BUSH = [3, 0, 1], BOUGH = [0, 1, 1], HEART = [1, 1, 1], VINE = [2, 1, 0.5], TUFT = [2.5, 1, 0.5], HERB = [3, 1, 0.5];
 type Cell = number[];
@@ -142,19 +155,19 @@ function thorn(s: Wood, lod: number, v: number) {
 /** How each kind is built, how far each version reaches and how much it hides: radius, height and thickness for scale 1. */
 interface Kind { leaves?: (s: Sheet, lod: number, v: number) => void; wood?: (s: Wood, lod: number, v: number) => void; variants: number; reach: number[]; veil: [number, number, number]; gloss: number; through: number; sway: number; /** Colour of its own. */ hue?: [number, number, number] }
 const KINDS: Record<string, Kind> = {
-  gigante: { variants: 2, reach: [16, 45, FAR], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: giant, leaves: (s, l, v) => crown(s, l, 71 + v, 46, 22, 39, 9.5, 5.2, BOUGH) },
-  alto: { variants: 3, reach: [12, 38, FAR], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: tall, leaves: (s, l, v) => crown(s, l, 81 + v, 25, 10.5, 21.5, 3.7, 2.7, v === 1 ? HEART : BOUGH) },
-  fino: { variants: 2, reach: [12, 32, 85], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1.2, wood: (s, l, v) => s.trunk((h) => 0.058 * (1 - h / 11) + 0.02 * Math.exp(-h / 0.3), 7.4, [7, 4, 2][l], [8, 5, 3][l], 2.2, 90 + v), leaves: (s, l, v) => crown(s, l, 91 + v, 12, 3.1, 8.2, 1.25, 1.25, v ? HEART : BOUGH) },
-  dendem: { variants: 1, reach: [15, 42, 100], veil: [0.5, 1.2, 0.4], gloss: 0.9, through: 0.45, sway: 1, wood: (s, l) => s.trunk((h, a) => 0.17 + 0.05 * Math.abs(Math.sin(h * 9 + a * 2)) * Math.min(1, h) + 0.06 * Math.exp(-h / 0.4), 3.5, [16, 7, 3][l], [16, 8, 5][l], 0.8, 95), leaves: (s, l) => palmHead(s, l, 3.4, [20, 15, 9][l], 3.5, 1.25, 97) },
-  acacia: { variants: 2, reach: [18, 48, FAR], veil: [0, 0, 0], gloss: 0.35, through: 0.8, sway: 0.9, wood: thorn, leaves: (s, l, v) => crown(s, l, 121 + v, 30, 4.0, 5.3, 3.3, 1.75, BOUGH) },
-  capim: { variants: 1, reach: [10, 24, 55], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [2.7, 1.95, 0.95], leaves: tuft },
-  coqueiro: { variants: 1, reach: [18, 50, 110], veil: [0, 0, 0], gloss: 0.9, through: 0.4, sway: 1.4, wood: (s, l) => s.trunk((h) => 0.125 * (1 - h / 24) + 0.10 * Math.exp(-h / 0.35) + 0.006 * Math.sin(h * 26), 8.2, [22, 9, 4][l], [12, 8, 5][l], 3.0, 99), leaves: (s, l) => palmHead(s, l, 8.15, [22, 16, 9][l], 3.1, 1.0, 101) },
-  feto: { variants: 1, reach: [11, 26, 62], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
-  folha: { variants: 1, reach: [11, 26, 70], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },
-  arbusto: { variants: 1, reach: [12, 28, 80], veil: [0.75, 1.45, 1.5], gloss: 0.8, through: 0.7, sway: 1, leaves: bush },
-  moita: { variants: 1, reach: [9, 20, 48], veil: [0.3, 0.7, 0.6], gloss: 0.3, through: 0.8, sway: 1.3, leaves: tuft },
-  erva: { variants: 1, reach: [8, 18, 42], veil: [0.2, 0.35, 0.4], gloss: 0.6, through: 0.8, sway: 1, leaves: herb },
-  liana: { variants: 1, reach: [15, 40, 80], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1, leaves: vine },
+  gigante: { variants: 2, reach: [16, 45], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: giant, leaves: (s, l, v) => crown(s, l, 71 + v, 46, 22, 39, 9.5, 5.2, BOUGH) },
+  alto: { variants: 3, reach: [12, 38], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: tall, leaves: (s, l, v) => crown(s, l, 81 + v, 25, 10.5, 21.5, 3.7, 2.7, v === 1 ? HEART : BOUGH) },
+  fino: { variants: 2, reach: [12, 32], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1.2, wood: (s, l, v) => s.trunk((h) => 0.058 * (1 - h / 11) + 0.02 * Math.exp(-h / 0.3), 7.4, [7, 4, 2][l], [8, 5, 3][l], 2.2, 90 + v), leaves: (s, l, v) => crown(s, l, 91 + v, 12, 3.1, 8.2, 1.25, 1.25, v ? HEART : BOUGH) },
+  dendem: { variants: 1, reach: [15, 42], veil: [0.5, 1.2, 0.4], gloss: 0.9, through: 0.45, sway: 1, wood: (s, l) => s.trunk((h, a) => 0.17 + 0.05 * Math.abs(Math.sin(h * 9 + a * 2)) * Math.min(1, h) + 0.06 * Math.exp(-h / 0.4), 3.5, [16, 7, 3][l], [16, 8, 5][l], 0.8, 95), leaves: (s, l) => palmHead(s, l, 3.4, [20, 15, 9][l], 3.5, 1.25, 97) },
+  acacia: { variants: 2, reach: [18, 48], veil: [0, 0, 0], gloss: 0.35, through: 0.8, sway: 0.9, wood: thorn, leaves: (s, l, v) => crown(s, l, 121 + v, 30, 4.0, 5.3, 3.3, 1.75, BOUGH) },
+  capim: { variants: 1, reach: [10, 24], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [2.7, 1.95, 0.95], leaves: tuft },
+  coqueiro: { variants: 1, reach: [18, 50], veil: [0, 0, 0], gloss: 0.9, through: 0.4, sway: 1.4, wood: (s, l) => s.trunk((h) => 0.125 * (1 - h / 24) + 0.10 * Math.exp(-h / 0.35) + 0.006 * Math.sin(h * 26), 8.2, [22, 9, 4][l], [12, 8, 5][l], 3.0, 99), leaves: (s, l) => palmHead(s, l, 8.15, [22, 16, 9][l], 3.1, 1.0, 101) },
+  feto: { variants: 1, reach: [11, 26], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
+  folha: { variants: 1, reach: [11, 26], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },
+  arbusto: { variants: 1, reach: [12, 28], veil: [0.75, 1.45, 1.5], gloss: 0.8, through: 0.7, sway: 1, leaves: bush },
+  moita: { variants: 1, reach: [9, 20], veil: [0.3, 0.7, 0.6], gloss: 0.3, through: 0.8, sway: 1.3, leaves: tuft },
+  erva: { variants: 1, reach: [8, 18], veil: [0.2, 0.35, 0.4], gloss: 0.6, through: 0.8, sway: 1, leaves: herb },
+  liana: { variants: 1, reach: [15, 40], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1, leaves: vine },
 };
 
 const COMMON = `
@@ -163,6 +176,11 @@ const COMMON = `
   #endif
   uniform mat4 uSunM; uniform float uTime, uSway; uniform vec3 uGrid0, uGrid1, uDim; uniform vec4 uYs; uniform highp sampler3D uAmb;
   attribute vec4 aAt, aHow; attribute vec3 aT; attribute vec2 aK;
+  #ifdef MELTS
+    uniform vec4 uRange; varying float vMelt;
+    // 0..1 while this version comes, 1..2 while it goes, -1 where it is not wanted
+    float melt() { float d = distance( aAt.xz, cameraPosition.xz ), a = clamp( ( d - uRange.x ) / uRange.w, 0., 1. ), b = clamp( ( d - uRange.y ) / uRange.w, 0., 1. ); return a <= 0. || b >= 1. ? -1. : b > 0. ? 1. + b : a; }
+  #endif
   varying vec3 vN, vT, vP, vUp, vDn; varying vec2 vU; varying vec3 vS; varying vec3 vTint;
   vec3 place( vec3 p ) { return vec3( p.x * aHow.x + p.z * aHow.y, p.y, p.z * aHow.x - p.x * aHow.y ); }
   // light in the air, kept at four heights over the ground
@@ -181,7 +199,7 @@ const COMMON = `
 /** Lets the sun shine on, and through, everything that grows. */
 function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = false) {
   return new THREE.ShaderMaterial({
-    uniforms: u, defines: falls ? { FALLS: '' } : {}, side: wood ? THREE.FrontSide : THREE.DoubleSide, alphaToCoverage: !wood,
+    uniforms: u, defines: falls ? { FALLS: '' } : { MELTS: '' }, side: wood ? THREE.FrontSide : THREE.DoubleSide, alphaToCoverage: !wood,
     vertexShader: `${COMMON}
       void main(){ vec3 w; float h; grow( w, h ); vN = place( normal ); vT = place( aT );
         #ifdef FALLS
@@ -189,14 +207,25 @@ function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = 
         #endif
         vP = w; vU = uv; float a = aK.x;
         vUp = air( w, h, 0. ) * a; vDn = air( w, h, 1. ) * a * .8; vS = ( uSunM * vec4( w, 1. ) ).xyz; vTint = mix( vec3( .82, .86, .70 ), vec3( 1.12, 1.10, .92 ), aHow.z );
-        gl_Position = projectionMatrix * viewMatrix * vec4( w, 1. ); }`,
+        gl_Position = projectionMatrix * viewMatrix * vec4( w, 1. );
+        #ifdef MELTS
+          vMelt = melt(); if ( vMelt < 0. ) gl_Position = vec4( 0., 0., 2., 1. );
+        #endif
+      }`,
     fragmentShader: `${SHADOW.read}
+      #ifdef MELTS
+        varying float vMelt;
+      #endif
       uniform highp sampler2DShadow uSunT; uniform vec3 uSunC, uSunD; uniform vec4 uFlash; uniform vec2 uSoft; ${wood ? 'uniform mediump sampler2DArray uCol, uNrm; uniform float uLayer; uniform sampler2D uGrime;' : 'uniform sampler2D uC, uN;'} uniform vec2 uLook; uniform vec3 uHue; uniform float uMoss;
       varying vec3 vN, vT, vP, vUp, vDn, vS, vTint; varying vec2 vU;
       float sun( vec3 q ) { q.z -= .00035; if ( any( lessThan( q, vec3( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uSoft.y;
         float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ) * uSoft.x; mat2 t = mat2( k.x, k.y, -k.y, k.x );
         return .25 * ( shadowAt( uSunT, vec3( q.xy + t * vec2( .35, 0. ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( -.45, .5 ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( .1, -.85 ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( .6, .75 ), q.z ) ) ); }
       void main(){
+        #ifdef MELTS
+          // the two versions share the pixels between them
+          if ( vMelt != 1. ) { float i = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); if ( vMelt < 1. ? i > vMelt : i < vMelt - 1. ) discard; }
+        #endif
         vec3 n = normalize( vN ), T = normalize( vT ), B = cross( n, T ), v = normalize( cameraPosition - vP );` + (wood ? `
         vec2 q = vU / 1.6; vec3 nr = texture( uNrm, vec3( q, uLayer ) ).rgb, col = texture( uCol, vec3( q, uLayer ) ).rgb * vTint; float gr = texture2D( uGrime, vec2( vU.x, vP.y ) / 5.12 ).r;
         col = mix( col, vec3( .050, .078, .020 ) * ( .6 + gr ), smoothstep( .35, .8, gr + .55 * exp( -vU.y * .35 ) - .28 ) * .85 * uMoss ); vec2 b = nr.xy * 2. - 1.; n = normalize( T * b.x + B * b.y + n * .75 ); const float through = 0.; float gloss = .25;` : `
@@ -220,9 +249,11 @@ function shadeMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls =
   });
 }
 
-/** One version of one plant in one of the two views. */
-interface Batch { mesh: THREE.Mesh; buf: THREE.InstancedInterleavedBuffer; n: number }
-interface Crop { name: string; kind: Kind; v: number; at: Float32Array; all: THREE.InstancedInterleavedBuffer[]; own: Record<string, THREE.IUniform>; start: Uint32Array; n: number; /** by lod, then view, then part */ sets: { batches: Batch[] }[][] }
+/** One version of one plant in one of the two views: its leaves and wood, and where they stand. */
+interface Batch { batches: THREE.Mesh[]; buf: THREE.InstancedInterleavedBuffer; data: Float32Array; n: number }
+/** What a set of lists was made for, and which copy is in use. */
+interface Seen { p: THREE.Vector3; q: THREE.Quaternion; fov: number; aspect: number; copy: number }
+interface Crop { name: string; kind: Kind; v: number; at: Float32Array; all: THREE.InstancedInterleavedBuffer[]; own: Record<string, THREE.IUniform>; start: Uint32Array; n: number; /** by lod, then view, then copy */ sets: Batch[][][] }
 
 /** Everything that grows in one place. */
 export class Flora {
@@ -237,7 +268,7 @@ export class Flora {
   private z0: number;
   private low: Float32Array;
   private tall: Float32Array;
-  private seen = { p: V(1e9), q: new THREE.Quaternion(), fov: 0, aspect: 0 };
+  private seen: Seen[] = LISTS.map(() => ({ p: V(1e9), q: new THREE.Quaternion(), fov: 0, aspect: 0, copy: 0 }));
   private everything = false;
   private level: Level;
 
@@ -277,27 +308,32 @@ export class Flora {
         const crop: Crop = { name, kind, v, at, all: [], own, start, n: mine.length, sets: [] };
         for (let l = 0; l < 3; l++) {
           const geos = [kind.leaves && build(new Sheet(), kind.leaves, l, v), kind.wood && build(new Wood(), kind.wood, l, v)];
-          crop.sets.push([0, 1].map((view) => {
+          // where this version begins, where it ends, and how long the change takes
+          const range = { value: new THREE.Vector4(l ? kind.reach[l - 1] - MELT : -1e6, l < 2 ? kind.reach[l] - MELT : 1e6, 0, MELT) }, coats = [kind.leaves && leafMaterial({ ...own, uRange: range }, false), kind.wood && leafMaterial({ ...own, uRange: range }, true)];
+          const used = new Set<THREE.BufferGeometry>();
+          crop.sets.push([0, 1].map((view) => Array.from({ length: COPIES }, () => {
             const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(mine.length * 8), 8, 1);
             buf.setUsage(THREE.DynamicDrawUsage);
-            const batches: Batch[] = [];
+            const batches: THREE.Mesh[] = [];
             geos.forEach((g, part) => {
               if (!g) return;
-              const q = view ? share(g) : g;
+              const q = used.has(g) ? share(g) : g;
+              used.add(g);
               q.setAttribute('aAt', new THREE.InterleavedBufferAttribute(buf, 4, 0));
               q.setAttribute('aHow', new THREE.InterleavedBufferAttribute(buf, 4, 4));
               q.instanceCount = 0;
-              const m = new THREE.Mesh(q, mats[part]!);
+              const m = new THREE.Mesh(q, coats[part]!);
               m.frustumCulled = false;
               m.matrixAutoUpdate = false;
+              m.visible = false;
               m.layers.set(view ? 1 : MID_ONLY);
               // near things first, and trunks before leaves: they hide more for less
               m.renderOrder = part ? -3 + l * 0.1 : -2 + l * 0.2;
               this.group.add(m);
-              batches.push({ mesh: m, buf, n: 0 });
+              batches.push(m);
             });
-            return { batches };
-          }));
+            return { batches, buf, data: buf.array as Float32Array, n: 0 };
+          })));
           // the sun sees everything once, in its middle version
           if (l === 1) geos.forEach((g, part) => {
             if (!g) return;
@@ -323,66 +359,94 @@ export class Flora {
   /** Light of a shot for a moment. */
   flash(p: THREE.Vector3, k: number) { (this.u.uFlash.value as THREE.Vector4).set(p.x, p.y, p.z, k); }
 
-  private planes(m: THREE.Matrix4, k: number) {
-    const e = m.elements, row = (i: number) => [e[i], e[i + 4], e[i + 8], e[i + 12]], w = row(3), out: number[][] = [];
-    for (const i of [0, 1]) for (const s of [1, -1]) { const r = row(i), p = w.map((v, j) => v * k + s * r[j]), l = Math.hypot(p[0], p[1], p[2]); out.push(p.map((v) => v / l)); }
-    return out;
-  }
+  private full = new Float64Array(16);
+  private mid = new Float64Array(16);
+  private hole = new Float64Array(16);
   private vp = new THREE.Matrix4();
-  private order: { k: number; d: number; mid: boolean; rim: boolean }[] = [];
-  /** Chooses what each of the two views of the lens has to draw. */
+  /** Cells in view, nearest first: which, how far their middle is, and in which of the two views (1 middle, 2 rim). */
+  private id = new Int32Array(0);
+  private off = new Float32Array(0);
+  private flag = new Uint8Array(0);
+  private rank = new Int32Array(0);
+  private step = new Int32Array(2048);
+  /** Chooses what each of the two views of the lens has to draw, if the lists at hand no longer do. */
   update(cam: THREE.PerspectiveCamera, t: number) {
-    const u = this.u, sun = this.level.sun;
+    const u = this.u, sun = this.level.sun, p = cam.position;
     u.uTime.value = t;
     u.uSunT.value = sun.shadow.map?.depthTexture ?? null;
     (u.uSunC.value as THREE.Vector3).set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity);
     if (this.everything) return;
-    const s = this.seen, p = cam.position;
-    if (s.p.distanceTo(p) < 0.35 && Math.abs(s.q.dot(cam.quaternion)) > 0.99985 && s.fov === cam.fov && s.aspect === cam.aspect) return;
-    s.p.copy(p); s.q.copy(cam.quaternion); s.fov = cam.fov; s.aspect = cam.aspect;
-    cam.updateMatrixWorld();
-    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    // a little more than fits, since the lists are kept while the camera moves only slightly
-    const full = this.planes(this.vp, 1.06), mid = this.planes(this.vp, 0.55), hole = this.planes(this.vp, HOLE * 0.93);
-    this.pick(p, (x, z, lo, hi) => {
-      const h = CELL / 2 + 1.5, y = (lo + hi) / 2, e = (hi - lo) / 2, side = (l: number[][]) => { let all = true; for (const q of l) { const d = q[0] * x + q[1] * y + q[2] * z + q[3], r = (Math.abs(q[0]) + Math.abs(q[2])) * h + Math.abs(q[1]) * e; if (d < -r) return 0; if (d < r) all = false; } return all ? 2 : 1; };
-      if (!side(full)) return 0;
-      return (side(mid) ? 1 : 0) + (side(hole) === 2 ? 0 : 2);
-    });
-  }
-  private pick(p: THREE.Vector3, view: (x: number, z: number, lo: number, hi: number) => number, bias = 0) {
-    const { nx, nz, x0, z0, order } = this;
-    order.length = 0;
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = x0 + (i + 0.5) * CELL, z = z0 + (j + 0.5) * CELL, d = Math.max(0, Math.hypot(x - p.x, z - p.z) - CELL * 0.6);
-      if (d > FAR) continue;
-      const k = j * nx + i, v = view(x, z, this.low[k] - 0.5, this.tall[k] + 44);
-      if (v) order.push({ k, d, mid: (v & 1) > 0, rim: (v & 2) > 0 });
+    let ready = false;
+    for (let g = 0; g < LISTS.length; g++) {
+      const L = LISTS[g], s = this.seen[g], d = s.p.distanceTo(p), a = Math.abs(s.q.dot(cam.quaternion)), f = Math.abs(s.fov - cam.fov);
+      if (d < L.move && a > L.turn && f < 4 + g * 5 && s.aspect === cam.aspect) continue;
+      // one set of lists per picture, unless the second cannot wait
+      if (ready && d < L.move + 1 && a > L.turn - 0.004 && s.aspect === cam.aspect) continue;
+      ready = true;
+      s.p.copy(p); s.q.copy(cam.quaternion); s.fov = cam.fov; s.aspect = cam.aspect;
+      cam.updateMatrixWorld();
+      this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      const y = Math.tan((cam.fov * Math.PI) / 360), x = y * cam.aspect, wide = (part: number, h: number, e: number) => Math.tan(Math.min(1.5, Math.max(0.001, Math.atan(part * h) + e))) / h;
+      planes(this.vp, wide(1, x, L.spare), this.full, wide(1, y, L.spare));
+      planes(this.vp, wide(MID, x, L.spare), this.mid, wide(MID, y, L.spare));
+      planes(this.vp, wide(HOLE, x, -L.spare), this.hole, wide(HOLE, y, -L.spare));
+      this.lay(g, p, false);
     }
-    order.sort((a, b) => a.d - b.d);
-    for (const c of this.crops) {
-      for (const l of c.sets) for (const v of l) for (const b of v.batches) b.n = 0;
-      for (const o of order) {
-        const a = c.start[o.k], b = c.start[o.k + 1];
-        if (a === b) continue;
-        const [r0, r1, r2] = c.kind.reach, l = o.d + bias < r0 ? 0 : o.d + bias < r1 ? 1 : o.d < r2 ? 2 : -1;
-        if (l < 0) continue;
-        const src = c.at.subarray(a * 8, b * 8);
-        for (const v of [0, 1]) if (v ? o.rim : o.mid) { const s = c.sets[l][v].batches; (s[0].buf.array as Float32Array).set(src, s[0].n * 8); for (const q of s) q.n += b - a; }
+  }
+  private lay(g: number, p: THREE.Vector3, all: boolean) {
+    const { nx, nz, x0, z0, low, tall, step, full, mid, hole } = this, L = LISTS[g], s = this.seen[g], old = s.copy, copy = (s.copy = (old + 1) % COPIES);
+    if (this.id.length < nx * nz) { this.id = new Int32Array(nx * nz); this.off = new Float32Array(nx * nz); this.flag = new Uint8Array(nx * nz); this.rank = new Int32Array(nx * nz); }
+    const { id, off, flag, rank } = this, h = CELL / 2 + 1.5, half = CELL * 0.72, last = step.length - 2;
+    let n = 0;
+    step.fill(0);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = x0 + (i + 0.5) * CELL, z = z0 + (j + 0.5) * CELL, k = j * nx + i, dx = x - p.x, dz = z - p.z;
+      let v = 2;
+      if (!all) {
+        const lo = low[k] - 0.5, hi = tall[k] + 44, y = (lo + hi) / 2, e = (hi - lo) / 2;
+        if (!boxed(full, x, y, z, h, e)) continue;
+        v = (boxed(mid, x, y, z, h, e) ? 1 : 0) | (boxed(hole, x, y, z, h, e) === 2 ? 0 : 2);
       }
-      for (const l of c.sets) for (const v of l) {
-        const f = v.batches[0];
-        for (const b of v.batches) { (b.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = b.n; b.mesh.visible = b.n > 0; }
-        if (f.n) { f.buf.clearUpdateRanges(); f.buf.addUpdateRange(0, f.n * 8); f.buf.needsUpdate = true; }
+      const d = Math.sqrt(dx * dx + dz * dz);
+      id[n] = k; off[n] = d; flag[n] = v;
+      step[Math.min(last, d | 0) + 1]++;
+      n++;
+    }
+    // sorted by metres, without making anything new
+    for (let i = 1; i < step.length; i++) step[i] += step[i - 1];
+    for (let i = 0; i < n; i++) rank[step[Math.min(last, off[i] | 0)]++] = i;
+    for (const c of this.crops) {
+      const { start, at } = c, r = c.kind.reach;
+      for (const l of L.lods) {
+        const lo = l ? r[l - 1] - MELT - L.slack : -1, hi = l < 2 ? r[l] + L.slack : 1e9, A = c.sets[l][0][copy], B = c.sets[l][1][copy], a_ = A.data, b_ = B.data;
+        let na = 0, nb = 0;
+        for (let q = 0; q < n; q++) {
+          const o = rank[q], a = start[id[o]] * 8, b = start[id[o] + 1] * 8, d = off[o];
+          if (d - half > hi + 1) break; // whatever follows is farther still
+          if (a === b || d + half < lo) continue;
+          const whole = d - half >= lo && d + half <= hi, f = flag[o];
+          for (let e = a; e < b; e += 8) {
+            if (!whole) { const x = at[e] - p.x, z = at[e + 2] - p.z, D = Math.sqrt(x * x + z * z); if (D < lo || D > hi) continue; }
+            if (f & 1) for (let w = 0; w < 8; w++) a_[na++] = at[e + w];
+            if (f & 2) for (let w = 0; w < 8; w++) b_[nb++] = at[e + w];
+          }
+        }
+        A.n = na >> 3; B.n = nb >> 3;
+        for (let v = 0; v < 2; v++) {
+          const now = v ? B : A;
+          for (const m of c.sets[l][v][old].batches) m.visible = false;
+          for (const m of now.batches) { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = now.n; m.visible = now.n > 0; }
+          if (now.n) { now.buf.clearUpdateRanges(); now.buf.addUpdateRange(0, now.n * 8); now.buf.needsUpdate = true; }
+        }
       }
     }
   }
   /** For pictures in all directions from one point, or back to normal. */
   around(p: THREE.Vector3 | null) {
     this.everything = !!p;
-    this.seen.p.set(1e9, 0, 0);
-    for (const c of this.crops) for (const l of c.sets) l[1].batches.forEach((b) => b.mesh.layers.set(p ? 0 : 1));
-    if (p) { this.pick(p, () => 2, 40); this.u.uSunT.value = this.level.sun.shadow.map?.depthTexture ?? null; }
+    this.again();
+    for (const c of this.crops) for (const l of c.sets) for (const k of l[1]) for (const m of k.batches) m.layers.set(p ? 0 : 1);
+    if (p) { LISTS.forEach((_, g) => this.lay(g, p, true)); this.u.uSunT.value = this.level.sun.shadow.map?.depthTexture ?? null; }
   }
 
   private alone: { group: THREE.Group; crop: Crop; i: number; size: number } | null = null;
@@ -410,7 +474,8 @@ export class Flora {
     this.group.add(group);
     return (m: THREE.Matrix3) => { turn.value.copy(m); };
   }
-  private fresh(c: Crop) { for (const b of c.all) b.needsUpdate = true; this.seen.p.set(1e9, 0, 0); }
+  private again() { for (const s of this.seen) s.p.set(1e9, 0, 0); }
+  private fresh(c: Crop) { for (const b of c.all) b.needsUpdate = true; this.again(); }
   /** Puts the tree back, for a new round. */
   replant() {
     const a = this.alone;

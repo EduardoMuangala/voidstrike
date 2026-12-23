@@ -200,8 +200,10 @@ export class Lods {
     const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
     for (const k in parts) this.lists[k] = parts[k].map(([o, n]) => new THREE.BufferAttribute(new Uint16Array(bin, o * 2, n), 1));
   }
+  /** The lighter triangle lists of a model, best first. */
+  of(name: string) { return this.lists[name] ?? []; }
   /** Returns a setter taking the distance to the camera. */
-  attach(root: THREE.Object3D, name: string): (d: number) => void {
+  attach(root: THREE.Object3D, name: string, from = [1.9, 5.5, 15]): (d: number) => void {
     const mesh = root.getObjectByProperty('isMesh', true) as THREE.Mesh;
     const full = mesh.geometry;
     let set = this.made.get(full);
@@ -217,8 +219,9 @@ export class Lods {
       this.made.set(full, set);
     }
     const s = set;
-    return (d) => { mesh.geometry = s[Math.min(s.length - 1, d < 3.2 ? 0 : d < 8 ? 1 : 2)]; };
+    const last = s.length - 1;
+    return (d) => { let l = 0; while (l < last && d > (from[l] ?? 1e9)) l++; mesh.geometry = s[l]; };
   }
-  /** The lightest version, for shadows. */
-  least(root: THREE.Object3D) { return this.made.get((root.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry)!.at(-1)!; }
+  /** A light version, for shadows. */
+  least(root: THREE.Object3D) { const s = this.made.get((root.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry)!; return s[Math.min(2, s.length - 1)]; }
 }

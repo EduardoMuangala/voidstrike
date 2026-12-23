@@ -21,6 +21,8 @@ import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
 import { POST } from './post';
 import { Serra } from './serra';
+import { Mouse } from './mouse';
+import { bundle, sight } from './sight';
 import { Signs } from './signs';
 import { Sound } from './sound';
 import { BEYOND, actorMaterial, direct3d, setAniso } from './surface';
@@ -47,6 +49,7 @@ THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, 
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
 if (!context) { menu.open('erro', { error: 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.' }); throw new Error('no WebGL 2'); }
+bundle(context);
 const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false });
 // asking for the compiler's log stalls the first use of every shader
 renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -110,6 +113,8 @@ let heavy = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.Mesh
 const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x050505 }));
 
 const shadeMat = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
+/** People and stiff things need different programs for their shadows. With one material for both, the renderer would look up its program again for every one of them. */
+const softDepth = new THREE.MeshDepthMaterial();
 
 function dress(o: THREE.Object3D, m: THREE.Material) {
   o.traverse((c) => {
@@ -129,6 +134,7 @@ function caster(o: THREE.Object3D) {
   c.castShadow = true;
   c.frustumCulled = false;
   c.layers.set(MOVING);
+  if (m.isSkinnedMesh) c.customDepthMaterial = softDepth;
   m.parent!.add(c);
 }
 
@@ -193,7 +199,7 @@ function reset() {
   sleeve(def ? def.suits[def.own].sleeve : [1, 1, 1]);
   lods.attach(gun, 'carbine');
   caster(gun);
-  arms.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.layers.enable(MOVING); } });
+  arms.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.layers.enable(MOVING); o.customDepthMaterial = softDepth; } });
   actors.add(player.gun, player.rig.root);
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
@@ -217,7 +223,7 @@ function reset() {
 }
 function sleeve(c: [number, number, number]) { hands.tint[0].setRGB(...c); }
 /** Hands the settings of the mouse to the player. */
-function taste() { if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
+function taste() { mouse.soft = save.soft; if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
 /** Light of the room on things that lie around. */
 function lightThings() {
   if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister);
@@ -579,7 +585,7 @@ function step(dt: number) {
     if (overT > 2.2 && !menu.visible) { release(); hud.root.hidden = true; menu.open('resultado', { result: result! }); }
   }
   warnEye();
-  hud.dot(state === 'play' && save.dot && player.ads < 0.4 && !player.free && !player.away && !player.reloading && !keys.run ? player.target(40) : null, cam);
+  hud.dot(state === 'play' && save.dot && player.ads < 0.4 && !player.free && !player.away && !player.reloading && !keys.run ? player.aims(dt) : null, cam);
   const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
@@ -587,15 +593,20 @@ function step(dt: number) {
 }
 
 const spot_ = new THREE.Vector3();
+let shown_ = 0;
 function draw(dt: number) {
+  sight.set(cam);
   // the building's shadows never change, so only people in the sun cost anything
   let on = state !== 'menu' && level.sunny(player.pos);
-  for (const g of guards) on ||= !g.hidden && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
+  if (state !== 'menu') for (const g of guards) on ||= !g.hidden && g.pos.distanceToSquared(player.pos) < 300 && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
   const s = level.movers.shadow;
   s.needsUpdate = on;
   s.intensity = on ? 1 : 0;
   if (on) level.follow(player.pos);
   level.tick(clock, cam);
+  things.show(cam.position);
+  shown_++;
+  for (const g of guards) g.show(cam.position, on, shown_, world);
   lens.render(scene, cam, clock, dt);
 }
 
@@ -694,6 +705,9 @@ function loop(t: number) {
   if (paused && !stale) return;
   stale = false;
   const dt = Math.min(pacer.snap(raw), 0.05);
+  // the hand first, so that the picture shows where it is now
+  const turn = mouse.take(t, raw * 1000);
+  if (playing() && (turn.x || turn.y)) player.look(turn.x, turn.y);
   if (!paused) { step(dt); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
   watch.begin();
   draw(dt);
@@ -738,7 +752,7 @@ async function visit(m: MissionDef | null) {
   const next = place === map ? null : new Level();
   const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
-  const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel).then((put) => ({ t, put })); });
+  const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n)).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
     Promise.all(kinds.map((k) => fetchModel(k === 'guard' ? k : 'people/' + k))),
     Promise.all(stuff_.map(([, n]) => fetchModel('props/' + n))),
@@ -954,13 +968,17 @@ let edge = 0;
 let drag = false; // fallback where the page is not allowed to capture the mouse
 const playing = () => state === 'play' && !menu.visible;
 let promised = false, tried = 0;
+/** The mouse's own counts, without the system's acceleration. */
+let direct = false;
+const mouse = new Mouse();
 /** Hides the cursor and reads the mouse directly, without the system's acceleration where the browser can. */
 function capture(raw = true, again = true) {
   tried = performance.now();
   if (!canvas.requestPointerLock) { drag = true; return; }
   const p = canvas.requestPointerLock(raw && save.raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
   promised = !!p;
-  p?.catch(() => {
+  direct = false;
+  p?.then(() => { direct = raw && save.raw; }).catch(() => {
     if (raw) return capture(false, again);
     drag = true;
     // browsers say no for a second after Esc, so ask once more by itself and then with every click
@@ -970,19 +988,27 @@ function capture(raw = true, again = true) {
 function pause() {
   if (!playing()) return;
   down.clear();
+  mouse.clear();
   keys.fire = keys.ads = false;
   idle();
   menu.open('pausa');
   stale = true;
 }
 document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
-document.addEventListener('pointerlockchange', () => { if (locked()) drag = false; else if (!drag) pause(); });
-let far = 0, turned = 0;
+document.addEventListener('pointerlockchange', () => { if (locked()) { drag = false; lockedAt = performance.now(); } else if (!drag) pause(); });
+let lockedAt = -1e9, turned = 0, quick = 0, movedAt = 0, byPointer = -1e9;
+function moved(e: MouseEvent) {
+  if (!(locked() || drag) || !playing() || e.timeStamp - lockedAt < 40) return;
+  // without raw counts, some systems report one huge jump when the hidden cursor is put back in the middle
+  const v = Math.hypot(e.movementX, e.movementY) / Math.max(8, e.timeStamp - movedAt), odd = !direct && v > 45 && quick < 5;
+  movedAt = e.timeStamp;
+  quick = v;
+  if (!odd) mouse.feed(e);
+}
+// pointer events tell when each report of the mouse was made; the others only how much there was in all
+addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; byPointer = performance.now(); moved(e); });
 addEventListener('mousemove', (e) => {
-  // some systems report one huge jump when the hidden cursor is put back in the middle
-  const m = Math.hypot(e.movementX, e.movementY), odd = m > 600 && far < 40;
-  far = m;
-  if ((locked() || drag) && playing() && !odd) player.look(e.movementX, e.movementY);
+  if (performance.now() - byPointer > 150) moved(e);
   // without capture the cursor runs out of room, so the borders keep turning
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;

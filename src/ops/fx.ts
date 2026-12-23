@@ -75,7 +75,7 @@ export class Fx {
       for (let i = 0; i < 9; i++) { c.rotate((Math.PI * 2) / 9 + Math.random() * 0.4); const l = 28 + Math.random() * 34; const d = c.createLinearGradient(0, 0, l, 0); d.addColorStop(0, 'rgba(255,235,190,.9)'); d.addColorStop(1, 'rgba(255,120,30,0)'); c.fillStyle = d; c.beginPath(); c.moveTo(0, -7); c.quadraticCurveTo(l * 0.6, -5, l, 0); c.quadraticCurveTo(l * 0.6, 5, 0, 7); c.fill(); }
       const d = c.createRadialGradient(0, 0, 0, 0, 0, 30); d.addColorStop(0, 'rgba(255,250,235,1)'); d.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = d; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.fill();
     });
-    this.flashMat = new THREE.MeshBasicMaterial({ map: fl, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.flashMat = new THREE.MeshBasicMaterial({ map: fl, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     this.flashMat.color.setScalar(22);
     this.group.add(this.pt, this.holes, this.sm, this.light);
     for (let i = 0; i < 4; i++) {

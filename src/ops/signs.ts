@@ -134,7 +134,7 @@ export class Signs {
     let best: (typeof this.list)[number] | null = null, off = 0.90;
     for (const q of this.list) {
       const d = eye.distanceTo(q.m.position);
-      q.m.visible = d < 60 + q.s.size[0] * 60;
+      q.m.visible = d < 30 + Math.max(...q.s.size) * 600;
       if (q.read || !q.note || d > (q.s.reach ?? 1.6 + q.s.size[1] * 3.4)) continue;
       const to = q.m.position.clone().sub(eye).divideScalar(d), k = to.dot(dir);
       if (k < off || to.x * Math.sin(q.s.turn) + to.z * Math.cos(q.s.turn) > -0.15) continue;

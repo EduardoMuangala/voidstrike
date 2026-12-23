@@ -4,10 +4,10 @@ import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 
 /** What the player keeps between visits. */
-export interface Save { q: string; sens: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { q: 'auto', sens: 1, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', climbed: false, best: {} };
+  const s: Save = { q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', climbed: false, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   if (!LEVELS.some((l) => l.id === s.level)) s.level = 'operacional';
@@ -185,6 +185,7 @@ export class Menu {
     const s = this.save, f = h(`<form class="set">
       <h3>Imagem</h3><label>Qualidade<select name="q"><option value="auto">Automática</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
       <h3>Rato e mira</h3><label>Sensibilidade<span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
+      <label>Suavidade ao virar<span class="num"><input name="soft" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label>Sensibilidade a apontar<span class="num"><input name="aim" type="range" min="0.3" max="1.6" step="0.05"><b></b></span></label>
       <label>Campo de visão<span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
       <label class="check"><input name="toggle" type="checkbox">Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></label>
@@ -195,8 +196,8 @@ export class Menu {
       <label class="check"><input name="subs" type="checkbox">Legendas</label><output></output></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
-    const ranges = ['sens', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'dot', 'invert', 'raw', 'subs'] as const;
-    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' ? `${Math.round(s.vol * 100)}%` : s[n].toFixed(2); };
+    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'dot', 'invert', 'raw', 'subs'] as const;
+    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];
     f.querySelector('output')!.textContent = this.info;

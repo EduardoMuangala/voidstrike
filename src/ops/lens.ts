@@ -1,17 +1,10 @@
 import * as THREE from 'three';
 import type { Look } from './detail';
+import { BAND, HOLE, MID, MID_ONLY, RIM, sight } from './sight';
 import { SHADOW } from './surface';
 
 export const NEAR = 0.03, FAR = 9000;
 
-/**
- * The wide lens enlarges the middle of the frame and squeezes its border, so drawing both with
- * the same density wastes more than half of the pixels. The scene is drawn as two views side by
- * side: the middle MID of the frame at full density and the whole frame at RIM of it.
- */
-const MID = 0.5, RIM = 0.55, BAND = 0.03;
-/** Part of the frame that only the first view shows, and the layer of things that only it has to draw. */
-export const HOLE = MID - BAND * 2 - 0.012, MID_ONLY = 4;
 
 const VS = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4( position.xy, 0., 1. ); }';
 /** Finds a point of the full frame in the two views; n moves the border between them. */
@@ -75,6 +68,7 @@ export class Lens {
     this.eyes.layers.enable(MID_ONLY);
     this.eyes.cameras[1].layers.enable(1);
     this.eyes.cameras[0].layers.enable(MID_ONLY);
+    [sight.a, sight.b] = this.eyes.cameras;
 
     const A = { value: new THREE.Vector4() }, B = { value: new THREE.Vector4() }, C = { value: new THREE.Vector3() };
     const sm = (fs: string, u: Record<string, unknown>, vs = VS) => {
@@ -253,7 +247,7 @@ export class Lens {
 
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, time: number, dt: number) {
     const r = this.r;
-    cam.updateMatrixWorld();
+    sight.set(cam);
     for (const c of [this.eyes, ...this.eyes.cameras]) {
       c.matrixWorld.copy(cam.matrixWorld);
       c.matrixWorldInverse.copy(cam.matrixWorldInverse);
@@ -265,7 +259,7 @@ export class Lens {
     r.setRenderTarget(this.main);
     r.render(scene, this.eyes);
 
-    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    this.vp.copy(sight.vp);
     const inv = this.out.uniforms.cur.value.copy(this.vp).invert();
     const s = this.shaft.uniforms;
     s.s.value = this.sun.shadow.map!.depthTexture;
