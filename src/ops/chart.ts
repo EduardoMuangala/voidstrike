@@ -9,6 +9,7 @@ const canvas = (w: number, h: number) => { const c = document.createElement('can
 export class Chart {
   open = false;
   private root = document.createElement('div');
+  private step = document.createElement('b');
   private cv = canvas(4, 4);
   private base = canvas(4, 4);
   private s = 6;
@@ -21,10 +22,10 @@ export class Chart {
     this.root.hidden = true;
     const key = document.createElement('p');
     key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><kbd>M</kbd> fecha a planta';
-    this.root.append(this.cv, key);
+    this.root.append(this.step, this.cv, key);
     to.append(this.root);
   }
-  toggle(on = !this.open) { this.open = on; this.root.hidden = !on; this.t = 0; }
+  toggle(on = !this.open) { this.open = on; this.root.hidden = !on; this.root.parentElement?.classList.toggle('planning', on); this.t = 0; }
 
   private X = (x: number) => (this.x1 - x) * this.s;
   private Y = (z: number) => (this.z1 - z) * this.s;
@@ -92,6 +93,7 @@ export class Chart {
   update(dt: number, m: Mission, p: Player) {
     if (!this.open || (this.t -= dt) > 0) return;
     this.t = 0.1;
+    this.step.textContent = m.advice || m.def.place;
     const g = this.cv.getContext('2d')!, X = this.X, Y = this.Y, s = this.s, W = this.cv.width, H = this.cv.height;
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, W, H);

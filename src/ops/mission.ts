@@ -69,6 +69,8 @@ export class Mission {
   private sunk = new Map<Guard, number>();
   private way = -1;
   private shown = '';
+  /** The next step of the way that is followed, in words. */
+  get advice() { return this.shown; }
   private trapT = 0;
   /** What is marked right now, for the plan as well. */
   marks: Mark[] = [];
