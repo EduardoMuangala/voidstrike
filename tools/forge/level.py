@@ -362,8 +362,9 @@ def charts(P, N, T, L, W, H):
 
 def denoise(E, mask, px, nm):
     """A-trous filter steered by world position and normal, so light never bleeds between unrelated charts."""
-    texel = np.sqrt(np.median(np.sum((px[:, 1:] - px[:, :-1])[mask[:, 1:] & mask[:, :-1]] ** 2, 1)))
-    print('texel', texel); I = np.log1p(np.maximum(E, 0) * 8).astype(F)
+    # each chart has its own scale: what lies far away is coarse, a wall at hand is not
+    gap = np.full((2, *mask.shape), 1e3, F); g = np.sqrt(np.sum((px[:, 1:] - px[:, :-1]) ** 2, -1)); g[~(mask[:, 1:] & mask[:, :-1])] = 1e3; gap[0, :, 1:] = g; gap[1, :, :-1] = g; texel = gap.min(0); mid = float(np.median(texel[mask & (texel < 900)])); texel = np.where(texel < 900, texel, mid)
+    print('texel', mid); I = np.log1p(np.maximum(E, 0) * 8).astype(F)
     # sparks: a texel far brighter than its whole neighbourhood is a lucky ray, not light
     for _ in range(2):
         acc = np.zeros_like(I); ws = np.full(E.shape[:2], 1e-3, F)

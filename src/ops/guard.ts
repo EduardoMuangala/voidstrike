@@ -357,7 +357,7 @@ export class Guard {
   private scold(dt: number, w: GuardWorld) {
     if (this.told_ === 0) w.call(this, 'leave');
     const t = (this.told_ += dt);
-    if (t > 9 && t - dt <= 9) { w.call(this, 'last'); w.report(this, w.eye); }
+    if (t > 6 && t - dt <= 6) { w.call(this, 'last'); w.report(this, w.eye); }
   }
 
   /** A stun grenade went off in this one's face. */

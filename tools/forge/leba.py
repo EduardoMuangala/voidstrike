@@ -224,4 +224,4 @@ PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, 
     ground=ground, extent=(-68, 60, -60, 58, 1.0), groundpx=768, splat=splat, splatpx=1024, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.5, 1.22, .50)], flora=FLORA, floraextent=(-68, 60, -60, 58), soil=(.17, .105, .050),
     sources=[dict(kind='vento', at=[60, 4, 14], r=46), dict(kind='agua', at=[0, 1, -4], r=9), dict(kind='galo', at=[-34, 1, 34], r=60), dict(kind='bois', at=[-53, 1, -35], r=42)],
     probes=[dict(box=(-66, 50, -58, 56), step=2.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
-    far=lambda c: np.where(c[:, 0] > 57, .055, 1.) * np.where((c[:, 2] < -46) | (c[:, 0] < -46), .5, 1.))
+    far=lambda c: np.select([np.hypot(c[:, 0] - 40, c[:, 2]) > 420, np.hypot(c[:, 0] - 40, c[:, 2]) > 230, c[:, 0] > 57], [.0025, .03, .07], 1.) * np.where((c[:, 2] < -46) | (c[:, 0] < -46), .5, 1.))

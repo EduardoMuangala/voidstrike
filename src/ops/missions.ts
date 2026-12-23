@@ -46,6 +46,8 @@ export interface MissionDef {
   start: [number, number, number];
   /** Arrives with the gun hidden. */
   quiet?: boolean;
+  /** People who work here do not care who walks by. */
+  aloof?: boolean;
   exits: (Spot & { needs?: string })[];
   flee: [number, number];
   hides: Spot[];
@@ -375,7 +377,7 @@ const maiombe: MissionDef = {
     trabalhador: { name: 'Trabalhador', sleeve: [2.4, 1.1, 0.5] },
     guarda: { name: 'Guarda', armed: true, sleeve: [0.75, 0.85, 0.45] },
   },
-  own: 'mato',
+  own: 'mato', aloof: true,
   zones: [
     { name: 'Casa do patrão', box: [7.6, 16.4, 37.5, 43], suits: [], grave: true },
     { name: 'Varanda do patrão', box: [7.4, 16.6, 33.6, 37.5], suits: ['guarda'], grave: true },

@@ -14,12 +14,15 @@ let at = 0;
 for (const [name, ratios] of Object.entries(plan)) {
   const b = fs.readFileSync(new URL(name + '.glb', dir));
   const jl = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + jl)), bin = 28 + jl;
-  const read = (i, T, n) => {
-    const a = g.accessors[i], v = g.bufferViews[a.bufferView], o = bin + (v.byteOffset ?? 0);
-    return new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + a.count * n * T.BYTES_PER_ELEMENT));
+  // works for plain and for slim models
+  const read = (i, n) => {
+    const a = g.accessors[i], v = g.bufferViews[a.bufferView], T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5120: Int8Array }[a.componentType], w = T.BYTES_PER_ELEMENT, step = (v.byteStride ?? n * w) / w, o = bin + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    const raw = new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + ((a.count - 1) * step + n) * w)), out = new (n === 1 ? Uint32Array : Float32Array)(a.count * n);
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out[k * n + c] = raw[k * step + c] / (a.normalized ? 127 : 1);
+    return out;
   };
   const p = g.meshes[0].primitives[0];
-  const idx = read(p.indices, Uint32Array, 1), pos = read(p.attributes.POSITION, Float32Array, 3), nor = read(p.attributes.NORMAL, Float32Array, 3);
+  const idx = read(p.indices, 1), pos = read(p.attributes.POSITION, 3), nor = read(p.attributes.NORMAL, 3);
   head[name.split('/').at(-1)] = ratios.map((r, far) => {
     const target = Math.floor((idx.length * r) / 3) * 3;
     // far away guns are a few dozen pixels long, so their silhouette is all that matters

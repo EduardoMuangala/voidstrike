@@ -128,14 +128,19 @@ export class Mission {
     if (this.crime || this.gun || this.burnt.has(this.suit)) return 1;
     if (g.role === 'target') return 0;
     // staff know who works with them, and nobody else does
-    if (g.role === 'civil') return !this.welcome && !this.zone.grave && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
+    if (g.role === 'civil') return !this.welcome && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
     if (!this.welcome) return this.zone.grave ? 1 : 0.8;
     // people of the same trade know each other's faces, and their boss knows everybody's
     const near = g.role === 'chief' ? Math.max(3, this.level.faces * 1.7) : this.def.suits[this.suit].armed && g.suit === this.suit ? this.level.faces : 0;
     if (this.suit !== this.def.own && dist < near) return g.role === 'chief' ? 0.7 : 0.4;
     return 0;
   }
-  grave(g: Guard) { return this.crime || this.gun || this.burnt.has(this.suit) || (!this.welcome && (!!this.zone.grave || this.hot > 0)) || (this.welcome && this.suit !== this.def.own && g.role === 'chief'); }
+  grave(g: Guard) {
+    if (this.crime || this.gun || this.burnt.has(this.suit)) return true;
+    if (g.role === 'civil') return false; // staff send for a guard instead
+    // a boss who does not know the face asks first, unless there has been trouble
+    return this.welcome ? this.suit !== this.def.own && g.role === 'chief' && this.hot > 0 : !!this.zone.grave || this.hot > 0;
+  }
   shot() { this.shotT = 0; this.stats.shots++; }
 
   call(g: Guard, kind: Bark) {
