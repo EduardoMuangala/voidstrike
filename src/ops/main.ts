@@ -60,6 +60,8 @@ const gltf = new GLTFLoader();
 const riddle = new Riddle(hud.root, snd), signs = new Signs(), cams = new Watch();
 const keys: Keys = { f: 0, r: 0, lean: 0, run: false, crouch: false, ads: false, fire: false };
 const down = new Set<string>();
+/** Keys that went down since the last step, and those of them that are up again already: a quick tap counts even when pictures come slowly. */
+const fresh = new Set<string>(), brief = new Set<string>();
 
 let level: Level, things: Things, solid = 0, place = '';
 let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [], targets: Guard[] = [];
@@ -692,7 +694,7 @@ function loop(t: number) {
   if (paused && !stale) return;
   stale = false;
   const dt = Math.min(pacer.snap(raw), 0.05);
-  if (!paused) step(dt);
+  if (!paused) { step(dt); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
   watch.begin();
   draw(dt);
   watch.end();
@@ -997,6 +999,7 @@ addEventListener('keydown', (e) => {
   if (riddle.open) { if (!e.repeat || e.code === 'Backspace') riddle.key(e.code); return; }
   if (e.repeat) return;
   down.add(e.code);
+  fresh.add(e.code);
   // both hands are on the wheel
   if (ride?.state === 'in' && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'Tab'].includes(e.code)) return;
   if (e.code === 'KeyC') keys.crouch = !keys.crouch;
@@ -1014,7 +1017,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Tab') mission?.goals(true);
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });
-addEventListener('keyup', (e) => { down.delete(e.code); if (e.code === 'KeyG') release_(); });
+addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); else down.delete(e.code); if (e.code === 'KeyG') release_(); });
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 

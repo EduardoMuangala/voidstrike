@@ -53,6 +53,8 @@ export class Checks {
   /** Is this guard busy with the player? */
   busy(g: Guard) { return this.list.some((p) => (p.state === 'ask' || p.state === 'search') && p.d.men.includes(g.id)); }
   get active() { return this.list.find((p) => p.state === 'ask' || p.state === 'search') ?? null; }
+  /** Is there a search close by that the player has yet to get past? */
+  get ahead() { return this.m.hot <= 0 && this.list.some((p) => p.told && p.state === 'idle' && flat(this.s.player.pos, { x: p.d.at[0], z: p.d.at[1] }) < p.d.r + 26 && this.outside(p) > 0); }
   passed(id: string) { return this.list.some((p) => p.d.id === id && p.state === 'done'); }
 
   actions(): Action[] {

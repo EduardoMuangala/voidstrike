@@ -280,9 +280,12 @@ export class Mission {
   loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
   release() { this.s.birds?.release(); this.s.snd.locker(); this.goals(true); }
   read(who: string, text: string) { this.jot({ title: who, text }, true); this.s.snd.paper(); this.s.hud.say(who, text, Math.min(12, 3 + text.length * 0.05), true); }
-  /** Puts the guns into a bag and the bag on the ground. In a hiding place nobody comes across it. */
+  /** Is the bag at the player's feet? */
+  private get bag() { const { player } = this.s; return !!this.sack && !player.seat && !player.free && flat(this.sack.at, player.pos) < 2; }
+  /** Puts the guns into a bag and the bag on the ground, or takes it up again. In a hiding place nobody comes across it. */
   stash() {
     const { player, level, snd, guards } = this.s, p = player.pos;
+    if (this.bag) return this.unpack();
     if (player.bare || player.seat || player.free || player.hp <= 0 || this.over || this.s.riddle.open) return;
     if (guards.some((g) => g.mood === 'combat')) return this.note('Agora não. Estão a disparar.');
     const h = this.def.hides.find((q) => flat({ x: q.at[0], z: q.at[1] }, p) < 2.6), at = h ? V(h.at[0], level.ground(...h.at), h.at[1]) : p.clone().add(V(Math.sin(player.yaw) * 0.55, 0, Math.cos(player.yaw) * 0.55));
@@ -293,7 +296,7 @@ export class Mission {
     this.crimeT = Math.max(this.crimeT, 0.8);
     this.note(h ? `As armas ficaram ${h.label}. Ali ninguém as encontra.` : 'As armas ficaram no saco. Se alguém passar por aqui, dá com elas.', 5);
   }
-  private unpack() { const { player, snd } = this.s; if (!this.sack) return; player.arm(this.sack.was.carry, this.sack.was.stock); this.sack = null; this.s.sack(null); snd.rack(); }
+  private unpack() { const { player, snd } = this.s; if (!this.sack) return; const { carry, stock } = this.sack.was; player.arm([...new Set([...carry, ...player.carry])], { ...stock, ...Object.fromEntries(player.carry.filter((k) => !carry.includes(k)).map((k) => [k, player.stock[k]])) }); this.sack = null; this.s.sack(null); snd.rack(); }
   /** Into the notebook. */
   jot(c: Clue, quiet = false) {
     if (this.notes.some((n) => n.title === c.title && n.text === c.text)) return;
@@ -343,7 +346,6 @@ export class Mission {
     if (this.grab || player.hp <= 0 || this.s.riddle.open) return out;
     out.push(...this.checks.actions());
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
-    if (this.sack && player.bare) out.push({ key: 'V', label: 'Apanhar as armas', at: this.sack.at, reach: 1.7, hold: 0.7, run: () => this.unpack() });
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
       const g = this.carried;
@@ -512,6 +514,8 @@ export class Mission {
     for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
     if (this.s.riddle.open && (player.hp <= 0 || guards.some((g) => g.mood === 'combat' && flat(g.pos, player.pos) < 40))) this.s.riddle.close();
     { const q = this.checks.prompt(); if (q) show.unshift(q); }
+    if (this.bag) show.push({ key: 'B', label: 'Apanhar as armas', k: 0 });
+    else if (this.armed && !player.seat && !player.free && this.checks.ahead) show.push({ key: 'B', label: 'Esconder as armas aqui', k: 0 });
     hud.prompts(show);
 
     // ---- an arm around the neck

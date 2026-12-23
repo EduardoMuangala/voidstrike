@@ -77,7 +77,7 @@ export class Player {
   private far: { at: THREE.Vector3; to: THREE.Vector3 } | null = null;
   private winded = 0;
   private gear: Partial<Record<GunId, Gear>>;
-  private stock: Record<string, { ammo: number; reserve: number }> = {};
+  stock: Record<string, { ammo: number; reserve: number }> = {};
   private next: GunId | null = null;
   private swapT = 0;
   private stow = 0;

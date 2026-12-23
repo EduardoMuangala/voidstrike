@@ -223,7 +223,7 @@ export class Drive {
     this.onLeave?.();
   }
   /** Puts the car somewhere else on the road. */
-  move(s: number, d = -1.75) { this.s = s; this.d = d; this.psi = this.v = 0; this.pose(); if (this.state === 'out') this.park(); }
+  move(s: number, d = -1.75) { this.s = s; this.d = d; this.psi = this.v = 0; this.pose(); if (this.state === 'out') { this.park(); this.onLeave?.(); } }
   /** Is this place on the road, or where one can pull over? */
   private bay(s: number, d: number) { const r = this.at(s), x = r.x + Math.cos(r.h) * d, z = r.z - Math.sin(r.h) * d; return this.bays.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2]) || Math.abs(d) < EDGE; }
 
