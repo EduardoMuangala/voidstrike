@@ -49,6 +49,8 @@ export class Player {
   free = false;
   /** Where the free hands go, in the world. */
   reach: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
+  /** The gun is out of sight, under the shirt or on the back. */
+  away = false;
   /** Neither walks nor turns. */
   busy = false;
   /** Pulls a body along. */
@@ -95,6 +97,11 @@ export class Player {
   private run = 0;
   private dead = 0;
   private latch = false;
+  private tube = false;
+  private drop = 0;
+  private settled = false;
+  /** Depth of the water one stands in. */
+  wading = 0;
   private tossV = 0;
   private fov = 86;
   private level: Level;
@@ -141,10 +148,13 @@ export class Player {
     this.weapon = ARSENAL[ids[0]];
     this.show();
   }
-  private show() { for (const k in this.gear) this.gear[k as GunId]!.root.visible = k === this.weapon.id; }
+  private show() { for (const k in this.gear) this.gear[k as GunId]!.root.visible = k === this.weapon.id && !(this.away && this.stow > 0.92); }
+  /** Hides the gun, or takes it out again. */
+  hide(on = !this.away) { if (this.free || this.hp <= 0 || on === this.away) return; this.away = on; this.reloadT = 0; if (on) this.snd.rustle(); else this.snd.rack(); }
   /** Draws another gun. */
   draw(id?: GunId) {
     const to = id ?? this.carry[(this.carry.indexOf(this.next ?? this.weapon.id) + 1) % this.carry.length];
+    if (this.away && !this.free && this.hp > 0) { this.hide(false); if (!to || to === this.weapon.id) return; }
     if (!to || to === (this.next ?? this.weapon.id) || this.free || this.hp <= 0) return;
     this.reloadT = 0;
     this.next = to;
@@ -180,7 +190,7 @@ export class Player {
 
   reload() {
     const w = this.weapon;
-    if (this.free || this.swapT > 0 || this.reloadT > 0 || this.ammo >= w.size + (w.single ? 0 : 1) || !this.reserve || this.hp <= 0) return;
+    if (this.free || this.away || this.swapT > 0 || this.reloadT > 0 || this.ammo >= w.size + (w.single ? 0 : 1) || !this.reserve || this.hp <= 0) return;
     this.reloadT = w.reload;
     if (w.single) this.snd.click(0.12, 1500, 0.7); else this.snd.reload(w.reload / 2.35);
   }
@@ -203,21 +213,28 @@ export class Player {
     if (alive && this.hurtT > 5) this.hp = Math.min(100, this.hp + dt * this.regen);
 
     // ---- movement
-    this.stow = damp(this.stow, this.free ? 1 : 0, 9, dt);
-    const aiming = k.ads && alive && !this.free && this.reloadT <= 0 && this.swapT <= 0;
+    this.stow = damp(this.stow, this.free || this.away ? 1 : 0, 9, dt);
+    this.show();
+    const aiming = k.ads && alive && !this.free && !this.away && this.reloadT <= 0 && this.swapT <= 0;
     const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && !this.free;
     this.run = damp(this.run, run ? 1 : 0, 8, dt);
     this.crouch = damp(this.crouch, k.crouch ? 1 : 0, 9, dt);
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
-    const sp = alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0;
+    const sp = (alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
     const go = V(-k.r, 0, k.f);
     if (go.lengthSq() > 1) go.normalize();
     go.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
     this.vel.x = damp(this.vel.x, go.x, 10, dt);
     this.vel.z = damp(this.vel.z, go.z, 10, dt);
+    const ax = this.pos.x, az = this.pos.z, h = 1.62 - this.crouch * 0.62;
     this.pos.addScaledVector(this.vel, dt);
-    const h = 1.62 - this.crouch * 0.62;
-    this.level.resolve(this.pos, 0.28, 0.28, h + 0.1);
+    this.level.resolve(this.pos, 0.28, this.pos.y + 0.32, this.pos.y + h + 0.1);
+    const floor = this.level.tread(this.pos, ax, az, this.pos.y);
+    // steps are taken softly; from an edge one falls
+    if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
+    else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
+    this.settled = true;
+    this.wading = this.level.wet(this.pos.x, this.pos.z);
     const v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
     this.stride += (v * dt) / (run ? 1.15 : 0.78);
@@ -253,10 +270,10 @@ export class Player {
     const side = V(-1, 0, 0).applyAxisAngle(V(0, 1), this.yaw);
     const lx = this.lean * 0.36;
     let ox = side.clone().multiplyScalar(lx + Math.sin(ph) * 0.022 * mv * q + rat(83, 1) * 0.004);
-    const from = V(this.pos.x, h * 0.95, this.pos.z), od = ox.length();
+    const from = V(this.pos.x, this.pos.y + h * 0.95, this.pos.z), od = ox.length();
     if (od > 0.05) { const b = this.level.raycast(from, ox.clone().normalize(), od + 0.2); if (b) ox = ox.normalize().multiplyScalar(Math.max(0, b.t - 0.2)); }
-    this.eye.set(this.pos.x + ox.x, h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
-    this.eye.y += (0.20 - this.eye.y) * fall;
+    this.eye.set(this.pos.x + ox.x, this.pos.y + h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
+    this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);
     const cr = this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
     const cq = new THREE.Quaternion().setFromEuler(E(
@@ -301,7 +318,7 @@ export class Player {
 
     // through the telescope the picture is what the gun points at
     const tube = this.scoped;
-    this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; });
+    if (tube !== this.tube) { this.tube = tube; this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; }); }
     this.rig.root.visible = !tube;
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));

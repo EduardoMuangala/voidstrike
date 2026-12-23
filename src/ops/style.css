@@ -26,6 +26,11 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .eye i { position: absolute; left: -34px; top: -33vh; width: 68px; height: 12px; border-top: 4px solid #fff; border-radius: 50%; } .eye.hot i { border-color: var(--hot); }
 .dot { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #0009; opacity: .8; }
 .bomb { position: absolute; left: 50%; top: 50%; width: 0; height: 0; } .bomb i { position: absolute; left: -60px; width: 120px; top: -26vh; text-align: center; font-style: normal; font-weight: 700; color: #fff; background: #c2210fd9; padding: .15em 0; }
+.badge { position: absolute; left: 5%; bottom: 6%; display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 .55em; align-items: baseline; text-shadow: 0 0 3px #000, 1px 1px 0 #000a; --c: #58d07c; }
+.badge.warn { --c: var(--sun); } .badge.bad { --c: var(--hot); }
+.badge i { width: .72em; height: .72em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #000a; align-self: center; } .badge b { font-weight: 600; } .badge span, .badge small { grid-column: 2; font-size: .86em; } .badge span { color: #d6dcd6; } .badge small { color: var(--c); }
+.stamp { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); white-space: nowrap; font-size: 1.35em; font-weight: 600; opacity: 0; transition: opacity .4s; text-shadow: 0 0 6px #000, 1px 1px 0 #000a; border-bottom: 2px solid var(--sun); padding: 0 .4em .15em; } .stamp.on { opacity: 1; }
+.tip { position: absolute; right: 5%; top: calc(5.2% + 5.4em); max-width: 34ch; text-align: right; padding-right: .7em; border-right: 3px solid var(--sun); text-shadow: 0 0 3px #000, 1px 1px 0 #000a; }
 .air { position: absolute; left: 50%; bottom: 22%; width: 160px; height: 4px; margin-left: -80px; background: linear-gradient(90deg, var(--paper) calc(var(--k) * 100%), #0008 0); }
 .mark { position: absolute; left: 0; top: 0; font-size: .82em; white-space: nowrap; text-shadow: 0 0 3px #000, 1px 1px 0 #000a; }
 .mark i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; background: var(--paper); rotate: 45deg; box-shadow: 0 0 0 1px #000a; } .mark span { position: absolute; left: 12px; top: -.7em; }

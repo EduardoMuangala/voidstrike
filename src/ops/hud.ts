@@ -28,6 +28,11 @@ export class Hud {
   private dot_ = el('dot', this.root);
   private bomb = el('bomb', this.root);
   private air = el('air', this.root);
+  private stamp_ = el('stamp', this.root);
+  private tip_ = el('tip', this.root);
+  private badge_ = el('badge', this.root);
+  private stampT = 0;
+  private badgeSig = '';
   private pool: HTMLElement[] = [];
   private queue: { who: string; text: string; s: number; play?: () => number }[] = [];
   private left = 0;
@@ -45,7 +50,8 @@ export class Hud {
     this.line = el('', this.msg, 'span');
     el('', this.eye, 'i');
     el('', this.bomb, 'i').textContent = 'GRANADA';
-    this.dot_.hidden = this.bomb.hidden = this.air.hidden = true;
+    this.badge_.innerHTML = '<i></i><b></b><span></span><small></small>';
+    this.dot_.hidden = this.bomb.hidden = this.air.hidden = this.tip_.hidden = this.badge_.hidden = true;
     this.fps_.hidden = true;
     this.root.hidden = true;
   }
@@ -78,6 +84,22 @@ export class Hud {
       flash = true;
     }
     if (flash) this.goalT = 9;
+  }
+  /** One line in the middle, for the few moments that matter. */
+  stamp(text: string) { set(this.stamp_, text); this.stampT = 3.4; this.stamp_.classList.add('on'); }
+  /** The next step of the way the player follows. */
+  tip(text: string) { set(this.tip_, text); show(this.tip_, !!text); }
+  /** What the player wears, where he is, and what follows from that. */
+  badge(b: { suit: string; zone: string; state: 'ok' | 'warn' | 'bad'; text: string } | null) {
+    show(this.badge_, !!b);
+    const sig = b ? b.suit + b.zone + b.state + b.text : '';
+    if (!b || sig === this.badgeSig) return;
+    this.badgeSig = sig;
+    this.badge_.className = 'badge ' + b.state;
+    const [, z, s, t] = this.badge_.children;
+    set(z as HTMLElement, b.zone);
+    set(s as HTMLElement, b.suit);
+    set(t as HTMLElement, b.text);
   }
   status(text: string, hot: boolean) { set(this.state, text); this.state.classList.toggle('hot', hot); show(this.state, !!text); }
 
@@ -132,12 +154,13 @@ export class Hud {
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);
+    if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
     if ((this.osdT -= dt) > 0) return;
     this.osdT = 0.1;
     const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
     this.rec.style.opacity = time % 1.2 < 0.7 ? '1' : '0.15';
     set(this.now, `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
-    set(this.tr, `VOID CAM 03\nUNIDADE 7 · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
+    set(this.tr, `CÂMARA 03\nPALANCA · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
     set(this.br, ammo);
   }
 }

@@ -51,9 +51,10 @@ export const direct3d = () => { SHADOW.read = '#define shadowAt( m, p ) textureG
 const SHADE = () => `
 ${SHADOW.read}
   #ifdef USE_SHADOWMAP
+    uniform float uBeyond;
     float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c ) {
       vec3 q = c.xyz / c.w; q.z += bias;
-      if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return 1.;
+      if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uBeyond;
       float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ); mat2 t = mat2( k.x * r.x, k.y * r.y, -k.y * r.x, k.x * r.y );
       return .2 * ( shadowAt( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ) )
         + shadowAt( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ) ) );
@@ -65,9 +66,12 @@ const MAPS = CH.lights_fragment_maps
   .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
   .replace('radiance += iblRadiance;', 'radiance += iblRadiance * clamp( dot( irradiance, vec3( .3, .6, .1 ) ) / uAmbRef, 0.04, 1.6 );');
 
+/** Sunlight where no shadow map reaches: all of it, or what a forest lets through. */
+export const BEYOND = { value: 1 };
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 function base(s: Shader, amb: number, pars: string) {
   s.uniforms.uAmbRef = { value: amb };
+  s.uniforms.uBeyond = BEYOND;
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uAmbRef;\n' + pars)
     .replace('#include <shadowmap_pars_fragment>', CH.shadowmap_pars_fragment + SHADE())
@@ -124,8 +128,36 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
   return m;
 }
 
+/** The ground of a big place: dead leaves everywhere, with red earth or low green on top where the map says so. */
+export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][]) {
+  const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale }), tint = [0, 1, 2].map((i) => new THREE.Vector3(...(tints[i] ?? [1, 1, 1])));
+  m.onBeforeCompile = (s) => {
+    base(s, 0.42, `
+      uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime, uSplat; uniform samplerCube uEnv[ 6 ]; uniform vec3 uLay, uTints[ 3 ];
+      varying vec2 vXZ; varying float vZone; varying mat3 vFrame;
+      vec3 room( vec3 d, float l ) { vec3 c; if ( vZone < .5 ) c = textureLod( uEnv[ 0 ], d, l ).rgb; else if ( vZone < 1.5 ) c = textureLod( uEnv[ 1 ], d, l ).rgb; else if ( vZone < 2.5 ) c = textureLod( uEnv[ 2 ], d, l ).rgb; else if ( vZone < 3.5 ) c = textureLod( uEnv[ 3 ], d, l ).rgb; else if ( vZone < 4.5 ) c = textureLod( uEnv[ 4 ], d, l ).rgb; else c = textureLod( uEnv[ 5 ], d, l ).rgb; return c; }`);
+    Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uSplat: { value: splat }, uEnv: maps.env, uLay: { value: new THREE.Vector3(...layers) }, uTints: { value: tint } });
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aZone; varying vec2 vXZ; varying float vZone; varying mat3 vFrame;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = position.xz; vZone = aZone; vFrame = normalMatrix * mat3( vec3( 1., 0., 0. ), vec3( 0., 0., -1. ), vec3( 0., 1., 0. ) );');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec3 sp = texture2D( uSplat, vLightMapUv ).rgb, gm = texture2D( uGrime, vXZ / 10.24 ).rgb; float mud = step( sp.g, sp.r ), up = max( sp.r, sp.g );
+        vec2 q0 = mat2( .82, .57, -.57, .82 ) * vXZ / 2.2, q1 = vXZ / 2.6; vec3 n0 = texture( uNrm, vec3( q0, uLay.x ) ).rgb, n1 = texture( uNrm, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb, c0 = texture( uCol, vec3( q0, uLay.x ) ).rgb * uTints[ 0 ], c1 = texture( uCol, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud );
+        // bright leaves lie on top of the soil, so they go last
+        float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
+        vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = nr.b;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
+      .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; b.x *= 1.; mat3 f = vFrame; vec3 g = normal; f[ 0 ] = normalize( f[ 0 ] - g * dot( g, f[ 0 ] ) ); f[ 1 ] = normalize( f[ 1 ] - g * dot( g, f[ 1 ] ) ); normal = normalize( f[ 0 ] * b.x + f[ 1 ] * b.y + g * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
+      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
+  };
+  m.customProgramCacheKey = () => 'land';
+  return m;
+}
+
 /** People and weapons: lit by the baked probe grid instead of a lightmap. */
-export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture }) {
+export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean }) {
   const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
   m.onBeforeCompile = (s) => {
     base(s, 0.30, `uniform vec3 uProbe[ 6 ];${o.tint ? ' uniform vec3 uTint[ 2 ];' : ''}${o.weave ? ' uniform sampler2D uWeave;' : ''}`);
@@ -135,7 +167,7 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     s.fragmentShader = s.fragmentShader
       // the sensor lifts dark kit out of the murk
       .replace('#include <map_fragment>', `vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>\n${o.tint ? 'diffuseColor.rgb *= orm.b > .75 ? uTint[ 0 ] : orm.b > .25 ? uTint[ 1 ] : vec3( 1. );' : ''}
-        diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;`)
+        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}`)
       .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment))
       // cloth uses the metal channel to say which parts take the uniform's colour
       .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
@@ -147,7 +179,22 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
       'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
   };
-  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave].join();
+  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false].join();
+  return m;
+}
+/** Things that stand still: the light around each one travels with it, so all of a kind share one draw. */
+export function propMaterial(m: THREE.MeshStandardMaterial) {
+  const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
+  m.onBeforeCompile = (s) => {
+    base(s, 0.30, 'varying vec3 vUp_, vMid_, vLow_;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aUp, aMid, aLow; varying vec3 vUp_, vMid_, vLow_;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUp_ = aUp; vMid_ = aMid; vLow_ = aLow;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', 'vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>')
+      .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment)).replace('#include <metalnessmap_fragment>', orm(CH.metalnessmap_fragment)).replace('#include <aomap_fragment>', orm(CH.aomap_fragment))
+      .replace(RE_PROBE, `${RE_PROBE}
+          { vec3 wn = inverseTransformDirection( normal, viewMatrix ); irradiance += 1.25 * ( wn.y > 0. ? mix( vMid_, vUp_, wn.y * wn.y ) : mix( vMid_, vLow_, wn.y * wn.y ) ); }`);
+  };
+  m.customProgramCacheKey = () => 'prop';
   return m;
 }
 const RE_PROBE = 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );';

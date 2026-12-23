@@ -1,9 +1,17 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GRIME, grime, levelMaterial, plain, stack, type LevelMaps } from './surface';
+import { Flora, type FloraData } from './flora';
+import { GRIME, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
 
-/** Oriented box: centre, half size, yaw. */
-interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string }
+/** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
+export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
+/** Floor above the ground, climbing along its own x. */
+interface Deck { x: number; z: number; hx: number; hz: number; c: number; s: number; y0: number; y1: number }
+export interface DoorData { p: [number, number, number]; a: number; w: number; h: number; kind: string; side: number; lock?: string; name?: string; open?: boolean }
+export interface PropData { m: string; p: [number, number, number]; r: number; s?: number }
+interface ProbeData { origin: number[]; step: number[]; ys?: number[]; dim: number[]; lit: string; dark: string }
+interface Probes { o: number[]; s: number[]; ys: number[]; d: number[]; on: Float32Array; off: Float32Array }
+interface GroundData { x: number; z: number; step: number; nx: number; nz: number; low: number; unit: number; layers: number[]; data: string; night: boolean }
 interface LevelData {
   sun: number[]; sunE: number[]; sky: number[]; scale: number; height: number;
   /** The strong light is a lamp, so it goes out with the others. */
@@ -27,14 +35,32 @@ interface LevelData {
   /** Tile (-1 plain), metalness, roughness, kind, then tint or emitted light. */
   materials: Record<string, number[]>;
   colliders: [number, number, number, number, number, number, number, string][];
-  probes: { origin: number[]; step: number[]; dim: number[]; lit: string; dark: string };
+  probes: ProbeData | ProbeData[];
+  ground?: GroundData;
+  flora?: FloraData;
+  decks?: number[][];
+  doors?: DoorData[];
+  props?: PropData[];
+  /** Size of a step when looking for paths, in metres. */
+  cell?: number;
+  /** Colour of the mist, and how much of it there is per metre. How far the sun shafts are followed. */
+  fog?: number[];
+  reach?: number;
+  water?: number;
+  tints?: number[][];
+  sources?: { kind: string; at: [number, number, number]; r: number }[];
 }
+const NONE: Collider[] = [];
 export interface RayHit { t: number; n: THREE.Vector3; mat: string }
 
 /** Layers that only the shadow maps see: the building, and what moves in it. */
 export const SHADE = 2, MOVING = 3;
-const CELL = 0.25;
-const unpack = (t: string) => Float32Array.from(new Uint16Array(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer), (v) => v / 500);
+/** Leaves only shade; nothing but the sun's own shadow map draws them there. */
+export const SHADE_LEAVES = 5;
+/** Side of the squares into which colliders are sorted, and of the pieces a big place is drawn in. */
+const BUCKET = 2, CHUNK = 18;
+export const words = (t: string) => new Uint16Array(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer);
+const unpack = (t: string) => Float32Array.from(words(t), (v) => v / 500);
 
 export class Level {
   group = new THREE.Group();
@@ -44,8 +70,20 @@ export class Level {
   movers = new THREE.DirectionalLight(0, 0);
   env: THREE.Texture[] = [];
   weave!: THREE.Texture;
-  private data!: LevelData;
+  data!: LevelData;
+  flora: Flora | null = null;
   private cols: Collider[] = [];
+  private cell = 0.25;
+  /** Colliders and floors by square. */
+  private bx = 0;
+  private bz = 0;
+  private bw = 0;
+  private bh = 0;
+  private buckets: (Collider[] | undefined)[] = [];
+  private floors: (Deck[] | undefined)[] = [];
+  private stamp = 0;
+  private high: Float32Array | null = null;
+  private rise: Float32Array | null = null;
   private gx = 0;
   private gz = 0;
   private gw = 0;
@@ -61,10 +99,13 @@ export class Level {
   private bulbs = { value: 1 };
   private clock = { value: 0 };
   private maps2!: { on: THREE.Texture; off: THREE.Texture };
-  private amb!: { on: Float32Array; off: Float32Array };
+  private probes: Probes[] = [];
+  private grounds: { on: THREE.Texture; off: THREE.Texture; splat: THREE.Texture } | null = null;
+  private land_: THREE.MeshStandardMaterial | null = null;
+  private pieces: THREE.Mesh[] = [];
   /** Ground lower than the floor: x0, x1, z0, z1, height. */
   pits: number[][] = [];
-  private mesh!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  private mat!: THREE.MeshStandardMaterial;
   private envs = { value: [] as THREE.Texture[] };
   private maps!: LevelMaps;
 
@@ -72,11 +113,21 @@ export class Level {
     const im = new THREE.ImageLoader(), tl = new THREE.TextureLoader(), dir = `${base}maps/${name}/`;
     const data = await fetch(dir + 'level.json').then((q) => q.json() as Promise<LevelData>);
     const T = data.tiles;
-    const [g, on, off, ...tiles] = await Promise.all([
+    const G = data.ground;
+    const [g, on, off, land, leaves, ...tiles] = await Promise.all([
       gltf.loadAsync(dir + 'level.glb'), tl.loadAsync(dir + 'light.webp'), tl.loadAsync(dir + 'dark.webp'),
+      G ? Promise.all(['ground', ...(G.night ? ['groundoff'] : []), 'splat'].map((n) => tl.loadAsync(`${dir}${n}.webp`))) : [],
+      data.flora ? Promise.all(['c', 'a', 'n'].map((n) => tl.loadAsync(`${base}tex/flora_${n}.webp`))) : [],
       ...['c', 'n'].flatMap((k) => T.map((n) => im.loadAsync(`${base}tex/${n}_${k}.webp`))),
     ]);
     this.data = data;
+    this.cell = data.cell ?? 0.25;
+    if (G) {
+      this.high = Float32Array.from(words(G.data), (v) => G.low + v * G.unit);
+      const splat = land.at(-1)!;
+      this.grounds = { on: land[0], off: G.night ? land[1] : land[0], splat };
+      for (const t of new Set(land)) { t.flipY = false; t.channel = 1; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (t !== splat) t.colorSpace = THREE.SRGBColorSpace; r.initTexture(t); }
+    }
     for (const t of [on, off]) {
       t.colorSpace = THREE.SRGBColorSpace;
       t.flipY = false;
@@ -86,7 +137,7 @@ export class Level {
       r.initTexture(t);
     }
     this.maps2 = { on, off };
-    this.amb = { on: unpack(data.probes.lit), off: unpack(data.probes.dark) };
+    this.probes = [data.probes].flat().map((p) => { const on = unpack(p.lit); return { o: p.origin, s: p.step, d: p.dim, ys: p.ys ?? Array.from({ length: p.dim[1] }, (_, i) => p.origin[1] + i * p.step[1]), on, off: p.dark ? unpack(p.dark) : on }; });
     this.weave = new THREE.Texture(tiles[T.length + T.indexOf('fabric')]);
     this.weave.wrapS = this.weave.wrapT = THREE.RepeatWrapping;
     this.weave.needsUpdate = true;
@@ -99,46 +150,125 @@ export class Level {
 
     const src: { m: THREE.Mesh; name: string }[] = [];
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) src.push({ m, name: (m.material as THREE.Material).name }); });
+    this.mat = mat;
     this.merge(src, mat);
 
-    for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) this.cols.push({ x, y, z, hx, hy, hz, c: Math.cos(r), s: Math.sin(r), mat });
-    const [x0, x1, z0, z1] = data.inside;
+    const [x0, x1, z0, z1] = data.inside, CELL = this.cell;
+    this.bx = Math.floor(x0) - 6;
+    this.bz = Math.floor(z0) - 6;
+    this.bw = Math.ceil((x1 + 6 - this.bx) / BUCKET);
+    this.bh = Math.ceil((z1 + 6 - this.bz) / BUCKET);
+    for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) this.add({ x, y, z, hx, hy, hz: hz < 0 ? hx : hz, c: Math.cos(r), s: Math.sin(r), mat, round: hz < 0, off: false, q: 0 });
+    for (const [x, z, hx, hz, r, y0, y1] of data.decks ?? []) {
+      const d: Deck = { x, z, hx, hz, c: Math.cos(r), s: Math.sin(r), y0, y1 };
+      this.spread(x, z, hx, hz, d.c, d.s, (k) => (this.floors[k] ??= []).push(d));
+    }
     this.gx = Math.floor(x0) - 0.5;
     this.gz = Math.floor(z0) - 0.5;
     const GW = this.gw = Math.ceil((x1 + 0.5 - this.gx) / CELL), GH = this.gh = Math.ceil((z1 + 0.5 - this.gz) / CELL), GX = this.gx, GZ = this.gz;
     this.grid = new Uint8Array(GW * GH);
-    this.lit = new Uint8Array(GW * GH);
+    if (G || data.decks?.length) { const h = (this.rise = new Float32Array(GW * GH)); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) h[j * GW + i] = this.ground(GX + (i + 0.5) * CELL, GZ + (j + 0.5) * CELL); }
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) this.grid[j * GW + i] = this.blocked(GX + (i + 0.5) * CELL, GZ + (j + 0.5) * CELL, 0.3) ? 1 : 0;
 
     this.sunDir.fromArray(data.sun);
     const e = new THREE.Color().fromArray(data.sunE);
     this.sun.intensity = e.r;
     this.sun.color.setRGB(1, e.g / e.r, e.b / e.r);
-    for (const [l, w, layer] of [[this.sun, 4096, SHADE], [this.movers, 2048, MOVING]] as [THREE.DirectionalLight, number, number][]) {
-      const [cx, cy, cz, sw, sh] = data.shadow;
-      l.position.set(cx, cy, cz).addScaledVector(this.sunDir, 45);
-      l.target.position.set(cx, cy, cz);
-      l.castShadow = true;
-      const s = l.shadow, c = s.camera;
-      c.left = -sw; c.right = sw; c.top = sh; c.bottom = -sh; c.near = 5; c.far = 90;
-      c.layers.set(layer);
-      s.mapSize.set(w, w / 2 * (sh / sw > 0.6 ? 2 : 1));
-      s.bias = -0.0006;
-      s.normalBias = 0.02;
-      s.radius = (w / 1600) * (13 / sw); // about 2 cm of soft edge, as from a real window
-      s.autoUpdate = false;
-      s.needsUpdate = true;
-      this.group.add(l, l.target);
-    }
-    // where someone standing would touch the sun
+    if (G) this.terrain(r, G);
+    const [cx, cy, cz, sw, sh] = data.shadow, deep = Math.max(90, Math.hypot(sw, sh) * 1.25 + 50);
+    this.setShadow(this.sun, 4096, sh / sw > 0.6 ? 4096 : 2048, sw, sh, deep, SHADE);
+    this.sun.shadow.camera.layers.enable(SHADE_LEAVES);
+    this.sun.target.position.set(cx, cy, cz);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, deep / 2);
+    const m = this.big ? [15, 11] : [Math.min(sw, 22), Math.min(sh, 14)];
+    this.setShadow(this.movers, 2048, 2048, m[0], m[1], 90, MOVING);
+    this.follow(this.sun.target.position);
+    if (data.flora) this.flora = new Flora(data.flora, leaves, r, this, this.maps, this.probes[0]);
+    if (this.flora) this.group.add(this.flora.group);
+    // where someone standing would touch the sun; out in the open that is nearly everywhere
+    this.lit = new Uint8Array(this.big ? 0 : GW * GH);
     const o = new THREE.Vector3();
-    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) for (let y = 0.15; y < 1.9; y += 0.35) {
+    if (!this.big) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) for (let y = 0.15; y < 1.9; y += 0.35) {
       o.set(GX + (i + 0.5) * CELL, y, GZ + (j + 0.5) * CELL);
       if (this.lit[j * GW + i] || this.outside(o.x, o.z)) continue;
       if (this.raycast(o, this.sunDir, 60)) continue;
       for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = (j + b) * GW + i + a; if (k >= 0 && k < this.lit.length) this.lit[k] = 1; }
     }
     this.group.add(this.sky());
+  }
+  /** Too large to draw or to search as one piece. */
+  get big() { return !!this.data.ground; }
+  private setShadow(l: THREE.DirectionalLight, w: number, h: number, sw: number, sh: number, deep: number, layer: number) {
+    l.castShadow = true;
+    const s = l.shadow, c = s.camera;
+    c.left = -sw; c.right = sw; c.top = sh; c.bottom = -sh; c.near = 1; c.far = deep;
+    c.layers.set(layer);
+    s.mapSize.set(w, h);
+    s.bias = -0.051 / deep;
+    s.normalBias = 0.02;
+    s.radius = this.big && l === this.sun ? 1.7 : (w / 1600) * (13 / sw); // about 2 cm of soft edge, as from a real window
+    s.autoUpdate = false;
+    s.needsUpdate = true;
+    this.group.add(l, l.target);
+  }
+  private snap = new THREE.Matrix4();
+  /** Keeps the shadows of people around the player. They move by whole pixels, so their edges stay still. */
+  follow(p: THREE.Vector3) {
+    const l = this.movers, c = l.shadow.camera, u = (c.right - c.left) / l.shadow.mapSize.x, v = (c.top - c.bottom) / l.shadow.mapSize.y;
+    this.snap.lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+    const q = p.clone().applyMatrix4(this.snap.clone().invert());
+    q.set(Math.round(q.x / u) * u, Math.round(q.y / v) * v, q.z).applyMatrix4(this.snap);
+    l.target.position.copy(q);
+    l.position.copy(q).addScaledVector(this.sunDir, c.far / 2);
+    l.updateMatrixWorld();
+    l.target.updateMatrixWorld();
+  }
+
+  /** Calls f with every square that an oriented rectangle touches. */
+  private spread(x: number, z: number, hx: number, hz: number, c: number, s: number, f: (k: number) => void) {
+    const ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz, m = BUCKET * 0.71;
+    const i0 = Math.max(0, Math.floor((x - ex - this.bx) / BUCKET)), i1 = Math.min(this.bw - 1, Math.floor((x + ex - this.bx) / BUCKET)), j0 = Math.max(0, Math.floor((z - ez - this.bz) / BUCKET)), j1 = Math.min(this.bh - 1, Math.floor((z + ez - this.bz) / BUCKET));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = this.bx + (i + 0.5) * BUCKET - x, pz = this.bz + (j + 0.5) * BUCKET - z;
+      if (Math.abs(c * px - s * pz) < hx + m && Math.abs(s * px + c * pz) < hz + m) f(j * this.bw + i);
+    }
+  }
+  /** Adds something to bump into. Doors switch theirs off while they are open. */
+  add(c: Collider) {
+    this.cols.push(c);
+    this.spread(c.x, c.z, c.hx, c.hz, c.c, c.s, (k) => (this.buckets[k] ??= []).push(c));
+    return c;
+  }
+
+  /** The bare ground of a big place, in square pieces. */
+  private terrain(r: THREE.WebGLRenderer, G: GroundData) {
+    const g = this.grounds!, X = (G.nx - 1) * G.step, Z = (G.nz - 1) * G.step, H = this.high!;
+    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? []));
+    void r;
+    const n = Math.round(CHUNK / G.step), e = G.step;
+    const h = (i: number, j: number) => H[Math.min(G.nz - 1, Math.max(0, j)) * G.nx + Math.min(G.nx - 1, Math.max(0, i))];
+    for (let cj = 0; cj < G.nz - 1; cj += n) for (let ci = 0; ci < G.nx - 1; ci += n) {
+      const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], zone: number[] = [];
+      for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
+        const x = G.x + (ci + i) * e, z = G.z + (cj + j) * e, v = new THREE.Vector3(h(ci + i - 1, cj + j) - h(ci + i + 1, cj + j), 2 * e, h(ci + i, cj + j - 1) - h(ci + i, cj + j + 1)).normalize();
+        P.push(x, h(ci + i, cj + j), z);
+        N.push(v.x, v.y, v.z);
+        U.push((x - G.x) / X, (z - G.z) / Z);
+        zone.push(this.reflects(x, z));
+        if (i < w && j < d) { const a = j * (w + 1) + i, b = a + w + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
+      }
+      const q = new THREE.BufferGeometry();
+      q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      q.setAttribute('uv1', new THREE.Float32BufferAttribute(U, 2));
+      q.setAttribute('aZone', new THREE.Float32BufferAttribute(zone, 1));
+      q.setIndex(I);
+      const m = new THREE.Mesh(q, mat);
+      m.receiveShadow = true;
+      m.renderOrder = 2;
+      m.matrixAutoUpdate = false;
+      this.group.add(m);
+    }
   }
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
@@ -155,7 +285,8 @@ export class Level {
     });
     const n = parts.reduce((k, { from }) => k + from.length, 0), f = (k: number) => new Float32Array(n * k);
     const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
-    const all: number[] = [], cast: number[] = [];
+    const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], keys = new Map<string, number>();
+    const piece = (x: number, z: number) => { const k = this.big ? `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}` : ''; if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); } return keys.get(k)!; };
     const A = new THREE.Vector3(), B = new THREE.Vector3();
     let at = 0;
     for (const { g, name, from, tri } of parts) {
@@ -174,8 +305,10 @@ export class Level {
       }
       for (let i = 0; i < tri.length; i += 3) {
         const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 3);
-        all.push(...t);
-        if (name !== 'paper' && kind !== 3) cast.push(...t);
+        const c = piece((P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3);
+        all[c].push(...t);
+        if (name !== 'paper' && kind !== 3) cast[c].push(...t);
+        if (kind !== 3) bare_[c].push(...t);
         // directions in which the tile's axes run over the surface
         A.fromBufferAttribute(P, q[1]).sub(B.fromBufferAttribute(P, q[0]));
         const e1 = A.clone(), e2 = A.fromBufferAttribute(P, q[2]).sub(B).clone();
@@ -189,43 +322,72 @@ export class Level {
     const attr: Record<string, THREE.BufferAttribute> = {};
     for (const [k, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['aTan', tan, 3], ['aBit', bit, 3], ['aGr', gr, 2], ['aMat', am, 4], ['aCol', col, 4]] as [string, Float32Array, number][]) attr[k] = new THREE.BufferAttribute(a, s);
     const geo = (ix: number[], names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); q.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); return q; };
-    const bare = geo(cast, ['position']);
-    this.mesh = new THREE.Mesh(geo(all), mat);
-    this.mesh.receiveShadow = true;
-    this.mesh.renderOrder = 1;
-    // only its depth, first of all: whatever a wall hides is then never shaded
-    const depth = new THREE.Mesh(bare, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-    depth.renderOrder = -4;
-    const shade = new THREE.Mesh(bare, new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide }));
-    shade.castShadow = true;
-    shade.layers.set(SHADE);
-    for (const o of [this.mesh, depth, shade]) { o.frustumCulled = false; o.matrixAutoUpdate = false; this.group.add(o); }
+    const thin = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), dull = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
+    all.forEach((list, i) => {
+      const box = new THREE.Sphere();
+      if (this.big) { const b = new THREE.Box3(); for (const k of list) b.expandByPoint(A.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); b.getBoundingSphere(box); }
+      const mesh = new THREE.Mesh(geo(list), mat);
+      mesh.receiveShadow = true;
+      mesh.renderOrder = 1;
+      this.pieces.push(mesh);
+      // only its depth, first of all: whatever a wall hides is then never shaded
+      const depth = new THREE.Mesh(geo(bare_[i], ['position']), thin);
+      depth.renderOrder = -4;
+      const shade = new THREE.Mesh(geo(cast[i], ['position']), dull);
+      shade.castShadow = true;
+      shade.layers.set(SHADE);
+      for (const o of [mesh, depth, shade]) { o.frustumCulled = this.big; if (this.big) o.geometry.boundingSphere = box; o.matrixAutoUpdate = false; this.group.add(o); }
+    });
   }
 
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
   reflects(x: number, z: number) { const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
   private outside(x: number, z: number) { const b = this.data.inside; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
-  /** Height of the ground, which is lower in water. */
-  ground(x: number, z: number) { for (const p of this.pits) if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) return p[4]; return 0; }
+  /** Height of the bare ground. */
+  land(x: number, z: number) {
+    const G = this.data.ground, H = this.high;
+    if (!G || !H) return 0;
+    const u = Math.min(Math.max((x - G.x) / G.step, 0), G.nx - 1.001), v = Math.min(Math.max((z - G.z) / G.step, 0), G.nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * G.nx + i;
+    // the same two triangles as in the picture
+    return b > a ? H[k] + (H[k + G.nx] - H[k]) * b + (H[k + G.nx + 1] - H[k + G.nx]) * a : H[k] + (H[k + 1] - H[k]) * a + (H[k + G.nx + 1] - H[k + 1]) * b;
+  }
+  /** Height someone stands at: water, a floor or the ground. */
+  ground(x: number, z: number) {
+    for (const p of this.pits) if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) return p[4];
+    const f = this.floors[Math.floor((z - this.bz) / BUCKET) * this.bw + Math.floor((x - this.bx) / BUCKET)];
+    let y = -Infinity;
+    if (f) for (const d of f) {
+      const px = x - d.x, pz = z - d.z, u = d.c * px - d.s * pz, w = d.s * px + d.c * pz;
+      if (Math.abs(u) <= d.hx && Math.abs(w) <= d.hz) y = Math.max(y, d.y0 + ((d.y1 - d.y0) * (u + d.hx)) / (2 * d.hx));
+    }
+    return y > -Infinity ? y : this.land(x, z);
+  }
+  /** Depth of the water over the ground here, 0 on dry land. */
+  wet(x: number, z: number) { return this.data.water === undefined ? 0 : Math.max(0, this.data.water - this.ground(x, z)); }
 
   /** Switches the electricity. */
   power(on: boolean) {
     this.powered = on;
     this.bulbs.value = on ? 1 : 0;
-    this.mesh.material.lightMap = on ? this.maps2.on : this.maps2.off;
+    this.mat.lightMap = on ? this.maps2.on : this.maps2.off;
+    if (this.land_ && this.grounds) this.land_.lightMap = on ? this.grounds.on : this.grounds.off;
+    this.flora?.power(on);
     if (this.data.flood) this.sun.intensity = on ? this.data.sunE[0] : 0;
   }
-  tick(t: number) { this.clock.value = t % 1000; }
+  tick(t: number, cam?: THREE.PerspectiveCamera) { this.clock.value = t % 1000; if (cam) this.flora?.update(cam, t); }
 
   get look() { return this.data.look; }
   get eyes() { return this.data.eyes; }
   get roofs() { return this.data.roofs ?? []; }
   get heavy() { return this.data.heavy; }
+  get fog() { return this.data.fog ?? [0, 0, 0, 0]; }
+  get reach() { return this.data.reach ?? 16; }
   indoors(x: number, z: number) { return this.roofs.some((b) => x > b[0] && x < b[1] && z > b[2] && z < b[3]); }
   /** Gives back the graphics memory. */
   dispose() {
-    for (const t of [this.maps2.on, this.maps2.off, this.maps.color, this.maps.bump, this.maps.grime, this.weave, ...this.env]) t.dispose();
+    for (const t of [this.maps2.on, this.maps2.off, this.maps.color, this.maps.bump, this.maps.grime, this.weave, ...this.env, ...(this.grounds ? [this.grounds.on, this.grounds.off, this.grounds.splat] : [])]) t.dispose();
+    this.flora?.dispose();
     this.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose?.(); });
     for (const l of [this.sun, this.movers]) l.dispose();
   }
@@ -233,15 +395,15 @@ export class Level {
   get tiles() { return [this.maps.color, this.maps.bump]; }
 
   /** Can sunlight touch someone standing at p? */
-  sunny(p: THREE.Vector3) { return this.sun.intensity > 0 && this.lit[Math.floor((p.z - this.gz) / CELL) * this.gw + Math.floor((p.x - this.gx) / CELL)] === 1; }
+  sunny(p: THREE.Vector3) { return this.sun.intensity > 0 && (this.big || this.lit[Math.floor((p.z - this.gz) / this.cell) * this.gw + Math.floor((p.x - this.gx) / this.cell)] === 1); }
 
   private sky() {
     const s = this.data.sky;
     const m = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: { c: { value: new THREE.Vector3(s[0], s[1], s[2]) }, d: { value: this.sunDir } },
-      vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
-      fragmentShader: `uniform vec3 c, d; varying vec3 v;
+      uniforms: { c: { value: new THREE.Vector3(s[0], s[1], s[2]) }, d: { value: this.sunDir }, mist: { value: new THREE.Vector3(...this.fog) } },
+      vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position = vec4( p.xy, p.w * .99999, p.w ); }',
+      fragmentShader: `uniform vec3 c, d, mist; varying vec3 v;
         float h( float x ) { return fract( sin( x * 91.7 ) * 4375.5 ); }
         float n( float x ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( h( i ), h( i + 1. ), f ); }
         void main(){ vec3 q = normalize( v ), k; float a = atan( q.x, q.z ), y = q.y;
@@ -256,11 +418,13 @@ export class Level {
           // sunrise behind ridges, paler with distance
           float s = max( dot( q, d ), 0. ), g = exp( -max( y, 0. ) * 3.4 ); vec2 f = normalize( d.xz ); float t = dot( normalize( q.xz + 1e-5 ), f ) * .5 + .5;
           k = mix( c * vec3( .62, .80, 1.12 ), mix( c * vec3( 1.05, .95, .95 ), vec3( 3.1, 1.55, .72 ), t * t ), g ) + vec3( 1., .62, .30 ) * ( pow( s, 420. ) * 60. + pow( s, 12. ) * 1.5 );
-          for ( int i = 0; i < 4; i++ ) { float o = float( i ), r = .135 - o * .040 + ( .060 - o * .006 ) * ( n( a * ( 3. + o * 2.3 ) + o * 7. ) + .4 * n( a * ( 11. + o * 5. ) + o ) ) - .035; k = mix( k, mix( vec3( .85, .72, .74 ), vec3( .075, .095, .070 ), o / 3. ) * ( .7 + .6 * t ), 1. - smoothstep( r - .0025, r + .0025, y ) ); }`][this.data.backdrop] + `
+          for ( int i = 0; i < 4; i++ ) { float o = float( i ), r = .135 - o * .040 + ( .060 - o * .006 ) * ( n( a * ( 3. + o * 2.3 ) + o * 7. ) + .4 * n( a * ( 11. + o * 5. ) + o ) ) - .035; k = mix( k, mix( vec3( .85, .72, .74 ), vec3( .075, .095, .070 ), o / 3. ) * ( .7 + .6 * t ), 1. - smoothstep( r - .0025, r + .0025, y ) ); }`, `
+          // pale morning over the forest, drowned in mist near the horizon
+          float s = max( dot( q, d ), 0. ); k = c * mix( vec3( 1.5, 1.45, 1.25 ), vec3( .62, .86, 1.15 ), smoothstep( .1, .9, y ) ) * ( .82 + .36 * n( a * 2. + y * 5. ) * smoothstep( 0., .4, y ) ); k += vec3( 1., .80, .50 ) * ( pow( s, 900. ) * 90. + pow( s, 24. ) * 3. + pow( s, 5. ) * .5 ); k = mix( mist * 1.15, k, smoothstep( .02, .45, y ) );`][this.data.backdrop] + `
           gl_FragColor = vec4( k, 1. ); }`,
     });
-    const o = new THREE.Mesh(new THREE.SphereGeometry(110, 48, 32), m);
-    o.position.set(0, 1.5, 12);
+    const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m);
+    o.frustumCulled = false;
     o.renderOrder = 10; // last, so only what the windows show is painted
     return o;
   }
@@ -268,9 +432,11 @@ export class Level {
   /** Capture reflections once per room. */
   capture(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     const pm = new THREE.PMREMGenerator(renderer);
-    this.env = this.data.eyes.map((p) => {
+    const quick = import.meta.env.DEV && location.search.includes('rapido');
+    this.env = this.data.eyes.slice(0, quick ? 1 : 6).map((p) => {
+      this.flora?.around(new THREE.Vector3(p[0], p[1], p[2]));
       const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
-      const cam = new THREE.CubeCamera(0.05, 150, rt);
+      const cam = new THREE.CubeCamera(0.05, 170, rt);
       cam.position.set(p[0], p[1], p[2]);
       cam.update(renderer, scene);
       const t = pm.fromCubemap(rt.texture).texture;
@@ -278,15 +444,21 @@ export class Level {
       return t;
     });
     pm.dispose();
+    this.flora?.around(null);
+    while (this.env.length < 6) this.env.push(this.env[0]);
     this.envs.value = this.env;
-    this.mesh.material.envMap = this.env[0];
-    this.mesh.material.needsUpdate = true;
+    for (const m of [this.mat, this.land_]) if (m) { m.envMap = this.env[0]; m.needsUpdate = true; }
   }
 
   /** Trilinear lookup of the baked ambient cube. */
   probe(p: THREE.Vector3, out: THREE.Vector3[]) {
-    const { origin: o, step: s, dim: d } = this.data.probes, data = this.powered ? this.amb.on : this.amb.off;
-    const f = [(p.x - o[0]) / s[0], (p.y - o[1]) / s[1], (p.z - o[2]) / s[2]].map((v, i) => Math.min(Math.max(v, 0), d[i] - 1.001));
+    let g = this.probes[0];
+    // small rooms have a finer grid of their own
+    for (let i = 1; i < this.probes.length; i++) { const q = this.probes[i]; if (p.x > q.o[0] - q.s[0] * 0.6 && p.x < q.o[0] + q.s[0] * (q.d[0] - 0.4) && p.z > q.o[2] - q.s[2] * 0.6 && p.z < q.o[2] + q.s[2] * (q.d[2] - 0.4)) { g = q; break; } }
+    const { o, s, d, ys } = g, data = this.powered ? g.on : g.off, y = p.y - (this.big ? this.ground(p.x, p.z) : 0);
+    let iy_ = 0;
+    while (iy_ < ys.length - 2 && y > ys[iy_ + 1]) iy_++;
+    const f = [(p.x - o[0]) / s[0], iy_ + (y - ys[iy_]) / (ys[iy_ + 1] - ys[iy_]), (p.z - o[2]) / s[2]].map((v, i) => Math.min(Math.max(v, 0), d[i] - 1.001));
     const b = f.map(Math.floor);
     for (const v of out) v.set(0, 0, 0);
     for (let k = 0; k < 8; k++) {
@@ -301,27 +473,68 @@ export class Level {
     }
   }
 
+  /** Where a ray meets the bare ground. */
+  private down(o: THREE.Vector3, d: THREE.Vector3, max: number) {
+    if (!this.high) return d.y < 0 && -o.y / d.y > 0 ? -o.y / d.y : Infinity;
+    if (d.y > 0.75) return Infinity;
+    let t = 0, h = o.y - this.land(o.x, o.z), was = 0;
+    if (h <= 0) return Infinity;
+    // no slope is steeper than about 45 degrees, so a share of the height is always a safe step
+    while (t < max) {
+      was = t;
+      t += Math.max(0.22, h * 0.6);
+      const k = o.y + d.y * t - this.land(o.x + d.x * t, o.z + d.z * t);
+      if (k <= 0) { const u = was + ((t - was) * h) / (h - k); return u; }
+      h = k;
+    }
+    return Infinity;
+  }
   raycast(o: THREE.Vector3, d: THREE.Vector3, max: number): RayHit | null {
-    let best = max, ax = -1, sg = 0, hit: Collider | null = null;
-    if (d.y < 0 && -o.y / d.y > 0 && -o.y / d.y < best) { best = -o.y / d.y; ax = 3; }
-    const iy = 1 / (d.y || 1e-9);
-    for (const c of this.cols) {
-      if (c.mat === 'edge') continue; // keeps feet out of the water, nothing else
+    let best = max, ax = -1, sg = 0, hit: Collider | null = null, rx_ = 0, rz_ = 0;
+    const g = this.down(o, d, max);
+    if (g < best) { best = g; ax = 3; }
+    const iy = 1 / (d.y || 1e-9), stamp = ++this.stamp, { bw, bh, bx, bz } = this;
+    const test = (c: Collider) => {
+      if (c.off || c.mat === 'edge') return; // keeps feet out of the water, nothing else
       const px = o.x - c.x, pz = o.z - c.z;
+      if (c.round) {
+        const a = d.x * d.x + d.z * d.z, b = px * d.x + pz * d.z, k = px * px + pz * pz - c.hx * c.hx, q = b * b - a * k;
+        if (q < 0 || k < 0 || a < 1e-9) return;
+        const t = (-b - Math.sqrt(q)) / a, y = o.y + d.y * t;
+        if (t <= 0 || t >= best) return;
+        if (Math.abs(y - c.y) <= c.hy) { best = t; hit = c; ax = 4; rx_ = (px + d.x * t) / c.hx; rz_ = (pz + d.z * t) / c.hx; return; }
+        const u = (c.y + c.hy - o.y) * iy, x = px + d.x * u, z = pz + d.z * u;
+        if (d.y < 0 && u > 0 && u < best && x * x + z * z < c.hx * c.hx) { best = u; hit = c; ax = 1; sg = 1; }
+        return;
+      }
       const ix = 1 / (c.c * d.x - c.s * d.z || 1e-9), iz = 1 / (c.s * d.x + c.c * d.z || 1e-9);
       const x = -(c.c * px - c.s * pz) * ix, y = (c.y - o.y) * iy, z = -(c.s * px + c.c * pz) * iz;
       const rx = c.hx * Math.abs(ix), ry = c.hy * Math.abs(iy), rz = c.hz * Math.abs(iz);
       const t0 = Math.max(x - rx, y - ry, z - rz);
-      if (t0 <= 0 || t0 >= best || t0 > Math.min(x + rx, y + ry, z + rz)) continue;
+      if (t0 <= 0 || t0 >= best || t0 > Math.min(x + rx, y + ry, z + rz)) return;
       best = t0;
       hit = c;
       ax = t0 === x - rx ? 0 : t0 === y - ry ? 1 : 2;
       sg = -Math.sign(ax === 0 ? ix : ax === 1 ? iy : iz);
+    };
+    // square by square along the ray, until nothing nearer can follow
+    let i = Math.floor((o.x - bx) / BUCKET), j = Math.floor((o.z - bz) / BUCKET), t = 0;
+    const si = d.x > 0 ? 1 : -1, sj = d.z > 0 ? 1 : -1, dx = Math.abs(BUCKET / (d.x || 1e-12)), dz = Math.abs(BUCKET / (d.z || 1e-12));
+    let tx = ((i + (si > 0 ? 1 : 0)) * BUCKET + bx - o.x) / (d.x || 1e-12 * si), tz = ((j + (sj > 0 ? 1 : 0)) * BUCKET + bz - o.z) / (d.z || 1e-12 * sj);
+    while (t <= best) {
+      if (i >= 0 && j >= 0 && i < bw && j < bh) { const l = this.buckets[j * bw + i]; if (l) for (const c of l) if (c.q !== stamp) { c.q = stamp; test(c); } }
+      else if ((i < 0 && si < 0) || (j < 0 && sj < 0) || (i >= bw && si > 0) || (j >= bh && sj > 0)) break;
+      if (tx < tz) { t = tx; tx += dx; i += si; } else { t = tz; tz += dz; j += sj; }
     }
     if (ax < 0) return null;
-    if (!hit) return { t: best, n: new THREE.Vector3(0, 1, 0), mat: 'floor' };
+    const c = hit as Collider | null;
+    if (!c) {
+      const x = o.x + d.x * best, z = o.z + d.z * best, e = 0.25;
+      return { t: best, n: this.high ? new THREE.Vector3(this.land(x - e, z) - this.land(x + e, z), 2 * e, this.land(x, z - e) - this.land(x, z + e)).normalize() : new THREE.Vector3(0, 1, 0), mat: this.high ? 'earth' : 'floor' };
+    }
+    if (ax === 4) return { t: best, n: new THREE.Vector3(rx_, 0, rz_), mat: c.mat };
     const nx = ax === 0 ? sg : 0, nz = ax === 2 ? sg : 0;
-    return { t: best, n: new THREE.Vector3(hit.c * nx + hit.s * nz, ax === 1 ? sg : 0, -hit.s * nx + hit.c * nz), mat: hit.mat };
+    return { t: best, n: new THREE.Vector3(c.c * nx + c.s * nz, ax === 1 ? sg : 0, -c.s * nx + c.c * nz), mat: c.mat };
   }
 
   clear(a: THREE.Vector3, b: THREE.Vector3) {
@@ -331,37 +544,72 @@ export class Level {
   }
 
   /** Push a vertical cylinder out of everything between y0 and y1. */
-  resolve(p: THREE.Vector3, r: number, y0: number, y1: number, limp = false) {
-    for (let it = 0; it < 2; it++) for (const c of this.cols) {
-      if (c.y + c.hy < y0 || c.y - c.hy > y1 || (limp && c.mat === 'edge')) continue;
-      const px = p.x - c.x, pz = p.z - c.z;
-      const lx = c.c * px - c.s * pz, lz = c.s * px + c.c * pz;
-      const qx = Math.min(Math.max(lx, -c.hx), c.hx), qz = Math.min(Math.max(lz, -c.hz), c.hz);
-      let dx = lx - qx, dz = lz - qz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-9) {
-        const d = Math.sqrt(d2), k = (r - d) / d;
-        dx *= k; dz *= k;
-      } else {
-        const ex = c.hx - Math.abs(lx), ez = c.hz - Math.abs(lz);
-        dx = ex < ez ? Math.sign(lx) * (ex + r) : 0;
-        dz = ex < ez ? 0 : Math.sign(lz) * (ez + r);
+  resolve(p: THREE.Vector3, r: number, y0: number, y1: number, limp = false, plan = false) {
+    for (let it = 0; it < 2; it++) {
+      const stamp = ++this.stamp, i0 = Math.max(0, Math.floor((p.x - r - this.bx) / BUCKET)), i1 = Math.min(this.bw - 1, Math.floor((p.x + r - this.bx) / BUCKET)), j0 = Math.max(0, Math.floor((p.z - r - this.bz) / BUCKET)), j1 = Math.min(this.bh - 1, Math.floor((p.z + r - this.bz) / BUCKET));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const c of this.buckets[j * this.bw + i] ?? NONE) {
+        if (c.q === stamp) continue;
+        c.q = stamp;
+        if (c.off || c.y + c.hy < y0 || c.y - c.hy > y1 || (limp && c.mat === 'edge') || (plan && c.door)) continue;
+        const px = p.x - c.x, pz = p.z - c.z;
+        if (c.round) {
+          const d = Math.hypot(px, pz), k = r + c.hx;
+          if (d < k) { if (d > 1e-5) { p.x = c.x + (px / d) * k; p.z = c.z + (pz / d) * k; } else p.x += k; }
+          continue;
+        }
+        const lx = c.c * px - c.s * pz, lz = c.s * px + c.c * pz;
+        const qx = Math.min(Math.max(lx, -c.hx), c.hx), qz = Math.min(Math.max(lz, -c.hz), c.hz);
+        let dx = lx - qx, dz = lz - qz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= r * r) continue;
+        if (d2 > 1e-9) {
+          const d = Math.sqrt(d2), k = (r - d) / d;
+          dx *= k; dz *= k;
+        } else {
+          const ex = c.hx - Math.abs(lx), ez = c.hz - Math.abs(lz);
+          dx = ex < ez ? (lx < 0 ? -1 : 1) * (ex + r) : 0;
+          dz = ex < ez ? 0 : (lz < 0 ? -1 : 1) * (ez + r);
+        }
+        p.x += c.c * dx + c.s * dz;
+        p.z += -c.s * dx + c.c * dz;
       }
-      p.x += c.c * dx + c.s * dz;
-      p.z += -c.s * dx + c.c * dz;
     }
+  }
+  /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
+  tread(p: THREE.Vector3, ax: number, az: number, y: number) {
+    let g = this.ground(p.x, p.z);
+    if (g > y + 0.42) {
+      // slide along the edge if one of the two directions is free
+      const u = this.ground(p.x, az), w = this.ground(ax, p.z);
+      if (u <= y + 0.42) { p.z = az; g = u; } else if (w <= y + 0.42) { p.x = ax; g = w; } else { p.x = ax; p.z = az; g = this.ground(ax, az); }
+    }
+    return g;
   }
 
   private blocked(x: number, z: number, r: number) {
     if (this.outside(x, z)) return true;
-    const p = new THREE.Vector3(x, 0, z);
-    this.resolve(p, r, 0.3, 1.7);
+    const p = new THREE.Vector3(x, 0, z), y = this.ground(x, z);
+    if (this.data.water !== undefined && y < this.data.water - 0.7) return true;
+    this.resolve(p, r, y + 0.34, y + 1.7, false, true);
     return Math.hypot(p.x - x, p.z - z) > 1e-4;
   }
 
+  /** Works out again where one can walk, after something heavy came down near p. */
+  refit(p: THREE.Vector3, r: number) {
+    this.known.clear();
+    const c = this.cell, i0 = Math.max(0, Math.floor((p.x - r - this.gx) / c)), i1 = Math.min(this.gw - 1, Math.floor((p.x + r - this.gx) / c)), j0 = Math.max(0, Math.floor((p.z - r - this.gz) / c)), j1 = Math.min(this.gh - 1, Math.floor((p.z + r - this.gz) / c));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.grid[j * this.gw + i] = this.blocked(this.gx + (i + 0.5) * c, this.gz + (j + 0.5) * c, 0.3) ? 1 : 0;
+  }
+  /** Takes back whatever was added after `n`, for a new round. */
+  strip(n: number) {
+    if (this.cols.length <= n) return;
+    const gone = new Set(this.cols.splice(n));
+    for (const k in this.buckets) { const b = this.buckets[k]; if (b?.some((c) => gone.has(c))) this.buckets[k] = b.filter((c) => !gone.has(c)); }
+    for (const c of gone) this.refit(new THREE.Vector3(c.x, 0, c.z), Math.max(c.hx, c.hz) + 1);
+  }
+  get size() { return this.cols.length; }
   free(x: number, z: number) {
-    const i = Math.floor((x - this.gx) / CELL), j = Math.floor((z - this.gz) / CELL);
+    const i = Math.floor((x - this.gx) / this.cell), j = Math.floor((z - this.gz) / this.cell);
     return i >= 0 && j >= 0 && i < this.gw && j < this.gh && !this.grid[j * this.gw + i];
   }
   /**
@@ -374,12 +622,13 @@ export class Level {
     for (let n = 0; n < 84 && good < 7; n++) {
       const r = 0.6 + (n / 84) * reach, a = a0 + n * 2.4, x = from.x + Math.cos(a) * r, z = from.z + Math.sin(a) * r, dx = x - threat.x, dz = z - threat.z, d = Math.hypot(dx, dz);
       if (d < 3.2 || !this.free(x, z) || taken.some((t) => Math.hypot(t.x - x, t.z - z) < 1.6)) continue;
-      if (this.clear(threat, p.set(x, 0.95, z))) continue;
-      const low = this.clear(threat, p.set(x, 1.55, z));
+      const y = this.ground(x, z);
+      if (Math.abs(y - from.y) > 2 || this.clear(threat, p.set(x, y + 0.95, z))) continue;
+      const low = this.clear(threat, p.set(x, y + 1.55, z));
       let peek: THREE.Vector3 | null = low ? new THREE.Vector3(x, 0, z) : null;
       if (!peek) for (const s of [0.65, -0.65, 1.0, -1.0]) {
         const X = x - (dz / d) * s, Z = z + (dx / d) * s;
-        if (this.free(X, Z) && this.clear(threat, q.set(X, 1.5, Z))) { peek = new THREE.Vector3(X, 0, Z); break; }
+        if (this.free(X, Z) && this.clear(threat, q.set(X, this.ground(X, Z) + 1.5, Z))) { peek = new THREE.Vector3(X, 0, Z); break; }
       }
       if (!peek) continue;
       good++;
@@ -389,9 +638,18 @@ export class Level {
     return best;
   }
 
-  /** A* on a 25 cm grid, then pulled straight where there is room. */
+  /** A* on a fine grid, then pulled straight where there is room. */
   path(a: THREE.Vector3, b: THREE.Vector3, toll?: (x: number, z: number) => number): THREE.Vector3[] {
-    const { gx: GX, gz: GZ, gw: GW, gh: GH } = this;
+    // rounds repeat, so the same way is asked for again and again
+    const key_ = toll ? '' : [a.x, a.z, b.x, b.z].map((v) => Math.floor(v / this.cell)).join(), known = key_ ? this.known.get(key_) : undefined;
+    if (known) return known.map((v) => v.clone());
+    const way = this.seek(a, b, toll);
+    if (key_ && way.length) { if (this.known.size > 400) this.known.clear(); this.known.set(key_, way.map((v) => v.clone())); }
+    return way;
+  }
+  private known = new Map<string, THREE.Vector3[]>();
+  private seek(a: THREE.Vector3, b: THREE.Vector3, toll?: (x: number, z: number) => number): THREE.Vector3[] {
+    const { gx: GX, gz: GZ, gw: GW, gh: GH, cell: CELL, rise: Y } = this, climb = CELL * 1.05 + 0.06;
     const cell = (v: THREE.Vector3) => {
       const i = Math.floor((v.x - GX) / CELL), j = Math.floor((v.z - GZ) / CELL);
       for (let r = 0; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
@@ -405,7 +663,7 @@ export class Level {
     if (s < 0 || g < 0) return [];
     const cost = (this.cost ??= new Float64Array(GW * GH)).fill(Infinity), from = (this.from ??= new Int32Array(GW * GH)).fill(-1);
     // a detour does not have to be the best one, so its search leans towards the goal and ends sooner
-    const gi = g % GW, gj = (g / GW) | 0, eager = toll ? 1.7 : 1.04;
+    const gi = g % GW, gj = (g / GW) | 0, eager = toll ? 1.7 : this.big ? 1.25 : 1.04;
     const h = (n: number) => { const x = (n % GW) - gi, y = ((n / GW) | 0) - gj; return Math.sqrt(x * x + y * y) * eager; };
     const key: number[] = [], val: number[] = [];
     const push = (k: number, v: number) => {
@@ -433,6 +691,7 @@ export class Level {
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const k = n + dj * GW + di;
         if (k < 0 || k >= GW * GH || k === n || done[k] || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
+        if (Y && Math.abs(Y[k] - Y[n]) > climb) continue;
         const c = cost[n] + (di && dj ? 1.414 : 1) + (toll ? toll(GX + ((k % GW) + 0.5) * CELL, GZ + (((k / GW) | 0) + 0.5) * CELL) : 0);
         if (c < cost[k]) { cost[k] = c; from[k] = n; push(c + h(k), k); }
       }
@@ -444,7 +703,12 @@ export class Level {
     const free = (p: number, q: number) => {
       const x0 = p % GW, y0 = (p / GW) | 0, x1 = q % GW, y1 = (q / GW) | 0;
       const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3);
-      for (let i = 0; i <= k; i++) if (this.grid[Math.round(y0 + ((y1 - y0) * i) / k) * GW + Math.round(x0 + ((x1 - x0) * i) / k)]) return false;
+      let was = p;
+      for (let i = 0; i <= k; i++) {
+        const c = Math.round(y0 + ((y1 - y0) * i) / k) * GW + Math.round(x0 + ((x1 - x0) * i) / k);
+        if (this.grid[c] || (Y && Math.abs(Y[c] - Y[was]) > climb)) return false;
+        was = c;
+      }
       return true;
     };
     const out: THREE.Vector3[] = [];

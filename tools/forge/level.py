@@ -1,7 +1,7 @@
-"""Levels: geometry, collision, light baked with and without electricity, and light probes.
-`python level.py <edificio|cais|encosta> <outdir> [samples] [size]`. Baked with Cycles; the *direct* light of the
-sun (or of the harbour's flood light) is left out because the game adds it live."""
-import sys, json, struct, base64
+"""Levels: geometry, ground, collision, light baked with and without electricity, and light probes.
+`python level.py <edificio|maiombe|ilha|lobito|leba> <outdir> [samples] [size]`. Baked with Cycles; the *direct* light
+of the sun (or of a flood light) is left out because the game adds it live. The big places live in files of their own."""
+import sys, json, struct, base64, importlib
 import numpy as np
 F = np.float32
 
@@ -19,6 +19,8 @@ MAT = dict(
     lamp=T((.8, .8, .8), rough=.5, kind=2, emit=(11.2, 13., 12.)), lampw=T((.8, .8, .8), rough=.5, kind=2, emit=(15., 9.2, 4.6), boost=2.), sodium=T((.8, .8, .8), rough=.5, kind=2, emit=(40., 18., 4.4), boost=8.), bay=T((.8, .8, .8), rough=.5, kind=2, emit=(30., 31., 28.), boost=3.2), sign=T((.02, .3, .08), rough=.5, kind=2, emit=(.1, 2.6, .7)), window=T((.8, .8, .8), rough=.5, kind=2, emit=(2.6, 1.7, .8)),
 )
 for k, c in dict(cred=(.30, .055, .035), cblue=(.045, .12, .26), cgreen=(.06, .17, .09), cyellow=(.62, .38, .04), cgrey=(.30, .32, .33), cwhite=(.85, .85, .82), crust=(.26, .11, .06)).items(): MAT[k] = tinted('ribs', c)
+for k, v in dict(planks=T((.19, .135, .085), 'planks', 1.5), zinc=T((.26, .22, .20), 'zinc', 1.9, metal=.35), thatch=T((.21, .155, .085), 'thatch', 1.8), bark=T((.14, .115, .085), 'bark', 1.6), mud=T((.21, .095, .045), 'mud', 3.1), sand=T((.52, .42, .29), 'sand', 3.0), azulejo=T((.55, .55, .53), 'azulejo', 1.5), brick=T((.28, .13, .085), 'brick', 1.5), litter=T((.105, .070, .036), 'litter', 2.2), moss=T((.060, .085, .024), 'moss', 1.9)).items(): MAT[k] = v
+MAT['timber'] = tinted('planks', (1.35, 1.12, .82)); MAT['oldwood'] = tinted('planks', (.62, .60, .58)); MAT['ends'] = tinted('wood', (2.6, 2.7, 2.7), per=.7); MAT['tarp'] = tinted('fabric', (.55, 1.5, 2.6)); MAT['canvas'] = tinted('fabric', (3.0, 3.0, 1.7)); MAT['pano'] = tinted('fabric', (6., 1.6, .35)); MAT['bulb'] = T((.8, .8, .8), rough=.5, kind=2, emit=(26., 15., 6.5), boost=9.); MAT['ember'] = T((.05, .02, .01), rough=.9, kind=2, emit=(5.5, 1.3, .16), boost=1.5)
 MAT['steel'] = tinted('metal', (2.6, 2.5, 2.4)); MAT['yellow'] = T((.45, .26, .02), rough=.5); MAT['hull'] = tinted('ribs', (.10, .035, .03), per=6.0); MAT['navy'] = T((.012, .018, .035), rough=.6)
 MAT['cream'] = tinted('fabric', (7.0, 5.9, 4.6)); MAT['rug'] = tinted('fabric', (3.4, .75, .55)); MAT['walnut'] = tinted('wood', (.55, .50, .48)); MAT['dirty'] = tinted('stucco', (.62, .60, .54)); MAT['earth'] = T((.045, .030, .018), rough=.95)
 MATS = list(MAT)
@@ -30,8 +32,34 @@ DENS = {'water': .05, 'hull': .15, 'window': .15, 'pool': .4}  # light detail pe
 nv = 0
 rs = np.random.default_rng(5)
 
+XF = None
+class at:
+    """Builds in a frame of its own: `with at(x, y, z, turn):`"""
+    def __init__(self, x=0, y=0, z=0, r=0): a = np.radians(r); self.a = a; self.R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); self.t = np.array([x, y, z], float)
+    def __enter__(self):
+        global XF
+        self.old = XF; XF = (self.R, self.t, self.a) if XF is None else (XF[0] @ self.R, XF[1] + XF[0] @ self.t, XF[2] + self.a); return self
+    def __exit__(self, *e):
+        global XF
+        XF = self.old
+def here(x, y, z): p = np.array([x, y, z], float); return p if XF is None else XF[0] @ p + XF[1]
+turned = lambda: 0. if XF is None else float(XF[2])
+def put(x, y, z, hx, hy, hz, a, m): p = here(x, y, z); col.append([*map(float, p), float(hx), float(hy), float(hz), float(a) + turned(), m])
+def rod(x, y, z, r, hy, m='bark'):
+    """Upright round thing to bump into: a trunk, a pillar, a drum."""
+    p = here(x, y, z); col.append([*map(float, p), float(r), float(hy), -1., 0., m])
+doors, decks, props = [], [], []
+def leaf(x, z, turn, w=1.0, h=2.05, kind='tabua', side=1, y=0, lock=None, name=None, open_=False):
+    """A door that moves. x, z: the hinge; turn: where the closed leaf points; side: which way it swings."""
+    p = here(x, y, z); d = dict(p=[round(float(v), 3) for v in p], a=round(float(np.radians(turn) + turned()), 4), w=w, h=h, kind=kind, side=side); d.update({k: v for k, v in dict(lock=lock, name=name, open=open_ or None).items() if v}); doors.append(d)
+def deck(x, z, hx, hz, y0, y1=None, r=0):
+    """Floor above the ground to walk on. It climbs from y0 to y1 along its own x."""
+    p = here(x, 0, z); oy = p[1]; decks.append([round(float(v), 4) for v in (p[0], p[2], hx, hz, np.radians(r) + turned(), oy + y0, oy + (y0 if y1 is None else y1))])
+def prop(model, x, y, z, r=0, s=1.): p = here(x, y, z); props.append(dict(m=model, p=[round(float(v), 3) for v in p], r=round(float(np.radians(r) + turned()), 4), **({'s': s} if s != 1 else {})))
+
 def quad(m, p, n, u):
     global nv
+    if XF is not None: p, n = np.asarray(p) @ XF[0].T + XF[1], np.asarray(n) @ XF[0].T
     pos.append(p); fine.append(np.full(4, DENS.get(m, 1) * (.15 if np.min(np.abs(np.asarray(p)[:, 2])) > 34 else 1))); nor.append(np.repeat([n], 4, 0) if np.ndim(n) == 1 else n); uv.append(u); tri.append(np.array([[0, 1, 2], [0, 2, 3]]) + nv); mat.extend([MATS.index(m)] * 2); nv += 4
 
 def box(m, c, h, r=0, skip='', solid=True, tilt=None):
@@ -48,7 +76,7 @@ def box(m, c, h, r=0, skip='', solid=True, tilt=None):
         else: U = np.stack([W @ t, W @ b], 1) * k + off
         if tl in ('wood', 'parquet') and abs(t @ h) > abs(b @ h): U = U[:, ::-1]
         quad(m, P @ R.T + c, R @ n, U)
-    if solid: col.append([*map(float, c), *map(float, h), float(a), m])
+    if solid: put(*c, *h, a, m)
 
 def tube(m, a, b, r, n=10, caps=False):
     a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L
@@ -245,7 +273,7 @@ def cone(m, a, b, ra, rb, n=12):
         x0, x1 = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n; q = [np.cos(x) * s + np.sin(x) * t for x in (x0, x1)]; nn = [(v + d * (ra - rb) / L) for v in q]; nn = [v / np.linalg.norm(v) for v in nn]; r = max(ra, rb)
         quad(m, np.array([a + q[0] * ra, a + q[1] * ra, b + q[1] * rb, b + q[0] * rb]), np.array([nn[0], nn[1], nn[1], nn[0]]), np.array([[x0 * r, 0], [x1 * r, 0], [x1 * r, L], [x0 * r, L]]) * k)
 
-def solid(x, y, z, hx, hy, hz, m='metal', a=0.): col.append([x, y, z, hx, hy, hz, float(a), m])
+def solid(x, y, z, hx, hy, hz, m='metal', a=0.): put(x, y, z, hx, hy, hz, a, m)
 
 def crate(x, y, z, s, r=0, m='wood'):
     """Shipping crate with a frame."""
@@ -486,77 +514,137 @@ def denoise(E, mask, px, nm):
         I = acc / ws[..., None]
     return np.expm1(I) / 8
 
+def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+_pr = np.random.default_rng(11).random((256, 256))
+def value(x, z, s=0):
+    """Smooth noise, -1..1."""
+    x, z = np.asarray(x, float) + s * 17.31, np.asarray(z, float) + s * 9.17; i, j = np.floor(x).astype(int), np.floor(z).astype(int); u, v = x - i, z - j; u, v = u * u * u * (u * (u * 6 - 15) + 10), v * v * v * (v * (v * 6 - 15) + 10); P = lambda a, b: _pr[a & 255, b & 255]
+    return ((P(i, j) * (1 - u) + P(i + 1, j) * u) * (1 - v) + (P(i, j + 1) * (1 - u) + P(i + 1, j + 1) * u) * v) * 2 - 1
+
+def flora_shade(flora, H):
+    """Rough leaves and trunks that only shade the baked light: squares for foliage, thin prisms for trunks."""
+    r = np.random.default_rng(3); C, S, B = [], [], []
+    for k, a in flora.items():
+        if not len(a): continue
+        x, z, sc = a[:, 0], a[:, 1], a[:, 3]; y = H(x, z); n, hh, rr, q, tr = SHADE_[k]
+        for i in range(n):
+            t = r.random((len(a), 3)); th = t[:, 0] * 2 * np.pi; rad = np.sqrt(t[:, 1]) * rr * sc; C.append(np.stack([x + np.cos(th) * rad, y + sc * (hh[0] + (hh[1] - hh[0]) * t[:, 2]), z + np.sin(th) * rad], 1)); S.append(q * sc * r.uniform(.7, 1.3, len(a)))
+        if tr: B.append(np.stack([x, y, z, tr[0] * sc, tr[1] * sc], 1))
+    C, S = np.concatenate(C), np.concatenate(S); N = r.normal(size=(len(C), 3)) * [1, 1.5, 1]; N /= np.linalg.norm(N, axis=1, keepdims=True); U = np.cross(N, r.normal(size=N.shape)); U /= np.linalg.norm(U, axis=1, keepdims=True); W = np.cross(N, U); h = S[:, None] / 2
+    P = np.stack([C - U * h - W * h, C + U * h - W * h, C + U * h + W * h, C - U * h + W * h], 1).reshape(-1, 3); leaves = (P, np.arange(len(P)).reshape(-1, 4))
+    B = np.concatenate(B) if B else np.zeros((0, 5)); an = np.arange(6) * np.pi / 3; ring = np.stack([np.cos(an), np.sin(an)], 1); V = np.concatenate([np.stack([B[:, None, 0] + ring[None, :, 0] * B[:, None, 3], np.broadcast_to(B[:, None, 1] + e * B[:, None, 4] - .3, (len(B), 6)), B[:, None, 2] + ring[None, :, 1] * B[:, None, 3]], -1) for e in (0, 1)], 1).reshape(-1, 3); o = np.arange(len(B))[:, None] * 12; i = np.arange(6); j = (i + 1) % 6; Q = np.stack([o + i, o + j, o + j + 6, o + i + 6], -1).reshape(-1, 4)
+    return leaves, (V, Q)
+# pieces per plant, height range, radius, size of a piece, trunk (radius, height); all for scale 1
+SHADE_ = dict(gigante=(300, (22, 38), 9., 1.7, (.95, 30)), alto=(92, (11, 21), 3.7, 1.35, (.27, 17)), fino=(14, (3.4, 8.3), 1.3, .85, (.06, 6.5)), dendem=(10, (3.4, 6.), 2.6, .8, (.20, 4.)), coqueiro=(12, (7.2, 8.8), 2.6, .7, (.15, 8)), feto=(3, (.25, .95), .55, .42, None), folha=(4, (.4, 1.7), .45, .45, None), arbusto=(5, (.3, 1.6), .6, .45, None), moita=(1, (.1, .6), .15, .35, None), erva=(1, (.12, .35), .15, .28, None), liana=(3, (2., 9.), .2, .35, None))
+
 def main():
     import bpy, xatlas
     from PIL import Image
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
     global H, CFG
-    CFG = MAPS[sys.argv[1]]; out = sys.argv[2]; spp = int(sys.argv[3]) if len(sys.argv) > 3 else 24; S = int(sys.argv[4]) if len(sys.argv) > 4 else 1024
-    H = CFG['H']; SUN = np.array(CFG['sun'], float); SUN /= np.linalg.norm(SUN); SUN_E = CFG['sunE']; SUN_C = np.array(CFG['sunC']); SKY = np.array(CFG['sky']); flood = CFG.get('flood')
+    name = sys.argv[1]; CFG = MAPS[name] if name in MAPS else importlib.import_module(name).PLACE; out = sys.argv[2]; spp = int(sys.argv[3]) if len(sys.argv) > 3 else 24; S = int(sys.argv[4]) if len(sys.argv) > 4 else 1024
+    H = CFG['H']; SUN = np.array(CFG['sun'], float); SUN /= np.linalg.norm(SUN); SUN_E = CFG['sunE']; SUN_C = np.array(CFG['sunC']); SKY = np.array(CFG['sky']); flood = CFG.get('flood'); land = CFG.get('ground')
     CFG['build']()
     P, N, U, T, M = np.concatenate(pos).astype(F), np.concatenate(nor).astype(F), np.concatenate(uv).astype(F), np.concatenate(tri).astype(np.uint32), np.array(mat)
     area = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); ok = area > 1e-9; T, M = T[ok], M[ok]
     print(len(T), 'tris, area', area.sum() / 2)
-    q4 = P.reshape(-1, 4, 3); mid = q4.mean(1, keepdims=True); PX = (mid + (q4 - mid) * np.concatenate(fine).reshape(-1, 4, 1)).reshape(-1, 3).astype(F); at = xatlas.Atlas(); at.add_mesh(PX, T, N); po = xatlas.PackOptions(); po.resolution = S; po.padding = 3; po.bilinear = True; at.generate(xatlas.ChartOptions(), po)
-    vm, T2, L = at[0]; P, N, U, T = P[vm], N[vm], U[vm], T2.astype(np.uint32); L = L.astype(F); print('atlas', at.width, at.height, round(at.utilization, 2)); W_, H_ = at.width, at.height
+    dens = np.concatenate(fine).reshape(-1, 4, 1) if 'far' not in CFG else np.concatenate(fine).reshape(-1, 4, 1) * CFG['far'](P.reshape(-1, 4, 3).mean(1))[:, None, None]
+    q4 = P.reshape(-1, 4, 3); mid = q4.mean(1, keepdims=True); PX = (mid + (q4 - mid) * dens).reshape(-1, 3).astype(F); at_ = xatlas.Atlas(); at_.add_mesh(PX, T, N); po = xatlas.PackOptions(); po.resolution = S; po.padding = 3; po.bilinear = True; at_.generate(xatlas.ChartOptions(), po)
+    vm, T2, L = at_[0]; P, N, U, T = P[vm], N[vm], U[vm], T2.astype(np.uint32); L = L.astype(F); print('atlas', at_.width, at_.height, round(at_.utilization, 2)); W_, H_ = at_.width, at_.height
     # ---- Cycles
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp; sc.cycles.max_bounces = 7; sc.cycles.diffuse_bounces = 7; sc.cycles.sample_clamp_indirect = 12; sc.cycles.use_denoising = False
     z = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
-    me = bpy.data.meshes.new('w'); me.from_pydata(z(P).tolist(), [], T.tolist()); lay = me.uv_layers.new(name='l'); lay.data.foreach_set('uv', L[T.reshape(-1)].reshape(-1))
-    img = bpy.data.images.new('b', W_, H_, float_buffer=True, alpha=True)
-    for k in MATS:
-        m = bpy.data.materials.new(k); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*MAT[k]['alb'], 1); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = 0
-        if MAT[k]['emit']: e = max(MAT[k]['emit']); b.inputs['Emission Color'].default_value = (*(c / e for c in MAT[k]['emit']), 1)
-        i = nt.nodes.new('ShaderNodeTexImage'); i.image = img; nt.nodes.active = i; me.materials.append(m)
-    me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update(); ob = bpy.data.objects.new('w', me); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    def mesh(name, V, Q, uvs=None):
+        me = bpy.data.meshes.new(name); me.from_pydata(z(V).tolist(), [], Q.tolist())
+        if uvs is not None: me.uv_layers.new(name='l').data.foreach_set('uv', uvs[Q.reshape(-1)].astype(F).reshape(-1))
+        ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); return ob
+    image = lambda n, w, h: bpy.data.images.new(n, w, h, float_buffer=True, alpha=True)
+    def paint(n, alb, img, emit=None, tr=None):
+        m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*alb, 1); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = 0
+        if emit: e = max(emit); b.inputs['Emission Color'].default_value = (*(c / e for c in emit), 1)
+        if tr: t = nt.nodes.new('ShaderNodeBsdfTranslucent'); t.inputs[0].default_value = (*tr, 1); x = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(b.outputs[0], x.inputs[0]); nt.links.new(t.outputs[0], x.inputs[1]); nt.links.new(x.outputs[0], nt.nodes['Material Output'].inputs[0])
+        if img: i = nt.nodes.new('ShaderNodeTexImage'); i.image = img; nt.nodes.active = i
+        return m
+    img = image('b', W_, H_); ob = mesh('w', P, T, L)
+    for k in MATS: ob.data.materials.append(paint(k, MAT[k]['alb'], img, MAT[k]['emit']))
+    ob.data.polygons.foreach_set('material_index', M.astype(np.int32)); ob.data.update()
+    # the ground is a grid with a picture of its own
+    if land:
+        gx0, gx1, gz0, gz1, gs = CFG['extent']; nx, nz = round((gx1 - gx0) / gs) + 1, round((gz1 - gz0) / gs) + 1; X, Z = np.meshgrid(np.linspace(gx0, gx1, nx), np.linspace(gz0, gz1, nz)); Y = land(X, Z); GP = np.stack([X, Y, Z], -1).reshape(-1, 3).astype(F)
+        i = (np.arange(nz - 1)[:, None] * nx + np.arange(nx - 1)[None]).reshape(-1); GT = np.concatenate([np.stack([i, i + nx, i + nx + 1], 1), np.stack([i, i + nx + 1, i + 1], 1)]).astype(np.uint32); e = .3; gn = np.stack([land(X - e, Z) - land(X + e, Z), np.full_like(X, 2 * e), land(X, Z - e) - land(X, Z + e)], -1); gn /= np.linalg.norm(gn, axis=-1, keepdims=True); GN = gn.reshape(-1, 3).astype(F)
+        GU = np.stack([(X - gx0) / (gx1 - gx0), (Z - gz0) / (gz1 - gz0)], -1).reshape(-1, 2).astype(F); GR = CFG.get('groundpx', 512); gi = image('g', GR, GR); go = mesh('g', GP, GT, GU); go.data.materials.append(paint('g', CFG.get('soil', (.10, .072, .040)), gi)); go.data.polygons.foreach_set('use_smooth', [True] * len(GT))
+        fl = CFG.get('flora')
+        if fl:
+            (lv, lq), (tv, tq) = flora_shade(fl, land); o = mesh('leaf', lv, lq); o.data.materials.append(paint('leaf', (.045, .085, .022), None, tr=(.055, .105, .020))); o = mesh('trunk', tv, tq); o.data.materials.append(paint('trunk', (.15, .12, .09), None)); print('shade', len(lq), 'leaves', len(tq) // 6, 'trunks')
+    # small cubes that measure the light in the air, one pixel for each side
+    grids = [dict(g) for g in CFG.get('probes') or [dict(box=CFG['inside'], step=.75, ys=(.4, 1.2, 2.0))]]; allp = []
+    for g in grids:
+        x0, x1, z0, z1 = g['box']; st = g['step']; g['x'], g['z'], g['y'] = np.arange(x0 + st / 3, x1 + st * .4, st), np.arange(z0 + st / 3, z1 + st * .4, st), np.array(g['ys'], float); Q = np.stack(np.meshgrid(g['y'], g['z'], g['x'], indexing='ij'), -1)[..., [2, 0, 1]].reshape(-1, 3)
+        if land: Q[:, 1] += floor_at(land, Q[:, 0], Q[:, 2])
+        g['n'] = len(Q); allp.append(Q)
+    Q = np.concatenate(allp); K = 6 * len(Q); pw = int(np.ceil(np.sqrt(K))); ph = -(-K // pw); pi_ = image('p', pw, ph); c = .015; faces = []
+    for ax in range(3):
+        for sg in (1, -1): n = np.zeros(3); n[ax] = sg; t = np.roll(n, 1) * 1.; b = np.cross(n, t); faces.append(np.stack([n * c - t * c - b * c, n * c + t * c - b * c, n * c + t * c + b * c, n * c - t * c + b * c]))
+    V = (Q[:, None, None] + np.array(faces)[None]).reshape(-1, 3); ij_ = np.arange(K); cu = np.stack([(ij_ % pw + .5) / pw, (ij_ // pw + .5) / ph], 1); d = np.array([[-.49, -.49], [.49, -.49], [.49, .49], [-.49, .49]]) / [pw, ph]; co = mesh('p', V, np.arange(len(V)).reshape(-1, 4), (cu[:, None] + d[None]).reshape(-1, 2)); co.data.materials.append(paint('p', (.5, .5, .5), pi_)); co.hide_render = True; print(len(Q), 'probes', pw, ph)
     li = bpy.data.lights.new('s', 'SUN'); li.energy = SUN_E; li.angle = .009; li.color = SUN_C; lo = bpy.data.objects.new('s', li); sc.collection.objects.link(lo)
-    from mathutils import Vector
     lo.rotation_mode = 'QUATERNION'; lo.rotation_quaternion = Vector((SUN[0], -SUN[2], SUN[1])).to_track_quat('Z', 'Y')
     wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (*(SKY / SKY.max()), 1); bg.inputs[1].default_value = float(SKY.max())
-    def bake(f):
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter=f, margin=0, use_clear=True); a = np.empty(W_ * H_ * 4, F); img.pixels.foreach_get(a); return a.reshape(H_, W_, 4).copy()
+    def bake(f, o=None, im=None):
+        o, im = o or ob, im or img
+        for q in bpy.data.objects: q.select_set(q == o)
+        bpy.context.view_layer.objects.active = o; w, h = im.size; bpy.ops.object.bake(type='DIFFUSE', pass_filter=f, margin=0, use_clear=True); a = np.empty(w * h * 4, F); im.pixels.foreach_get(a); return a.reshape(h, w, 4).copy()
     glow = [(bpy.data.materials[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], max(MAT[k]['emit']) * MAT[k]['boost']) for k in MATS if MAT[k]['emit']]
     def power(on):
         for s, e in glow: s.default_value = e if on else 0
-    sky_ = float(SKY.max())
-    # without electricity: sky and sun. The harbour's only strong light is a lamp too.
-    power(False); li.energy = 0 if flood else SUN_E; day = bake({'DIRECT', 'INDIRECT'})
-    bg.inputs[1].default_value = 0; li.energy = SUN_E; sc.cycles.samples = 8; sun = bake({'DIRECT'})
-    li.energy = SUN_E if flood else 0; power(True); sc.cycles.samples = spp; lit = bake({'DIRECT', 'INDIRECT'})
-    np.savez(f'{out}/raw.npz', day=day, sun=sun, lit=lit); mask = day[..., 3] > .5
-    from scipy.ndimage import distance_transform_edt
+    R = {}
+    def soak(tag, sky, sun, lamps, spp_=None):
+        """Everything that bounces, and what arrives straight from the sky and the lamps. The game adds the sun's direct light itself."""
+        todo = [('', ob, img, spp)] + ([('g', go, gi, spp)] if land else []) + [('p', co, pi_, max(96, spp * 2))]; bg.inputs[1].default_value = float(SKY.max()) if sky else 0; power(lamps)
+        for part, f in (('INDIRECT', sun), ('DIRECT', False)):
+            li.energy = SUN_E if f else 0
+            for q, o, im, n in todo: co.hide_render = q != 'p'; sc.cycles.samples = n; a = bake({part}, o, im); R[tag + q] = a if part == 'INDIRECT' else R[tag + q] + a
+    # without electricity: sky and sun. A flood light is a lamp too, so it goes with the others.
+    soak('day', True, not flood, False); soak('lit', False, bool(flood), True)
+    np.savez(f'{out}/raw.npz', **R); day, lit = R['day'], R['lit']; mask = day[..., 3] > .5
     ij = distance_transform_edt(~mask, return_distances=False, return_indices=True); fill = lambda a: a[ij[0], ij[1]]
-    px, nm = charts(P, N, T, L, W_, H_); d0, l0 = (day, np.maximum(lit - sun, 0)) if flood else (np.maximum(day - sun, 0), lit); E = denoise(d0[..., :3] * np.pi, mask, px, nm); EL = denoise(l0[..., :3] * np.pi, mask, px, nm)
-    E, EL = fill(E), fill(EL); E2 = fill(day[..., :3] * np.pi); E2L = fill(lit[..., :3] * np.pi)
+    px, nm = charts(P, N, T, L, W_, H_); E = fill(denoise(day[..., :3] * np.pi, mask, px, nm)); EL = fill(denoise(lit[..., :3] * np.pi, mask, px, nm))
     SC = CFG['scale']
-    def save(e, name):
+    def save(e, name, q=95):
         e = np.clip(e / SC, 0, 1); e = np.where(e <= .0031308, e * 12.92, 1.055 * np.maximum(e, 1e-9) ** (1 / 2.4) - .055); e += (np.random.default_rng(0).random(e.shape) - .5) / 255
-        Image.fromarray((np.clip(e, 0, 1) * 255 + .5).astype(np.uint8)[::-1]).save(f'{out}/{name}.webp', quality=95, method=5)
-    save(E + EL, 'light'); save(E, 'dark'); print('light mean', (E + EL)[mask].mean(0), 'dark', E[mask].mean(0), 'p99', np.percentile((E + EL)[mask], 99.5, axis=0))
-    # ---- light probes: gather bounced radiance along rays
-    from mathutils.bvhtree import BVHTree
-    bvh = BVHTree.FromPolygons(P.tolist(), T.tolist()); alb = np.array([MAT[k]['alb'] for k in MATS]); emi = np.array([MAT[k]['emit'] or (0, 0, 0) for k in MATS]); K = 192
-    i = np.arange(K) + .5; ph = np.arccos(1 - 2 * i / K); th = np.pi * (1 + 5 ** .5) * i; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); DL = D.tolist()
-    x0, x1, z0, z1 = CFG['inside']; gx, gy, gz = np.arange(x0 + .25, x1 + .3, .75), np.array([.4, 1.2, 2.0]), np.arange(z0 + .15, z1 + .3, .75); G = np.stack(np.meshgrid(gy, gz, gx, indexing='ij'), -1)[..., [2, 0, 1]].reshape(-1, 3)
-    hp, hf = np.zeros((len(G), K, 3), F), np.full((len(G), K), -1, np.int64)
-    for a, g in enumerate(G.tolist()):
-        for q, d in enumerate(DL):
-            h, n, f, dist = bvh.ray_cast(g, d)
-            if h is not None: hp[a, q] = h; hf[a, q] = f
-    hit = hf >= 0; f = hf[hit]; t = T[f]; v0, e1, e2 = P[t[:, 0]], P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]; r = hp[hit] - v0
-    d00, d01, d11, d20, d21 = [(a * b).sum(1) for a, b in ((e1, e1), (e1, e2), (e2, e2), (r, e1), (r, e2))]; den = np.maximum(d00 * d11 - d01 * d01, 1e-14); u, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
-    l = L[t[:, 0]] * (1 - u - w)[:, None] + L[t[:, 1]] * u[:, None] + L[t[:, 2]] * w[:, None]; at_ = np.clip((l[:, 1] * H_).astype(int), 0, H_ - 1), np.clip((l[:, 0] * W_).astype(int), 0, W_ - 1); k = M[f]
-    rad = np.zeros((2, len(G), K, 3)); rad[:, ~hit] = SKY; rad[1][hit] = E2[at_] * alb[k] / np.pi; rad[0][hit] = np.where(emi[k].any(1)[:, None], emi[k], (E2[at_] + E2L[at_]) * alb[k] / np.pi)
-    back = np.zeros(hf.shape, bool); back[hit] = (N[t[:, 0]] * np.broadcast_to(D, (len(G), K, 3))[hit]).sum(1) > 0; rad[:, back] = 0; valid = (back.sum(1) <= K * .25).reshape(len(gy), len(gz), len(gx)); rad = np.minimum(rad, 12)
-    pr = np.zeros((2, len(G), 6, 3), F)
-    for s in range(6):
-        ax = np.zeros(3); ax[s // 2] = 1 - 2 * (s % 2); pr[:, :, s] = np.einsum('agkc,k->agc', rad, np.maximum(D @ ax, 0)) * 4 * np.pi / K
-    pr = pr.reshape(2, len(gy), len(gz), len(gx), 6, 3); ij = distance_transform_edt(~valid, return_distances=False, return_indices=True, sampling=(1, 1, 1)); pr = pr[:, ij[0], ij[1], ij[2]]
+        Image.fromarray((np.clip(e, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{name}.webp', quality=q, method=5)
+    save((E + EL)[::-1], 'light'); save(E[::-1], 'dark'); print('light mean', (E + EL)[mask].mean(0), 'dark', E[mask].mean(0), 'p99', np.percentile((E + EL)[mask], 99.5, axis=0))
+    if land:
+        gd, gl = R['dayg'], R['litg']; so = lambda a: gaussian_filter(a[..., :3] * np.pi, (.8, .8, 0), mode='nearest'); save(so(gd) + so(gl), 'ground', 90)
+        if CFG.get('nightground'): save(so(gd), 'groundoff', 90)
+        print('ground light', (so(gd) + so(gl)).mean((0, 1)))
+        n = CFG.get('splatpx', 1024); a = (np.arange(n) + .5) / n; X, Z = np.meshgrid(gx0 + a * (gx1 - gx0), gz0 + a * (gz1 - gz0)); Image.fromarray((np.clip(CFG['splat'](X, Z), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/splat.webp', quality=88, method=5)
+    # ---- probes: what lies inside a wall takes the value of its neighbour
+    AP, AT = (np.concatenate([P, GP]), np.concatenate([T, GT + len(P)])) if land else (P, T); AN = np.concatenate([N[T[:, 0]], GN[GT[:, 0]]]) if land else N[T[:, 0]]
+    bvh = BVHTree.FromPolygons(AP.tolist(), AT.tolist()); k = 20; i = np.arange(k) + .5; phi = np.arccos(1 - 2 * i / k); th = np.pi * (1 + 5 ** .5) * i; D = np.stack([np.cos(th) * np.sin(phi), np.cos(phi), np.sin(th) * np.sin(phi)], 1).tolist(); back = np.zeros(len(Q))
+    for a, g in enumerate(Q.tolist()):
+        for q in D:
+            h, n, f, dist = bvh.ray_cast(g, q)
+            if f is not None and AN[f] @ q > 0: back[a] += 1
+    valid = back <= k * .25; pd, pl = R['dayp'], R['litp']; get = lambda a: np.maximum(a[..., :3].reshape(-1, 3)[:K].reshape(-1, 6, 3) * np.pi, 0); pr = [get(pd) + get(pl), get(pd)]
     pack = lambda a: base64.b64encode(np.clip(np.round(a.reshape(-1) * 500), 0, 65535).astype(np.uint16).tobytes()).decode()  # 1/500 steps
-    used = [k for i, k in enumerate(MATS) if (M == i).any()]; tiles = sorted({MAT[k]['tile'] for k in used if MAT[k]['tile']} | {'fabric'})
-    json.dump(dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
-                   materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
-                   colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col],
-                   probes=dict(origin=[float(gx[0]), float(gy[0]), float(gz[0])], step=[.75, .8, .75], dim=[len(gx), len(gy), len(gz)], lit=pack(pr[0]), dark=pack(pr[1]))), open(f'{out}/level.json', 'w'), separators=(',', ':'))
+    probes, o = [], 0
+    for g in grids:
+        dim = (len(g['y']), len(g['z']), len(g['x'])); s_ = slice(o, o + g['n']); o += g['n']; v = valid[s_].reshape(dim); ij = distance_transform_edt(~v, return_distances=False, return_indices=True, sampling=(1, 1, 1)); q = [a[s_].reshape(*dim, 6, 3)[ij[0], ij[1], ij[2]] for a in pr]
+        probes.append(dict(origin=[round(float(g['x'][0]), 3), float(g['y'][0]), round(float(g['z'][0]), 3)], step=[g['step'], float(g['y'][1] - g['y'][0]), g['step']], ys=[float(a) for a in g['y']], dim=[dim[2], dim[0], dim[1]], lit=pack(q[0]), dark=pack(q[1]) if np.abs(q[0] - q[1]).max() > .02 else ''))
+    used = [k for i, k in enumerate(MATS) if (M == i).any()]; tiles = sorted({MAT[k]['tile'] for k in used if MAT[k]['tile']} | {'fabric'} | set(CFG.get('tiles', [])))
+    data = dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
+                materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
+                colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props)
+    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'sources'):
+        if k in CFG: data[k] = CFG[k]
+    if land:
+        lo_ = float(Y.min()); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=.002, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / .002).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))
+        if CFG.get('flora'):
+            fk = list(CFG['flora']); fx = CFG.get('floraextent', CFG['extent'][:4]); qn = lambda v, a, b: np.clip(np.round((v - a) / (b - a) * 65535), 0, 65535); A = np.concatenate([np.stack([np.full(len(a), i), qn(a[:, 0], fx[0], fx[1]), qn(a[:, 1], fx[2], fx[3]), qn(a[:, 2] % (2 * np.pi), 0, 2 * np.pi), qn(a[:, 3], 0, 4), qn(a[:, 4], 0, 1)], 1) for i, a in enumerate(CFG['flora'].values())]).astype(np.uint16)
+            data['flora'] = dict(kinds=fk, box=list(fx), n=len(A), data=base64.b64encode(A.tobytes()).decode()); print('plants', {k: len(a) for k, a in CFG['flora'].items()})
+    json.dump(data, open(f'{out}/level.json', 'w'), separators=(',', ':'))
     # ---- mesh
     buf = bytearray(); views, acc, prims = [], [], []
     def add(a, t, tg):
@@ -571,4 +659,12 @@ def main():
     g = json.dumps(dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0)], meshes=[dict(primitives=prims)], materials=[dict(name=k) for k in MATS], bufferViews=views, accessors=acc, buffers=[dict(byteLength=len(buf))])).encode(); g += b' ' * (-len(g) % 4)
     open(f'{out}/level.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(g) + len(buf)) + struct.pack('<II', len(g), 0x4E4F534A) + g + struct.pack('<II', len(buf), 0x004E4942) + bytes(buf))
 
-main()
+def floor_at(land, x, z):
+    """Height someone stands at: the ground, or a floor built above it."""
+    y = land(x, z).astype(float)
+    for cx, cz, hx, hz, a, y0, y1 in decks: dx, dz = x - cx, z - cz; u, w = np.cos(a) * dx - np.sin(a) * dz, np.sin(a) * dx + np.cos(a) * dz; m = (np.abs(u) <= hx) & (np.abs(w) <= hz); y = np.where(m, y0 + (y1 - y0) * (u + hx) / (2 * hx), y)
+    return y
+
+if __name__ == '__main__':
+    import level  # the places import this file under its own name, so everything has to happen there
+    level.main()

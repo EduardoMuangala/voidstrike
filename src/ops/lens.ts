@@ -10,6 +10,8 @@ export const NEAR = 0.03, FAR = 160;
  * side: the middle MID of the frame at full density and the whole frame at RIM of it.
  */
 const MID = 0.5, RIM = 0.55, BAND = 0.03;
+/** Part of the frame that only the first view shows, and the layer of things that only it has to draw. */
+export const HOLE = MID - BAND * 2 - 0.012, MID_ONLY = 4;
 
 const VS = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4( position.xy, 0., 1. ); }';
 /** Finds a point of the full frame in the two views; n moves the border between them. */
@@ -70,7 +72,9 @@ export class Lens {
     this.eyes = new THREE.ArrayCamera([eye(), eye()]);
     this.eyes.matrixWorldAutoUpdate = false;
     this.eyes.layers.enable(1);
+    this.eyes.layers.enable(MID_ONLY);
     this.eyes.cameras[1].layers.enable(1);
+    this.eyes.cameras[0].layers.enable(MID_ONLY);
 
     const A = { value: new THREE.Vector4() }, B = { value: new THREE.Vector4() }, C = { value: new THREE.Vector3() };
     const sm = (fs: string, u: Record<string, unknown>, vs = VS) => {
@@ -93,22 +97,22 @@ export class Lens {
       float l = exp( s / w ), o = texture2D( p, vec2( .5 ) ).r; float sp = l > o ? 3.2 : 1.1;
       gl_FragColor = vec4( first > .5 ? l : mix( o, l, 1. - exp( -dt * sp ) ) ); }`, { t: null, p: null, dt: 0, first: 1 });
     // sunlight is parallel, so the walk through its shadow map is a straight line too
-    this.shaft = sm(`\n${SHADOW.read}\n${AT} uniform sampler2D d; uniform highp sampler2DShadow s; uniform mat4 inv, sm; uniform vec3 eye, col, dir; uniform vec2 air; uniform float time; uniform int N;
+    this.shaft = sm(`\n${SHADOW.read}\n${AT} uniform sampler2D d; uniform highp sampler2DShadow s; uniform mat4 inv, sm; uniform vec3 eye, col, dir; uniform vec2 air; uniform float time, far; uniform int N;
       float n( vec2 p ) { ivec2 i = ivec2( p ) & 3; int a = i.x ^ i.y; return ( float( ( ( a & 1 ) << 3 ) | ( ( i.y & 1 ) << 2 ) | ( a & 2 ) | ( ( i.y & 2 ) >> 1 ) ) + .5 ) / 16.; }
-      void main(){ vec4 q = inv * vec4( vec3( uv0, texture2D( d, at( uv0, 0. ) ).r ) * 2. - 1., 1. ); vec3 w = q.xyz / q.w - eye; float L = min( length( w ), 16. ); vec3 r = normalize( w );
+      void main(){ vec4 q = inv * vec4( vec3( uv0, texture2D( d, at( uv0, 0. ) ).r ) * 2. - 1., 1. ); vec3 w = q.xyz / q.w - eye; float L = min( length( w ), far ); vec3 r = normalize( w );
         float st = L / float( N ), a = 0., j = n( gl_FragCoord.xy ); vec3 p0 = ( sm * vec4( eye, 1. ) ).xyz - vec3( 0., 0., .0004 ), dp = mat3( sm ) * r;
         for ( int i = 0; i < N; i++ ) { float k = st * ( float( i ) + j ); float l = shadowAt( s, p0 + dp * k );
           if ( l > 0. ) { vec3 p = eye + r * k; a += l * ( .75 + .25 * sin( p.x * 2.3 + time * .2 + sin( p.y * 3.1 - time * .13 ) * 1.7 ) * sin( p.z * 1.9 - time * .1 ) ); } }
         float g = .62, mu = dot( r, dir ); float ph = ( 1. - g * g ) / pow( 1. + g * g - 2. * g * mu, 1.5 ) * .08 + .035;
         gl_FragColor = vec4( col * a * st * ph * .034 * air.y + vec3( .5, .62, .75 ) * ( 1. - exp( -L * .008 ) ) * .16 * air.x, L ); }`,
-      { d, s: null, inv: new THREE.Matrix4(), sm: null, eye: new THREE.Vector3(), col: new THREE.Vector3(), dir: new THREE.Vector3(), air: new THREE.Vector2(1, 1), time: 0, N: 8 });
+      { d, s: null, inv: new THREE.Matrix4(), sm: null, eye: new THREE.Vector3(), col: new THREE.Vector3(), dir: new THREE.Vector3(), air: new THREE.Vector2(1, 1), far: 16, time: 0, N: 8 });
     // the 4x4 dither pattern averages out exactly over a 4x4 box, skipping other surfaces
     this.soft = sm(`uniform sampler2D t; void main(){ ivec2 p = ivec2( gl_FragCoord.xy ), m = textureSize( t, 0 ) - 1; float z = texelFetch( t, p, 0 ).a; vec4 s = vec4( 0. );
       for ( int y = -2; y < 2; y++ ) for ( int x = -2; x < 2; x++ ) { vec4 c = texelFetch( t, clamp( p + ivec2( x, y ), ivec2( 0 ), m ), 0 ); float w = abs( c.a - z ) < .12 * z + .05 ? 1. : .02; s += vec4( c.rgb, 1. ) * w; }
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2; varying vec2 c0, mv0; varying float ex;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat; uniform vec4 fog; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
@@ -136,10 +140,11 @@ export class Lens {
             s = max( s + clamp( s - q * .25, -.35 * s, .35 * s ) * .8 * ( 1. - m2 / 2.2 ) * ( 1. - r2 / .08 * r2 / .08 ), 0. );
           }
         }
-        s += haze( c, min( linear( z ), 15.9 ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
+        float lz = linear( z ); if ( fog.w > 0. && z < .99995 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
+        s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
         s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
-        s = mix( vec3( y ), s, .80 ); s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
+        s = mix( vec3( y ), s, sat ); s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
         // noise grows with gain
         s += ( ( n0.x + n0.y - 1. ) + ( n1.rgb - .5 ) * .7 ) * ( .018 + .030 * smoothstep( .3, 3., ex ) ) * ( 1.15 - y );
         if ( hurt > 0. ) s = mix( s, vec3( y * .55, y * .10, y * .07 ), min( hurt * ( .25 + smoothstep( .10, .5, r2 ) * 1.1 ), .9 ) );
@@ -154,20 +159,21 @@ export class Lens {
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0 },
-      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat; varying vec2 uv0, c0, mv0; varying float ex;
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, sat: 0.8, fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
+      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ); return p * ( tan( r * .98 ) / tan( .98 ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
       void main(){ uv0 = uv; c0 = lens( uv );
         // a small sensor reads its lines one after another, so a hard knock bends the picture
         c0 += shock * vec2( sin( uv.y * 11. + beat * 97. ) + .5 * sin( uv.y * 23. - beat * 61. ), .6 * sin( uv.y * 15. + beat * 83. ) ) * .0022; vec4 w = cur * vec4( vec3( c0, .9999 ) * 2. - 1., 1. ), o = old * vec4( w.xyz / w.w, 1. );
+        vec3 way = normalize( w.xyz / w.w - ( cur * vec4( 0., 0., -1., 1. ) ).xyz / ( cur * vec4( 0., 0., -1., 1. ) ).w ); float toward = max( dot( way, dir ), 0. ); mist = fog.rgb * ( .78 + 1.5 * pow( toward, 6. ) * vec3( 1., .86, .62 ) );
         mv0 = clamp( ( c0 - ( o.xy / o.w * .5 + .5 ) ) * shut, -.035, .035 );
         ex = clamp( key / pow( texelFetch( l, ivec2( 0 ), 0 ).r, .78 ), .09, gain ); gl_Position = vec4( position.xy, 0., 1. ); }`);
     this.quad.frustumCulled = false;
 
     // closes the middle of the wide view, which the other one shows
     const hole = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      colorWrite: false, depthFunc: THREE.AlwaysDepth, uniforms: { k: { value: MID - BAND * 2 - 0.012 } },
+      colorWrite: false, depthFunc: THREE.AlwaysDepth, uniforms: { k: { value: HOLE } },
       vertexShader: 'uniform float k; void main(){ gl_Position = vec4( position.xy * k, -.9999, 1. ); }', fragmentShader: 'void main(){ gl_FragColor = vec4( 0. ); }',
     }));
     hole.layers.set(1);
@@ -216,11 +222,16 @@ export class Lens {
     await this.r.compileAsync(scene, cam);
   }
 
-  /** Films another place: its light, and exposure key, most gain, thickness of the air and strength of the shafts. */
-  film(sun: THREE.DirectionalLight, [key, gain, air, beams]: number[]) {
+  /** Films another place: its light, and exposure key, most gain, thickness of the air, strength of the shafts and of the colours. */
+  film(sun: THREE.DirectionalLight, [key, gain, air, beams, sat = 0.8]: number[], fog: number[] = [0, 0, 0, 0], reach = 16) {
     this.sun = sun;
+    this.out.uniforms.fog.value.set(...fog);
+    this.out.uniforms.far.value = reach - 0.1;
+    this.out.uniforms.dir.value.copy(sun.position).sub(sun.target.position).normalize();
+    this.shaft.uniforms.far.value = reach;
     this.out.uniforms.key.value = key;
     this.out.uniforms.gain.value = gain;
+    this.out.uniforms.sat.value = sat;
     this.shaft.uniforms.air.value.set(air, beams);
     this.cut();
   }

@@ -122,18 +122,26 @@ export interface Stance {
   aim: number; yaw: number; pitch: number; crouch: number; flinch: number; reload: number; kick: number;
   /** Someone has an arm around the neck. */
   held: number;
-  /** Only people without a weapon have these: what the hands do, each 0..1. */
+  /** What free hands do, each 0..1. People with a rifle never have them free. */
   hands?: Hands;
+  /** A pistol comes out only for trouble: 0 hidden, 1 in both hands. */
+  draw?: number;
 }
-export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number }
+export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number; talk: number; work: number; dance: number; sit: number; cross: number; carry: number }
 export type Act = keyof Hands;
+export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat: 0, up: 0, talk: 0, work: 0, dance: 0, sit: 0, cross: 0, carry: 0 });
 
+/** Where the hands go on a pistol. */
+const SMALL = { p: V(0.006, -0.056, 0.004), f: V(-0.90, -0.30, 0.10).normalize(), t: V(0.05, 0.30, 0.95).normalize() };
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
 export class Body {
+  /** Seconds of music, so that everybody dances to the same beat. */
+  static beat = 0;
   phase = Math.random();
   weapon = new THREE.Object3D();
   stepped = false;
   private t = Math.random() * 20;
+  private own = Math.random();
   private v = new THREE.Vector2();
   rig: Rig;
   constructor(rig: Rig) { this.rig = rig; }
@@ -151,27 +159,31 @@ export class Body {
     const run = THREE.MathUtils.smoothstep(sp, 1.8, 3.6);
     const dir = sp > 0.01 ? this.v.clone().divideScalar(sp) : new THREE.Vector2(0, 1);
 
-    const drop = 0.035 + 0.02 * s.aim + s.crouch * 0.30 + run * 0.04;
+    const H0 = s.hands, small = s.draw ?? 0, h = small > 0.5 ? undefined : H0;
+    // two steps to a bar, hips a little ahead of the feet, everybody in their own way
+    const sit = H0?.sit ?? 0, dn = (H0?.dance ?? 0) * (1 - mv), bt = Body.beat * Math.PI * 1.66 + (this.own < 0.3 ? Math.PI : 0), sway = Math.sin(bt) * dn, dip = Math.abs(Math.sin(bt)) * dn, big = 0.7 + this.own * 0.6;
+    const drop = 0.035 + 0.02 * s.aim + s.crouch * 0.30 + run * 0.04 + dip * 0.045 * big;
     const hips = r.at.hips.set(
-      Math.sin(ph) * 0.022 * mv + Math.sin(this.t * 0.5) * 0.008 * (1 - mv),
-      0.97 - drop - Math.cos(ph * 2) * (0.016 + 0.02 * run) * mv + br * 0.002,
-      -0.02 * s.aim - s.crouch * 0.08);
+      Math.sin(ph) * 0.022 * mv + Math.sin(this.t * 0.5) * 0.008 * (1 - mv) + sway * 0.065 * big,
+      (0.97 - drop) * (1 - sit) + 0.53 * sit - Math.cos(ph * 2) * (0.016 + 0.02 * run) * mv + br * 0.002,
+      -0.02 * s.aim - s.crouch * 0.08 - sit * 0.10);
     const turn = 0.34 * s.aim; // bladed stance, left foot forward
-    const hq = r.rot.hips.setFromEuler(new THREE.Euler(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv, -Math.sin(ph) * 0.035 * mv, 'YXZ'));
-    const h = s.hands, lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
+    const hq = r.rot.hips.setFromEuler(new THREE.Euler(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv + Math.sin(bt * 0.5) * 0.22 * dn, -Math.sin(ph) * 0.035 * mv + sway * 0.13 * big, 'YXZ'));
+    if (sit > 0.01) hq.multiply(Q().setFromAxisAngle(X, -0.16 * sit));
+    const lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
     r.place('spine');
-    r.rot.spine.setFromEuler(new THREE.Euler(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv, 'YXZ'));
+    r.rot.spine.setFromEuler(new THREE.Euler(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv - sway * 0.06, 'YXZ'));
     r.place('chest');
-    r.rot.chest.setFromEuler(new THREE.Euler(0.05 + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.03, -turn + s.yaw - Math.sin(ph) * 0.09 * mv, s.flinch * 0.12, 'YXZ'));
+    r.rot.chest.setFromEuler(new THREE.Euler(0.05 + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.03, -turn + s.yaw - Math.sin(ph) * 0.09 * mv - Math.sin(bt * 0.5) * 0.16 * dn, s.flinch * 0.12 - sway * 0.07, 'YXZ'));
     r.place('neck');
     r.rot.neck.setFromEuler(new THREE.Euler(0.12 * s.aim + s.pitch * 0.8, s.yaw - turn * 0.3, -0.06 * s.aim, 'YXZ'));
     r.place('head');
-    r.rot.head.setFromEuler(new THREE.Euler(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3 - s.held * 0.35 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 : 0), s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
+    r.rot.head.setFromEuler(new THREE.Euler(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3 - s.held * 0.35 + dip * 0.10 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 + h.work * 0.34 + h.talk * 0.05 * Math.sin(this.t * 2.3) : 0), s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
 
     // weapon: low ready -> shouldered
     const c = r.at.chest, cq = Q().setFromEuler(new THREE.Euler(0, s.yaw, 0));
     const a = THREE.MathUtils.smoothstep(s.aim, 0, 1);
-    const pLow = V(-0.10, -0.03, 0.235), pAim = V(-0.085, 0.205, 0.225 - s.kick * 0.02);
+    const pLow = H0 ? V(-0.03, -0.12, 0.34) : V(-0.10, -0.03, 0.235), pAim = H0 ? V(-0.03, 0.235, 0.455 - s.kick * 0.03) : V(-0.085, 0.205, 0.225 - s.kick * 0.02);
     const bob = V(Math.sin(ph) * 0.012, Math.cos(ph * 2) * 0.012, 0).multiplyScalar(mv * (1 - a * 0.6));
     const p = pLow.lerp(pAim, a).add(bob);
     p.applyQuaternion(cq).add(V(c.x, c.y, c.z));
@@ -181,9 +193,9 @@ export class Body {
       this.weapon.quaternion.copy(wq);
       r.hand('R', wq, p);
       const rl = Math.sin(Math.min(1, s.reload) * Math.PI);
-      r.hand('L', wq, p, rl > 0 ? V(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined);
+      r.hand('L', wq, p, rl > 0 ? V(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined, 1, H0 ? SMALL : undefined);
     }
-    if (h || s.held > 0.01) for (const sd of ['L', 'R'] as const) {
+    if (h || (s.held > 0.01 && !small)) for (const sd of ['L', 'R'] as const) {
       const sg = sd === 'L' ? 1 : -1, H = r.at.head, hr = r.rot.head, C = r.at.chest, cr = r.rot.chest, tr = Math.sin(this.t * 23 + sg) * 0.012;
       // arms hang and swing against the legs
       const at = V(sg * (0.235 + 0.02 * run), -0.47 + 0.20 * run, 0.05 - sg * Math.cos(ph) * (0.17 + 0.16 * run) * mv + 0.12 * run).applyQuaternion(cr).add(C), pole = V(sg * 0.35, -0.2, -1);
@@ -201,6 +213,17 @@ export class Body {
         else to(h.drink, -0.10 + 0.075 * sip, -0.33 + 0.33 * sip, 0.27 - 0.09 * sip, hr, H, -0.9, -0.8, 0.1);
         to(h.up, sg * 0.21, 0.06 + tr, 0.16, hr, H, sg, -0.6, 0.1);
         to(h.throat, sg * 0.045, -0.095 + tr, 0.10, hr, H, sg * 0.8, -0.8, 0.2);
+        to(h.sit, sg * 0.15, -0.40, 0.30, cr, C, sg, -0.4, -0.4);
+        to(h.cross, -sg * 0.10, -0.035 - sg * 0.035, 0.205 + sg * 0.022, cr, C, sg, -0.75, -0.1);
+        to(h.carry, sg * 0.17, -0.20, 0.34, cr, C, sg, -0.8, -0.2);
+        // hands that speak: one leads, the other answers
+        const g1 = Math.sin(this.t * 2.1 + this.own * 9), g2 = Math.sin(this.t * 3.4 + this.own * 5 + sg);
+        to(h.talk * (sd === 'R' ? 0.75 + 0.25 * g1 : Math.max(0, 0.35 + 0.65 * -g1)), sg * (0.17 + 0.05 * g2), -0.13 + 0.07 * g1 * sg, 0.27 + 0.05 * g2, cr, C, sg, -0.8, -0.3);
+        // pushing a plane, kneading, wiping: to and fro in front of the belly
+        const w = Math.sin(this.t * 5.2);
+        to(h.work, sg * 0.11 + 0.03 * Math.sin(this.t * 2.6), -0.23, 0.30 + 0.085 * w * (sd === 'L' ? 0.8 : 1), cr, C, sg, -0.5, -0.5);
+        const q1 = Math.sin(bt + (sd === 'L' ? 0 : Math.PI));
+        to(h.dance, sg * (0.21 + 0.03 * q1), -0.14 + 0.10 * q1 * big, 0.23 + 0.06 * q1, cr, C, sg, -0.7, -0.45);
       }
       to(s.held, sg * 0.05, -0.085 + tr, 0.13, hr, H, sg * 0.8, -0.7, 0.3);
       r.limb('arm' + sd, 'fore' + sd, 'hand' + sd, at, pole);
@@ -225,10 +248,11 @@ export class Body {
       along *= mv; lift *= mv; roll *= mv;
       const idle = 1 - mv, fx = sg * (0.105 + 0.03 * s.aim * idle + s.crouch * 0.04);
       const fz = (sg * 0.13 * s.aim + s.crouch * sg * 0.12) * idle + 0.0;
-      const ank = V(fx + dir.x * along, 0.10 + lift + Math.max(0, Math.sin(roll)) * 0.13, fz - 0.02 + dir.y * along);
+      const tap = Math.max(0, Math.sin(bt + (sd === 'L' ? 0 : Math.PI))) * dn;
+      const ank = V(fx + dir.x * along + sg * tap * 0.03 + sg * sit * 0.03, 0.10 + lift + Math.max(0, Math.sin(roll)) * 0.13 + tap * 0.06, (fz - 0.02) * (1 - sit) + sit * 0.36 + dir.y * along + tap * 0.05);
       const toe = -turn * (sd === 'R' ? 1.3 : 0.2) * idle + sg * 0.12;
       r.rot['foot' + sd].setFromEuler(new THREE.Euler(roll, toe, 0, 'YXZ'));
-      r.limb('leg' + sd, 'shin' + sd, 'foot' + sd, ank, V(sg * 0.18 + Math.sin(toe) * 0.4, 0, 1), hq);
+      r.limb('leg' + sd, 'shin' + sd, 'foot' + sd, ank, V(sg * 0.18 + Math.sin(toe) * 0.4, sit * 0.8, 1), hq);
     }
     hips.y = Math.max(hips.y, 0.3);
     r.apply();

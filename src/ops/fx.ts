@@ -218,7 +218,7 @@ export class Fx {
       q.v.multiplyScalar(Math.exp(-dt * (q.g > 5 ? 0.6 : 3.4)));
       q.v.y -= q.g * dt;
       q.p.addScaledVector(q.v, dt);
-      if (q.p.y < 0.01) { q.p.y = 0.01; q.v.set(0, 0, 0); }
+      if (q.v.y < 0) { const f = this.level.ground(q.p.x, q.p.z) + 0.01; if (q.p.y < f) { q.p.y = f; q.v.set(0, 0, 0); } }
       P.setXYZ(i, q.p.x, q.p.y, q.p.z);
       // thick smoke holds together until its last moments
       C.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * (q.a > 0.99 && q.r1 > 1 ? 1 - k * k * k : 1 - k) * Math.min(1, k * 14));
@@ -241,8 +241,9 @@ export class Fx {
       const before = s.p.clone();
       this.level.resolve(s.p, 0.02, s.p.y, s.p.y + 0.02);
       if (before.distanceToSquared(s.p) > 1e-6) { s.v.x *= -0.3; s.v.z *= -0.3; }
-      if (s.p.y < 0.006) {
-        s.p.y = 0.006;
+      const low = this.level.ground(s.p.x, s.p.z) + 0.006;
+      if (s.p.y < low) {
+        s.p.y = low;
         if (Math.abs(s.v.y) > 1) this.onShell?.(s.p, s.thrown);
         s.thrown = false; // only the first bounce makes people look
         s.v.set(s.v.x * 0.55, -s.v.y * 0.35, s.v.z * 0.55);

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { MeshoptSimplifier as S } from 'meshoptimizer';
 
 const dir = new URL('../../public/ops/', import.meta.url);
-const plan = { guard: [0.30, 0.10], carbine: [0.26, 0.07], mag: [0.25, 0.08], 'people/nery': [0.30, 0.10], 'people/kessel': [0.30, 0.10], 'people/brandt': [0.30, 0.10], 'people/varela': [0.30, 0.10] };
+const people = fs.readdirSync(new URL('people/', dir)).filter((f) => f.endsWith('.glb')).map((f) => 'people/' + f.slice(0, -4));
+const plan = { guard: [0.30, 0.10], carbine: [0.26, 0.07], mag: [0.25, 0.08], 'guns/ak': [0.24, 0.06], ...Object.fromEntries(people.map((k) => [k, [0.30, 0.09]])) };
 await S.ready;
 
 const head = {}, parts = [];
@@ -22,7 +23,7 @@ for (const [name, ratios] of Object.entries(plan)) {
   head[name.split('/').at(-1)] = ratios.map((r, far) => {
     const target = Math.floor((idx.length * r) / 3) * 3;
     // far away guns are a few dozen pixels long, so their silhouette is all that matters
-    const [out, err] = far && (name === 'carbine' || name === 'mag')
+    const [out, err] = far && (name === 'carbine' || name === 'mag' || name === 'guns/ak')
       ? S.simplifySloppy(idx, pos, 3, null, target, 0.1)
       : S.simplifyWithAttributes(idx, pos, 3, nor, 3, [0.3, 0.3, 0.3], null, target, 0.06, []);
     const u = Uint16Array.from(out);

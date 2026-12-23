@@ -63,6 +63,22 @@ class Marksman(Carbine):
         for s in (-1, 1): add(np.minimum(cap(P, (s * .012, .012, .435), (s * .019, .010, .265), .0052, .0048), cap(P, (s * .019, .010, .265), (s * .020, .010, .248), .0075)), METAL)
         return pick(D)
 
+class Ak(Carbine):
+    """The rifle every armed man of the region carries: wood, stamped steel and a curved magazine."""
+    size = ((-.045, -.215, -.32), (.045, .118, .60), .0015, 15000, 2048)
+    def sdf(self, P):
+        x, y, z = P.T; M = P.copy(); M[:, 0] = np.abs(x); ax = M[:, 0]; D = []; add = lambda d, p: D.append((d, p))
+        r = box(P, (0, .026, .045), (.0165, .0260, .128), .003); r = np.maximum(r, -box(P, (-.018, .044, .060), (.006, .009, .034), .001)); r -= .0012 * (np.maximum(np.abs(z - .055) - .040, np.abs(y - .018) - .010) < 0) * (ax > .012); add(r, METAL); co = np.maximum(np.maximum(np.hypot(ax, y - .046) - .0195, .048 - y), np.abs(z - .030) - .112); co -= .0014 * (np.abs(((z - .01) / .040) % 1 - .5) < .10); add(co, METAL); add(box(P, (-.0135, .044, .060), (.003, .0085, .033), .001), STEEL); add(np.minimum(cap(P, (-.016, .046, .085), (-.034, .046, .090), .0046), box(P, (.0178, .036, -.010), (.0012, .0040, .050), .001)), STEEL)
+        add(cyl(P, (0, .045, .16), (0, .045, .575), .0085), METAL); add(cyl(P, (0, .072, .175), (0, .072, .425), .0088, .001), METAL); add(np.minimum(box(P, (0, .058, .418), (.0085, .020, .011), .003), box(P, (0, .062, .176), (.013, .018, .010), .003)), METAL); add(np.maximum(cyl(P, (0, .045, .565), (0, .045, .592), .0112, .001), -cyl(P, (0, .045, .57), (0, .045, .60), .0060)), METAL); fs = np.minimum(box(P, (0, .058, .528), (.0070, .018, .009), .003), np.minimum(cap(P, (0, .072, .528), (0, .096, .528), .0016), np.maximum(np.abs(np.hypot(x, y - .092) - .0125) - .0018, np.abs(z - .528) - .005))); add(fs, METAL); add(box(P, (0, .080, .148), (.0085, .0050, .030), .002), METAL); add(np.minimum(cap(P, (0, .030, .19), (0, .030, .555), .0024), box(P, (0, .036, .49), (.006, .010, .006), .002)), STEEL)
+        w = box(P, (0, .037, .268), (.0205, .0185, .092), .009); w -= .0022 * np.exp(-((y - .040) / .006) ** 2) * (np.abs(z - .268) < .07); add(w, FDE); w2 = np.maximum(box(P, (0, .070, .262), (.0165, .0135, .083), .008), .064 - y); add(w2, FDE); add(np.min([box(P, (0, .040, zz), (.0215, .0215, .0060), .004) for zz in (.180, .362)], 0), METAL)
+        add(grip(P, .0140), POLY); trigger(P, add)
+        # magazine: a slice of a ring
+        c = v(0, .020, .345); q = P - c; rr = np.hypot(q[:, 1], q[:, 2]); a_ = np.arctan2(-q[:, 1], -q[:, 2]); m = np.maximum(np.maximum(np.abs(rr - .238) - .0285, ax - .0125), np.maximum(-.02 - a_, a_ - .80) * .238); m -= .0016 * ((np.abs((a_ / .16) % 1 - .5) < .16) & (np.abs(rr - .238) < .020)); add(m, METAL); add(np.maximum(np.maximum(np.abs(rr - .238) - .0310, ax - .0145), np.abs(a_ - .80) * .238 - .0045), METAL)
+        s0, s1 = v(0, .024, -.075), v(0, -.022, -.285); d = s1 - s0; L = float(np.linalg.norm(d)); u = d / L; t = np.clip((P - s0) @ u, 0, L); n = np.array([0, -u[2], u[1]]); h = np.abs((P - s0) @ n - .002) - (.0165 + .028 * (t / L) ** 1.5); st = smax(np.maximum(h, ax - .0170), np.abs((P - s0) @ u - L / 2) - L / 2, .006); add(st, FDE); e = np.maximum(np.maximum(np.abs((P - s0) @ n - .002) - .0450, ax - .0165), np.abs((P - s0) @ u - L - .002) - .0030); add(e, METAL); add(np.maximum(np.abs(np.abs(x) * 0 + np.hypot(ax - .017, 0) - .001), 9), STEEL)
+        return pick(D)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); k = part == FDE; q = P[k]; g = np.sin((q[:, 0] * 5 + q[:, 1] * 9 + .25 * noise(q * v(20, 20, 5))) * 60) * .5 + .5; w = v(.215, .082, .030) * (.65 + .5 * g)[:, None] * (.6 + .5 * ao[k, None]) * (1 + .25 * noise(q * v(200, 200, 14)))[:, None]; c[k] = np.clip(w, .01, 1); r[k] = .48 + .1 * g; b = k & (fbm(P * 30, 3) > .30); c[b] *= .45; return c, r, m
+
 class Can(Carbine):
     """Thrown things: a fragmentation grenade, a smoke canister and a stun grenade."""
     kind = 'frag'
@@ -82,6 +98,6 @@ class Can(Carbine):
         return c, r, m
     size = ((-.036, -.003, -.034), (.038, .145, .034), .0010, 2400, 512)
 
-ALL = dict(pistol=Pistol, shotgun=Shotgun, marksman=Marksman, frag=Can, smoke=Can, flash=Can)
+ALL = dict(ak=Ak, pistol=Pistol, shotgun=Shotgun, marksman=Marksman, frag=Can, smoke=Can, flash=Can)
 if __name__ == '__main__':
     k, out = sys.argv[1:3]; q = float(sys.argv[3]) if len(sys.argv) > 3 else 1; m = ALL[k](); m.kind = k; lo, hi, vx, n, tx = m.size; build(m, lo, hi, vx * q, n, int(tx / q), out)

@@ -69,7 +69,7 @@ export class Throws {
     }
     this.dots.instanceMatrix.needsUpdate = true;
     const e = landed ?? p;
-    this.ring.position.set(e.x, Math.max(0.02, e.y), e.z);
+    this.ring.position.set(e.x, Math.max(this.a.level.ground(e.x, e.z) + 0.02, e.y), e.z);
   }
 
   /** Is there smoke between two points? */
@@ -95,7 +95,7 @@ export class Throws {
         g.mesh.position.copy(g.p);
         g.mesh.rotation.x += g.spin.x * dt; g.mesh.rotation.z += g.spin.z * dt;
         g.spin.multiplyScalar(s > 0 ? 0.6 : 1);
-        if (g.rest) { g.mesh.rotation.set(Math.PI / 2, g.mesh.rotation.y, 0); g.mesh.position.y = Math.max(0.03, g.p.y - 0.02); }
+        if (g.rest) { g.mesh.rotation.set(Math.PI / 2, g.mesh.rotation.y, 0); g.mesh.position.y = Math.max(this.a.level.ground(g.p.x, g.p.z) + 0.03, g.p.y - 0.02); }
       }
       if ((g.t -= dt) > 0) return true;
       if (g.kind === 'fumo') { snd.pop(g.p); this.clouds.push({ p: g.p.clone().setY(g.p.y + 0.9), r: 0.3, t: 0 }); setTimeout(() => { g.mesh.visible = false; }, CLOUD * 1000); }

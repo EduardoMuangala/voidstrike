@@ -54,13 +54,17 @@ export class Sound {
     this.ambient();
   }
   volume(v: number) { this.level = v; if (this.ac) this.master.gain.value = v; }
-  private place = { power: true, rain: 0 };
+  private place = { power: true, rain: 0, open: false };
+  /** Seconds into the music, while there is some. */
+  beat: number | null = null;
+  wade() { if (this.ac) { const o = this.out(undefined, 1, 0.55); this.hiss(o, 0, 0.26, 0.7, 'bandpass', 700, 380, 0.8); this.hiss(o, 0.10, 0.22, 0.25, 'highpass', 2600, 1800); } }
   /** Lamps hum while there is power; rain is loud outside and dull under a roof. */
-  ambient(o: Partial<{ power: boolean; rain: number }> = {}) {
+  ambient(o: Partial<{ power: boolean; rain: number; open: boolean }> = {}) {
     Object.assign(this.place, o);
     if (!this.ac) return;
     const t = this.ac.currentTime;
-    this.tone_.osc.gain.setTargetAtTime(this.place.power ? 0.004 : 0, t, 0.05);
+    this.tone_.osc.gain.setTargetAtTime(this.place.power && !this.place.open ? 0.004 : 0, t, 0.05);
+    this.tone_.hum.gain.setTargetAtTime(this.place.open ? 0.018 : 0.05, t, 0.4);
     this.tone_.rain.gain.setTargetAtTime(this.place.rain, t, 0.4);
   }
 
@@ -167,6 +171,73 @@ export class Sound {
     o.start(t);
     o.stop(t + 3.7);
   }
+  /** Fibres giving way inside a trunk. */
+  creak(p: THREE.Vector3, k: number) { if (this.ac) { const o = this.out(p, 14, 1.5 * k); for (let i = 0; i < 5; i++) this.hiss(o, i * 0.07 * Math.random() * 3, 0.03, 1.2, 'bandpass', 900 + Math.random() * 2400, 700, 3); this.tone(o, 0.05, 0.7, 0.35, 150 + Math.random() * 60, 85, 'sawtooth'); this.hiss(o, 0.05, 0.6, 0.35, 'bandpass', 420, 260, 5); } }
+  parrots(p: THREE.Vector3, many: boolean) { if (this.ac) { const o = this.out(p, many ? 12 : 5, many ? 1 : 0.5); for (let i = 0; i < (many ? 16 : 3); i++) { const at = i * (many ? 0.14 : 0.22) + Math.random() * 0.1, f = 1500 + Math.random() * 1300; this.tone(o, at, 0.12, 0.30, f, f * (0.55 + Math.random() * 0.8), 'sawtooth'); this.hiss(o, at, 0.10, 0.25, 'bandpass', f * 1.4, f, 4); } if (many) for (let i = 0; i < 26; i++) this.hiss(o, i * 0.075, 0.05, 0.35, 'bandpass', 500 + Math.random() * 500, 300, 1.2); } }
+  door(p: THREE.Vector3, opens: boolean, metal: boolean) { if (this.ac) { const o = this.out(p, 3.2, 0.55); this.click_(o, 0, metal ? 2600 : 1700); if (opens) { this.tone(o, 0.10, 0.42, metal ? 0.05 : 0.09, metal ? 620 : 340, metal ? 480 : 250, 'sawtooth'); this.hiss(o, 0.08, 0.4, 0.10, 'bandpass', 900, 600, 3); } else { this.hiss(o, 0.42, 0.13, 0.9, 'lowpass', metal ? 1500 : 700, 120); this.tone(o, 0.42, 0.12, 0.6, metal ? 190 : 110, 60); } } }
+  private click_(o: AudioNode, at: number, f: number) { this.hiss(o, at, 0.04, 0.8, 'bandpass', f, f * 0.6, 4); }
+
+  // ---- what a place sounds like: things that never stop, each louder the closer one is
+  private around: { kind: string; at: THREE.Vector3; r: number; g: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; stop: () => void; on: boolean; beat?: number }[] = [];
+  private wild = { on: false, t: 0, gain: null as GainNode | null, stop: () => {} };
+  sources(list: { kind: string; at: [number, number, number]; r: number }[], wild: boolean) {
+    for (const s of this.around) s.stop();
+    this.around.length = 0;
+    this.wild.stop();
+    this.wild = { on: wild, t: 1, gain: null, stop: () => {} };
+    this.pending = list;
+    if (this.ac) this.build();
+  }
+  private pending: { kind: string; at: [number, number, number]; r: number }[] | null = null;
+  private build() {
+    const a = this.ac!, list = this.pending;
+    if (!list) return;
+    this.pending = null;
+    const loop = (to: AudioNode, type: BiquadFilterType, f: number, q: number, gain: number) => { const s = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), b = new BiquadFilterNode(a, { type, frequency: f, Q: q }), g = new GainNode(a, { gain }); s.connect(b).connect(g).connect(to); s.start(0, Math.random() * 2); return { s, g, b }; };
+    const osc = (to: AudioNode, type: OscillatorType, f: number, gain: number) => { const o = new OscillatorNode(a, { type, frequency: f }), g = new GainNode(a, { gain }); o.connect(g).connect(to); o.start(); return { s: o, g }; };
+    for (const d of list) {
+      const g = new GainNode(a, { gain: 0 }), lp = new BiquadFilterNode(a, { type: 'lowpass', frequency: 9000 }), pan = new StereoPannerNode(a), run: AudioScheduledSourceNode[] = [];
+      g.connect(lp).connect(pan).connect(this.dry);
+      if (d.kind === 'rio') { run.push(loop(g, 'bandpass', 620, 0.5, 0.55).s, loop(g, 'bandpass', 1900, 0.7, 0.20).s); }
+      else if (d.kind === 'mar') { const w = loop(g, 'lowpass', 900, 0.4, 0.5), l = osc(w.g.gain as unknown as AudioNode, 'sine', 0.11, 0.32); run.push(w.s, l.s, loop(g, 'bandpass', 3200, 0.5, 0.05).s); }
+      else if (d.kind === 'gerador') { run.push(osc(g, 'sawtooth', 47, 0.30).s, osc(g, 'square', 94.5, 0.07).s, loop(g, 'bandpass', 380, 1.2, 0.30).s); }
+      else if (d.kind === 'serra') { const o1 = osc(g, 'sawtooth', 236, 0.10), o2 = osc(g, 'sawtooth', 473, 0.07), n = loop(g, 'bandpass', 3400, 0.9, 0.5), v = osc(n.b.frequency as unknown as AudioNode, 'triangle', 0.23, 1300); osc(o1.s.frequency as unknown as AudioNode, 'triangle', 0.23, 26); run.push(o1.s, o2.s, n.s, v.s); }
+      else if (d.kind === 'fogo') run.push(loop(g, 'lowpass', 340, 0.5, 0.30).s, loop(g, 'highpass', 4200, 0.5, 0.03).s);
+      this.around.push({ kind: d.kind, at: new THREE.Vector3(...d.at), r: d.r, g, lp, pan, on: true, stop: () => { for (const s of run) try { s.stop(); } catch { /* never started */ } g.disconnect(); } });
+    }
+    if (this.wild.on) {
+      // insects: two bands that swell and fade against each other
+      const g = new GainNode(a, { gain: 0.05 }), n1 = loop(g, 'bandpass', 4700, 9, 0.9), n2 = loop(g, 'bandpass', 6100, 14, 0.7), m1 = osc(n1.g.gain as unknown as AudioNode, 'sine', 17, 0.55), m2 = osc(n2.g.gain as unknown as AudioNode, 'sine', 0.17, 0.5);
+      g.connect(this.dry);
+      this.wild.gain = g;
+      this.wild.stop = () => { for (const s of [n1.s, n2.s, m1.s, m2.s]) s.stop(); g.disconnect(); };
+    }
+  }
+  /** Stops or starts one kind, such as the saw when the power goes. */
+  toggle(kind: string, on: boolean) { for (const s of this.around) if (s.kind === kind) s.on = on; }
+  /** How much noise around p covers other sounds, 0..1. */
+  mask(p: THREE.Vector3) { let k = 0; for (const s of this.around) if (s.on && s.kind !== 'rio') k = Math.max(k, 1 - s.at.distanceTo(p) / (s.r * 0.8)); return Math.max(0, k); }
+  /** Called every frame: sets the loudness of the surroundings, and lets a bird call now and then. */
+  live(dt: number, wall: (p: THREE.Vector3) => boolean) {
+    if (!this.ac) return;
+    if (this.pending) this.build();
+    const t = this.ac.currentTime;
+    for (const s of this.around) {
+      const d = s.at.clone().sub(this.ear), l = d.length(), k = s.on ? Math.max(0, 1 - l / s.r) : 0;
+      s.g.gain.setTargetAtTime(k * k * 0.75, t, 0.12);
+      if (k > 0) { s.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, d.dot(this.right) / (l + 1.5))), t, 0.08); s.lp.frequency.setTargetAtTime((wall(s.at) ? 700 : 9000) * (0.35 + 0.65 * k), t, 0.15); }
+      if (s.kind === 'fogo' && k > 0.2 && Math.random() < dt * 7) this.hiss(s.g, 0, 0.02, 1.4, 'bandpass', 1500 + Math.random() * 3000, 900, 2);
+    }
+    if (!this.wild.on || (this.wild.t -= dt) > 0) return;
+    this.wild.t = 0.7 + Math.random() * 3.4;
+    const p = this.ear.clone().add(new THREE.Vector3((Math.random() - 0.5) * 50, 6 + Math.random() * 14, (Math.random() - 0.5) * 50)), o = this.out(p, 9, 0.35 + Math.random() * 0.3), kind = Math.random();
+    if (kind < 0.35) { const f = 1900 + Math.random() * 1700, n = 3 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) this.tone(o, i * 0.13, 0.09, 0.30, f * (1 + 0.06 * i), f * (0.82 + 0.06 * i)); }
+    else if (kind < 0.6) { const f = 760 + Math.random() * 420; for (let i = 0; i < 4; i++) this.tone(o, i * 0.36, 0.26, 0.34, f, f * 0.86); } // a dove far off
+    else if (kind < 0.8) { const f = 3200 + Math.random() * 1500; for (let i = 0; i < 12; i++) this.tone(o, i * 0.045, 0.03, 0.18, f, f * 1.12); }
+    else if (kind < 0.92) { const f = 1100 + Math.random() * 300; this.tone(o, 0, 0.55, 0.30, f, f * 1.9); this.tone(o, 0.62, 0.50, 0.26, f * 1.9, f * 1.05); }
+    else for (let i = 0; i < 6; i++) this.tone(o, i * 0.24, 0.16, 0.24, 330 + i * 46, 250 + i * 40, 'triangle'); // monkeys
+  }
+
   pin() { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.tone(o, 0, 0.05, 0.4, 3300, 2700, 'triangle'); this.hiss(o, 0.05, 0.05, 0.5, 'bandpass', 3600, 2400, 5); } }
   pop(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 6, 1.6); this.hiss(o, 0, 0.09, 1.4, 'bandpass', 1400, 500, 0.8); this.hiss(o, 0.05, 3.5, 0.5, 'highpass', 2400, 3600); } }
   bang(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 12, 2.2); this.hiss(o, 0, 0.12, 2, 'highpass', 900, 3000); this.tone(o, 0, 0.12, 1.2, 240, 70); } }

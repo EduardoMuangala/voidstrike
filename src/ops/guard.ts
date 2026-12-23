@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import type { Level } from './level';
 import type { Bark } from './missions';
-import { Body, Ragdoll, Rig, type Act, type Hands, type Stance } from './rig';
+import { Body, Ragdoll, Rig, rest, type Act, type Hands, type Stance } from './rig';
 
-export type Mood = 'patrol' | 'suspect' | 'combat' | 'panic' | 'held' | 'dead';
-export type Role = 'guard' | 'chief' | 'target';
+/** Between suspicion and a fight there is a warning: someone unarmed in the wrong place is told to leave first. */
+export type Mood = 'patrol' | 'suspect' | 'escort' | 'combat' | 'panic' | 'held' | 'dead';
+export type Role = 'guard' | 'chief' | 'target' | 'civil';
 /** How someone went down. Only the first leaves them alive. */
-export type Fate = '' | 'ko' | 'shot' | 'strangled' | 'poison' | 'crushed' | 'drowned';
+export type Fate = '' | 'ko' | 'shot' | 'strangled' | 'poison' | 'crushed' | 'drowned' | 'fell' | 'burnt';
 /** A place on someone's round. */
-export interface Stop { x: number; z: number; face?: number; wait?: number; act?: Act; say?: string; tag?: string }
+export interface Stop { x: number; z: number; face?: number; wait?: number; act?: Act; also?: Act; say?: string; tag?: string }
 
 /** How well a side fights. */
 export interface Skill {
@@ -58,8 +59,16 @@ export interface GuardWorld {
   /** Something about to explode near p. */
   danger(p: THREE.Vector3): THREE.Vector3 | null;
   lob(g: Guard, to: THREE.Vector3): void;
-  /** How much of an intruder this person sees in the player: 0 for a good disguise. */
+  /** How much of an intruder this person sees in the player: 0 for someone who belongs there. */
   cover(g: Guard, dist: number): number;
+  /** Is what this person sees worth a fight, or only a warning? */
+  grave(g: Guard): boolean;
+  /** Part of the view between two points that plants leave open. */
+  veil(a: THREE.Vector3, b: THREE.Vector3): number;
+  /** Opens whatever door is in the way. */
+  pass(a: THREE.Vector3, b: THREE.Vector3): void;
+  /** Someone without a gun tells a guard what they saw. */
+  tell(who: Guard, to: Guard, at: THREE.Vector3): void;
   shoot(g: Guard, from: THREE.Vector3, dir: THREE.Vector3): void;
   step(p: THREE.Vector3): void;
   call(g: Guard, kind: Bark): void;
@@ -70,6 +79,8 @@ export interface GuardWorld {
 const V = () => new THREE.Vector3();
 const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 interface Move { speed: number; face: number; aim?: number; pitch?: number; crouch?: number; /** Keep facing that way while walking. */ hold?: boolean }
+/** How someone is armed, how tall they are and how far they look. */
+export interface Build { id?: string; gun?: 'rifle' | 'pistol'; size?: number; range?: number; suit?: string; name?: string }
 type Plan = 'engage' | 'cover' | 'hide' | 'peek' | 'flank' | 'hunt' | 'scatter';
 
 export class Guard {
@@ -83,6 +94,22 @@ export class Guard {
   role: Role;
   /** Which of the recorded voices this one has. */
   voice = 'g1';
+  /** What they wear, which is what the player can wear afterwards, and what they are called. */
+  suit = '';
+  name = '';
+  id = '';
+  /** How far they make somebody out. */
+  range = 28;
+  small = false;
+  /** Seconds of patience with someone who should not be here. */
+  patience = 0;
+  /** Where something terrible happened, and whom to tell. */
+  private scare = V();
+  private helper: Guard | null = null;
+  private told = false;
+  private calmT = 0;
+  /** Part of the way into a seat. */
+  private seat = 0;
   hp = 100;
   /** Suspicion, 1 = identified. */
   notice = 0;
@@ -109,6 +136,8 @@ export class Guard {
   there = false;
   stops: Stop[];
   sees = false;
+  /** How much of the player shows between the leaves. */
+  private thin = 1;
   pace = 1.15;
   private bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.3);
   private st: Stance = { vx: 0, vz: 0, aim: 0, yaw: 0, pitch: 0, crouch: 0, flinch: 0, reload: 0, kick: 0, held: 0 };
@@ -125,6 +154,7 @@ export class Guard {
   private think = Math.random() * 0.12;
   private want = V();
   private rag: Ragdoll | null = null;
+  private world_: Level | null = null;
   private vel = V();
   private gunVel = V();
   private gunSpin = V();
@@ -140,13 +170,21 @@ export class Guard {
   private peeks = 0;
   private strafe = 0;
   private strafeT = 0;
+  private placed = false;
 
-  constructor(scene: THREE.Object3D, gun: THREE.Object3D | null, role: Role, stops: Stop[], parent: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, gun: THREE.Object3D | null, role: Role, stops: Stop[], parent: THREE.Object3D, o: Build = {}) {
     this.gun = gun;
     this.role = role;
     this.rig = new Rig(scene);
     this.body = new Body(this.rig);
-    if (!gun) this.st.hands = { phone: 0, drink: 0, read: 0, back: 0, throat: 0, up: 0 };
+    this.small = o.gun === 'pistol';
+    this.id = o.id ?? '';
+    this.suit = o.suit ?? '';
+    this.name = o.name ?? '';
+    this.range = o.range ?? 28;
+    if (!gun || this.small) this.st.hands = rest();
+    if (this.small) { this.st.draw = 0; gun!.visible = false; }
+    this.rig.root.scale.setScalar(o.size ?? 1);
     this.stops = stops;
     this.pos.set(stops[0].x, 0, stops[0].z);
     const n = stops[1 % stops.length];
@@ -173,6 +211,7 @@ export class Guard {
 
   hear(p: THREE.Vector3, loud: boolean, w: GuardWorld) {
     if (this.mood !== 'patrol' && this.mood !== 'suspect') return;
+    if (this.role === 'civil') { if (loud) this.fright(p, w); return; }
     this.last.copy(p);
     this.seenT = 0;
     this.notice = Math.max(this.notice, loud ? 0.6 : 0.35);
@@ -195,7 +234,7 @@ export class Guard {
   /** Capsule test against the posed skeleton. */
   trace(o: THREE.Vector3, d: THREE.Vector3, max: number): { t: number; part: 'head' | 'body' | 'limb' } | null {
     if (this.mood === 'dead') return null;
-    if (this.pos.clone().setY(1).sub(o).cross(d).length() > 1.3) return null;
+    if (this.pos.clone().setY(this.pos.y + 1).sub(o).cross(d).length() > 1.3) return null;
     let best: { t: number; part: 'head' | 'body' | 'limb' } | null = null;
     const seg = (a: THREE.Vector3, b: THREE.Vector3, r: number, part: 'head' | 'body' | 'limb') => {
       const u = b.clone().sub(a), w = o.clone().sub(a);
@@ -231,6 +270,7 @@ export class Guard {
     this.mood = 'dead';
     this.fate = fate;
     this.path = [];
+    this.world_ = w.level;
     this.rag = new Ragdoll(this.rig, w.level, this.vel, at, push);
     const g = this.gun;
     if (g) {
@@ -251,10 +291,50 @@ export class Guard {
     if (this.mood === 'dead' || this.mood === 'held') return;
     this.notice = 1;
     this.wary = true;
+    if (this.role === 'civil') { this.fright(w.eye, w); return; }
     if (this.role === 'target') { if (this.mood !== 'panic') { this.mood = 'panic'; this.path = []; w.call(this, 'contact'); } return; }
     if (this.mood !== 'combat') { w.call(this, 'contact'); this.react = Math.max(delay, w.skill.react) + Math.random() * 0.3; this.path = []; this.plan = 'engage'; this.planT = 0.4 + Math.random() * 0.8; this.peeks = 0; }
     this.mood = 'combat';
   }
+  /** Someone without a gun saw enough: they run to a guard, tell him, and hide. */
+  fright(p: THREE.Vector3, w: GuardWorld) {
+    if (this.mood === 'dead' || this.mood === 'held' || this.mood === 'panic') return;
+    this.mood = 'panic';
+    this.scare.copy(p);
+    this.path = [];
+    this.told = false;
+    this.calmT = 0;
+    let best = Infinity;
+    this.helper = null;
+    for (const g of w.people) if (g.alive && !g.hidden && (g.role === 'guard' || g.role === 'chief')) { const d = g.pos.distanceTo(this.pos); if (d < best && d < 60) { best = d; this.helper = g; } }
+    w.call(this, 'help');
+  }
+  private flight(dt: number, w: GuardWorld): Move {
+    const h = this.st.hands!, g = this.helper, safe = !this.told && g?.alive ? g.pos : V().set(this.safe[0], 0, this.safe[1]), x = safe.x - this.pos.x, z = safe.z - this.pos.z, d = Math.hypot(x, z), here = d < (this.told || !g ? 0.8 : 3) || (!this.told && !!g?.alive && d < 9 && w.level.clear(this.head, g.head));
+    this.calmT += dt;
+    for (const k in h) { const a = k as keyof Hands; h[a] += ((a === 'up' && this.told && here ? 1 : 0) - h[a]) * Math.min(1, dt * 5); }
+    if (here && !this.told) { this.told = true; if (g?.alive) w.tell(this, g, this.scare); this.path = []; }
+    if (here || (this.told && this.calmT > 20)) { if (this.calmT > 45) this.relax(); return { speed: 0, face: Math.atan2(this.scare.x - this.pos.x, this.scare.z - this.pos.z), crouch: 0.75 }; }
+    if (!this.path.length) this.go(safe, w.level);
+    return { speed: this.path.length ? 3.0 : 0, face: this.yaw };
+  }
+  /** Walks up to someone who should not be here and tells them to leave. */
+  private escort(dt: number, w: GuardWorld, dist: number): Move {
+    const face = Math.atan2(w.eye.x - this.pos.x, w.eye.z - this.pos.z), k = this.sees ? w.cover(this, dist) : 0;
+    this.patience -= dt;
+    if (!w.alive) { this.relax(); return { speed: 0, face }; }
+    if (this.sees && w.grave(this)) { this.alert(w); return { speed: 0, face }; }
+    if (this.sees && k <= 0) { w.call(this, 'gone'); this.relax(); return { speed: 0, face }; }
+    if (!this.sees && this.seenT > 5) { w.call(this, 'gone'); this.relax(); return { speed: 0, face }; }
+    if (this.patience < 4.2 && !this.warned) { this.warned = true; w.call(this, 'last'); }
+    if (this.patience <= 0 && this.sees) { this.alert(w, 0.2); return { speed: 0, face }; }
+    if (this.sees) { this.last.copy(w.eye); this.seenT = 0; }
+    if (dist > 2.6 && !this.path.length) this.go(this.last, w.level);
+    if (dist < 2.2) this.path = [];
+    return { speed: this.path.length ? 1.9 : 0, face, aim: this.small ? 0 : 0.45 };
+  }
+  private warned = false;
+
   /** A stun grenade went off in this one's face. */
   daze(t: number, w: GuardWorld) {
     if (this.mood === 'dead' || this.mood === 'held') return;
@@ -269,6 +349,7 @@ export class Guard {
   warn(p: THREE.Vector3, w: GuardWorld) {
     if (this.mood !== 'patrol' && this.mood !== 'suspect') return;
     this.wary = true;
+    if (this.role === 'civil') return;
     if (this.role === 'target') { this.mood = 'panic'; this.path = []; return; }
     this.last.set(p.x + (Math.random() - 0.5) * 3, p.y, p.z + (Math.random() - 0.5) * 3);
     this.seenT = 0;
@@ -285,6 +366,7 @@ export class Guard {
     this.path = [];
     this.there = false;
     this.fleeing = false;
+    this.helper = null;
     this.late = 0.5;
   }
 
@@ -295,21 +377,27 @@ export class Guard {
     if (this.think <= 0) {
       this.think = 0.12;
       const l = w.level, cone = this.mood === 'patrol' ? 0.95 : 1.35;
-      this.sees = w.alive && this.blind <= 0 && dist < 28 && (off < cone || dist < 1.1) && (l.clear(eye, w.eye) || l.clear(eye, w.eye.clone().setY(w.eye.y - 0.45))) && !w.hazy(eye, w.eye);
+      const far = this.mood === 'combat' ? Math.max(45, this.range) : this.range;
+      this.sees = w.alive && this.blind <= 0 && dist < far && (off < cone || dist < 1.1) && (l.clear(eye, w.eye) || l.clear(eye, w.eye.clone().setY(w.eye.y - 0.45))) && !w.hazy(eye, w.eye);
+      this.thin = this.sees && dist > 1.6 ? w.veil(eye, w.eye) : 1;
+      if (this.thin < 0.10) this.sees = false;
       if (this.sees && this.mood === 'combat') { w.squad.spot.copy(w.eye); w.squad.spotT = 0; }
       if (this.mood === 'patrol' || this.mood === 'suspect') for (const b of w.people) {
         if (b.alive || b.hidden || b.found) continue;
         const c = b.chest, x = c.x - eye.x, z = c.z - eye.z, d = Math.hypot(x, z);
-        if (d < 11 && Math.abs(turn(this.yaw, Math.atan2(x, z))) < 0.95 && l.clear(eye, c.clone().setY(Math.max(c.y, 0) + 0.25))) { w.found(this, b); break; }
+        if (d < 13 && Math.abs(turn(this.yaw, Math.atan2(x, z))) < 0.95 && l.clear(eye, c.clone().setY(Math.max(c.y, l.ground(c.x, c.z)) + 0.25))) { w.found(this, b); break; }
       }
     }
     const cover = this.sees ? w.cover(this, dist) : 0;
     if (this.sees && cover > 0) {
-      const rate = (w.visible * cover * w.acuity * (this.mood === 'patrol' ? 1 : 1.8) * (this.wary ? 1.35 : 1) * (off < 0.45 ? 1.5 : 0.8) * 7) / (dist + 2.5);
+      const rate = (w.visible * this.thin * cover * w.acuity * (28 / Math.max(28, this.range) + (this.range > 28 ? 0.6 : 0)) * (this.mood === 'patrol' ? 1 : 1.8) * (this.wary ? 1.35 : 1) * (off < 0.45 ? 1.5 : 0.8) * 7) / (dist + 2.5);
       this.notice = Math.min(1, this.notice + rate * dt);
       if (this.mood !== 'patrol' || this.notice > 0.4) { this.last.copy(w.eye); this.seenT = 0; }
-      if (this.notice >= 1) { w.squad.spot.copy(w.eye); w.squad.spotT = 0; this.alert(w); }
-      else if (this.notice > 0.4 && this.mood === 'patrol') { this.mood = 'suspect'; this.wait = 1.4; this.path = []; w.call(this, cover < 1 ? 'who' : 'huh'); }
+      if (this.notice >= 1 && this.mood !== 'escort') {
+        if (w.grave(this)) { if (this.role !== 'civil') { w.squad.spot.copy(w.eye); w.squad.spotT = 0; } this.alert(w); }
+        else if (this.role === 'civil' || this.role === 'target') this.notice = 0.6;
+        else { this.mood = 'escort'; this.patience = 9; this.warned = false; this.path = []; w.call(this, 'leave'); }
+      } else if (this.notice > 0.4 && this.mood === 'patrol' && this.role !== 'civil') { this.mood = 'suspect'; this.wait = 1.4; this.path = []; w.call(this, cover < 1 ? 'who' : 'huh'); }
     } else {
       this.seenT += dt;
       if (this.mood !== 'combat' && this.mood !== 'panic') this.notice = Math.max(0, this.notice - dt * 0.10);
@@ -323,11 +411,13 @@ export class Guard {
     if (this.late > 0) { this.late -= dt; if (this.late <= 0) { this.there = false; this.go(V().set(s.x, 0, s.z), w.level); } }
     // a bodyguard goes where his charge goes, a moment later
     else if (this.ward && this.ward.calm && this.ward.leg !== this.leg) { this.leg = this.ward.leg; this.late = 1.1; }
-    if (h) for (const k in h) { const a = k as keyof Hands, on = this.there && s.act === a ? 1 : 0; h[a] += (on - h[a]) * Math.min(1, dt * 4); }
+    if (h) for (const k in h) { const a = k as keyof Hands, on = this.there && (s.act === a || s.also === a) ? 1 : 0; h[a] += (on - h[a]) * Math.min(1, dt * 4); }
     if (this.path.length || this.late > 0) return { speed: this.path.length ? this.pace : 0, face: this.yaw };
     if (!this.there) { this.there = true; this.wait = s.wait ?? 1.5 + Math.random() * 3; w.arrive(this, s); }
     this.wait -= dt;
     if (this.wait <= 0 && !this.ward && this.stops.length > 1) this.next(w.level);
+    // whoever was pushed aside goes back to the spot
+    else if (this.there && !this.seat && s.act !== 'sit' && Math.hypot(s.x - this.pos.x, s.z - this.pos.z) > 1.2 && this.dry <= 0) { this.there = false; this.go(V().set(s.x, 0, s.z), w.level); }
     return { speed: 0, face: s.face ?? this.yaw };
   }
   next(l: Level) {
@@ -381,11 +471,11 @@ export class Guard {
     if (Math.abs(turn(this.yaw, face)) > 0.14 || s.aim < 0.93) return;
     this.fire(w, dist, blindly);
     this.burst--;
-    this.cd = this.burst > 0 ? 0.095 : (0.42 + Math.random() * 0.6) * [2.1, 1, 0.8][w.skill.tactics];
+    this.cd = this.burst > 0 ? (this.small ? 0.24 : 0.095) : (0.42 + Math.random() * 0.6) * [2.1, 1, 0.8][w.skill.tactics];
     if (--this.ammo <= 0) this.refill(w);
   }
   private refill(w: GuardWorld) {
-    this.ammo = 30;
+    this.ammo = this.small ? 15 : 30;
     this.st.reload = 1;
     this.burst = 0;
     w.call(this, 'reload');
@@ -400,7 +490,7 @@ export class Guard {
     this.planT -= dt;
     this.focus = Math.max(0, Math.min(1, this.focus + (this.sees ? dt / 2.2 : -dt / 1.5)));
     const aimAt = this.sees ? this.last : q.spot, dx = aimAt.x - this.pos.x, dz = aimAt.z - this.pos.z, face = Math.atan2(dx, dz);
-    const m: Move = { speed: 0, face, aim: 1, pitch: -Math.atan2(aimAt.y - 0.18 - 1.45, Math.hypot(dx, dz)) };
+    const m: Move = { speed: 0, face, aim: 1, pitch: -Math.atan2(aimAt.y - 0.18 - 1.45 - this.pos.y, Math.hypot(dx, dz)) };
     if (!w.alive) { this.relax(); return m; }
     if (this.blind > 0) { m.aim = 0; m.crouch = 0.5; m.face = this.yaw + Math.sin(this.blind * 5) * 0.4; return m; }
     // nobody argues with a grenade
@@ -419,7 +509,7 @@ export class Guard {
       // green: stands there, shoots, and now and then takes a few steps
       if (this.sees) {
         this.shootAt(w, dist, face, false);
-        if (!this.path.length && Math.random() < dt * 0.45) { const a = Math.random() * 6.3, r = 1 + Math.random() * 1.6; this.want.set(this.pos.x + Math.cos(a) * r, 0, this.pos.z + Math.sin(a) * r); if (l.free(this.want.x, this.want.z) && l.clear(this.want.clone().setY(1.5), w.eye)) this.go(this.want, l); }
+        if (!this.path.length && Math.random() < dt * 0.45) { const a = Math.random() * 6.3, r = 1 + Math.random() * 1.6; this.want.set(this.pos.x + Math.cos(a) * r, 0, this.pos.z + Math.sin(a) * r); if (l.free(this.want.x, this.want.z) && l.clear(this.want.clone().setY(l.ground(this.want.x, this.want.z) + 1.5), w.eye)) this.go(this.want, l); }
         m.speed = this.path.length ? 1.3 : 0;
         m.hold = true;
         return m;
@@ -508,7 +598,8 @@ export class Guard {
   update(dt: number, w: GuardWorld) {
     if (this.hidden) return;
     const dead = this.mood === 'dead';
-    w.level.probe(dead ? this.chest.clone().setY(0.4) : this.pos.clone().setY(1.1), this.probe);
+    const at = dead ? this.chest.clone() : this.pos.clone();
+    w.level.probe(at.setY(at.y + (dead ? 0.25 : 1.1)), this.probe);
     if (dead) {
       this.rag!.update(dt);
       this.bounds.center.copy(this.rig.at.hips);
@@ -525,12 +616,15 @@ export class Guard {
       else if (this.blind > 0 && this.mood !== 'combat') m = { speed: 0, face: this.yaw + Math.sin(this.blind * 5) * 0.4, crouch: 0.5 };
       else if (this.mood === 'patrol') m = this.routine(dt, w);
       else if (this.mood === 'suspect') m = this.search(dt, w);
+      else if (this.mood === 'escort') m = this.escort(dt, w, dist);
+      else if (this.mood === 'panic' && this.role === 'civil') m = this.flight(dt, w);
       else if (this.mood === 'panic') m = this.panic(dt, w);
       else if (this.mood === 'combat') m = this.fight(dt, w, dist);
     }
     if (!this.alive) return;
     this.move(m, dt, w);
     s.reload = Math.max(0, s.reload - dt / 2.4);
+    if (this.small) { const want = this.mood === 'combat' ? 1 : 0; s.draw = Math.max(0, Math.min(1, s.draw! + (want ? dt * 3 : -dt * 1.5))); this.gun!.visible = s.draw > 0.5; if (want && s.draw < 1) this.react = Math.max(this.react, 0.12); }
   }
 
   private dying(dt: number, w: GuardWorld): Move {
@@ -546,8 +640,11 @@ export class Guard {
     const s = this.st, aim = m.aim ?? 0;
     let face = m.face;
     // follow the path; keep the gun on the threat while moving
-    const mv = V();
+    const mv = V(), seated = this.mood === 'patrol' && this.there && this.stop.act === 'sit';
+    this.seat += ((seated ? 1 : 0) - this.seat) * Math.min(1, dt * 3);
+    if (this.seat < 0.02) this.seat = 0;
     if (m.speed > 0 && this.path.length) {
+      w.pass(this.pos, this.path[0]);
       mv.copy(this.path[0]).sub(this.pos).setY(0);
       if (mv.length() < 0.18) { this.path.shift(); mv.set(0, 0, 0); }
       else mv.normalize().multiplyScalar(m.speed);
@@ -560,12 +657,17 @@ export class Guard {
       }
     }
     this.vel.lerp(mv, Math.min(1, dt * 7));
+    const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
-    for (const o of w.people) if (o !== this && o.alive && o.mood !== 'held') {
+    if (!seated) for (const o of w.people) if (o !== this && o.alive && !o.hidden && o.mood !== 'held') {
       const x = this.pos.x - o.pos.x, z = this.pos.z - o.pos.z, d = Math.hypot(x, z);
       if (d < 0.58 && d > 1e-3) { const k = ((0.58 - d) / d) * Math.min(1, dt * 6); this.pos.x += x * k + z * k * 0.5; this.pos.z += z * k - x * k * 0.5; }
     }
-    if (this.mood !== 'held') w.level.resolve(this.pos, 0.26, 0.3, 1.7);
+    if (seated) { this.pos.x += (this.stop.x - this.pos.x) * Math.min(1, dt * 3); this.pos.z += (this.stop.z - this.pos.z) * Math.min(1, dt * 3); }
+    else if (this.mood !== 'held') w.level.resolve(this.pos, 0.26, this.pos.y + 0.34, this.pos.y + 1.7);
+    const floor = seated || !this.placed ? w.level.ground(this.pos.x, this.pos.z) : w.level.tread(this.pos, ax, az, this.pos.y);
+    this.pos.y = this.placed ? this.pos.y + (floor - this.pos.y) * Math.min(1, dt * 12) : floor;
+    this.placed = true;
     const d = turn(this.yaw, face);
     this.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (aim > 0.9 ? 6.0 : m.speed > 2 ? 7 : 3.2) * Math.min(1, Math.abs(d) * 2.5 + 0.1));
     const c = Math.cos(this.yaw), n = Math.sin(this.yaw);
@@ -588,7 +690,7 @@ export class Guard {
   }
 
   private fire(w: GuardWorld, dist: number, blindly = false) {
-    const m = this.gun!.localToWorld(V().set(0, 0.045, 0.59)), at = blindly ? w.squad.spot : w.eye;
+    const m = this.gun!.localToWorld(this.small ? V().set(0, 0.03, 0.17) : V().set(0, 0.045, 0.59)), at = blindly ? w.squad.spot : w.eye;
     const d = at.clone().setY(at.y - 0.22).sub(m).normalize();
     // it takes a moment to get someone into the sights, and longer when they keep moving
     const sp = (0.030 + 0.35 / (dist + 2)) * (2.4 - 1.4 * this.focus) * w.skill.spread * (this.vel.length() > 0.8 ? 1.3 : 1) * (1 + w.rush * 0.16) * (blindly ? 1.6 : 1);
@@ -604,8 +706,9 @@ export class Guard {
     g.position.addScaledVector(v, dt);
     const l = this.gunSpin.length();
     if (l > 0.01) g.rotateOnWorldAxis(this.gunSpin.clone().divideScalar(l), l * dt);
-    if (g.position.y < 0.045) {
-      g.position.y = 0.045;
+    const low = this.world_!.ground(g.position.x, g.position.z) + 0.045;
+    if (g.position.y < low) {
+      g.position.y = low;
       v.set(v.x * 0.5, Math.abs(v.y) > 1 ? -v.y * 0.2 : 0, v.z * 0.5);
       // settle on its side
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion);

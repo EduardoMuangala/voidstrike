@@ -117,7 +117,7 @@ def _normals(P):
 
 def _surf(P):
     """Push onto the true surface, then read normal, occlusion and paint."""
-    for _ in range(2):
+    for _ in range(getattr(_model, 'settle', 2)):
         n = _normals(P); d = _sdf(P)
         P = P - n * np.clip(d, -0.006, 0.006)[:, None]
     n = _normals(P)
@@ -165,11 +165,11 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
         V, T = fast_simplification.simplify(V, T, target_count=tris, agg=3)
         V = V.astype(F); T = T.astype(np.uint32)
         # outward winding
-        fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-        c = V[T].mean(1); step = norm(fn) * 0.002
-        if np.mean(_par(pool, _blk, c + step) > _par(pool, _blk, c - step)) < 0.5: T = T[:, ::-1].copy()
+        q = (V - V.mean(0)).astype(float)
+        if np.einsum('ij,ij->', q[T[:, 0]], np.cross(q[T[:, 1]], q[T[:, 2]])) < 0: T = T[:, ::-1].copy()
         N = _par(pool, _wrapn, V)
-        atlas = xatlas.Atlas(); atlas.add_mesh(V, T, N)
+        # a model can ask for more texture where people look
+        atlas = xatlas.Atlas(); atlas.add_mesh(model.focus(V).astype(F) if hasattr(model, 'focus') else V, T, N)
         co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 1.2
         po = xatlas.PackOptions(); po.resolution = tex; po.padding = 5; po.bilinear = True
         atlas.generate(co, po)
