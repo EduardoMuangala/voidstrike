@@ -157,20 +157,21 @@ export class Menu {
     this.files = [got, all];
     if (!this.waiting?.disabled) return;
     this.part = Math.max(this.part, Math.min(0.99, (got - this.from[0]) / Math.max(1, all - this.from[1])));
-    this.waiting.textContent = `A carregar ${Math.floor(this.part * 100)}%`;
+    this.waiting.textContent = this.part >= 0.99 ? 'A preparar…' : `A carregar ${Math.floor(this.part * 100)}%`;
   }
 
   private briefing(m: MissionDef) {
     this.mission = m;
-    const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
+    const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief file"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
     for (const p of m.brief) story.append(h(`<p>${p}</p>`));
     story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`), h('<h3>Quatro maneiras de lá chegar</h3>'), h(`<dl class="ways">${m.ways.map((w) => `<div><dt>${w.title}</dt><dd>${w.about}</dd></div>`).join('')}</dl>`));
     for (const t of T) side.append(h(`<figure><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
+    side.append(this.pickLevel(), this.pickGun());
     const back = h('<button type="button" class="link">Voltar ao mapa</button>');
     back.onclick = () => this.open('campanha');
     const row = h('<div class="row"></div>');
     row.append(this.start(m, 'Entrar'), back);
-    return [h(`<p class="kicker">${m.province}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, this.pair(), row];
+    return [h(`<p class="kicker">${m.province}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
   }
 
   private training() {

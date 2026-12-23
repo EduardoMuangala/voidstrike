@@ -298,7 +298,7 @@ const huila: MissionDef = {
     { name: 'Estrada da Leba', box: [-90, 90, -90, 90] },
   ],
   people: [
-    { id: 'general', role: 'target', model: 'general', suit: 'general', voice: 'general', name: 'General Ivo Cangombe', size: 1.03, safe: [-3.6, 17.0], brief: 'Farda clara, boina vermelha escura, bigode branco. Faz o próprio café, vai ao miradouro ver a estrada e molha os pés na piscina antes de falar com a visita.',
+    { id: 'general', role: 'target', model: 'general', suit: 'general', voice: 'general', name: 'Ivo Cangombe', size: 1.03, safe: [-3.6, 17.0], brief: 'General. Farda clara, boina vermelha escura, bigode branco. Faz o próprio café, vai ao miradouro ver a estrada e molha os pés na piscina antes de falar com a visita.',
       stops: [
         f(-10.9, 13.85, { face: N, act: 'drink', wait: 20, tag: 'cafe', say: 'O café é a única coisa que ainda faço com as minhas mãos.' }),
         f(48.0, 14.0, { face: W, act: 'back', wait: 24, tag: 'miradouro', say: 'Olhem para isto. Comprei a serra só para ter este silêncio.' }),

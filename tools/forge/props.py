@@ -83,7 +83,7 @@ class Thing(Prop):
         c, r, m = super().paint(P, n, part, ao); s = self.scale; pt = part == PAINT; f = fbm(P * 5 / s + 3, 4); q = fbm(P * v(26, 9, 26) / s + 9, 3)
         # chipped edges, rust below them, dust from the ground up
         edge = np.clip((ao - .86) * 5, 0, 1) * np.clip(.4 + 2 * q, 0, 1); ch = pt & (q + .5 * f > self.chip); c[pt] *= (1 + .20 * f[pt])[:, None]; c[ch] = c[ch] * .25 + np.array((.15, .062, .026)) * .75; r[ch] = .9; m[ch] = 0
-        w = pt & (edge > .55); c[w] = c[w] * .6 + .10; du = np.clip(self.dirt * (sm(.9 * s, 0, P[:, 1]) * .8 + .30 * np.clip(n[:, 1], 0, 1)) * (.7 + 1.1 * f), 0, .9) * (part != GLASS_); c = c + (np.array(self.soil) - c) * du[:, None]; r = r + (.95 - r) * du; return np.clip(c, 0, 1), np.clip(r, .05, 1), m * (1 - du)
+        w = pt & (edge > .55) & (self.chip < 1); c[w] = c[w] * .6 + .10; du = np.clip(self.dirt * (sm(.9 * s, 0, P[:, 1]) * .8 + .30 * np.clip(n[:, 1], 0, 1)) * (.7 + 1.1 * f), 0, .9) * (part != GLASS_); c = c + (np.array(self.soil) - c) * du[:, None]; r = r + (.95 - r) * du; return np.clip(c, 0, 1), np.clip(r, .05, 1), m * (1 - du)
     soil = (.20, .098, .052); chip = .44
 
 def wheel(P, x, y, z, r, w):
@@ -269,7 +269,7 @@ class Speedboat(Thing):
 
 class Decks(Thing):
     """What a DJ stands behind: two players, a mixer and a laptop."""
-    coat = (.016, .016, .018); second = (.05, .05, .055); scale = 1.; dirt = .03
+    coat = (.016, .016, .018); second = (.05, .05, .055); scale = 1.; dirt = .03; chip = 9
     def sdf(self, P):
         x, y, z = P.T; D = []; add = lambda d, p: D.append((d, p))
         for s in (-1, 1):
@@ -279,7 +279,7 @@ class Decks(Thing):
 
 class Speaker(Thing):
     """Stage loudspeaker, 1.3 m tall, cone towards +z."""
-    coat = (.013, .013, .014); second = (.028, .028, .030); scale = .8; dirt = .08
+    coat = (.013, .013, .014); second = (.028, .028, .030); scale = .8; dirt = .08; chip = 9
     def sdf(self, P):
         x, y, z = P.T; b = box(P, (0, .65, 0), (.31, .645, .27), .02); fr = np.maximum(np.maximum(np.abs(x) - .275, np.abs(y - .65) - .60), .24 - z); b = np.maximum(b, -fr); g = np.maximum(np.maximum(np.maximum(np.abs(x) - .275, np.abs(y - .65) - .60), np.abs(z - .252) - .004), .0042 - np.hypot(((x / .016) % 1 - .5) * .016, ((y / .016) % 1 - .5) * .016) * 0 - .0042); co = [np.maximum(np.abs(np.hypot(x, y - yy) - r) - .012, np.abs(z - .258) - .008) for yy, r in ((.34, .20), (.82, .20), (1.13, .07))]; dm = [ell(P, (0, yy, .215), (r * .92, r * .92, .035)) for yy, r in ((.34, .20), (.82, .20), (1.13, .07))]; hd = np.min([np.minimum(box(P, (s * .315, .95, 0), (.012, .06, .07), .01), 9) for s in (-1, 1)], 0); return layers([(b, PAINT), (g + .004, PLASTIC_), (np.min(co, 0), STEEL_), (np.min(dm, 0), PLASTIC_), (hd, STEEL_)])
     size = ((-.335, -.002, -.28), (.335, 1.30, .275), .0068, 2600)

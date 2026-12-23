@@ -71,6 +71,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .story p { max-width: 60ch; margin-bottom: 12px; font-size: 16.5px; } .story h3 { margin-top: 16px; }
 .brief aside { display: flex; gap: 14px; } .brief figure { width: 190px; background: #e6e4dc; color: #1a1d1b; padding: 9px 9px 14px; }
 .brief figure img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: #2a302c; } .brief figcaption { font-size: 13px; line-height: 1.4; padding-top: 9px; } .brief figcaption b { display: block; font-size: 15px; }
+.file { grid-template-columns: minmax(0, 1fr) minmax(330px, 392px); gap: clamp(28px, 4vw, 56px); } .file aside { flex-direction: column; } .file figure { width: auto; display: grid; grid-template-columns: 118px 1fr; gap: 0 14px; padding: 9px; } .file figcaption { padding-top: 2px; } .file .levels { margin: 8px 0 0; } .file .levels > div { display: flex; } .file .levels label { flex: 1; text-align: center; } .file .levels span { padding-inline: 8px; } .file .levels dl, .file .levels > p { font-size: 14.5px; margin-top: 10px; }
 .goals-list { padding-left: 20px; } .goals-list .opt { color: var(--soft); }
 .levels { border: 0; padding: 0; margin: 20px 0 10px; } .levels legend { font-size: 15px; font-weight: 650; padding: 0; margin-bottom: 8px; } .levels > div { display: inline-flex; border: 1px solid var(--line); } .levels dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; margin-top: 14px; max-width: 58ch; font-size: 15px; } .levels dt { color: var(--soft); } .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 32px; max-width: 700px; font-size: 15px; } .ways dt { font-weight: 600; } .ways dd { color: var(--soft); } .tally h3 { margin: 22px 0 10px; }
 .levels > p { color: var(--soft); margin-top: 9px; max-width: 62ch; min-height: 1.5em; }
@@ -92,6 +93,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 @media (max-width: 900px) {
   .menu { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: #050807e6; }
   .side { padding: 18px 20px 0; } .side header p, .side footer { display: none; } .side nav { display: flex; gap: 4px 18px; flex-wrap: wrap; margin-top: 10px; } .side nav button { margin: 0; padding: 8px 0; font-size: 16px; border-left: 0; border-bottom: 3px solid transparent; } .side nav [aria-current] { border-bottom-color: var(--sun); }
+  .file { grid-template-columns: minmax(0, 1fr); } .file aside { order: 0; }
   .side header svg { display: none; } .side h1 { font-size: 26px; } .side h1 br { display: none; } .atlas, .brief, .pair { grid-template-columns: minmax(0, 1fr); } .map svg { max-height: 40vh; } .card { grid-template-columns: 38% 1fr; } .card img { min-height: 96px; } .brief aside { order: -1; } .brief figure { width: 150px; } .keymap { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-height: 640px) { .side header p { margin-bottom: 16px; } .side nav button { padding-block: 7px; font-size: 17px; } }
