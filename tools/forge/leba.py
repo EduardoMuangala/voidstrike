@@ -34,8 +34,8 @@ def scatter(n, m, gap, x0=-66, x1=46, z0=-58, z1=56, f=None):
 def plants():
     ac = [(-9.5, -16), (10.5, -22), (-11, -32), (12, -38), (19.5, -4), (21, 24), (-18, 20.5), (-17.5, -4), (30, 6.5), (33, 22.5), (18, 38.5), (-16, 40)] + scatter(46, 1.2, 6.5)
     A = np.array(ac); near = lambda x, z: float(np.min(np.hypot(A[:, 0] - x, A[:, 1] - z)) < 3.2)
-    bush = scatter(120, .3, 1.6, f=lambda x, z: .35 + .65 * (value(x / 11, z / 11, 21) > 0)); beds = [(x + R.uniform(-.3, .3), 7.0 + R.uniform(-.2, .2)) for x in np.arange(-11.5, 12, .8) if abs(x) > 1.9] + [(x, 34.6 + R.uniform(-.3, .3)) for x in np.arange(-13, 14, .9)]; grass = scatter(2900, -.6, .30, f=lambda x, z: .30 + .70 * (value(x / 6, z / 6, 22) > -.2)); edge = [(float(rim(z)) + R.uniform(-1.6, .4), z) for z in R.uniform(-56, 54, 160)]
-    return dict(acacia=row(ac, .72, 1.28), arbusto=row(bush[:70], .45, 1.05), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=row(grass + edge, .55, 1.25), moita=row(bush[70:], .5, 1.1))
+    bush = scatter(120, .3, 1.6, f=lambda x, z: .35 + .65 * (value(x / 11, z / 11, 21) > 0)); beds = [(x + R.uniform(-.3, .3), 7.0 + R.uniform(-.2, .2)) for x in np.arange(-11.5, 12, .8) if abs(x) > 1.9] + [(x, 34.6 + R.uniform(-.3, .3)) for x in np.arange(-13, 14, .9)]; grass = scatter(4600, -.6, .26, f=lambda x, z: .30 + .70 * (value(x / 6, z / 6, 22) > -.2)); edge = [(float(rim(z)) + R.uniform(-1.6, .4), z) for z in R.uniform(-56, 54, 160)]
+    return dict(acacia=row(ac, .72, 1.28), arbusto=row(bush[:70], .45, 1.05), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=row(grass + edge, .45, 1.1), moita=row(bush[70:], .5, 1.1))
 FLORA = plants()
 
 def house():
@@ -177,7 +177,7 @@ ROAD = loops()
 def valley(x, z):
     """Height of the land below the plateau."""
     x, z = np.asarray(x, float), np.asarray(z, float); u = x - 60; axis = 22 + .10 * u + 9 * value(x / 70, 0 * z, 35); floor = -112 - .33 * u - 6 * value(x / 40, z / 40, 36)
-    cs = -112 - .10 * u + 13 * value(x / 60, 0 * z, 37); hs = -5 - .13 * u + 9 * value(x / 38, z / 60, 38) - 190 * sm(330, 560, x); cn = 150 + .20 * u + 16 * value(x / 66, 0 * z, 39); hn = -14 - .20 * u + 13 * value(x / 34, z / 50, 40) - 190 * sm(260, 520, x)
+    cs = -112 - .10 * u + 13 * value(x / 60, 0 * z, 37); hs = -4 - .06 * u + 34 * np.exp(-((u - 150) / 95) ** 2) + 11 * value(x / 38, z / 60, 38) - 200 * sm(330, 560, x); cn = 150 + .20 * u + 16 * value(x / 66, 0 * z, 39); hn = -8 - .10 * u + 30 * np.exp(-((u - 130) / 80) ** 2) + 14 * value(x / 34, z / 50, 40) - 200 * sm(260, 520, x)
     south = sm(axis - 8, cs, z); north = sm(axis + 8, cn, z); y = floor + (np.maximum(hs, floor) - floor) * south ** 1.05 + (np.maximum(hn, floor) - floor) * north ** 1.15
     # gullies run down both sides
     k = 4 * (south * (1 - south) + north * (1 - north)); y = y + k * (13 * value(x / 17, z / 90, 32) + 5.5 * value(x / 7.5, z / 30, 33)) + 2.2 * value(z / 9.5, x / 9.5, 34); return np.maximum(y, -236 + 3 * value(x / 50, z / 50, 34))
@@ -190,8 +190,9 @@ def drop():
             for j in range(len(zs) - 1): s = n[i:i + 2, j:j + 2, 1].min(); m = 'rocha' if s + .10 * q[i, j] < .66 else 'mata' if q[i, j] > .16 else 'serra'; quad(m, np.array([P[i, j], P[i, j + 1], P[i + 1, j + 1], P[i + 1, j]]), np.array([n[i, j], n[i, j + 1], n[i + 1, j + 1], n[i + 1, j]]), np.array([(X[a, b] / 9, (Z[a, b] + Y[a, b] * .7) / 9) for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))]))
     near = np.arange(57, 283, 4.7); sheet(near, np.arange(-126, 63, 4.7)); e_, f_ = float(near[-1]), float(np.arange(-126, 63, 4.7)[-1]); sheet(np.arange(57, e_ + 20, 14.)[:17], np.concatenate([[f_], np.arange(f_ + 12, 330, 14.)])); sheet(np.arange(57, e_ + 20, 14.)[:17], np.concatenate([np.arange(-420, -140, 16.), [-126.]])); far = np.concatenate([[min(e_, 281.)], np.arange(300, 640, 18.)]); sheet(far, np.arange(-420, 340, 18.))
     # and the plain, all the way to the haze
-    for x0, x1, k in ((632, 1100, 6), (1100, 2300, 4), (2300, 6000, 3)):
-        for a, b in zip(np.linspace(-1.2, 1.1, 9)[:-1], np.linspace(-1.2, 1.1, 9)[1:]): quad('serra', np.array([(x0, -236, a * x0), (x0, -236, b * x0), (x1, -236, b * x1), (x1, -236, a * x1)], float), np.array([0, 1., 0]), np.array([(x0, a * x0), (x0, b * x0), (x1, b * x1), (x1, a * x1)], float) / 60)
+    ang = np.radians(np.linspace(-14, 194, 40)); rad = np.array([600, 700, 830, 1000, 1220, 1500, 1900, 2500, 3400, 6500.]); X, Z = 40 + rad[:, None] * np.sin(ang), rad[:, None] * np.cos(ang); Y = -237 + np.clip(value(X / 260, Z / 260, 51) + .5 * value(X / 110, Z / 110, 52) - .1, 0, 1) * 150 * sm(640, 900, rad)[:, None] * sm(3000, 1900, rad)[:, None]
+    for i in range(len(rad) - 1):
+        for j in range(len(ang) - 1): q = np.array([(X[a, b], Y[a, b], Z[a, b]) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]); n = np.cross(q[1] - q[0], q[3] - q[0]); n = n / np.linalg.norm(n); q = q if n[1] > 0 else q[::-1]; quad('serra' if value(i * 1.7, j * 1.3, 53) > -.2 else 'mata', q, n if n[1] > 0 else -n, q[:, [0, 2]] / 60)
     # the road itself with its white kerbs, and the lamps along it
     d = np.gradient(ROAD, axis=0); s = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1); s /= np.linalg.norm(s, axis=1, keepdims=True); up = np.array([0, 1., 0]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ROAD, axis=0), axis=1))])
     for i in range(len(ROAD) - 1):
@@ -220,7 +221,7 @@ def build():
 
 PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 2.8, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 48, -57, 55), heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.56, .50, .53, .0021), dry=True, green=(1.12, .98, .66),
     zones=[(1.2, 12, 17, 24, 1), (-2.5, 12, 8, 17, 2), (-12, -2.5, 8, 24, 3), (-2.5, 1.2, 13, 24, 2), (-14, 14, 24, 35, 4), (36, 60, 8, 20, 5), (-90, 90, -90, 90, 0)], eyes=[(0, 1.8, -20), (7.0, 1.6, 20.6), (4.6, 1.6, 12.4), (-7.0, 1.6, 12.8), (6.5, 1.7, 30), (44.0, 1.8, 14)], roofs=[(-12, 12, 8, 24), (-36, -22, -7.6, -1.2), (-39, -29, 23.8, 30.2)],
-    ground=ground, extent=(-68, 60, -60, 58, 1.0), groundpx=768, splat=splat, splatpx=1024, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.0, .95, .75)], flora=FLORA, floraextent=(-68, 60, -60, 58), soil=(.17, .105, .050),
+    ground=ground, extent=(-68, 60, -60, 58, 1.0), groundpx=768, splat=splat, splatpx=1024, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.5, 1.22, .50)], flora=FLORA, floraextent=(-68, 60, -60, 58), soil=(.17, .105, .050),
     sources=[dict(kind='vento', at=[60, 4, 14], r=46), dict(kind='agua', at=[0, 1, -4], r=9), dict(kind='galo', at=[-34, 1, 34], r=60), dict(kind='bois', at=[-53, 1, -35], r=42)],
     probes=[dict(box=(-66, 50, -58, 56), step=2.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
     far=lambda c: np.where(c[:, 0] > 57, .055, 1.) * np.where((c[:, 2] < -46) | (c[:, 0] < -46), .5, 1.))

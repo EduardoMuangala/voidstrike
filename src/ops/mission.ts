@@ -70,6 +70,8 @@ export class Mission {
   private way = -1;
   private shown = '';
   private trapT = 0;
+  /** What is marked right now, for the plan as well. */
+  marks: Mark[] = [];
   private flick = 0;
 
   constructor(def: MissionDef, level: Difficulty, s: Stage) {
@@ -493,6 +495,7 @@ export class Mission {
       if (q) m.push({ ...q, kind: 'thing' });
       if (this.scanT > 0) for (const u of d.uses) if (u.mark && !this.done.has(u.id) && step?.at !== u.id && flat({ x: u.at[0], z: u.at[1] }, player.pos) < 26) { const w = this.spot(u.id); if (w) m.push({ ...w, kind: 'thing' }); }
     }
+    this.marks = m;
     hud.marks(m, cam);
   }
 }

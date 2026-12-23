@@ -147,7 +147,7 @@ const KINDS: Record<string, Kind> = {
   fino: { variants: 2, reach: [12, 32, 85], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1.2, wood: (s, l, v) => s.trunk((h) => 0.058 * (1 - h / 11) + 0.02 * Math.exp(-h / 0.3), 7.4, [7, 4, 2][l], [8, 5, 3][l], 2.2, 90 + v), leaves: (s, l, v) => crown(s, l, 91 + v, 12, 3.1, 8.2, 1.25, 1.25, v ? HEART : BOUGH) },
   dendem: { variants: 1, reach: [15, 42, 100], veil: [0.5, 1.2, 0.4], gloss: 0.9, through: 0.45, sway: 1, wood: (s, l) => s.trunk((h, a) => 0.17 + 0.05 * Math.abs(Math.sin(h * 9 + a * 2)) * Math.min(1, h) + 0.06 * Math.exp(-h / 0.4), 3.5, [16, 7, 3][l], [16, 8, 5][l], 0.8, 95), leaves: (s, l) => palmHead(s, l, 3.4, [20, 15, 9][l], 3.5, 1.25, 97) },
   acacia: { variants: 2, reach: [18, 48, FAR], veil: [0, 0, 0], gloss: 0.35, through: 0.8, sway: 0.9, wood: thorn, leaves: (s, l, v) => crown(s, l, 121 + v, 30, 4.0, 5.3, 3.3, 1.75, BOUGH) },
-  capim: { variants: 1, reach: [10, 24, 55], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [1.95, 1.35, 0.62], leaves: tuft },
+  capim: { variants: 1, reach: [10, 24, 55], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [2.7, 1.95, 0.95], leaves: tuft },
   coqueiro: { variants: 1, reach: [18, 50, 110], veil: [0, 0, 0], gloss: 0.9, through: 0.4, sway: 1.4, wood: (s, l) => s.trunk((h) => 0.125 * (1 - h / 24) + 0.10 * Math.exp(-h / 0.35) + 0.006 * Math.sin(h * 26), 8.2, [22, 9, 4][l], [12, 8, 5][l], 3.0, 99), leaves: (s, l) => palmHead(s, l, 8.15, [22, 16, 9][l], 3.1, 1.0, 101) },
   feto: { variants: 1, reach: [11, 26, 62], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
   folha: { variants: 1, reach: [11, 26, 70], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },

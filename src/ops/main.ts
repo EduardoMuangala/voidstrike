@@ -8,6 +8,7 @@ import { Fx } from './fx';
 import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
 import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
+import { Chart } from './chart';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { Level, MOVING } from './level';
@@ -34,7 +35,7 @@ const TINTS: [number, number][] = [[0xffffff, 0xffffff], [0xb8c4d8, 0x8f959c], [
 const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('lugar')) || 'edificio';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const save = load(), hud = new Hud();
+const save = load(), hud = new Hud(), chart = new Chart(hud.root);
 const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options });
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
@@ -506,6 +507,7 @@ function step(dt: number) {
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
   }
+  if (mission) chart.update(dt, mission, player);
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
@@ -789,6 +791,7 @@ function stage() {
   if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
   if (d.birds) { s.birds = new Birds(d.birds, snd); yard.add(s.birds.mesh); }
   mission = new Mission(d, menu.level, s);
+  chart.load(level, d);
 }
 
 /** Starts the round. */
@@ -888,6 +891,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Digit2') player.draw(player.carry[1]);
   if (e.code === 'KeyZ') player.hide();
   if (e.code === 'KeyT') mission?.scan();
+  if (e.code === 'KeyM' && mission) chart.toggle();
   if (e.code === 'Tab') mission?.goals(true);
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });

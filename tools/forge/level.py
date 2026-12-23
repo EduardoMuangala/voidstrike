@@ -364,6 +364,14 @@ def denoise(E, mask, px, nm):
     """A-trous filter steered by world position and normal, so light never bleeds between unrelated charts."""
     texel = np.sqrt(np.median(np.sum((px[:, 1:] - px[:, :-1])[mask[:, 1:] & mask[:, :-1]] ** 2, 1)))
     print('texel', texel); I = np.log1p(np.maximum(E, 0) * 8).astype(F)
+    # sparks: a texel far brighter than its whole neighbourhood is a lucky ray, not light
+    for _ in range(2):
+        acc = np.zeros_like(I); ws = np.full(E.shape[:2], 1e-3, F)
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if not dx and not dy: continue
+                sh = lambda A: np.roll(A, (dy, dx), (0, 1)); far = (max(abs(dx), abs(dy)) + 1.5) * texel * 1.5; w = (np.sum((sh(px) - px) ** 2, -1) < far * far) * (np.sum(sh(nm) * nm, -1) > .8) * sh(mask); acc += sh(I) * w[..., None]; ws += w
+        m = acc / ws[..., None]; I = np.where((ws > 5)[..., None], np.minimum(I, m + .75), I)
     for lv, sig in ((0, .9), (1, .55), (2, .32), (3, .20)):
         st = 1 << lv; acc = I * .1; ws = np.full(E.shape[:2], .1, F); lum = I.mean(-1)
         for dy in range(-2, 3):
@@ -380,6 +388,12 @@ def roof(m, w, d, y, rise, over=.45, r=0):
     q = np.arctan2(rise, d); L = np.hypot(d, rise) + over
     for s in (-1, 1): a = q * s; T = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); n = np.array([0, -np.sin(q) * L, np.cos(q) * L * s]); box(m, (0, y + rise + n[1] / 2, n[2] / 2), (w + over, .02, L / 2), r, tilt=T, solid=False)
     solid(0, y + rise * .5, 0, w + over, .05, d + over * .8, 'metal')
+def gable(m, x, d, h, rise, t=.045, z=0.):
+    """Triangle of wall under a roof whose ridge runs along x."""
+    k = 1 / MAT[m]['per']
+    for s_ in (-1, 1):
+        for a, b in ((-d, 0.), (0., d)):
+            q = np.array([(a, h), (b, h), (b, h + (rise if b == 0 else 0)), (a, h + (rise if a == 0 else 0))], float); q = q if s_ < 0 else q[::-1]; P = np.stack([np.full(4, x + s_ * t), q[:, 1], z + q[:, 0]], 1); quad(m, P, np.array([s_, 0., 0]), np.stack([q[:, 0], q[:, 1]], 1) * k)
 def window_(axis, at_, s, e, y0, y1, out=1, shut=False):
     for u in (s + .03, e - .03): c, h = [u, (y0 + y1) / 2, at_], [.035, (y1 - y0) / 2, .075]; box('oldwood', c if axis == 'x' else [c[2], c[1], c[0]], h if axis == 'x' else [h[2], h[1], h[0]], solid=False)
     for y in (y0 + .02, y1 - .02): c, h = [(s + e) / 2, y, at_], [(e - s) / 2, .03, .085]; box('oldwood', c if axis == 'x' else [c[2], c[1], c[0]], h if axis == 'x' else [h[2], h[1], h[0]], solid=False)
@@ -391,9 +405,7 @@ def hut(w, d, h, gaps_s=(), gaps_n=(), gaps_e=(), gaps_w=(), m='planks', rise=1.
     wall('x', -d, -w, w, gaps_s, **k); wall('x', d, -w, w, gaps_n, **k); wall('z', w, -d, d, gaps_w, **k); wall('z', -w, -d, d, gaps_e, **k)
     for x in (-w, w):
         for z in (-d, d): box('oldwood', (x, h / 2, z), (.07, h / 2, .07), solid=False)
-        # gables
-        n = 7
-        for i in range(n): a, b = -d + 2 * d * i / n, -d + 2 * d * (i + 1) / n; t = rise * (1 - abs((a + b) / 2) / d); box(m, (x, h + t / 2, (a + b) / 2), (.045, t / 2, (b - a) / 2), solid=False)
+        gable(m, x, d, h, rise)
     for z in np.linspace(-d + .3, d - .3, 4): box('oldwood', (0, h + .02, z), (w, .05, .05), solid=False)
     roof(top, w, d, h, rise)
 def bulb(x, y, z): tube('dark', (x, y + .55, z), (x, y + .06, z), .006, 5); tube('bulb', (x, y - .05, z), (x, y + .06, z), .034, 8, True)
@@ -494,7 +506,9 @@ def main():
         todo = [('', ob, img, spp)] + ([('g', go, gi, spp)] if land else []) + [('p', co, pi_, max(96, spp * 2))]; bg.inputs[1].default_value = float(SKY.max()) if sky else 0; power(lamps)
         for part, f in (('INDIRECT', sun), ('DIRECT', False)):
             li.energy = SUN_E if f else 0
-            for q, o, im, n in todo: co.hide_render = q != 'p'; sc.cycles.samples = n; a = bake({part}, o, im); R[tag + q] = a if part == 'INDIRECT' else R[tag + q] + a
+            # the lamps are many and small, so they need more rays than the sky; without bounces those are cheap
+            more = 1 if tag == 'day' else 9 if part == 'DIRECT' else 2 if CFG.get('nightground') else 1; sc.cycles.sample_clamp_indirect = 12 if tag == 'day' else 5
+            for q, o, im, n in todo: co.hide_render = q != 'p'; sc.cycles.samples = n if q == 'p' else n * more; a = bake({part}, o, im); R[tag + q] = a if part == 'INDIRECT' else R[tag + q] + a
     # without electricity: sky and sun. A flood light is a lamp too, so it goes with the others.
     soak('day', True, not flood, False); soak('lit', False, bool(flood), True)
     np.savez(f'{out}/raw.npz', **R); day, lit = R['day'], R['lit']; mask = day[..., 3] > .5

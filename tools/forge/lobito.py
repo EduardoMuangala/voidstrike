@@ -90,7 +90,7 @@ def warehouse():
     """Armazém 3, thirty metres of brick and zinc."""
     K.H = 7.; k = dict(m='block', h=7., foot=None, t=.14); X0, X1, Z0, Z1 = 11, 43, -29, 5; room('concrete', None, X0, X1, Z0, Z1, y=.02)
     hi = [(a, a + 3.2, 5.0, 6.2) for a in (-26, -20, -8 + 1.4, -1)]; wall('z', X0, Z0, Z1, [(-16, -10.6, 0, 4.2), *[(a, b, c, d) for a, b, c, d in hi]], **k); wall('z', X1, Z0, Z1, [(-20, -18.9, 0, 2.1), *hi], **k); wall('x', Z1, X0 + .14, X1 - .14, [(22, 28, 0, 4.2), (14.2, 15.3, 0, 2.1), (32, 35.2, 5, 6.2)], **k); wall('x', Z0, X0 + .14, X1 - .14, [(14, 17.2, 5, 6.2), (24, 27.2, 5, 6.2), (34, 37.2, 5, 6.2)], **k)
-    for z in (Z0, Z1): n = 12; [box('block', (X0 + (X1 - X0) * (i + .5) / n, 7 + 1.6 * (1 - abs((i + .5) / n * 2 - 1)), z), ((X1 - X0) / n / 2, 1.6 * (1 - abs((i + .5) / n * 2 - 1)) + .02, .14), solid=False) for i in range(n)]
+    with at(27, 0, 0, 90): [K.gable('block', -z, 16, 7.0, 3.2, .14) for z in (Z0, Z1)]
     with at(27, 0, -12, 90): K.roof('zinc', 17, 16, 7.0, 3.2, .8)
     for z in np.arange(-26, 5, 5.4):
         for s in (-1, 1): tube('crust', (27 + s * 15.8, 6.9, z), (27, 10.0, z), .07, 6)
@@ -154,7 +154,7 @@ def office():
         [shelf(-43.4, z, 90) for z in (-6.2, -4.2, -2.2)]; [shelf(-39.6, z, 90) for z in (-5.6, -3.6)]; K.carton(-37.4, 0, -6.4, (.3, .22, .25), 8); K.carton(-37.4, .44, -6.4, (.26, .18, .22), -6); lamp(-41, -3.4, True, 'z', H=3.4)
         box('white', (-42.6, .45, 6.1), (1.2, .45, .30)); box('marble', (-42.6, .92, 6.1), (1.25, .02, .34), solid=False); box('steel', (-43.4, .93, 6.08), (.25, .004, .2), solid=False); box('white', (-37.0, .85, 1.3), (.33, .85, .33)); table(-40.6, 3.4, 0, .8, .45); [chair_(x, z, r) for x, z, r in ((-41.0, 4.3, 180), (-40.1, 2.5, 0))]; lamp(-40.4, 3.6, True, 'x', H=3.4)
     # roof of clay tiles with wide eaves, and the veranda
-    with at((x0 + x1) / 2, 0, (z0 + z1) / 2, 0): K.roof('telha', 11.5, 7, H + .12, 2.6, .8); [box('terracotta', (s * 11.45, H + .1 + 1.24 * (1 - abs(z) / 7.) , z), (.12, 1.24 * (1 - abs(z) / 7.) + .1, .5), solid=False) for s in (-1, 1) for z in np.arange(-6.5, 7, 1.0)]
+    with at((x0 + x1) / 2, 0, (z0 + z1) / 2, 0): K.roof('telha', 11.5, 7, H + .12, 2.6, .8); [K.gable('terracotta', s * 11.42, 7, H + .02, 2.62, .13) for s in (-1, 1)]
     room('stone', None, -44, -21, 6.7, 10.2, y=.10); deck(-32.5, 8.45, 11.5, 1.8, .10)
     for x in (-43.7, -38.2, -32.5, -26.8, -21.3): box('white', (x, 1.5, 10.0), (.11, 1.42, .11)); box('white', (x, 2.86, 10.0), (.17, .07, .17), solid=False)
     box('white', (-32.5, 2.98, 10.0), (11.5, .08, .12), solid=False); box('telha', (-32.5, 3.28, 8.5), (11.9, .025, 2.05), solid=False, tilt=np.array([[1, 0, 0], [0, .985, .174], [0, -.174, .985]]))

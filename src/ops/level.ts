@@ -390,6 +390,8 @@ export class Level {
   get look() { return this.data.look; }
   get eyes() { return this.data.eyes; }
   get roofs() { return this.data.roofs ?? []; }
+  /** The picture that says what covers the ground. */
+  get mapped() { return this.grounds?.splat.image as CanvasImageSource | undefined; }
   get heavy() { return this.data.heavy; }
   get fog() { return this.data.fog ?? [0, 0, 0, 0]; }
   get reach() { return this.data.reach ?? 16; }
