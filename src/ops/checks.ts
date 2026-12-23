@@ -77,12 +77,12 @@ export class Checks {
   update(dt: number) {
     const { player } = this.s, m = this.m, still = player.seat ? !this.m.local?.moving : player.speed < 0.7;
     for (const p of this.list) {
-      const d = p.d, off = flat(player.pos, { x: d.at[0], z: d.at[1] }), side = this.outside(p), level = Math.abs(player.pos.y - this.s.level.ground(...d.at)) < 1.3;
-      if (p.state === 'done' || !level) continue;
+      const d = p.d, off = flat(player.pos, { x: d.at[0], z: d.at[1] }), side = this.outside(p), rise = Math.abs(player.pos.y - this.s.level.ground(...d.at));
+      if (p.state === 'done') continue;
       const g = this.man(p), calm = m.hot <= 0 && !m.shady;
-      // a warning in good time, for whoever has something to hide
-      if (!p.told && off < d.r + 24 && side > 0 && calm) { p.told = true; if (m.level.ways) m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
-      if ((p.rest -= dt) > 0) continue;
+      // a warning in good time, for whoever has something to hide; sooner for those who come by car
+      if (!p.told && off < d.r + (player.seat ? 95 : 26) && rise < 11 && side > 0 && calm) { p.told = true; m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
+      if ((p.rest -= dt) > 0 || rise > 1.3) continue;
       if (!calm || !g) { p.state = 'idle'; continue; }
       const face = Math.atan2(player.pos.x - g.pos.x, player.pos.z - g.pos.z);
       if (p.state !== 'idle') g.stare = face; else if (g.stare !== null && !this.busy(g)) g.stare = null;
@@ -98,7 +98,7 @@ export class Checks {
         if (d.word && !m.done.has(d.word) && !d.friends?.includes(m.suit)) { p.state = 'ask'; p.patience = 20; m.local?.asks?.(g); } else this.search(p, g);
         continue;
       }
-      if (off > d.r + 5) { p.state = 'idle'; p.rest = 5; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); continue; }
+      if (off > d.r + 5 || side < -1.4) { p.state = 'idle'; p.rest = 5; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); continue; }
       if (p.state === 'ask') { if (!this.s.riddle.open && (p.patience -= dt) < 0) { m.local?.slow?.(g); this.caught(p, g, null); } continue; }
       // ---- hands up, and nobody moves
       if (still) p.t += dt; else if ((p.patience -= dt * 2.2) < 5.5 && p.patience > 0 && p.t > 0) { p.t = 0; this.say(g, SEARCH.still); } else if (p.patience <= 0) { this.caught(p, g, SEARCH.back); continue; }

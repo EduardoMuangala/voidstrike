@@ -382,7 +382,7 @@ function finish(r: Result) {
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
   store(save);
 }
-const lost = (): Result => ride?.state === 'in' ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar.', 'Trava antes das curvas, mantém-te à direita e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
+const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0) ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar.', 'Trava antes das curvas, mantém-te à direita e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
 
 /** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
 function resize(mp = 0) {
@@ -547,7 +547,12 @@ function step(dt: number) {
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
   }
-  if (ride) { lens.shade(ride.deep); heavy.get('camiao')!.one = ride.truck; }
+  if (ride) {
+    lens.shade(ride.deep);
+    heavy.get('camiao')!.one = ride.truck;
+    // whoever has been up there once need not drive the whole way again
+    if (!save.climbed && ride.s > 905) { save.climbed = true; store(save); }
+  }
   if (mission) chart.update(dt, mission, player);
   if (mission && play) {
     const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), c = signs.update(dt, player.eye, look, (a, b) => level.clear(a, b));

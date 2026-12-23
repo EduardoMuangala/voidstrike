@@ -16,7 +16,7 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 
 | Missão | Lugar | O que fica onde |
 |---|---|---|
-| Luanda | `ilha.py` | clube de praia na Ilha: avenida, restaurante, cozinha, pista, VIP, escritório, praia e pontão |
+| Luanda | `ilha.py` | clube Maré Alta, na Ilha: avenida, restaurante, cozinha, pista, VIP, escritório, praia e pontão |
 | Cabinda | `maiombe.py` | floresta do Maiombe: rio, serração, acampamento, jaulas e casa sobre estacas |
 | Benguela | `porto.py` | porto comercial: portão, contentores, despacho, armazém, linha do comboio, cais e navio |
 | Huíla | `leba.py` | Serra da Leba: 1,2 km de estrada com ganchos, que se sobe de jipe (`src/ops/drive.ts`), e a casa do general lá em cima |
@@ -36,7 +36,8 @@ As vozes são do Kokoro (82M, Apache 2.0) com os pesos que o logus2k treinou par
 Apache 2.0) e as vozes de <https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX> em `voices/`. Cada personagem tem a sua.
 Do `piper-tts` só se usa a transcrição fonética, que o script abre para a pronúncia de Angola: as vogais dizem-se todas e o r é enrolado.
 O rádio é feito a seguir: microfone saturado, banda estreita, altifalante pequeno, estática, tramas perdidas, o clique do botão e o ruído ao largar.
-Quem mudar uma fala tem de voltar a correr os dois scripts, senão essa fala aparece só escrita.
+Quem mudar uma fala tem de voltar a correr os dois scripts, senão essa fala aparece só escrita. Com a variável `VOICES=<pasta>`
+as gravações ficam guardadas e só se fazem as que faltam.
 
 Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `level.py` também grava `raw.npz`
 (luz em bruto) na pasta de saída; não é preciso publicá-lo. Valores usados: 64 amostras e 1400 no edifício, 8 ou 9 amostras e 1400 a 1500 nos lugares grandes.

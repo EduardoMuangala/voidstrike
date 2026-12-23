@@ -179,7 +179,7 @@ const luanda: MissionDef = {
   ],
   start: [11.4, -40.4, 0.35], flee: [8, -36.6],
   exits: [{ at: [17.4, -43.6], label: 'Apanhar o táxi' }, { at: [15.0, 54.6], label: 'Fugir na lancha' }, { at: [-47.6, 28], label: 'Ir embora pela praia' }],
-  hides: [{ at: [-22.6, -24.4], label: 'na arca frigorífica' }, { at: [-38.0, -11.2], label: 'no contentor do lixo' }, { at: [-7.9, -24.5], label: 'no cacifo' }, { at: [37.6, 34.6], label: 'na canoa' }, { at: [-15.4, 21.5], label: 'nos arbustos' }, { at: [-26.2, 14], label: 'atrás das estantes' }],
+  hides: [{ at: [-22.6, -24.4], label: 'na arca frigorífica' }, { at: [-38.0, -11.2], label: 'no contentor do lixo' }, { at: [-7.9, -24.5], label: 'no cacifo' }, { at: [37.6, 34.6], label: 'na canoa' }, { at: [-15.4, 21.5], label: 'nos arbustos' }, { at: [-26.2, 14], label: 'atrás das estantes' }, { at: [10.2, -28.9], label: 'nos canteiros da entrada' }],
   power: { at: [-39.7, -3.2], y: 1.3, label: 'o quadro da luz', on: 'Ligar', off: 'Desligar' },
   items: [
     { id: 'telemovel', model: 'telemovel', inside: 'cofre', at: [-26.3, 18.3], turn: 0.6, label: 'Levar o telemóvel das contas', goal: 'Leva o telemóvel das contas, do cofre do escritório', need: true, say: '«Moreira Madeiras, Cabinda: 12 milhões. Porto: 9 milhões. Palanca: 3 pagamentos.» Palanca és tu. Nunca recebeste nada disto.' },
@@ -199,7 +199,7 @@ const luanda: MissionDef = {
   ],
   signs: [
     { at: [4.6, 1.75, -26.18], turn: Math.PI, size: [1.0, 1.42], look: 'cartaz', text: (s) => [`${s.anos} ANOS`, 'CLUBE MARÉ ALTA', 'Hoje, noite de aniversário', 'Entrada com revista'], note: (s) => ({ title: 'Cartaz à entrada do clube', text: `O clube faz ${s.anos} anos.` }) },
-    { at: [21.9, 1.32, 14.35], turn: -1.9, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: (s) => [`MESA ${s.mesa}`, 'Reservada: D. Fontes'], note: (s) => ({ title: 'Mesa do Dário, no VIP', text: `É a mesa ${s.mesa}.` }), reach: 3.0 },
+    { at: [21.3, 1.31, 14.55], turn: -2.5, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: (s) => [`MESA ${s.mesa}`, 'Reservada: D. Fontes'], note: (s) => ({ title: 'Mesa do Dário, no VIP', text: `É a mesa ${s.mesa}.` }), reach: 3.0 },
   ],
   cams: [{ at: [-14.25, 2.62, 18.6], turn: -2.75, sweep: 0.45, reach: 10 }, { at: [-27.35, 2.55, -8.8], turn: -Math.PI / 2, sweep: 0.95, reach: 13 }],
   checks: [{ id: 'porta', at: [0, -28.6], r: 3.4, from: [0, -1], men: ['porta1', 'porta2'], opens: ['Entrada'], known: ['seguranca', 'empregado'], warn: 'À porta do clube revistam toda a gente. Com armas não entras: esconde-as com B, ou procura outra entrada no mapa (M).' }],
@@ -262,7 +262,7 @@ const benguela: MissionDef = {
         f(2.9, 44.35, { face: N, act: 'back', wait: 21, tag: 'porao', say: 'Cabe mais uma fila ali em baixo. Cabe sempre mais uma.' }),
       ] },
     { id: 'sapalo', role: 'chief', model: 'seguranca', suit: 'guarda-costas', voice: 'g3', name: 'Valadas', gun: 'pistola', size: 1.04, ward: 'chimuco', stops: [f(-34.0, 8.2, { face: N, act: 'cross' }), f(-30.0, 3.0, { face: E, act: 'back' }), f(33.4, -9.4, { face: 2.6, act: 'cross' }), f(17.4, 10.0, { face: N, act: 'back' }), f(-24.6, 30.0, { face: -0.6, act: 'back' }), f(-5.9, 43.2, { face: 1.2, act: 'cross' })] },
-    { id: 'cancela1', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g1', gun: 'pistola', stops: [f(2.3, -33.9, { face: -2.5, act: 'back', wait: 40, say: 'Colete e capacete, ou não entras. Ordem do Pimenta.' })] },
+    { id: 'cancela1', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g1', gun: 'pistola', stops: [f(1.3, -33.6, { face: -2.8, act: 'back', wait: 40, say: 'Colete e capacete, ou não entras. Ordem do Pimenta.' })] },
     { id: 'cancela2', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g2', gun: 'pistola', stops: [f(-4.2, -32.8, { face: 2.3, act: 'cross', wait: 26 }), f(-4.8, -24.0, { face: W, act: 'read', wait: 14, say: 'Camião pesado, cinquenta toros. No papel dizem que são trinta.' })] },
     { id: 'patio', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g3', gun: 'pistola', stops: [f(-33.2, -14.8, { face: S, wait: 7 }), f(-50.6, -14.6, { face: 2.6, wait: 6 }), f(-56.0, 12.4, { face: N, wait: 7, say: 'O muro caiu do lado da praia. Já pedi que o tapassem três vezes.' }), f(-49.2, 0.4, { face: W, wait: 5 })] },
     { id: 'despacho', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g1', gun: 'pistola', stops: [f(-30.2, -8.8, { face: S, act: 'back', wait: 26 }), f(-19.2, -1.6, { face: W, wait: 9 }), f(-19.4, 9.2, { face: N, act: 'phone', wait: 12, say: 'O doutor tranca o gabinete, mas a chave está sempre na gaveta da secretária.' })] },
@@ -288,7 +288,7 @@ const benguela: MissionDef = {
   ],
   start: [-24.5, -39.2, -0.35], flee: [0, -39],
   exits: [{ at: [0.4, -37.4], label: 'Sair pelo portão' }, { at: [60.6, 18.9], label: 'Saltar para o comboio das seis' }, { at: [50.6, 39.0], label: 'Fugir na lancha' }, { at: [-60.6, 31.2], label: 'Sair na canoa' }],
-  hides: [{ at: [-37.6, -20.9], label: 'no contentor aberto' }, { at: [-42.4, -6.2], label: 'atrás do arquivo' }, { at: [41.4, 1.8], label: 'atrás dos bidões' }, { at: [27.4, 51.6], label: 'no beliche' }, { at: [41.0, 27.0], label: 'entre os contentores' }, { at: [54.6, 8.0], label: 'atrás do transformador' }],
+  hides: [{ at: [-37.6, -20.9], label: 'no contentor aberto' }, { at: [-42.4, -6.2], label: 'atrás do arquivo' }, { at: [41.4, 1.8], label: 'atrás dos bidões' }, { at: [27.4, 51.6], label: 'no beliche' }, { at: [41.0, 27.0], label: 'entre os contentores' }, { at: [54.6, 8.0], label: 'atrás do transformador' }, { at: [12.6, -40.6], label: 'debaixo do camião' }],
   power: { at: [55.1, 9.4], y: 1.2, label: 'o quadro do porto', on: 'Ligar', off: 'Desligar' },
   items: [
     { id: 'manifesto', model: 'folder', inside: 'cofre', at: [-28.05, 5.95], turn: 1.4, label: 'Levar o manifesto', goal: 'Leva o manifesto de carga, do cofre do Pimenta', need: true, say: '«Comprador: General I. Sarmento, Serra da Leba. Carga autorizada pela agência. Visto: T. V.» Quem é T. V.?' },
@@ -308,9 +308,9 @@ const benguela: MissionDef = {
     { id: 'grua', at: [-16.4, 27.9], y: 1.35, reach: 1.6, label: 'Mexer no quadro da grua', mark: 'Quadro da grua', puzzle: (s) => ({ kind: 'board', title: 'Quadro da grua', about: 'Liga o motor e o gancho, desliga o travão, e não deixes a sirene acesa. Cada botão mexe em mais do que uma coisa.', lamps: ['Motor', 'Gancho', 'Travão', 'Sirene'], start: 0b0110, goal: 0b0011, alarm: 3, flips: s.grua.split(',').map(Number) }), run: (m, ok) => { if (ok) m.note('A grua está pronta. Quando quiseres, solta a carga.'); } },
   ],
   signs: [
-    ...([[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]] as [number, number, number][]).map(([x, z, turn], i): Sign => ({ at: [x + (turn ? 1.3 : -1.3), 0, z], up: 1.78, turn, size: [2.0, 0.62], look: 'pintado', reach: 6.5, text: (s) => [s.caixas.split(',')[i]], note: (s) => ({ title: 'Contentor no pátio', text: `Número ${s.caixas.split(',')[i]}.` }) })),
-    { at: [43.1, 1.62, -25.6], turn: -Math.PI / 2, size: [1.0, 0.78], look: 'quadro', text: (s) => ['SAEM HOJE', ...s.lista.split(',').map((n, i) => `${n}   ${['17:30', '17:40', '17:50', '18:00', '18:10'][i]}`)], note: (s) => ({ title: 'Quadro do armazém: contentores que saem hoje', text: s.lista.split(',').join(', ') + '.' }) },
-    { at: [-24.15, 1.42, -4.92], turn: 0, size: [0.34, 0.44], look: 'papel', text: ['Dr. Pimenta', 'O cofre leva o número', 'do contentor que nunca', 'sai do pátio.', 'Não me volte a perguntar.'], note: { title: 'Bilhete na secretária da entrada', text: 'O cofre leva o número do contentor que nunca sai do pátio.' } },
+    ...([[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]] as [number, number, number][]).map(([x, z, turn], i): Sign => ({ at: [x + (turn ? 1.3 : -1.3), 0, z], up: 1.78, turn, size: [2.6, 0.80], look: 'pintado', reach: 6.5, text: (s) => [s.caixas.split(',')[i]], note: (s) => ({ title: 'Contentor no pátio', text: `Número ${s.caixas.split(',')[i]}.` }) })),
+    { at: [42.84, 1.66, -25.3], turn: -Math.PI / 2, size: [1.0, 0.78], look: 'quadro', text: (s) => ['SAEM HOJE', ...s.lista.split(',').map((n, i) => `${n}   ${['17:30', '17:40', '17:50', '18:00', '18:10'][i]}`)], note: (s) => ({ title: 'Quadro do armazém: contentores que saem hoje', text: s.lista.split(',').join(', ') + '.' }) },
+    { at: [-23.66, 1.45, -4.92], turn: 0, size: [0.34, 0.44], look: 'papel', text: ['Dr. Pimenta', 'O cofre leva o número', 'do contentor que nunca', 'sai do pátio.', 'Não me volte a perguntar.'], note: { title: 'Bilhete na secretária da entrada', text: 'O cofre leva o número do contentor que nunca sai do pátio.' } },
   ],
   cams: [{ at: [3.5, 3.1, -30.2], turn: 0.05, sweep: 0.75, reach: 17 }, { at: [11.15, 4.2, -11.0], turn: Math.PI / 2, sweep: 0.7, reach: 15 }, { at: [-20.95, 2.75, 1.4], turn: -Math.PI / 2, sweep: 0.3, reach: 11 }],
   checks: [{ id: 'cancela', at: [0, -34.6], r: 4.6, from: [0, -1], men: ['cancela1', 'cancela2'], opens: ['Porto'], known: ['portuario'], need: ['estivador', 'marinheiro'], warn: 'Na cancela do porto revistam quem entra, e só com colete. Com armas não passas: esconde-as com B, ou procura outro caminho no mapa (M).' }],
@@ -404,7 +404,7 @@ const huila: MissionDef = {
     { id: 'camionista', role: 'civil', model: 'operario2', suit: 'camionista', voice: 't2', stops: [f(280.4, 3.4, { face: 0.5, act: 'back', wait: 60, clue: 'O camionista, sobre a senha', say: SENHAS.map((_, i) => `Lá em cima pedem a senha. Ontem foi ${SENHAS[(i + 3) % 4][0]}, hoje é ${SENHAS[i][0]}.`) })] },
     { id: 'cabreiro', role: 'civil', model: 'jardineiro', suit: 'pastor', voice: 't1', size: 0.97, stops: [f(206.6, -90.4, { face: 0.3, act: 'back', wait: 60, clue: 'O cabreiro, sobre o atalho', say: 'Os meus cabritos sobem por aqui, entre as pedras. Vão dar mesmo por baixo do muro da estrada de cima.' })] },
     { id: 'posto1', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g1', gun: 'ak', stops: [f(110.6, -114.4, { face: W, act: 'cross', wait: 60 })] },
-    { id: 'posto2', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g2', gun: 'ak', stops: [f(104.8, -115.0, { face: 0.7, act: 'back', wait: 38, say: 'Frio destes, e o general a dormir. Quem mexer nesta fogueira leva um tiro.' }), f(102.0, -110.6, { face: E, wait: 9 })] },
+    { id: 'posto2', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g2', gun: 'ak', stops: [f(104.8, -115.0, { face: 2.5, act: 'back', wait: 38, say: 'Frio destes, e o general a dormir. Quem mexer nesta fogueira leva um tiro.' }), f(102.0, -110.6, { face: E, wait: 9 })] },
     { id: 'posto3', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(113.4, -110.6, { face: W, wait: 14 }), f(154.0, -113.0, { face: W, wait: 6 }), f(199.6, -116.6, { face: 2.4, wait: 9, say: 'A escala está na casa dos cantoneiros. Se alguém se atrasa, sou eu que ouço.' }), f(150.0, -116.4, { face: E, wait: 5 })] },
     { id: 'posto4', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g2', gun: 'ak', hard: true, stops: [f(90.0, -110.0, { face: E, wait: 12 }), f(126.0, -116.8, { face: W, wait: 10 })] },
     { id: 'garganta', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(141.6, -137.2, { face: 2.6, act: 'back', wait: 30, say: 'Marfim, armas, madeira. E a mim pagam-me em farinha.' }), f(153.4, -141.6, { face: W, wait: 12 }), f(127.0, -137.6, { face: E, wait: 9 })] },
@@ -418,7 +418,8 @@ const huila: MissionDef = {
     lines: [
       { at: 62, who: 'Controlo', text: 'Último contrato, Palanca. Farda clara, boina vermelha. Mais ninguém interessa, ouviste?' },
       { at: 200, who: 'Controlo', text: 'O general fechou a estrada. Há um posto na última perna, com homens e uma barreira.' },
-      { at: 440, who: 'Controlo', text: 'Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.' },
+      { at: 330, who: 'Controlo', text: 'Revistam as pessoas e os carros. Com armas não passas. Deixa-as pelo caminho, ou arranja outro trilho.' },
+      { at: 470, who: 'Controlo', text: 'Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.' },
       { at: 720, who: 'Controlo', text: 'Hoje vou estar com pouca rede. Faz isto depressa.' },
       { at: 896, who: 'Controlo', text: 'À tua direita há uma pedreira velha. É o último sítio onde cabe um jipe sem se ver.' },
       { at: 1110, who: 'Controlo', text: 'Já ouvi o teu jipe. Deixa-o na estrada, antes do portão.' },
@@ -429,7 +430,7 @@ const huila: MissionDef = {
     const h = 3 + Math.floor(r() * 9), m = pick(r, [5, 10, 20, 25, 35, 40, 50, 55]), n = Math.floor(r() * 4), t = Math.floor(r() * 3);
     return { vez: String(n), palavra: SENHAS[n][1], palavras: mix(r, [...SENHAS.map((x) => x[1]), 'Martelo', 'Trovoada']).join(), turno: String(t), hora: `${h}:${two(m)}`, quadro: board(r, 4, 0b0111, 0).join() };
   },
-  hides: [{ at: [-8.2, 16.1], label: 'no roupeiro' }, { at: [-2.85, 22.6], label: 'no armário' }, { at: [1.85, 15.5], label: 'no arrumo' }, { at: [-26.6, -6.0], label: 'atrás dos pneus' }, { at: [-29.6, 29.3], label: 'na casa do pessoal' }, { at: [24.0, -20.0], label: 'no mato' }],
+  hides: [{ at: [-8.2, 16.1], label: 'no roupeiro' }, { at: [-2.85, 22.6], label: 'no armário' }, { at: [1.85, 15.5], label: 'no arrumo' }, { at: [-26.6, -6.0], label: 'atrás dos pneus' }, { at: [-29.6, 29.3], label: 'na casa do pessoal' }, { at: [24.0, -20.0], label: 'no mato' }, { at: [211.4, -133.1], label: 'no armário dos cantoneiros' }, { at: [199.6, -122.8], label: 'atrás das rochas da pedreira' }, { at: [279.4, -1.8], label: 'atrás da barraca' }],
   power: { at: [1.95, 14.6], y: 1.2, label: 'o quadro da casa', on: 'Ligar', off: 'Desligar' },
   items: [
     { id: 'ordem', model: 'folder', inside: 'cofre', at: [1.72, 23.5], turn: 0.9, label: 'Levar a ordem assinada', goal: 'Leva a ordem assinada, do cofre do general', need: true, say: '«Eliminar D. Fontes, B. Moreira e D. Pimenta. Por fim, o Palanca. Visto: T. V.» És o último da lista.' },
@@ -450,7 +451,7 @@ const huila: MissionDef = {
   ],
   checks: [{ id: 'posto', at: [111, -112.5], r: 7.5, from: [1, 0], men: ['posto1', 'posto2', 'posto3'], opens: ['Posto de controlo'], known: ['guarda'], friends: ['cantoneiro'], word: 'senha', warn: 'Posto à frente: pedem a senha e revistam o jipe. Com armas não passas. Esconde-as com B, ou procura outro trilho no mapa (M).' }],
   trails: [
-    { name: 'Por trás da serra', path: [[199, -130], [188, -136], [173, -141], [157, -142], [143, -139], [128, -137.5], [112, -140], [97, -142], [82, -138], [69, -130], [57, -121], [47, -113], [30, -92], [16, -66]] },
+    { name: 'Por trás da serra', path: [[199, -130], [188, -136], [173, -141], [157, -142], [143, -139], [128, -137.5], [112, -140], [97, -142], [82, -138], [69, -130], [57, -121], [47, -114], [38, -107.5], [27, -101], [18, -84], [10, -58]] },
     { name: 'Trilho dos cabritos', path: [[202, -89.4], [190, -93.2], [176, -97.2], [163, -100.8], [150, -106.4], [140, -106.6], [124, -105.8], [108, -105.0], [92, -104.4], [82, -105.0], [74, -106.0]] },
     { name: 'Falésia', path: [[39, -52], [41, -40], [42, -20], [41, 4]] },
   ],
@@ -546,7 +547,7 @@ const maiombe: MissionDef = {
   ],
   start: [8, -70, 0], quiet: false, flee: [-54, -73],
   exits: [{ at: [8, -73.6], label: 'Sair pelo trilho do sul' }, { at: [25.4, -8.2], label: 'Descer o rio na canoa' }, { at: [-54, -74], label: 'Sair pela estrada' }],
-  hides: [{ at: [-4.3, 9.6], label: 'atrás dos bidões' }, { at: [18.2, 9.2], label: 'debaixo do beliche' }, { at: [-6.6, 8.6], label: 'no contentor' }, { at: [38.6, 33.2], label: 'na lona' }, { at: [2.4, 49.4], label: 'atrás do gerador' }, { at: [47.6, 61.4], label: 'no buraco da raiz' }],
+  hides: [{ at: [-4.3, 9.6], label: 'atrás dos bidões' }, { at: [18.2, 9.2], label: 'debaixo do beliche' }, { at: [-6.6, 8.6], label: 'no contentor' }, { at: [38.6, 33.2], label: 'na lona' }, { at: [2.4, 49.4], label: 'atrás do gerador' }, { at: [47.6, 61.4], label: 'no buraco da raiz' }, { at: [-31.6, -34.0], label: 'no mato, ao pé da ponte' }],
   power: { at: [-0.35, 46.55], y: 2.6, label: 'o gerador', on: 'Ligar', off: 'Desligar' },
   items: [
     { id: 'livro', model: 'ledger', inside: 'cofre', at: [8.28, 42.3], turn: 0.4, label: 'Levar o livro das licenças', goal: 'Leva o livro das licenças falsas, do cofre do Moreira', need: true, say: '«Autorizado por D. Pimenta, Porto. Escolta: Palanca.» Palanca és tu. Nunca escoltaste nada.' },
@@ -554,7 +555,7 @@ const maiombe: MissionDef = {
     { id: 'veneno', model: 'vial', at: [-1.45, 46.1], y: 1.62, label: 'Levar o herbicida', got: 'Uma gota disto no vinho de palma e ninguém pergunta nada.' },
   ],
   uses: [
-    { id: 'roupa_sul', at: [-14.9, -66.6], y: 0.9, reach: 1.9, label: 'Vestir a roupa deste saco', key: 'X', hold: 1.8, once: true, mark: 'Saco de um trabalhador', run: (m) => m.wear('trabalhador') },
+    { id: 'roupa_sul', at: [-12.0, -52.8], y: 0.9, reach: 1.9, label: 'Vestir a roupa deste saco', key: 'X', hold: 1.8, once: true, mark: 'Saco de um trabalhador', run: (m) => m.wear('trabalhador') },
     { id: 'roupa', at: [17.2, 22.6], label: 'Vestir roupa de trabalho do estendal', key: 'X', hold: 1.8, once: true, mark: 'Roupa de trabalho', run: (m) => m.wear('trabalhador') },
     { id: 'cunha', at: [44.6, 60.6], label: 'Tirar a cunha da árvore', hold: 1.7, once: true, mark: 'Cunha da árvore', run: (m) => m.loosen('tree') },
     { id: 'calcos', at: [-42.4, 29.8], label: 'Soltar os calços dos toros', hold: 1.4, once: true, mark: 'Calços dos toros', run: (m) => m.loosen('logs') },
@@ -567,13 +568,13 @@ const maiombe: MissionDef = {
     return { a: String(age[0]), b: String(age[1]), c: String(age[2]), aves: String(aves), cofre: [...age].sort((x, y) => x - y).map((v) => v % 10).join('') + aves };
   },
   locks: [{ id: 'cofre', model: 'cofre', at: [8.28, 42.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Moreira', puzzle: (s) => ({ kind: 'code', title: 'Cofre do Moreira', about: 'Quatro algarismos.', keys: [s.cofre] }) }],
-  signs: ([['a', 'LIMBA', 17, -30, 1.10, -Math.PI / 2], ['b', 'TOLA', 40, 8, 1.04, Math.PI / 2], ['c', 'MOABI', 44, 58, 1.30, -Math.PI / 2]] as [string, string, number, number, number, number][]).map(([k, name, x, z, r, turn]): Sign => ({ at: [x + Math.sin(turn) * r, 0, z], up: 1.55, turn, size: [0.72, 0.44], look: 'placa', reach: 4.2, text: (s) => [name, `${s[k]} anos`, 'Para abate'], note: (s) => ({ title: `Chapa numa árvore: ${name.toLowerCase()}`, text: `Tem ${s[k]} anos e está marcada para abate.` }) })),
+  signs: ([['a', 'LIMBA', 17, -30, 2.9, Math.PI], ['b', 'TOLA', 52, 14, 2.9, 0.9], ['c', 'MOABI', 44, 58, 3.3, -Math.PI / 2 - 0.35]] as [string, string, number, number, number, number][]).map(([k, name, x, z, r, turn]): Sign => ({ at: [x + Math.sin(turn) * r, 0, z + Math.cos(turn) * r], up: 1.25, stake: true, turn, size: [0.72, 0.44], look: 'placa', reach: 4.2, text: (s) => [name, `${s[k]} anos`, 'Para abate'], note: (s) => ({ title: `Chapa numa árvore: ${name.toLowerCase()}`, text: `Tem ${s[k]} anos e está marcada para abate.` }) })),
   checks: [{ id: 'ponte', at: [-36, -27.4], r: 4.2, from: [0, -1], men: ['ponte'], opens: ['Ponte'], known: ['guarda'], need: ['trabalhador'], warn: 'Na ponte revistam quem passa, e só deixam passar trabalhadores. Com armas não vais: esconde-as com B, ou atravessa o rio noutro sítio (M).' }],
   trails: [
-    { name: 'Tronco caído', path: [[8, -66], [7.9, -52], [7.9, -36], [5.9, -20], [5.1, -12], [7.1, -6.5], [9, 0]] },
-    { name: 'Vau do rio', path: [[8, -56], [18, -52], [34, -43], [48, -34], [56, -27], [57, -20], [60, -8], [60, 4], [56, 20], [54, 34], [48, 46]] },
+    { name: 'Tronco caído', path: [[8, -66], [7.9, -52], [7.9, -36], [5.9, -20], [4.3, -14.9], [5.1, -12.1], [7.1, -6.5], [8.3, -3.7], [9.1, 0]] },
+    { name: 'Vau do rio', path: [[8, -56], [9, -45], [14, -41], [28, -37], [42, -32], [51, -28], [57, -24], [60, -20], [62, -10], [62, 0], [60, 8], [57, 20], [56, 32], [53, 42], [47, 52]] },
   ],
-  bags: [{ at: [-14.9, -66.6], turn: 0.7 }],
+  bags: [{ at: [-12.0, -52.8], turn: 0.7 }],
   cup: { at: [14.6, 2.72, 37.02], model: 'cup', label: 'o vinho de palma', tag: 'vinho' },
   edges: [{ tag: 'pontao', label: 'Empurrar para o rio', fate: 'drowned', box: [22.6, 25.4, -10, -7.6] }],
   tree: { at: [44, 58], to: [14, 50.4] },

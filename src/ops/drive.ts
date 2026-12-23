@@ -143,7 +143,7 @@ export class Drive {
     this.place();
   }
   /** What people and bullets run into while it stands. */
-  private park() { if (this.wall) this.wall.off = true; const r = this.at(this.s); this.yaw = r.h + this.psi; this.pos.set(r.x + Math.cos(r.h) * this.d, r.y + 0.04, r.z - Math.sin(r.h) * this.d); this.wall = this.level.add(this.body); }
+  private park() { if (this.wall) this.wall.off = true; const r = this.at(this.s); this.yaw = r.h + this.psi; this.pos.set(r.x + Math.cos(r.h) * this.d, r.y + 0.04, r.z - Math.sin(r.h) * this.d); this.wall = this.level.add(this.body); this.level.refit(this.pos, 3); }
   /** The light that falls on the barrier. */
   shine(c: THREE.Color) { this.poleMat.color.copy(c); }
   get end() { return this.L[this.n - 1]; }

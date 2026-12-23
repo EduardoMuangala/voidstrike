@@ -32,10 +32,10 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
 const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
-  ['Agir', [['V', 'usar, abrir portas, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas, para passar numa revista'], ['N', 'caderno com as pistas'], ['T', 'varrer a zona e mudar de plano'], ['M', 'planta do sítio'], ['Tab', 'ver os objetivos'], ['G', 'atirar: mantém para ver o arco, larga para atirar'], ['H', 'escolher cápsula, fumo, atordoamento ou granada']]],
-  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliação com a mira, senão trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['F', 'lanterna']]],
-  ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
+  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
+  ['Agir', [['V', 'usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas'], ['M', 'mapa, com os trilhos e as revistas'], ['T', 'varrer a zona e mudar de plano'], ['Tab', 'ver os objetivos'], ['G', 'atirar (mantém para ver o arco)'], ['H', 'escolher o que atiras']]],
+  ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
 
 export class Menu {

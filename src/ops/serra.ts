@@ -36,7 +36,9 @@ export class Serra implements Local {
     this.at = V(g.x, g.y, g.z);
     m.checks.onPass = () => { this.open = 9; };
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
-    car.onLeave = () => { const e = m.def.exits.find((x) => x.car), p = s.player.pos; if (e) { e.at = [p.x, p.z]; e.y = p.y; } if (car.s > m.def.ride!.gate) m.done.add('cima'); };
+    const home = m.def.exits.find((x) => x.car);
+    car.onLeave = () => { const p = car.spot(V(1.6, 0, 0.1)); if (home) home.at = [p.x, p.z]; };
+    car.onLeave();
   }
   private who(id: string) { const g = this.s.guards.find((q) => q.id === id); return g?.alive && g.mood !== 'held' ? g : undefined; }
   private get post() { return this.who('posto1') ?? this.who('posto2') ?? this.who('posto3'); }
@@ -52,7 +54,8 @@ export class Serra implements Local {
     if (player.hp <= 0) return out;
     const here = player.pos;
     if (car.state === 'in') { if (Math.abs(car.v) < 1.2) out.push({ key: 'V', label: 'Sair do jipe', at: here, reach: 9, plain: true, run: () => car.exit() }); }
-    else if (car.near(here)) {
+    // once everything is done the jeep is the way home
+    else if (car.near(here) && !m.clear) {
       out.push({ key: 'V', label: car.covered ? 'Tirar a lona e entrar' : 'Entrar no jipe', at: car.pos, reach: 4, hold: car.covered ? 1.6 : 0, plain: true, run: () => { car.enter(); if (!m.done.has('volante')) { m.done.add('volante'); m.note('W acelera, S trava, A e D viram, Espaço é o travão de mão. F são os faróis, H a buzina.', 6); } } });
       if (!car.covered) out.push({ key: 'X', label: 'Tapar o jipe com a lona', at: car.pos, reach: 4, hold: 2.2, plain: true, run: () => { car.covered = true; car.lights = false; snd.rustle(); m.note('Assim parece carga. De noite ninguém olha duas vezes.'); } });
       if (this.s.known && !m.done.has('volante') && car.s < 80) out.push({ key: 'X', label: 'Saltar para a pedreira, lá em cima', at: car.pos, reach: 4, hold: 1.1, plain: true, run: () => { car.move(m.def.ride!.gate - 104, -2.9); const q = car.spot(V(-1.7, 0, 0.3)); player.pos.set(q.x, this.s.level.ground(q.x, q.z), q.z); player.yaw = car.yaw; } });
@@ -76,6 +79,8 @@ export class Serra implements Local {
   update(dt: number) {
     const { player, world, guards } = this.s, { car, m } = this, p = player.pos, post = this.post, gate = car.gate;
     this.t += dt;
+    // driven far enough with nothing left to do
+    if (car.state === 'in' && m.clear && !m.over && (car.s < 700 || car.s > 1211)) { m.leave(); return; }
     // ---- the barrier goes up for whoever has been searched
     if (this.through && this.calm && post && flat(p, this.at) < 11) this.open = 5;
     gate.want = (this.open -= dt) > 0 ? 1 : 0;

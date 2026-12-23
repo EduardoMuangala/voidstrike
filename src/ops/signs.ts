@@ -7,6 +7,8 @@ export interface Sign {
   at: [number, number, number];
   /** Metres above the ground there, instead of the height given above. */
   up?: number;
+  /** Stands on a post of its own. */
+  stake?: boolean;
   /** Which way it looks. */
   turn: number;
   size: [number, number];
@@ -103,7 +105,7 @@ function paint(s: Sign, lines: string[]) {
 /** All that is written in one place. */
 export class Signs {
   group = new THREE.Group();
-  private list: { s: Sign; m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; read: boolean; note: Clue | null }[] = [];
+  private list: { s: Sign; m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; post: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> | null; read: boolean; note: Clue | null }[] = [];
   private t = 0;
   private wait = 0;
   set(signs: Sign[], secret: Secret, level: Level) {
@@ -115,13 +117,15 @@ export class Signs {
       m.position.set(...s.at);
       m.rotation.set(-(s.tilt ?? 0), s.turn, 0, 'YXZ');
       this.group.add(m);
-      this.list.push({ s, m, read: false, note: typeof s.note === 'function' ? s.note(secret) : s.note ?? null });
+      let post: (typeof this.list)[number]['post'] = null;
+      if (s.stake) { const h = s.at[1] - level.ground(s.at[0], s.at[2]) + s.size[1] / 2 + 0.1; post = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.05), new THREE.MeshBasicMaterial()); post.position.set(s.at[0] - Math.sin(s.turn) * 0.035, s.at[1] + s.size[1] / 2 + 0.05 - h / 2, s.at[2] - Math.cos(s.turn) * 0.035); post.rotation.y = s.turn; this.group.add(post); m.material.side = THREE.DoubleSide; }
+      this.list.push({ s, m, post, read: false, note: typeof s.note === 'function' ? s.note(secret) : s.note ?? null });
     }
   }
   /** Takes on the light of the place. */
   light(level: Level, amb: (p: THREE.Vector3) => THREE.Color) {
     void level;
-    for (const { s, m } of this.list) m.material.color.copy(amb(V(s.at[0] + Math.sin(s.turn) * 0.35, s.at[1], s.at[2] + Math.cos(s.turn) * 0.35)));
+    for (const { s, m, post } of this.list) { const c = amb(V(s.at[0] + Math.sin(s.turn) * 0.35, s.at[1], s.at[2] + Math.cos(s.turn) * 0.35)); m.material.color.copy(c); post?.material.color.set(0.16, 0.10, 0.055).multiply(c); }
   }
   /** Whatever has been looked at long enough to be read. */
   update(dt: number, eye: THREE.Vector3, dir: THREE.Vector3, clear: (a: THREE.Vector3, b: THREE.Vector3) => boolean): Clue | null {
@@ -143,5 +147,5 @@ export class Signs {
     best.read = true;
     return best.note;
   }
-  clear() { for (const { m } of this.list) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); this.group.remove(m); } this.list = []; }
+  clear() { for (const { m, post } of this.list) { if (post) { post.geometry.dispose(); post.material.dispose(); this.group.remove(post); } m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); this.group.remove(m); } this.list = []; }
 }

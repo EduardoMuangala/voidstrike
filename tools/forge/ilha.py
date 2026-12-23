@@ -122,7 +122,7 @@ def yard():
     for x in (-9.0, -1.0): tube('steel', (x, 0, 14.0), (x, 5.0, 14.0), .10, 8); rod(x, 2, 14.0, .12, 2, 'metal'); tube('steel', (x, 5.0, 14.0), (x, 5.0, 10.2), .07, 8)
     for z in (14.0, 10.2): tube('steel', (-9.1, 5.0, z), (-.9, 5.0, z), .07, 8); tube('steel', (-9.1, 5.32, z), (-.9, 5.32, z), .04, 6); [tube('steel', (x, 5.0, z), (x + .4, 5.32, z), .02, 5) for x in np.arange(-9, -1, .8)]
     for i, x in enumerate((-8.2, -6.6, -5, -3.4, -1.8)): tube('dark', (x, 4.92, 10.2), (x, 4.60, 10.05), .11, 10, True); tube(['neonm', 'neonc', 'neona', 'neonc', 'neonm'][i], (x, 4.595, 10.045), (x, 4.585, 10.04), .095, 10, True)
-    box('black', (-5, 2.3, 14.15), (3.6, 1.3, .05)); [box('screen', (-5 + (i - 5.5) * .60, 1.25 + j * .42, 14.09), (.26, .17, .006), solid=False) for i in range(12) for j in range(6) if (i * 7 + j * 5) % 3]; neon('KIANDA', -5, 4.0, 14.1, .62, 'neonc', -1, 1.05)
+    box('black', (-5, 2.3, 14.15), (3.6, 1.3, .05)); [box('screen', (-5 + (i - 5.5) * .60, 1.25 + j * .42, 14.09), (.26, .17, .006), solid=False) for i in range(12) for j in range(6) if (i * 7 + j * 5) % 3]; neon('MARÉ ALTA', -5, 4.0, 14.1, .62, 'neonc', -1, 1.05)
     box('metal', (-9.9, .75, 14.6), (.42, .75, .3)); box('dark', (-9.9, 1.05, 14.29), (.34, .30, .006), solid=False); box('sign', (-10.1, 1.2, 14.28), (.02, .02, .006), solid=False); tube('dark', (-9.5, .02, 14.4), (-8.6, .64, 13.6), .018, 6)  # amplifier behind the stage
     # bar under thatch
     with at(-20, 0, 3.4, 0):

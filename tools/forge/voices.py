@@ -16,22 +16,35 @@ from piper.phonemize_espeak import EspeakPhonemizer
 SR = 24000
 
 # voice (or a blend of voices), pitch, pace. Chosen by how well a speech recogniser understands each of them in Portuguese
-CAST = dict(controlo=('bm_lewis', .95, 1.12), dario=('am_puck', .97, 1.06), nzau=('am_onyx', .90, 1.0), duarte=('hm_omega', .90, 1.24), general=('bm_lewis+pm_santa', .86, 1.02),
-    g1=('am_fenrir', .92, 1.10), g2=('am_michael', .86, 1.30), g3=('hm_psi', .90, 1.34), t1=('am_liam', .97, 1.06), t2=('bm_fable', .92, 1.14), f1=('tuga', .96, 1.28))
-TAKE = 1  # raise it after changing the radio, so that nothing old is used
+CAST = dict(controlo=('bm_lewis', .95, 1.06), dario=('am_fenrir', .97, .98), nzau=('am_onyx', .90, .93), duarte=('im_nicola', .97, .94), general=('bm_lewis+pm_santa', .86, .97),
+    g1=('am_liam', .90, 1.0), g2=('em_santa', .90, 1.0), g3=('em_alex', .87, .98), t1=('pm_alex', .95, .95), t2=('pm_santa', .90, .98), f1=('tuga', .96, 1.18))
+TAKE = 3  # raise it after changing the radio, so that nothing old is used
 # pitch, pace, how hard the microphone is driven, level
-MOOD = dict(calm=(1, 1, 2.2, .92), firm=(1, .98, 2.4, .95), loud=(1.07, 1.12, 5.5, 1.), weak=(.96, .84, 1.6, .7))
+MOOD = dict(calm=(1, 1, 2.2, .92), firm=(1, .98, 2.4, .95), loud=(1.07, 1.05, 4.6, 1.), weak=(.96, .84, 1.6, .7))
 
 class Speaker:
     def __init__(self, folder):
         o = ort.SessionOptions(); o.intra_op_num_threads = 4; o.log_severity_level = 3
         self.d = folder; self.s = ort.InferenceSession(folder + '/model.onnx', o, providers=['CPUExecutionProvider']); self.ids = json.load(open(folder + '/config.json'))['phoneme_id_map']; self.p = EspeakPhonemizer(); self.v = {}
     def sounds(self, text):
-        s = ''.join(''.join(x) + ' ' for x in self.p.phonemize('pt', text)).strip().replace('ʲ', '').replace('ɫ', 'l').replace('ʊ', 'u').replace('ɨ', 'e'); s = re.sub('(?<!ˈ)ɐ(?!̃)', 'a', s); return s.replace('ʁ', 'r').replace('ʀ', 'r')
+        """espeak's idea of the text, put into the signs that the model was taught with, and with the open vowels of Angola."""
+        s = ''.join(''.join(x) + ' ' for x in self.p.phonemize('pt', text)).strip(); end = r'(?=[\s,.!?…;:]|$)'; T = '\u0303'
+        for a, b in (('ʲ', ''), ('ː', ''), ('ˌ', ''), ('ɫ', 'l'), ('ʀ', 'ʁ'), ('ɑ', 'a')): s = s.replace(a, b)
+        # tem, ordem, viagens; não, põe, muito
+        s = re.sub('eɪ[mnŋ](?=[ʃz]?' + end + ')', f'ɐ{T}j{T}', s); s = re.sub('em' + end, f'ɐ{T}j{T}', s)
+        for a, b in ((f'ʊ{T}', f'w{T}'), (f'ɪ{T}', f'j{T}'), (f'ɐ{T}ʊ', f'ɐ{T}w{T}')): s = s.replace(a, b)
+        s = re.sub(f'ɐ{T}[ɪj](?!{T})', f'ɐ{T}j{T}', s)
+        # what glides, and vowels through the nose, which need no n after them
+        s = re.sub('(?<=[aeouɐɛɔ])ɪ', 'j', s); s = re.sub('(?<=[aeioɐɛɔ])ʊ', 'w', s); s = re.sub(T + '[nmŋ](?![aeiouɐɛɔɨʊɪˈ])', T, s)
+        s = re.sub('s' + end, 'ʃ', s); s = re.sub(r'ʃ (?=ˈ?[aeiouɐɛɔɨ])', 'z ', s); s = re.sub(r'(^|\s)ʃ(?=ˈ?[ptkfmnlvbdɡ])', r'\1iʃ', s); s = re.sub(r'(?<=[bdfɡklmnpstvzɲʎɾ])w(?= )', 'u', s)
+        s = s.replace('ʊ', 'u').replace('ɪ', 'i').replace('ɨ', 'e'); return re.sub(f'(?<!ˈ)ɐ(?!{T})', 'a', s)
     def style(self, v):
         if v not in self.v: self.v[v] = sum(np.fromfile(f'{self.d}/voices/{n}.bin', 'f4').reshape(-1, 256) for n in v.split('+')) / len(v.split('+'))
         return self.v[v]
-    def say(self, text, voice, pace):
+    def say(self, text, voice, pace, breath=.15):
+        """Sentence by sentence, with a breath in between: short ones run into each other otherwise."""
+        q = [t.strip() for t in re.findall(r'[^.!?…]+[.!?…]*', text) if t.strip()]
+        if len(q) > 1: return np.concatenate([x for i, t in enumerate(q) for x in ((np.zeros(int(breath * SR)),) if i else ()) + (trim(self.say(t, voice, pace)),)])
         ids = [self.ids[c] for c in self.sounds(text) if c in self.ids]; st = self.style(voice); w = self.s.run(None, dict(input_ids=np.array([[0, *ids, 0]], np.int64), style=st[None, min(len(ids), len(st) - 1)].astype('f4'), speed=np.array([pace], 'f4')))[0]; return np.asarray(w).reshape(-1).astype(np.float64)
 
 # ---------------------------------------------------------------- the radio
@@ -54,17 +67,17 @@ def slow(n, rng, hz):
 def radio(x, kind, drive, rng):
     """kind: `controlo` far away on a clean channel, `guardas` handhelds nearby, `perto` whoever stands before the camera."""
     x = x / (np.percentile(np.abs(x), 99.7) + 1e-9) * .5; x = sosfiltfilt(butter(2, 160, 'hp', fs=SR, output='sos'), x); x = squeeze(x + .9 * band(x, 1400, 3800, 2)) * 3.2; x = np.tanh(x * drive + .10) - np.tanh(.10)
-    lo, hi = dict(controlo=(340, 2950), guardas=(420, 2750), perto=(300, 3300))[kind]; x = band(x, lo, hi, 5)
+    lo, hi = dict(controlo=(340, 2950), guardas=(330, 3050), perto=(300, 3300))[kind]; x = band(x, lo, hi, 5)
     # twelve thousand steps a second and few levels, as a cheap set would send it
-    y = resample_poly(x, 1, 3); m = np.abs(y).max() + 1e-9; u = np.sign(y) * np.log1p(255 * np.abs(y) / m) / np.log(256); q = dict(controlo=26, guardas=17, perto=34)[kind]; u = np.round(u * q) / q; y = np.sign(u) * (256 ** np.abs(u) - 1) / 255 * m
+    y = resample_poly(x, 1, 3); m = np.abs(y).max() + 1e-9; u = np.sign(y) * np.log1p(255 * np.abs(y) / m) / np.log(256); q = dict(controlo=26, guardas=36, perto=34)[kind]; u = np.round(u * q) / q; y = np.sign(u) * (256 ** np.abs(u) - 1) / 255 * m
     # a lost frame repeats the one before
     f = 160
     for i in range(f * 4, len(y) - f, f):
-        if rng.random() < dict(controlo=.004, guardas=.010, perto=0)[kind]: y[i:i + f] = y[i - f:i] * .8
+        if rng.random() < dict(controlo=.004, guardas=.004, perto=0)[kind]: y[i:i + f] = y[i - f:i] * .8
     x = resample_poly(y, 3, 1)[:len(x)]; x = np.pad(x, (0, max(0, 0)))
     x = peak(peak(peak(x, 980, 5, 1.3), 1550, -4, 1.6), 2300, 7, 1.7); x = band(x, lo * .9, hi * 1.06, 4); x /= np.percentile(np.abs(x), 99.8) + 1e-9
-    e = follow(x, .01, .16); h = dict(controlo=(.020, .055), guardas=(.034, .095), perto=(.010, .026))[kind]; n = static(len(x), rng); n /= n.std() + 1e-9
-    x = x * 10 ** (slow(len(x), rng, 2.5) * dict(controlo=1.2, guardas=2.2, perto=.4)[kind] / 20) + n * (h[1] + (h[0] - h[1]) * np.clip(e * 4, 0, 1)); x = np.tanh(x * 1.15) / np.tanh(1.15)
+    e = follow(x, .01, .16); h = dict(controlo=(.020, .055), guardas=(.020, .065), perto=(.010, .026))[kind]; n = static(len(x), rng); n /= n.std() + 1e-9
+    x = x * 10 ** (slow(len(x), rng, 2.5) * dict(controlo=1.2, guardas=1.4, perto=.4)[kind] / 20) + n * (h[1] + (h[0] - h[1]) * np.clip(e * 4, 0, 1)); x = np.tanh(x * 1.15) / np.tanh(1.15)
     # the button goes down, the channel opens; and when it is let go the squelch takes a moment to close
     ms = lambda t: int(t * SR / 1000); click = lambda a: band(np.r_[a, -a * .7, a * .4, np.zeros(ms(9))] * np.r_[np.ones(3), np.zeros(ms(9))], 600, 3400, 1) * 3
     op = static(ms(95), rng); op = op / op.std() * .16 * np.r_[np.linspace(1.6, .5, ms(35)), np.full(ms(95) - ms(35), .5)]; op[:len(click(1))] += click(1.)

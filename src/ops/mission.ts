@@ -150,7 +150,7 @@ export class Mission {
   get target() { return this.s.targets[0]; }
   private get needs() { return this.def.items.filter((i) => i.need && !this.has.has(i.id)); }
   /** May the player leave? */
-  private get clear() { return this.needs.length === 0 && (!this.target.alive || this.has.has('gravacao')); }
+  get clear() { return this.needs.length === 0 && (!this.target.alive || this.has.has('gravacao')); }
   /** Is the target standing at one of the stops? */
   at(tag: string) { const T = this.target; return T.alive && T.calm && T.there && T.stop.tag === tag; }
   killed(f: Fate) { return this.target.fate === f; }
@@ -426,7 +426,7 @@ export class Mission {
     this.goals(true);
   }
 
-  private leave() {
+  leave() {
     const T = this.s.targets;
     if (!this.def.talk) return this.end(true, this.def.title, this.def.won);
     const e = T[1].alive ? (T[0].alive ? 'verdade' : 'ordem') : 'corte';
