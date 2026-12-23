@@ -153,7 +153,7 @@ const luanda: MissionDef = {
         f(-21.75, 13.6, { face: E, act: 'sit', also: 'read', wait: 30, tag: 'contas', say: 'Quarenta milhões num mês. E ninguém pergunta de onde.' }),
         f(14, 59.7, { face: N, act: 'phone', wait: 25, tag: 'pontao', say: 'Moreira, a madeira sai do Maiombe até sexta. O porto já está pago.' }),
       ] },
-    { id: 'mabunda', role: 'chief', model: 'seguranca', suit: 'seguranca', voice: 'g3', name: 'Teixeira', gun: 'pistola', size: 1.05, ward: 'dario', stops: [f(19.0, 10.7, { face: N, act: 'back' }), f(-10.8, 8.6, { face: S, act: 'cross' }), f(-15.6, 13.6, { face: W, act: 'back' }), f(12.0, 32.2, { face: S, act: 'cross' })] },
+    { id: 'teixeira', role: 'chief', model: 'seguranca', suit: 'seguranca', voice: 'g3', name: 'Teixeira', gun: 'pistola', size: 1.05, ward: 'dario', stops: [f(19.0, 10.7, { face: N, act: 'back' }), f(-10.8, 8.6, { face: S, act: 'cross' }), f(-15.6, 13.6, { face: W, act: 'back' }), f(12.0, 32.2, { face: S, act: 'cross' })] },
     { id: 'porta1', role: 'guard', model: 'seguranca', suit: 'seguranca', voice: 'g1', gun: 'pistola', size: 1.04, stops: [f(-2.7, -27.2, { face: S, act: 'cross', wait: 60, say: 'Boa noite, chefe. Primeiro a revista, depois a festa.' })] },
     { id: 'porta2', role: 'guard', model: 'seguranca', suit: 'seguranca', voice: 'g2', gun: 'pistola', stops: [f(2.7, -27.2, { face: S, act: 'back', wait: 40 }), f(3.4, -31.2, { face: S, act: 'phone', wait: 12 })] },
     { id: 'vip', role: 'guard', model: 'seguranca', suit: 'seguranca', voice: 'g1', gun: 'pistola', stops: [f(6.7, 15.6, { face: S, act: 'cross', wait: 26, say: 'O VIP é só para quem vem com alguém. Diz-me com quem, e logo se vê.' }), f(6.9, 11.2, { face: E, act: 'back', wait: 14 })] },
@@ -252,7 +252,7 @@ const benguela: MissionDef = {
     { name: 'Avenida do porto', box: [-90, 90, -90, 90] },
   ],
   people: [
-    { id: 'chimuco', role: 'target', model: 'duarte', suit: 'patrao', voice: 'duarte', name: 'Duarte Pimenta', safe: [-22.4, 5.6], brief: 'Careca, barba curta, óculos, camisa azul-clara. Bebe café na varanda do escritório e fala ao telefone no meio da linha, onde ninguém o ouve.',
+    { id: 'pimenta', role: 'target', model: 'duarte', suit: 'patrao', voice: 'duarte', name: 'Duarte Pimenta', safe: [-22.4, 5.6], brief: 'Careca, barba curta, óculos, camisa azul-clara. Bebe café na varanda do escritório e fala ao telefone no meio da linha, onde ninguém o ouve.',
       stops: [
         f(-28.6, 8.0, { face: N, act: 'sit', also: 'drink', wait: 25, tag: 'cafe', say: 'Café a esta hora, eu sei. Mas hoje ninguém dorme até o navio largar.' }),
         f(-24.4, 3.4, { face: W, act: 'sit', also: 'read', wait: 26, tag: 'papeis', say: 'Madeira de obra, madeira de obra, madeira de obra. Ninguém lê isto até ao fim.' }),
@@ -261,7 +261,7 @@ const benguela: MissionDef = {
         f(-20.0, 36.3, { face: N, act: 'back', wait: 20, tag: 'grua', say: 'Devagar com isso! Aquela caixa vale mais do que a grua!' }),
         f(2.9, 44.35, { face: N, act: 'back', wait: 21, tag: 'porao', say: 'Cabe mais uma fila ali em baixo. Cabe sempre mais uma.' }),
       ] },
-    { id: 'sapalo', role: 'chief', model: 'seguranca', suit: 'guarda-costas', voice: 'g3', name: 'Valadas', gun: 'pistola', size: 1.04, ward: 'chimuco', stops: [f(-34.0, 8.2, { face: N, act: 'cross' }), f(-30.0, 3.0, { face: E, act: 'back' }), f(33.4, -9.4, { face: 2.6, act: 'cross' }), f(17.4, 10.0, { face: N, act: 'back' }), f(-24.6, 30.0, { face: -0.6, act: 'back' }), f(-5.9, 43.2, { face: 1.2, act: 'cross' })] },
+    { id: 'valadas', role: 'chief', model: 'seguranca', suit: 'guarda-costas', voice: 'g3', name: 'Valadas', gun: 'pistola', size: 1.04, ward: 'pimenta', stops: [f(-34.0, 8.2, { face: N, act: 'cross' }), f(-30.0, 3.0, { face: E, act: 'back' }), f(33.4, -9.4, { face: 2.6, act: 'cross' }), f(17.4, 10.0, { face: N, act: 'back' }), f(-24.6, 30.0, { face: -0.6, act: 'back' }), f(-5.9, 43.2, { face: 1.2, act: 'cross' })] },
     { id: 'cancela1', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g1', gun: 'pistola', stops: [f(1.3, -33.6, { face: -2.8, act: 'back', wait: 40, say: 'Colete e capacete, ou não entras. Ordem do Pimenta.' })] },
     { id: 'cancela2', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g2', gun: 'pistola', stops: [f(-4.2, -32.8, { face: 2.3, act: 'cross', wait: 26 }), f(-4.8, -24.0, { face: W, act: 'read', wait: 14, say: 'Camião pesado, cinquenta toros. No papel dizem que são trinta.' })] },
     { id: 'patio', role: 'guard', model: 'portuario', suit: 'portuario', voice: 'g3', gun: 'pistola', stops: [f(-33.2, -14.8, { face: S, wait: 7 }), f(-50.6, -14.6, { face: 2.6, wait: 6 }), f(-56.0, 12.4, { face: N, wait: 7, say: 'O muro caiu do lado da praia. Já pedi que o tapassem três vezes.' }), f(-49.2, 0.4, { face: W, wait: 5 })] },
@@ -384,7 +384,7 @@ const huila: MissionDef = {
       ] },
     { id: 'visita', role: 'target', model: 'varela', suit: 'fato', voice: 'controlo', name: 'A visita', safe: [11.2, 17.9], brief: 'Fato escuro, gravata, óculos. Ninguém sabe o nome. Não sai do escritório.',
       stops: [f(10.9, 19.9, { face: W, act: 'phone', wait: 40 }), f(10.6, 22.4, { face: W, act: 'back', wait: 30 }), f(6.0, 18.4, { face: S, act: 'read', wait: 26 }), f(9.0, 22.3, { face: E, act: 'back', wait: 60 })] },
-    { id: 'ngunza', role: 'chief', model: 'guarda1', suit: 'guarda', voice: 'g3', name: 'Capitão Teles', gun: 'ak', size: 1.04, ward: 'general', stops: [f(-4.6, 11.0, { face: W }), f(33.2, 15.6, { face: W, act: 'back' }), f(8.4, 26.0, { face: N }), f(6.0, 15.0, { face: S }), f(0.0, 18.4, { face: N, act: 'back' })] },
+    { id: 'teles', role: 'chief', model: 'guarda1', suit: 'guarda', voice: 'g3', name: 'Capitão Teles', gun: 'ak', size: 1.04, ward: 'general', stops: [f(-4.6, 11.0, { face: W }), f(33.2, 15.6, { face: W, act: 'back' }), f(8.4, 26.0, { face: N }), f(6.0, 15.0, { face: S }), f(0.0, 18.4, { face: N, act: 'back' })] },
     { id: 'portao1', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g1', gun: 'ak', stops: [f(-2.0, -45.2, { face: S, act: 'cross', wait: 30, say: 'A visita chegou de noite, sem escolta. Esquisito.' }), f(0.4, -42.0, { face: S, act: 'back', wait: 16 })] },
     { id: 'portao2', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g2', gun: 'ak', stops: [f(5.6, -40.7, { face: S, act: 'sit', wait: 30 }), f(2.0, -37.4, { face: N, wait: 9 })] },
     { id: 'entrada', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(2.2, 6.3, { face: S, act: 'back', wait: 30, say: 'O quadro da luz é no arrumo do corredor. Se isto vai abaixo outra vez, vou eu lá.' }), f(-8.6, 4.2, { face: S, wait: 8 })] },
@@ -520,7 +520,7 @@ const maiombe: MissionDef = {
     { name: 'Mato', box: [-80, 80, -80, 80], suits: ['guarda', 'trabalhador'] },
   ],
   people: [
-    { id: 'nzau', role: 'target', model: 'baltazar', suit: 'patrao', voice: 'nzau', name: 'Baltazar Moreira', size: 1.02, safe: [9.2, 41.2], brief: 'Chapéu de palha, barba grisalha, colete. Bebe vinho de palma na varanda e vai sozinho ao pontão telefonar.',
+    { id: 'moreira', role: 'target', model: 'baltazar', suit: 'patrao', voice: 'moreira', name: 'Baltazar Moreira', size: 1.02, safe: [9.2, 41.2], brief: 'Chapéu de palha, barba grisalha, colete. Bebe vinho de palma na varanda e vai sozinho ao pontão telefonar.',
       stops: [
         f(15.5, 36.75, { face: -1.4, act: 'sit', also: 'drink', wait: 24, tag: 'vinho', say: 'Vinho de palma fresco e silêncio. É só isto que eu peço de manhã.' }),
         f(33, 28.9, { face: N, act: 'back', wait: 18, tag: 'jaulas', say: 'Olhem bem para estes papagaios. Cada um vale um mês do vosso salário.' }),
@@ -528,7 +528,7 @@ const maiombe: MissionDef = {
         f(-28.0, 30.2, { face: 0.6, act: 'talk', wait: 17, tag: 'toros', say: 'Quero dez toros por dia. Dez! Isto não é passeio.' }),
         f(24.0, -9.05, { face: S, act: 'phone', wait: 24, tag: 'pontao', say: 'Diz ao Duarte que a madeira sai hoje para o porto. E o resto vai dentro dos toros.' }),
       ] },
-    { id: 'kiala', role: 'chief', model: 'guarda1', suit: 'guarda', voice: 'g3', name: 'Rocha', gun: 'ak', ward: 'nzau', stops: [f(8.8, 36.5, { face: S }), f(29.2, 26.2, { face: 0.4 }), f(31.8, 49.4, { face: 0.4 }), f(-22.2, 24.4, { face: -0.8 }), f(20.6, -1.4, { face: 2.6 })] },
+    { id: 'rocha', role: 'chief', model: 'guarda1', suit: 'guarda', voice: 'g3', name: 'Rocha', gun: 'ak', ward: 'moreira', stops: [f(8.8, 36.5, { face: S }), f(29.2, 26.2, { face: 0.4 }), f(31.8, 49.4, { face: 0.4 }), f(-22.2, 24.4, { face: -0.8 }), f(20.6, -1.4, { face: 2.6 })] },
     { id: 'cancela1', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g1', gun: 'ak', stops: [f(-57.6, -57.6, { face: S, wait: 14, say: 'Hoje só entra o camião do porto. Mais ninguém.' }), f(-52.6, -53.4, { face: 2.6, wait: 8 })] },
     { id: 'cancela2', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g2', gun: 'ak', stops: [f(-51.6, -57.5, { face: S, wait: 16 }), f(-55.2, -50.6, { face: N, wait: 6 })] },
     { id: 'ponte', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g1', gun: 'ak', stops: [f(-36, -4.6, { face: S, wait: 9 }), f(-36, -16, { face: W, wait: 7, say: 'Há quem passe o rio por cima do tronco caído. Um dia caem.' }), f(-35, -27.2, { face: S, wait: 8 })] },

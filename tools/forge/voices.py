@@ -16,7 +16,7 @@ from piper.phonemize_espeak import EspeakPhonemizer
 SR = 24000
 
 # voice (or a blend of voices), pitch, pace. Chosen by how well a speech recogniser understands each of them in Portuguese
-CAST = dict(controlo=('bm_lewis', .95, 1.06), dario=('am_fenrir', .97, .98), nzau=('am_onyx', .90, .93), duarte=('im_nicola', .97, .94), general=('bm_lewis+pm_santa', .86, .97),
+CAST = dict(controlo=('bm_lewis', .95, 1.06), dario=('am_fenrir', .97, .98), moreira=('am_onyx', .90, .93), duarte=('im_nicola', .97, .94), general=('bm_lewis+pm_santa', .86, .97),
     g1=('am_liam', .90, 1.0), g2=('em_santa', .90, 1.0), g3=('em_alex', .87, .98), t1=('pm_alex', .95, .95), t2=('pm_santa', .90, .98), f1=('tuga', .96, 1.18))
 TAKE = 3  # raise it after changing the radio, so that nothing old is used
 # pitch, pace, how hard the microphone is driven, level
