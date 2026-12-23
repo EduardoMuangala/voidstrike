@@ -19,7 +19,7 @@ export const GUIDE = {
 };
 type Tip = keyof typeof GUIDE;
 /** Seconds before the same thing is said again; what is said only once is not listed. */
-const AGAIN: Partial<Record<Tip, number>> = { near: 80, grave: 60, camera: 90, watched: 70, loud: 120, cover: 150, calm: 60, burnt: 200 };
+const AGAIN: Partial<Record<Tip, number>> = { near: 80, grave: 60, check: 120, camera: 90, watched: 70, loud: 120, cover: 150, calm: 60, burnt: 200 };
 
 /** Walks along in the player's ear: sees where he is heading and speaks up before it is too late. */
 export class Guide {
@@ -51,13 +51,14 @@ export class Guide {
     const { m, s } = this, before = this.last.get(k);
     if (!m.level.guide || m.story.talking || s.riddle.open) return false;
     if (before !== undefined && (AGAIN[k] === undefined || this.t - before < AGAIN[k]!)) return false;
-    if (this.quiet > 0 || s.hud.speaking) { if (this.dueT <= 0) { this.due = k; this.dueT = 5; } return false; }
+    if (this.quiet > 0 || s.hud.heard) { if (this.dueT <= 0) { this.due = k; this.dueT = 5; } return false; }
     this.dueT = 0;
     const n = this.count.get(k) ?? 0, list = GUIDE[k];
     this.count.set(k, n + 1);
     this.last.set(k, this.t);
     this.quiet = 9;
-    m.tellMe({ who: 'Controlo', text: list[n % list.length] });
+    // a danger is worth more than a note on the screen
+    m.tellMe({ who: 'Controlo', text: list[n % list.length] }, true);
     return true;
   }
 
@@ -67,14 +68,17 @@ export class Guide {
     this.dueT -= dt;
     if ((this.slow -= dt) > 0) return;
     this.slow = 0.4;
-    if (this.due && this.dueT > 0 && !this.s.hud.speaking && this.quiet <= 0) { const k = this.due; this.due = null; if (this.tell(k)) return; }
+    if (this.due && this.dueT > 0 && !this.s.hud.heard && this.quiet <= 0) { const k = this.due; this.due = null; if (this.tell(k)) return; }
     const { m, s } = this, p = s.player, go = p.pos.clone().sub(this.was).setY(0), moved = go.length();
     this.was.copy(p.pos);
-    if (m.over || p.hp <= 0 || p.seat) return;
+    if (m.over || p.hp <= 0) return;
     const hot = m.hot > 0;
     if (this.hot && !hot) this.tell('calm');
     this.hot = hot;
     if (hot) { if (s.guards.some((g) => g.mood === 'combat' && g.sees)) this.tell('cover'); return; }
+    // ---- a gun in his clothes, and a search in front of him
+    if (m.armed && m.checks.near(p.seat ? 40 : 9) && this.tell('check')) return;
+    if (p.seat) return;
     // ---- where the next steps lead
     if (moved > 0.25 && moved < 4) {
       const ahead = p.pos.clone().addScaledVector(go.divideScalar(moved), 4.6), z = m.zoneAt(ahead);

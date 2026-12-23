@@ -107,7 +107,7 @@ export const PORTO: Tale = {
       ] },
   ],
   talks: [
-    { who: 'quitandeira', start: (m) => (m.has.has('passe') ? 'fim' : m.done.has('rosa:dinheiro') ? 'feito' : m.done.has('rosa:cobrar') ? 'espera' : m.story.spoke('quitandeira') ? 'volta' : 'ola'),
+    { who: 'quitandeira', calls: true, start: (m) => (m.has.has('passe') ? 'fim' : m.done.has('rosa:dinheiro') ? 'feito' : m.done.has('rosa:cobrar') ? 'espera' : m.story.spoke('quitandeira') ? 'volta' : 'ola'),
       nodes: {
         ola: { text: 'Água fresca, manga, banana! O que é que vai ser, meu filho?', ask: [{ text: 'Quero entrar no porto.', go: 'entrar' }, { text: 'Quem é que manda ali dentro?', go: 'manda', once: true }, { text: 'Uma água, por favor.', pay: 200, go: 'agua', once: true }] },
         volta: { text: 'Outra vez tu. Já resolveste a tua vida?', ask: [{ text: 'Ainda quero entrar no porto.', go: 'passe' }, { text: 'Quem é que manda ali dentro?', go: 'manda', once: true }, { text: 'Só vim cumprimentar.' }] },
@@ -135,7 +135,7 @@ export const PORTO: Tale = {
         pago: { text: 'Bom trabalho! Toma, e leva os dois mil da Rosa. Diz-lhe que eu não fujo de ninguém.', run: (m) => { m.flag('zeferino:pago'); if (m.done.has('rosa:cobrar')) m.flag('rosa:dinheiro'); else m.story.earn(2000); }, ask: [{ text: 'Eu digo-lhe.' }, { text: 'E aquele colete, no camião?', go: 'colete', when: (m) => !m.done.has('colete') }] },
         fim: { text: 'Agora só espero que me deixem ir para casa. Este porto não anda nem desanda.' },
       } },
-    { who: 'celeste', reach: 3.1, start: (m) => (m.story.job?.d.id === 'bar' ? 'anda' : m.done.has('trabalho:bar') ? 'depois' : 'ola'),
+    { who: 'celeste', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'bar' ? 'anda' : m.done.has('trabalho:bar') ? 'depois' : 'ola'),
       nodes: {
         ola: { text: 'Bem-vindo ao Cais. Hoje falta-me gente para servir. Queres beber, ou queres trabalhar?', ask: [{ text: 'Trabalhar. Quanto dá?', go: 'trabalho' }, { text: 'Uma gasosa.', pay: 500, go: 'bebida', once: true }, { text: 'Procuro o Duarte Pimenta.', go: 'pimenta', once: true }, { text: 'Só estava a passar.' }] },
         trabalho: { text: 'Oito pedidos, oito mil, e as gorjetas são tuas. Vês a mesa que chama, levas a bebida certa. Não tem ciência.', ask: [{ text: 'Onde começo?', run: (m) => m.story.hire('bar') }, { text: 'Hoje não.' }] },

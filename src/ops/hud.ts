@@ -63,6 +63,9 @@ export class Hud {
     if (now) { this.queue.length = 0; this.left = 0; }
     this.queue.push({ who, text, s, play });
   }
+  private loud = false;
+  /** Is a voice to be heard, or about to be? Notes on the screen do not count. */
+  get heard() { return (this.left > 0 && this.loud) || this.queue.some((q) => q.play); }
   get speaking() { return this.left > 0 || this.queue.length > 0; }
   hush() { this.queue.length = 0; this.left = 0; }
   toggleFps() { this.fps_.hidden = !this.fps_.hidden; }
@@ -164,6 +167,7 @@ export class Hud {
       const q = this.queue.shift();
       const len = q?.play?.() ?? 0;
       this.left = q ? (len ? len + 0.35 : q.s) : 0;
+      this.loud = len > 0;
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);

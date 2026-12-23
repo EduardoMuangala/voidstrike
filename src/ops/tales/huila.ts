@@ -88,7 +88,7 @@ export const HUILA: Tale = {
       ] },
   ],
   talks: [
-    { who: 'lucas', reach: 3.1, start: (m) => (m.story.job?.d.id === 'bar' ? 'anda' : m.done.has('trabalho:bar') ? 'depois' : 'ola'),
+    { who: 'lucas', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'bar' ? 'anda' : m.done.has('trabalho:bar') ? 'depois' : 'ola'),
       nodes: {
         ola: { text: 'Senta-te. A estrada está fechada outra vez, por isso o bar está aberto.', ask: [{ text: 'Porque é que está fechada?', go: 'fechada', once: true }, { text: 'Precisa de ajuda ao balcão?', go: 'trabalho' }, { text: 'Um café.', pay: 300, go: 'cafe', once: true }, { text: 'Só vim aquecer-me.' }] },
         cafe: { text: 'Forte, como deve ser. Este bule veio de uma feira de velharias. Andei nisso doze anos, com um sócio que hoje manda fechar estradas.', ask: [{ text: 'Conhece o dono da casa grande?', go: 'socio', once: true }, { text: 'Precisa de ajuda ao balcão?', go: 'trabalho' }, { text: 'Está bom.' }] },
@@ -99,7 +99,7 @@ export const HUILA: Tale = {
         anda: { text: 'Está no balcão. A cerveja é para quem não conduz. Hoje não conduz ninguém.' },
         depois: { text: 'Trabalhas bem. Olha, leva isto. Ganhámo-la os dois, numa feira, quando ele ainda se lembrava dos amigos. O Reis, do portão, conhece-a: o pai também lá estava.', run: (m) => { if (!m.has.has('medalha') && !m.done.has('medalha')) m.give('medalha', 'Tens a medalha que o Lucas ganhou com o Sarmento.'); m.flag('medalha'); }, ask: [{ text: 'E como é que ele é, hoje?', go: 'como', once: true }, { text: 'Quero servir mais uns.', when: (m) => !m.story.job, run: (m) => m.story.hire('bar') }, { text: 'Obrigado, Lucas.' }] },
       } },
-    { who: 'marta', reach: 3.1, start: (m) => (m.story.job?.d.id === 'caixas' ? 'anda' : m.has.has('guia') ? 'fim' : m.done.has('trabalho:caixas') ? 'feito' : 'ola'),
+    { who: 'marta', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'caixas' ? 'anda' : m.has.has('guia') ? 'fim' : m.done.has('trabalho:caixas') ? 'feito' : 'ola'),
       nodes: {
         ola: { text: 'Bom dia. Se é pão, ainda está quente. Se é fiado, ainda está cedo.', ask: [{ text: 'É a senhora que abastece a casa do VIP?', go: 'casa' }, { text: 'Pão e peixe seco.', pay: 800, go: 'levas', when: (m) => !m.has.has('comida'), run: (m) => m.give('comida') }, { text: 'Uma gazua.', pay: 6000, go: 'levas', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Nada, obrigado.' }] },
         levas: { text: 'Aí tens. Mais alguma coisa?', ask: [{ text: 'É a senhora que abastece a casa do VIP?', go: 'casa' }, { text: 'É tudo.' }] },
@@ -131,7 +131,7 @@ export const HUILA: Tale = {
         senha: { text: ['Ontem foi um peixe. Hoje é uma árvore, daquelas que dão sombra e dão fruta, tudo ao mesmo tempo.', 'Ontem foi uma árvore. Hoje é um pássaro, dos que voltam sempre à mesma casa.', 'Ontem foi um pássaro. Hoje é uma flor, daquelas que passam o dia a olhar para o céu.', 'Ontem foi uma flor. Hoje é um peixe, dos pequenos, que se comem às dúzias.'], clue: 'O Armindo, sobre a palavra do dia', run: (m) => m.flag('sabe:senha'), ask: [{ text: 'Chega-me.' }] },
         fim: { text: 'Já te disse mais do que devia. Se te perguntarem, estivemos a falar de pneus.' },
       } },
-    { who: 'vendedora', start: 'ola',
+    { who: 'vendedora', calls: true, start: 'ola',
       nodes: {
         ola: { text: 'Leva água, meu filho. E buzina aos bois, que eles dormem no meio da estrada!', ask: [{ text: 'Uma garrafa de água.', pay: 200, go: 'agua', once: true }, { text: 'Há outro caminho lá para cima?', go: 'caminho', once: true }, { text: 'Obrigado.' }] },
         agua: { text: 'Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.', clue: 'A Dona Rita, sobre a garganta', ask: [{ text: 'Que números?', go: 'numeros', once: true }, { text: 'Obrigado.' }] },

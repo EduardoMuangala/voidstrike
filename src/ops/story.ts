@@ -18,7 +18,7 @@ export interface Reply {
 /** One thing somebody says. With several versions, the lot of the round decides which. */
 export interface Say { text: string | string[]; /** Heading in the notebook, if it is worth writing down. */ clue?: string; run?: (m: Mission) => void; ask?: Reply[] }
 /** Everything one person has to say. */
-export interface Talk { who: string; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
+export interface Talk { who: string; /** Calls out to the player when he walks by, in the words with which the talk begins. */ calls?: boolean; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
 
 /** Something to be done before the story goes on. */
 export interface Task {
@@ -144,7 +144,10 @@ export class Story {
     this.s.player.vel.set(0, 0, 0);
     const first = typeof t.start === 'string' ? t.start : t.start(this.m);
     this.met.add('=' + t.who);
-    this.say(t, first, true);
+    // what was called out a moment ago is not said twice
+    const c = this.called.get(t.who), again = !!c && c.key === first && this.m.time - c.at < 90;
+    this.say(t, first, true, again);
+    if (again) t.nodes[first].run?.(this.m);
   }
   /** Has the player spoken with this person? */
   spoke(who: string) { return this.met.has('=' + who); }
@@ -173,6 +176,27 @@ export class Story {
       if (next) this.say(t, next, true); else this.hush();
       m.goals();
     });
+  }
+  /** What the people who sell something have called out, and when. */
+  private called = new Map<string, { key: string; at: number }>();
+  private hailT = 0;
+  private hail(dt: number) {
+    const { m, s } = this, p = s.player;
+    if ((this.hailT -= dt) > 0) return;
+    this.hailT = 0.4;
+    if (m.hot > 0 || this.now || s.riddle.open || s.hud.speaking || m.showing) return;
+    for (const t of m.def.talks ?? []) {
+      if (!t.calls || this.called.has(t.who) || this.met.has('=' + t.who)) continue;
+      const g = this.guard(t.who);
+      if (!g?.calm || g.away || g.pos.distanceTo(p.pos) > (p.seat ? 13 : 6.5) || !s.level.clear(p.eye, g.head)) continue;
+      const key = typeof t.start === 'string' ? t.start : t.start(m), n = t.nodes[key], text = typeof n.text === 'string' ? n.text : n.text[Number(s.secret.vez ?? 0) % n.text.length];
+      this.called.set(t.who, { key, at: m.time });
+      g.chat = Math.atan2(p.pos.x - g.pos.x, p.pos.z - g.pos.z);
+      g.saying = 0.8 + text.length * 0.06;
+      m.later(4.5, () => { if (this.now?.t !== t) g.chat = null; });
+      m.aloud(g, text, false, true);
+      return;
+    }
   }
   private hush() { const g = this.now && this.guard(this.now.t.who); if (g) g.chat = null; this.now = null; }
 
@@ -258,6 +282,7 @@ export class Story {
 
   update(dt: number) {
     const { m, s } = this, p = s.player, j = this.job;
+    this.hail(dt);
     if (this.now) { const g = this.guard(this.now.t.who); if (!s.riddle.open || !g || !g.calm || m.hot > 0) { if (s.riddle.open) s.riddle.close(); this.hush(); } }
     // ---- whoever has something to say stops when the player walks up
     else if (m.hot <= 0 && !p.seat && !(j?.hand && j.d.kind === 'haul')) for (const t of m.def.talks ?? []) {

@@ -61,6 +61,8 @@ export class Checks {
   get active() { return this.list.find((p) => p.state === 'ask' || p.state === 'search') ?? null; }
   /** Is there a search close by that the player has yet to get past? */
   get ahead() { return this.m.hot <= 0 && this.list.some((p) => p.told && p.state === 'idle' && flat(this.s.player.pos, { x: p.d.at[0], z: p.d.at[1] }) < p.d.r + 26 && this.outside(p) > 0); }
+  /** Is the player about to walk into a search? */
+  near(d: number) { return this.m.hot <= 0 && this.list.some((p) => p.state === 'idle' && flat(this.s.player.pos, { x: p.d.at[0], z: p.d.at[1] }) < p.d.r + d && this.outside(p) > 0 && !!this.man(p)); }
   passed(id: string) { return this.list.some((p) => p.d.id === id && p.state === 'done'); }
 
   actions(): Action[] {
@@ -89,7 +91,7 @@ export class Checks {
       if (p.state === 'done') continue;
       const g = this.man(p), calm = m.hot <= 0 && !m.shady;
       // a warning in good time, for whoever has something to hide; sooner for those who come by car
-      if (!p.told && off < d.r + (player.seat ? 95 : 26) && rise < 11 && side > 0 && calm) { p.told = true; m.guide.tell('check'); m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
+      if (!p.told && off < d.r + (player.seat ? 95 : 26) && rise < 11 && side > 0 && calm) { p.told = true; m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
       if ((p.rest -= dt) > 0 || rise > 1.3) continue;
       if (!calm || !g) { p.state = 'idle'; continue; }
       const face = Math.atan2(player.pos.x - g.pos.x, player.pos.z - g.pos.z);

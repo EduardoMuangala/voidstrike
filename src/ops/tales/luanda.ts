@@ -114,7 +114,7 @@ export const LUANDA: Tale = {
       ] },
   ],
   talks: [
-    { who: 'guida', reach: 3.1, start: (m) => (m.story.job?.d.id === 'quiosque' ? 'anda' : m.done.has('trabalho:quiosque') && !m.has.has('bilhete') ? 'depois' : m.has.has('bilhete') ? 'fim' : 'ola'),
+    { who: 'guida', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'quiosque' ? 'anda' : m.done.has('trabalho:quiosque') && !m.has.has('bilhete') ? 'depois' : m.has.has('bilhete') ? 'fim' : 'ola'),
       nodes: {
         ola: { text: 'Boa noite, meu bem. Café, gasosa, ou uma cerveja antes da festa?', ask: [{ text: 'Uma gasosa.', pay: 500, go: 'bebida', once: true }, { text: 'Conhece alguém lá dentro do clube?', go: 'alda', once: true }, { text: 'Precisa de ajuda com as mesas?', go: 'trabalho' }, { text: 'Só estava a passar.' }] },
         bebida: { text: 'Toma. Aqui custa quinhentos. Ali dentro, por quinhentos só te deixam cheirar.', ask: [{ text: 'Conhece alguém lá dentro?', go: 'alda', once: true }, { text: 'Precisa de ajuda com as mesas?', go: 'trabalho' }, { text: 'Obrigado, Tia Guida.' }] },
@@ -144,14 +144,14 @@ export const LUANDA: Tale = {
         gazua: { text: 'Isto não abre portas modernas. As do Dário são de cartão, e o cartão anda sempre perdido na cozinha.', clue: 'O Adão, sobre as portas do clube', ask: [{ text: 'E mais alguma coisa?', go: 'ola' }, { text: 'É tudo.' }] },
         conselho: { text: 'Quando a luz do clube falha, o Dário tranca-se no escritório até ela voltar. Tem medo do escuro, aquele tamanho todo.', clue: 'O Adão, sobre o medo do Dário', ask: [{ text: 'Bom conselho.' }, { text: 'E o que é que vende?', go: 'ola' }] },
       } },
-    { who: 'zungueira', start: 'ola',
+    { who: 'zungueira', calls: true, start: 'ola',
       nodes: {
         ola: { text: 'Peixe fresco, meu filho! Leva um, que lá dentro cobram o dobro.', ask: [{ text: 'Um peixe grelhado.', pay: 1000, go: 'peixe', once: true }, { text: 'A senhora vê quem entra e quem sai?', go: 've', once: true }, { text: 'Fica para depois.' }] },
         ve: { text: 'Eu vejo tudo, e ninguém me vê a mim. Um peixe solta a língua.', ask: [{ text: 'Então venha o peixe.', pay: 1000, go: 'peixe', once: true }, { text: 'Fica para depois.' }] },
         peixe: { text: 'Ai, obrigada. Olha, o patrão daquela casa vai todas as noites à ponta do pontão, falar ao telefone. Sozinho. Nem o guarda-costas deixa chegar perto.', clue: 'A Dona Fátima, sobre o pontão', run: (m) => m.flag('sabe:pontao'), ask: [{ text: 'E como é que se entra ali?', go: 'entra', once: true }, { text: 'Estava bom, o peixe.' }] },
         entra: { text: 'Pela frente entra quem paga. Pelo beco entra quem trabalha. E pela praia, quem não quer ser visto.', clue: 'A Dona Fátima, sobre as entradas' },
       } },
-    { who: 'motorista', start: (m) => (m.done.has('sabe:disco') && !m.has.has('disco') && !m.done.has('musica') ? 'disco' : 'ola'),
+    { who: 'motorista', calls: true, start: (m) => (m.done.has('sabe:disco') && !m.has.has('disco') && !m.done.has('musica') ? 'disco' : 'ola'),
       nodes: {
         ola: { text: 'Centro, praia, aeroporto! Ainda tem lugar! Vais ou ficas?', ask: [{ text: 'Fico. Levas muita gente do clube?', go: 'gente', once: true }, { text: 'O que é que trazes aí atrás?', go: 'carga', once: true }, { text: 'Hoje não.' }] },
         gente: { text: 'Levo os empregados para casa, às cinco da manhã. Contam-me tudo. O patrão deles vende uma coisa a cada convidado, e a todos diz que é a única.', clue: 'O Nelo, sobre o Dário', ask: [{ text: 'O que é que trazes aí atrás?', go: 'carga', once: true }, { text: 'Boa viagem.' }] },

@@ -92,7 +92,7 @@ export const MAIOMBE: Tale = {
       tasks: [{ id: 'chega', text: 'Espera que o Moreira desembarque', done: (m) => m.done.has('chegou') }] },
   ],
   talks: [
-    { who: 'bia', reach: 3.1, start: (m) => (m.story.job?.d.id === 'cantina' ? 'anda' : m.done.has('trabalho:cantina') ? 'depois' : 'ola'),
+    { who: 'bia', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'cantina' ? 'anda' : m.done.has('trabalho:cantina') ? 'depois' : 'ola'),
       nodes: {
         ola: { text: 'Entra, entra. Caras novas pagam o mesmo que as velhas.', ask: [{ text: 'Procuro trabalho no filme.', go: 'camp', once: true }, { text: 'Precisa de alguém para servir?', go: 'trabalho' }, { text: 'Uma cerveja.', pay: 400, go: 'cerveja', once: true }, { text: 'Só vim ver quem cá está.' }] },
         cerveja: { text: 'Fresquinha não está. Gerador, aqui, só do outro lado do rio.', ask: [{ text: 'E trabalho, do outro lado?', go: 'camp', once: true }, { text: 'Precisa de alguém para servir?', go: 'trabalho' }, { text: 'Obrigado.' }] },
@@ -131,7 +131,7 @@ export const MAIOMBE: Tale = {
         faz: { text: 'São estas. Água, fogo, e três palavras que não te digo. Pronto. Leva-lho quente.', run: (m) => { m.flag('zefa:feito'); m.give('remedio', 'Tens o remédio para o filho da Joana.'); }, ask: [{ text: 'Obrigado, Mãe Zefa.' }] },
         fim: { text: 'Quem ajuda esta aldeia nunca anda sozinho no mato. Lembra-te disso.', ask: [{ text: 'O que é que tem nesses frascos?', go: 'frascos', once: true }, { text: 'Obrigado, Mãe Zefa.' }] },
       } },
-    { who: 'arlindo', reach: 3.1, start: 'ola',
+    { who: 'arlindo', calls: true, reach: 3.1, start: 'ola',
       nodes: {
         ola: { text: 'Compro, vendo e penhoro. Hoje há mais do que penhorei do que do que comprei.', ask: [{ text: 'Um crachá do filme, por acaso?', go: 'chapa', when: (m) => !m.has.has('ficha') }, { text: 'Uma garrafa de vinho.', pay: 2500, go: 'levas', when: (m) => !m.has.has('vinho'), run: (m) => m.give('vinho') }, { text: 'Uma gazua.', pay: 6000, go: 'levas', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Só estou a ver.' }] },
         levas: { text: 'Bom negócio. Mais alguma coisa?', ask: [{ text: 'Mostre lá o resto.', go: 'ola' }, { text: 'É tudo.' }] },
