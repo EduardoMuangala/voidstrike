@@ -63,6 +63,8 @@ export interface GuardWorld {
   cover(g: Guard, dist: number): number;
   /** Is what this person sees worth a fight, or only a warning? */
   grave(g: Guard): boolean;
+  /** Staff send a guard to look at someone. */
+  report(g: Guard, at: THREE.Vector3): void;
   /** Part of the view between two points that plants leave open. */
   veil(a: THREE.Vector3, b: THREE.Vector3): number;
   /** Opens whatever door is in the way. */
@@ -271,7 +273,9 @@ export class Guard {
     this.fate = fate;
     this.path = [];
     this.world_ = w.level;
-    this.rag = new Ragdoll(this.rig, w.level, this.vel, at, push);
+    // a shove over an edge takes the whole body with it, not only the chest
+    const over = fate === 'fell' || fate === 'drowned';
+    this.rag = new Ragdoll(this.rig, w.level, over ? push.clone().multiplyScalar(0.72).add(this.vel) : this.vel, at, push);
     const g = this.gun;
     if (g) {
       this.rig.root.parent!.attach(g);
@@ -334,6 +338,13 @@ export class Guard {
     return { speed: this.path.length ? 1.9 : 0, face, aim: this.small ? 0 : 0.45 };
   }
   private warned = false;
+  private told_ = 0;
+  /** Staff tell a stranger off once. If he is still there a while later they fetch a guard. */
+  private scold(dt: number, w: GuardWorld) {
+    if (this.told_ === 0) w.call(this, 'leave');
+    const t = (this.told_ += dt);
+    if (t > 9 && t - dt <= 9) { w.call(this, 'last'); w.report(this, w.eye); }
+  }
 
   /** A stun grenade went off in this one's face. */
   daze(t: number, w: GuardWorld) {
@@ -395,12 +406,14 @@ export class Guard {
       if (this.mood !== 'patrol' || this.notice > 0.4) { this.last.copy(w.eye); this.seenT = 0; }
       if (this.notice >= 1 && this.mood !== 'escort') {
         if (w.grave(this)) { if (this.role !== 'civil') { w.squad.spot.copy(w.eye); w.squad.spotT = 0; } this.alert(w); }
-        else if (this.role === 'civil' || this.role === 'target') this.notice = 0.6;
+        else if (this.role === 'target') this.notice = 0.6;
+        else if (this.role === 'civil') this.scold(dt, w);
         else { this.mood = 'escort'; this.patience = 9; this.warned = false; this.path = []; w.call(this, 'leave'); }
       } else if (this.notice > 0.4 && this.mood === 'patrol' && this.role !== 'civil') { this.mood = 'suspect'; this.wait = 1.4; this.path = []; w.call(this, cover < 1 ? 'who' : 'huh'); }
     } else {
       this.seenT += dt;
       if (this.mood !== 'combat' && this.mood !== 'panic') this.notice = Math.max(0, this.notice - dt * 0.10);
+      if (this.seenT > 25) this.told_ = 0;
     }
     return dist;
   }

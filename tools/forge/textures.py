@@ -215,12 +215,36 @@ def azulejo(d):
     n = 10; tx, ty = xx * n, yy * n; g = np.minimum(np.minimum(tx % 1, 1 - tx % 1), np.minimum(ty % 1, 1 - ty % 1)) / n; j = 1 - sm(.0016, .0036, g); k = np.random.default_rng(281).random(100)[(tx.astype(int) + n * ty.astype(int)) % 100]
     c = flat([.62, .62, .60]) * (.84 + .22 * k + .02 * spec(1.4, 282))[..., None]; c = mix(c, [.36, .35, .33], j * .85); return c, -1.0 * j + .05 * spec(1.5, 283), np.clip(.12 + .62 * j + .05 * k, .05, 1), 1.2
 
+def balastro(d):
+    """Crushed stone between the rails, grey and rust."""
+    n = 34; r = np.random.default_rng(411); jx, jy = (np.pad(r.uniform(-.42, .42, (n, n)), 1, mode='wrap') for _ in range(2)); X, Y = xx * n, yy * n; i, j = X.astype(int), Y.astype(int); d1 = np.full((S, S), 9.); d2 = np.full((S, S), 9.); ids = np.zeros((S, S), int)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): cx, cy = i + a, j + b; px, py = cx + .5 + jx[cy + 1, cx + 1], cy + .5 + jy[cy + 1, cx + 1]; e = np.hypot(X - px, Y - py); m = e < d1; d2 = np.where(m, d1, np.minimum(d2, e)); ids = np.where(m, (cy % n) * n + cx % n, ids); d1 = np.where(m, e, d1)
+    g = d2 - d1; jo = 1 - sm(.02, .30, g); k = r.random(n * n)[ids]; h = r.random(n * n)[ids]; tilt = (X - i - .5) * (h - .5) * 1.6 + (Y - j - .5) * (k - .5) * 1.6; c = mix(np.array([.20, .19, .175]) * (.55 + .9 * k)[..., None], np.array([.23, .125, .065]) * (.6 + .7 * h)[..., None], (r.random(n * n)[ids] > .62) * .75); c = c * (.80 + .20 * spec(.6, 412, 40))[..., None] * (1 - .72 * jo)[..., None]
+    return c, 1.6 * (1 - jo) + .7 * tilt + .12 * spec(.6, 414, 40), np.clip(.78 + .16 * jo, .1, 1), 3.2
+def telha(d):
+    """Clay roof tiles in rows, old and stained."""
+    n, m = 9, 6; u = xx * n; row = np.floor(yy * m); v_ = yy * m - row; r = np.random.default_rng(421); ids = ((np.floor(u) % n) * m + row % m).astype(int); k = r.random(n * m)[ids]; a = np.abs((u % 1) - .5) * 2; bar = np.sqrt(np.clip(1 - a ** 2, 0, 1)); h = bar * 1.0 + .55 * (1 - v_) - .9 * (a > .93); c = mix(np.array([.36, .135, .065]), np.array([.24, .085, .045]), k); c = mix(c, [.075, .060, .045], np.clip(sm(.2, 1.4, spec(1.6, 422)) * .8 + sm(.80, 1., a) * .55 + sm(.10, .0, v_) * .5, 0, .85)); c = c * (.86 + .14 * spec(.7, 423, 30))[..., None]
+    return c, h * 2.2 + .06 * spec(.6, 424, 40), np.clip(.80 + .1 * k, .1, 1), 2.6
+def capim(d):
+    """Dry grass and red earth of the plateau."""
+    e = spec(1.5, 431); s1 = spec(.55, 432, 60); s2 = spec(.8, 433, 20); g = sm(-.6, .9, spec(1.1, 434, 5) + .35 * s1); c = mix(np.array([.185, .088, .045]), np.array([.120, .058, .032]), sm(-1, 1, e)); st = np.clip(.5 + .5 * s1, 0, 1); c = mix(c, np.array([.30, .235, .105]) * (.55 + .7 * st)[..., None], g * .85); c = mix(c, [.085, .110, .036], g * sm(.3, 1.3, spec(1.3, 435, 3)) * .8); return c, .9 * g * st + .25 * s2 + .3 * s1 * g, np.clip(.90 - .05 * g, .1, 1), 2.4
+
+def calcada(d):
+    """Portuguese pavement: small hand-cut stones, white limestone with black waves, as along the bay of Luanda."""
+    n = 30; r = np.random.default_rng(301); jx, jy = (np.pad(r.uniform(-.22, .22, (n, n)), 1, mode='wrap') for _ in range(2)); X, Y = xx * n, yy * n; i, j = X.astype(int), Y.astype(int); d1 = np.full((S, S), 9.); d2 = np.full((S, S), 9.); ids = np.zeros((S, S), int)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): cx, cy = i + a, j + b; px, py = cx + .5 + jx[cy + 1, cx + 1], cy + .5 + jy[cy + 1, cx + 1]; e = np.maximum(np.abs(X - px), np.abs(Y - py)) + .10 * np.hypot(X - px, Y - py); m = e < d1; d2 = np.where(m, d1, np.minimum(d2, e)); ids = np.where(m, (cy % n) * n + cx % n, ids); d1 = np.where(m, e, d1)
+    g = d2 - d1; jo = 1 - sm(.05, .17, g); k = r.random(n * n)[ids]; cx, cy = (ids % n + .5) / n, (ids // n + .5) / n; w = (cy * 2 + .13 * np.sin(cx * 2 * np.pi)) % 1; dark = (w > .5) ^ (r.random(n * n)[ids] > .985)
+    c = np.where(dark[..., None], np.array([.050, .052, .055]), np.array([.50, .475, .42])) * (.80 + .36 * k + .06 * spec(.6, 302, 40))[..., None]; c = mix(c, [.13, .115, .095], jo * .9); c = mix(c, [.24, .20, .15], sm(.3, 1.4, spec(1.5, 303)) * .35)
+    return c, 1.3 * (1 - jo) + .30 * k + .10 * spec(.6, 304, 40), np.clip(.50 + .30 * jo + .10 * k, .1, 1), 1.7
+
 def brick(d):
     """Bare cement blocks and red brick walls of houses that are never finished: brick, 24 x 8 cm."""
     ny, nx = 16, 6; r = (yy * ny).astype(int); u = (xx * nx + .5 * (r % 2)) % 1; v = (yy * ny) % 1; g = np.minimum(np.minimum(u, 1 - u) / nx, np.minimum(v, 1 - v) / ny) + .0012 * spec(.8, 291, 30); j = 1 - sm(.0030, .0070, g); ids = (((xx * nx + .5 * (r % 2)).astype(int) % nx) + r * nx) % 96; k = np.random.default_rng(17).random((96, 2))[ids]; f = spec(.5, 292, 50)
     c = mix(flat([.36, .135, .070]), [.27, .085, .045], k[..., 0]) * (1 + .10 * f + .12 * spec(1.5, 293))[..., None]; c = mix(c, [.33, .30, .27], j * .85); c = mix(c, [.13, .10, .08], sm(.4, 1.4, spec(1.4, 294, 1, .3, 1)) * .45); return c, .20 * f - 1.2 * j + .35 * k[..., 1], .88 + .04 * f, 2.0
 
-ALL = dict(litter=litter, mud=mud, moss=moss, bark=bark, planks=planks, zinc=zinc, thatch=thatch, sand=sand, azulejo=azulejo, brick=brick, ribs=ribs, asphalt=asphalt, block=block, stucco=stucco, parquet=parquet, marble=marble, stone=stone, grass=grass, leaves=leaves, plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
+ALL = dict(balastro=balastro, telha=telha, capim=capim, calcada=calcada, litter=litter, mud=mud, moss=moss, bark=bark, planks=planks, zinc=zinc, thatch=thatch, sand=sand, azulejo=azulejo, brick=brick, ribs=ribs, asphalt=asphalt, block=block, stucco=stucco, parquet=parquet, marble=marble, stone=stone, grass=grass, leaves=leaves, plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
 
 def run(a):
     k, d = a; c, h, r, s = ALL[k](d)

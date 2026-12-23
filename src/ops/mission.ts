@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
-import type { Birds, Load, Logs, Tree } from './hazard';
+import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
 import type { Goal, Hud, Mark, Prompt } from './hud';
 import type { Level } from './level';
-import { CONTROL_LINES, CRIES, ENDINGS, TARGET_LINES, VOICES, reel, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
+import { CONTROL_LINES, CRIES, ENDINGS, SCOLDS, TARGET_LINES, TRADE, VOICES, reel, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
 import type { Player } from './player';
 import type { Sound } from './sound';
 import type { Door, Things } from './things';
@@ -12,7 +12,7 @@ import type { Door, Things } from './things';
 export interface Stage {
   level: Level; player: Player; guards: Guard[]; targets: Guard[]; world: GuardWorld; snd: Sound; hud: Hud; things: Things;
   props: Record<string, THREE.Object3D>;
-  tree?: Tree; logs?: Logs; load?: Load; birds?: Birds;
+  tree?: Tree; logs?: Logs; load?: Load; wagon?: Wagon; birds?: Birds;
   noise(p: THREE.Vector3, r: number, loud: boolean): void;
   /** The sleeves change with the clothes. */
   dress(sleeve: [number, number, number]): void;
@@ -26,7 +26,7 @@ interface Action { key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: num
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const ACCIDENT: Fate[] = ['poison', 'crushed', 'drowned', 'fell', 'burnt'];
-const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Queimado', strangled: 'Em silêncio, por trás', shot: 'A tiro' };
+const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Eletrocutado', strangled: 'Em silêncio, por trás', shot: 'A tiro' };
 
 export class Mission {
   def: MissionDef;
@@ -69,6 +69,8 @@ export class Mission {
   private sunk = new Map<Guard, number>();
   private way = -1;
   private shown = '';
+  private trapT = 0;
+  private flick = 0;
 
   constructor(def: MissionDef, level: Difficulty, s: Stage) {
     this.def = def;
@@ -88,7 +90,7 @@ export class Mission {
   // ---- voices
   private radio(l: Line, now = false) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line(reel(VOICES[l.who], l.text), { radio: true })); }
   private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Controlo', text: CONTROL_LINES[k] }, now); }
-  private aloud(g: Guard, text: string, now = false) { this.s.hud.say(g.name ? short(g.name) : g.role === 'civil' ? 'Trabalhador' : 'Guarda', text, undefined, now, () => this.s.snd.line(reel(g.voice, text), { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
+  private aloud(g: Guard, text: string, now = false) { this.s.hud.say(g.name ? short(g.name) : TRADE[g.suit] ?? 'Guarda', text, undefined, now, () => this.s.snd.line(reel(g.voice, text), { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
   note(text: string, s = 4) { this.s.hud.say('', text, s); }
 
   // ---- the state the definitions ask about
@@ -122,7 +124,9 @@ export class Mission {
   private get gun() { const p = this.s.player; return !p.away && !p.load && !(this.def.suits[this.suit].armed && p.ads < 0.6); }
   cover(g: Guard, dist: number) {
     if (this.crime || this.gun || this.burnt.has(this.suit)) return 1;
-    if (g.role === 'civil' || g.role === 'target') return 0;
+    if (g.role === 'target') return 0;
+    // staff know who works with them, and nobody else does
+    if (g.role === 'civil') return !this.welcome && !this.zone.grave && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
     if (!this.welcome) return this.zone.grave ? 1 : 0.8;
     // people of the same trade know each other's faces, and their boss knows everybody's
     const near = g.role === 'chief' ? Math.max(3, this.level.faces * 1.7) : this.def.suits[this.suit].armed && g.suit === this.suit ? this.level.faces : 0;
@@ -135,7 +139,7 @@ export class Mission {
   call(g: Guard, kind: Bark) {
     const { hud, player } = this.s;
     if (kind === 'help') { const l = CRIES[g.voice[0] === 'f' ? 'f' : 'm']; if (flat(g.pos, player.pos) < 38) this.aloud(g, l[Math.floor(Math.random() * l.length)], true); return; }
-    if (g.role === 'civil') return;
+    if (g.role === 'civil') { const l = SCOLDS[g.voice[0] === 'f' ? 'f' : 'm']; this.aloud(g, l[kind === 'last' ? 1 : 0], true); return; }
     if (g.role !== 'target') this.s.bark(g, kind, kind === 'contact' || kind === 'leave' || kind === 'last');
     else if (kind === 'contact' && flat(g.pos, player.pos) < 24) this.aloud(g, TARGET_LINES.contact, true);
     if (kind !== 'contact') return;
@@ -147,6 +151,12 @@ export class Mission {
   }
   /** A worker reached a guard and told him everything. */
   tell(to: Guard, at: THREE.Vector3) { to.warn(at, this.s.world); if (to.alive) this.s.bark(to, 'huh'); this.alarm(at); }
+
+  /** Someone of the staff fetches the nearest guard, who comes to see. */
+  report(g: Guard, at: THREE.Vector3) {
+    const to = this.s.guards.filter((q) => (q.role === 'guard' || q.role === 'chief') && q.alive && q.calm && q.range < 40 && flat(q.pos, g.pos) < 55).sort((a, b) => flat(a.pos, g.pos) - flat(b.pos, g.pos))[0];
+    if (to) { to.warn(at, this.s.world); this.s.bark(to, 'huh'); }
+  }
 
   private alarm(p: THREE.Vector3) {
     const { guards, targets, world } = this.s, first = this.hot <= 0;
@@ -199,7 +209,7 @@ export class Mission {
     this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Ninguém estranha a arma na mão.' : ' Guarda a arma com Z.'}`);
   }
   /** Lets go of something heavy. */
-  loosen(k: 'tree' | 'logs' | 'load') { this.s[k]?.release(); }
+  loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
   release() { this.s.birds?.release(); this.s.snd.locker(); this.goals(true); }
   read(who: string, text: string) { this.s.snd.paper(); this.s.hud.say(who, text, Math.min(12, 3 + text.length * 0.05), true); }
   /** Something heavy comes down on whoever stands there. */
@@ -269,6 +279,8 @@ export class Mission {
     if (level.powered === on) return;
     level.power(on);
     snd.power(on);
+    snd.silence(!on);
+    for (const k of ['gerador', 'serra']) snd.toggle(k, on);
     this.fixer = null;
     this.fixT = 14;
     const near = guards.filter((g) => g.alive && (g.role === 'guard' || g.role === 'chief')).sort((a, b) => flat(a.pos, player.pos) - flat(b.pos, player.pos))[0];
@@ -389,7 +401,7 @@ export class Mission {
       }
     }
     // ---- bodies in the water sink
-    for (const g of guards) if (!g.alive && !g.hidden && (this.sunk.has(g) || g.chest.y < (level.data.water ?? -0.1) - 0.15)) {
+    for (const g of guards) if (!g.alive && !g.hidden && (this.sunk.has(g) || g.chest.y < (level.data.water ?? (level.big ? -8 : -0.1)) - 0.15)) {
       const t = (this.sunk.get(g) ?? 0) + dt;
       this.sunk.set(g, t);
       if (t > 3) g.hide();
@@ -405,14 +417,22 @@ export class Mission {
     } else if (this.sip > 0) { this.sip = 0; cup.position.set(...d.cup.at); }
     if (T.sick > 3 && !this.said.has('tosse')) { this.said.add('tosse'); snd.cough(T.head); if (flat(T.pos, player.pos) < 16) this.aloud(T, TARGET_LINES.poison, true); }
 
+    // ---- a trap that waits for him at one of his places
+    const trap = d.trap;
+    if (trap && this.done.has(trap.needs) && this.at(trap.tag)) {
+      if ((this.trapT += dt) > trap.after) { this.done.delete(trap.needs); this.done.add('armadilha'); snd.zap(T.head); this.s.world.squad.talkT = 0; T.fall(trap.fate, T.head, V(0, 1.2, 0), world); this.flick = 1.1; }
+    } else this.trapT = 0;
+    if (this.flick > 0) { this.flick -= dt; const on = this.flick <= 0 || Math.sin(this.flick * 47) > -0.1; if (level.powered !== on) { level.power(on); snd.ambient({ power: on }); } }
+
     // ---- things that fall, roll or fly
     this.s.tree?.update(dt);
     this.s.logs?.update(dt);
     this.s.load?.update(dt);
+    this.s.wagon?.update(dt);
     this.s.birds?.update(dt, player.eye);
 
     // ---- someone goes to see about the lights
-    if (!level.powered) {
+    if (!level.powered && this.flick <= 0) {
       const at = V(d.power.at[0], 0, d.power.at[1]);
       if ((this.fixT -= dt) <= 0) {
         if (!this.fixer?.alive) this.fixer = guards.filter((g) => g.role === 'guard' && g.alive && g.calm && g.range < 40).sort((a, b) => flat(a.pos, at) - flat(b.pos, at))[0] ?? null;

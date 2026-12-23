@@ -177,8 +177,49 @@ export class Sound {
   door(p: THREE.Vector3, opens: boolean, metal: boolean) { if (this.ac) { const o = this.out(p, 3.2, 0.55); this.click_(o, 0, metal ? 2600 : 1700); if (opens) { this.tone(o, 0.10, 0.42, metal ? 0.05 : 0.09, metal ? 620 : 340, metal ? 480 : 250, 'sawtooth'); this.hiss(o, 0.08, 0.4, 0.10, 'bandpass', 900, 600, 3); } else { this.hiss(o, 0.42, 0.13, 0.9, 'lowpass', metal ? 1500 : 700, 120); this.tone(o, 0.42, 0.12, 0.6, metal ? 190 : 110, 60); } } }
   private click_(o: AudioNode, at: number, f: number) { this.hiss(o, at, 0.04, 0.8, 'bandpass', f, f * 0.6, 4); }
 
+  // ---- music, written here and played by nobody: a slow kizomba in A minor, eight bars that come round with changes
+  private band: { bus: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; at: THREE.Vector3; next: number; step: number; t0: number; on: boolean } | null = null;
+  private song: [number, number, number] | null = null;
+  music(at: [number, number, number] | null) { this.song = at; if (this.band) { this.band.bus.disconnect(); this.band.lp.disconnect(); this.band = null; this.beat = null; } }
+  silence(on: boolean) { if (this.band) this.band.on = !on; }
+  private play(wall: boolean) {
+    const a = this.ac!, T = 60 / 100 / 4;
+    if (!this.band) {
+      const bus = new GainNode(a, { gain: 0 }), lp = new BiquadFilterNode(a, { type: 'lowpass', frequency: 9000 }), pan = new StereoPannerNode(a);
+      bus.connect(lp).connect(pan).connect(this.dry);
+      bus.connect(new GainNode(a, { gain: 0.25 })).connect(this.wet);
+      this.band = { bus, lp, pan, at: new THREE.Vector3(...this.song!), next: a.currentTime + 0.1, step: 0, t0: a.currentTime + 0.1, on: true };
+    }
+    const b = this.band, d = b.at.clone().sub(this.ear), l = d.length(), t = a.currentTime, near = Math.max(0, 1 - l / 75);
+    b.bus.gain.setTargetAtTime(b.on ? 0.55 * near * near * near + 0.05 * near : 0, t, 0.15);
+    b.lp.frequency.setTargetAtTime(wall ? 420 : 1200 + 8500 * near * near, t, 0.25);
+    b.pan.pan.setTargetAtTime(Math.max(-0.6, Math.min(0.6, d.dot(this.right) / (l + 6))), t, 0.1);
+    this.beat = b.on ? t - b.t0 : null;
+    const note = (f: number, at: number, len: number, g: number, type: OscillatorType, cut = 2400) => { const o = new OscillatorNode(a, { type, frequency: f }), v = new GainNode(a, { gain: 0 }), q = new BiquadFilterNode(a, { type: 'lowpass', frequency: cut }); v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(g, at + 0.012); v.gain.exponentialRampToValueAtTime(0.0008, at + len); o.connect(q).connect(v).connect(b.bus); o.start(at); o.stop(at + len + 0.02); };
+    const hit = (at: number, len: number, g: number, type: BiquadFilterType, f: number, q = 0.8) => { const s = new AudioBufferSourceNode(a, { buffer: this.noise }), i = new BiquadFilterNode(a, { type, frequency: f, Q: q }), v = new GainNode(a, { gain: 0 }); v.gain.setValueAtTime(g, at); v.gain.exponentialRampToValueAtTime(0.0006, at + len); s.connect(i).connect(v).connect(b.bus); s.start(at, Math.random(), len + 0.02); };
+    const kick = (at: number, g: number) => { const o = new OscillatorNode(a, { frequency: 120 }), v = new GainNode(a, { gain: 0 }); o.frequency.setValueAtTime(125, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.10); v.gain.setValueAtTime(g, at); v.gain.exponentialRampToValueAtTime(0.0008, at + 0.26); o.connect(v).connect(b.bus); o.start(at); o.stop(at + 0.28); };
+    while (b.next < t + 0.22) {
+      const s = b.step % 16, bar = Math.floor(b.step / 16), at = b.next, part = Math.floor(bar / 8) % 4, chord = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]][bar % 4], hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
+      // the push of kizomba: a steady foot under three against two
+      if (s % 4 === 0) kick(at, 1.0);
+      if (part !== 2 && [3, 6, 11, 14].includes(s)) hit(at, 0.10, 0.42, 'bandpass', 1900, 1.4);
+      if (s === 4 || s === 12) hit(at, 0.16, 0.34, 'highpass', 1700);
+      if (s % 2 === 0 || part === 3) hit(at, s % 4 === 2 ? 0.09 : 0.03, 0.12, 'highpass', 7600);
+      if ([0, 3, 6, 8, 11, 14].includes(s)) note(hz(chord[0] - 24 + (s === 14 ? 7 : 0)), at, s === 0 || s === 8 ? 0.42 : 0.24, 0.62, 'triangle', 520);
+      if (part && (s === 2 || s === 10)) for (const n of chord) note(hz(n), at, 0.55, 0.075, 'sawtooth', 1500);
+      // a thumb piano that wanders over the chord, a little different in every round
+      if (part !== 2 || bar % 2) { const r = (bar * 7 + s * 5 + part * 3) % 11; if ([0, 3, 4, 6, 7, 10, 11, 14].includes(s) && r < 8) { const n = chord[r % 4] + 12 + (r > 5 ? 12 : 0); note(hz(n), at, 0.34, 0.20, 'triangle', 4200); note(hz(n) * 2.76, at, 0.07, 0.05, 'sine', 9000); } }
+      if (part === 3 && bar % 2 === 0 && s % 8 === 0) note(hz([76, 74, 72, 71][Math.floor(bar / 2) % 4] - (s ? 2 : 0)), at, 0.9, 0.10, 'sawtooth', 2100);
+      b.next += T;
+      b.step++;
+    }
+  }
+  /** Steel wheels over a joint. */
+  clack(p: THREE.Vector3, g = 1) { if (!this.ac) return; const o = this.out(p, 14, g); for (const t of [0, 0.13]) { this.hiss(o, t, 0.05, 1.3, 'bandpass', 900, 500, 1.4); this.tone(o, t, 0.16, 0.55, 210, 150, 'triangle'); } this.hiss(o, 0, 0.5, 0.22, 'lowpass', 420, 260, 0.6); }
+  zap(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 9, 1.6); for (let i = 0; i < 9; i++) this.hiss(o, i * 0.05 + Math.random() * 0.03, 0.04, 1.5, 'bandpass', 2600 + Math.random() * 3000, 1200, 2); this.tone(o, 0, 0.55, 0.7, 101, 96, 'sawtooth'); } }
+
   // ---- what a place sounds like: things that never stop, each louder the closer one is
-  private around: { kind: string; at: THREE.Vector3; r: number; g: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; stop: () => void; on: boolean; beat?: number }[] = [];
+  private around: { kind: string; at: THREE.Vector3; r: number; g: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; stop: () => void; on: boolean; beat?: number; next?: number }[] = [];
   private wild = { on: false, t: 0, gain: null as GainNode | null, stop: () => {} };
   sources(list: { kind: string; at: [number, number, number]; r: number }[], wild: boolean) {
     for (const s of this.around) s.stop();
@@ -202,6 +243,9 @@ export class Sound {
       else if (d.kind === 'mar') { const w = loop(g, 'lowpass', 900, 0.4, 0.5), l = osc(w.g.gain as unknown as AudioNode, 'sine', 0.11, 0.32); run.push(w.s, l.s, loop(g, 'bandpass', 3200, 0.5, 0.05).s); }
       else if (d.kind === 'gerador') { run.push(osc(g, 'sawtooth', 47, 0.30).s, osc(g, 'square', 94.5, 0.07).s, loop(g, 'bandpass', 380, 1.2, 0.30).s); }
       else if (d.kind === 'serra') { const o1 = osc(g, 'sawtooth', 236, 0.10), o2 = osc(g, 'sawtooth', 473, 0.07), n = loop(g, 'bandpass', 3400, 0.9, 0.5), v = osc(n.b.frequency as unknown as AudioNode, 'triangle', 0.23, 1300); osc(o1.s.frequency as unknown as AudioNode, 'triangle', 0.23, 26); run.push(o1.s, o2.s, n.s, v.s); }
+      else if (d.kind === 'vento') { const w = loop(g, 'bandpass', 420, 0.7, 0.34), l = osc(w.g.gain as unknown as AudioNode, 'sine', 0.13, 0.20), h = loop(g, 'bandpass', 1500, 1.6, 0.07), k = osc(h.b.frequency as unknown as AudioNode, 'sine', 0.21, 420); run.push(w.s, l.s, h.s, k.s); }
+      else if (d.kind === 'agua') run.push(loop(g, 'bandpass', 2600, 0.6, 0.20).s, loop(g, 'bandpass', 820, 0.8, 0.16).s);
+      else if (d.kind === 'grilos') { const n = osc(g, 'sine', 4300, 0.05), m = osc(n.g.gain as unknown as AudioNode, 'square', 19, 0.045); run.push(n.s, m.s); }
       else if (d.kind === 'fogo') run.push(loop(g, 'lowpass', 340, 0.5, 0.30).s, loop(g, 'highpass', 4200, 0.5, 0.03).s);
       this.around.push({ kind: d.kind, at: new THREE.Vector3(...d.at), r: d.r, g, lp, pan, on: true, stop: () => { for (const s of run) try { s.stop(); } catch { /* never started */ } g.disconnect(); } });
     }
@@ -213,6 +257,13 @@ export class Sound {
       this.wild.stop = () => { for (const s of [n1.s, n2.s, m1.s, m2.s]) s.stop(); g.disconnect(); };
     }
   }
+  /** Animals and ships that are heard only now and then. */
+  private voiceOf(kind: string, at: THREE.Vector3, r: number) {
+    if (kind === 'galo') { const o = this.out(at, r * 0.7, 0.55); for (const [t, l, a, b] of [[0, 0.13, 620, 760], [0.20, 0.13, 760, 820], [0.38, 0.62, 860, 640], [1.02, 0.34, 640, 470]]) { this.tone(o, t, l, 0.5, a, b, 'sawtooth'); this.hiss(o, t, l, 0.16, 'bandpass', a * 2.6, b * 2.4, 5); } }
+    else if (kind === 'bois') { const o = this.out(at, r * 0.6, 0.7), f = 104 + Math.random() * 30; this.tone(o, 0, 1.5, 0.6, f * 0.86, f, 'sawtooth'); this.hiss(o, 0, 1.4, 0.24, 'lowpass', 420, 300, 2); }
+    else if (kind === 'gaivotas') { const o = this.out(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 40, 12, (Math.random() - 0.5) * 20)), r * 0.7, 0.4); for (let i = 0; i < 4 + Math.random() * 4; i++) this.tone(o, i * 0.24, 0.17, 0.4, 1350, 880, 'sawtooth'); }
+    else if (kind === 'navio') { const o = this.out(at, r, 0.8); for (const f of [98, 147.5, 196]) this.tone(o, 0, 2.6, 0.34, f, f * 0.995, 'sawtooth'); this.hiss(o, 0, 2.6, 0.12, 'lowpass', 500, 380); }
+  }
   /** Stops or starts one kind, such as the saw when the power goes. */
   toggle(kind: string, on: boolean) { for (const s of this.around) if (s.kind === kind) s.on = on; }
   /** How much noise around p covers other sounds, 0..1. */
@@ -220,12 +271,14 @@ export class Sound {
   /** Called every frame: sets the loudness of the surroundings, and lets a bird call now and then. */
   live(dt: number, wall: (p: THREE.Vector3) => boolean) {
     if (!this.ac) return;
+    if (this.song) this.play(wall(new THREE.Vector3(...this.song)));
     if (this.pending) this.build();
     const t = this.ac.currentTime;
     for (const s of this.around) {
       const d = s.at.clone().sub(this.ear), l = d.length(), k = s.on ? Math.max(0, 1 - l / s.r) : 0;
       s.g.gain.setTargetAtTime(k * k * 0.75, t, 0.12);
       if (k > 0) { s.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, d.dot(this.right) / (l + 1.5))), t, 0.08); s.lp.frequency.setTargetAtTime((wall(s.at) ? 700 : 9000) * (0.35 + 0.65 * k), t, 0.15); }
+      if (k > 0.05 && (s.next = (s.next ?? 2 + Math.random() * 9) - dt) < 0) { s.next = 14 + Math.random() * 26; this.voiceOf(s.kind, s.at, s.r); }
       if (s.kind === 'fogo' && k > 0.2 && Math.random() < dt * 7) this.hiss(s.g, 0, 0.02, 1.4, 'bandpass', 1500 + Math.random() * 3000, 900, 2);
     }
     if (!this.wild.on || (this.wild.t -= dt) > 0) return;

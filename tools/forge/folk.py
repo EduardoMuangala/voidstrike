@@ -299,6 +299,13 @@ CAST = dict(
     dario=dict(top='fato', topc=(.58, .55, .48), under=(.020, .018, .020), bottom='fino', bottomc=(.56, .53, .46), shoe='fino', shoec=(.12, .055, .025), hair='rapado', beard=.45, chain=True, watch=True, glasses=False, skin=(.110, .055, .031), jaw=.98),
     # Benguela and Huíla
     duarte=dict(top='camisa', topc=(.34, .40, .46), bottom='calcas', bottomc=(.050, .048, .046), shoe='fino', hair='careca', hairc=(.10, .10, .10), beard=.8, moustache=1, glasses=True, fat=.020, age=1, tie=None, sleeve=.21, skin=(.092, .045, .026), hem=1.0, belt=2),
+    estivador=dict(top='tee', topc=(.045, .085, .15), bottom='calcas', bottomc=(.060, .062, .068), shoe='bota', hat='capacete', hatc=(.60, .58, .52), vest='refletor', vestc=(.50, .46, .02), skin=(.095, .046, .026), beard=.4, nose=1.06),
+    estivador2=dict(top='regata', topc=(.36, .10, .035), bottom='jeans', shoe='bota', hair='rapado', skin=(.075, .036, .020), jaw=1.06, lips=1.1),
+    portuario=dict(top='camisa', topc=(.17, .27, .40), bottom='calcas', bottomc=(.016, .021, .040), shoe='bota', shoec=(.012, .011, .010), hat='bone', hatc=(.014, .020, .042), radio=True, hem=1.0, belt=2, skin=(.105, .052, .030), sleeve=.19, jaw=1.05, fat=.006),
+    marinheiro=dict(top='tee', topc=(.52, .51, .47), bottom='calcas', bottomc=(.030, .050, .095), shoe='tenis', shoec=(.045, .045, .05), hair='curto', beard=.7, skin=(.135, .072, .043), nose=.98),
+    conferente=dict(sex='f', top='tee', topc=(.50, .49, .45), bottom='jeans', shoe='tenis', shoec=(.40, .06, .05), vest='refletor', vestc=(.62, .17, .01), hair='trancas', skin=(.110, .055, .032), lips=1.12),
+    jardineiro=dict(top='manga', topc=(.20, .23, .16), bottom='calcas', bottomc=(.085, .070, .048), shoe='bota', hat='palha', hatc=(.40, .29, .15), hairc=(.09, .088, .085), moustache=1, age=1, skin=(.083, .040, .023)),
+    empregada=dict(sex='f', top='tee', topc=(.10, .17, .26), bottom='pano', bottomc=(.10, .17, .26), shoe='chinelo', hat='lenco', hatc=(.55, .53, .48), apron=(.58, .57, .53), skin=(.098, .047, .027), lips=1.1, hair=None),
     general=dict(top='farda', topc=(.50, .48, .43), bottom='fino', bottomc=(.48, .46, .41), shoe='fino', shoec=(.010, .009, .008), hat='boina', hatc=(.11, .010, .014), badge=True, moustache=1, hairc=(.16, .155, .15), age=1, fat=.016, hem=1.0, belt=2, skin=(.088, .042, .024), nose=1.12, jaw=1.08),
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),
 )

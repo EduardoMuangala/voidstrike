@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Look } from './detail';
 import { SHADOW } from './surface';
 
-export const NEAR = 0.03, FAR = 160;
+export const NEAR = 0.03, FAR = 9000;
 
 /**
  * The wide lens enlarges the middle of the frame and squeezes its border, so drawing both with
@@ -140,7 +140,7 @@ export class Lens {
             s = max( s + clamp( s - q * .25, -.35 * s, .35 * s ) * .8 * ( 1. - m2 / 2.2 ) * ( 1. - r2 / .08 * r2 / .08 ), 0. );
           }
         }
-        float lz = linear( z ); if ( fog.w > 0. && z < .99995 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
+        float lz = linear( z ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
         s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
         s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );

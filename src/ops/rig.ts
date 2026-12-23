@@ -305,14 +305,14 @@ export class Ragdoll {
     if (this.hold) this.age = 3;
     if (this.age > 5) return;
     this.age += dt;
-    const n = Math.min(4, Math.max(1, Math.round(dt * 90))), P = this.p, O = this.o;
+    const n = Math.min(4, Math.max(1, Math.round(dt * 90))), P = this.p, O = this.o, L = this.level, sea = L.data.water ?? (L.big ? -Infinity : -0.15);
     for (let s = 0; s < n; s++) {
       for (const k in P) {
         // water slows everything down
-        const p = P[k], v = p.clone().sub(O[k]).multiplyScalar(p.y < -0.15 && this.level.ground(p.x, p.z) < -0.5 ? 0.90 : 0.988);
+        const p = P[k], sinks = p.y < sea && L.ground(p.x, p.z) < sea - 0.35, v = p.clone().sub(O[k]).multiplyScalar(sinks ? 0.90 : 0.988);
         O[k].copy(p);
         p.add(v);
-        p.y -= (p.y < -0.15 && this.level.ground(p.x, p.z) < -0.5 ? 2.2 : 9.8) / 8100;
+        p.y -= (sinks ? 2.2 : 9.8) / 8100;
       }
       if (this.hold) for (const k of ['chest', 'armL', 'armR']) { const p = P[k], d = this.hold.clone().sub(P.chest).multiplyScalar(0.35); p.add(d); O[k].add(d); }
       for (let it = 0; it < 7; it++) {
@@ -326,9 +326,12 @@ export class Ragdoll {
         }
         for (const k in P) {
           const p = P[k], rad = k === 'head' ? 0.13 : k === 'hips' || k === 'chest' || k === 'back' ? 0.13 : 0.075;
-          const low = rad + this.level.ground(p.x, p.z);
+          // whoever is already under a floor does not come back up through it
+          let low = rad + L.ground(p.x, p.z);
+          if (p.y < low - 0.25) low = rad + L.land(p.x, p.z);
           if (p.y < low) {
             p.y = low;
+            O[k].y = Math.max(O[k].y, low);
             O[k].x += (p.x - O[k].x) * 0.12;
             O[k].z += (p.z - O[k].z) * 0.12;
           }

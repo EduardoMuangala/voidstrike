@@ -91,9 +91,9 @@ class Thing(Prop):
         self.COL = {**Thing.COL, PAINT: self.coat, PLASTIC_: self.second, CLOTH_: self.second, **self.__class__.__dict__.get('COL', {})}
         c, r, m = super().paint(P, n, part, ao); s = self.scale; pt = part == PAINT; f = fbm(P * 5 / s + 3, 4); q = fbm(P * v(26, 9, 26) / s + 9, 3)
         # chipped edges, rust below them, dust from the ground up
-        edge = np.clip((ao - .86) * 5, 0, 1) * np.clip(.4 + 2 * q, 0, 1); ch = pt & (q + .5 * f > .44); c[pt] *= (1 + .20 * f[pt])[:, None]; c[ch] = c[ch] * .25 + np.array((.15, .062, .026)) * .75; r[ch] = .9; m[ch] = 0
+        edge = np.clip((ao - .86) * 5, 0, 1) * np.clip(.4 + 2 * q, 0, 1); ch = pt & (q + .5 * f > self.chip); c[pt] *= (1 + .20 * f[pt])[:, None]; c[ch] = c[ch] * .25 + np.array((.15, .062, .026)) * .75; r[ch] = .9; m[ch] = 0
         w = pt & (edge > .55); c[w] = c[w] * .6 + .10; du = np.clip(self.dirt * (sm(.9 * s, 0, P[:, 1]) * .8 + .30 * np.clip(n[:, 1], 0, 1)) * (.7 + 1.1 * f), 0, .9) * (part != GLASS_); c = c + (np.array(self.soil) - c) * du[:, None]; r = r + (.95 - r) * du; return np.clip(c, 0, 1), np.clip(r, .05, 1), m * (1 - du)
-    soil = (.20, .098, .052)
+    soil = (.20, .098, .052); chip = .44
 
 def wheel(P, x, y, z, r, w):
     """Tyre, tread and rim, axis along x. Returns tyre and rim."""
@@ -233,6 +233,97 @@ class Padlock(Thing):
         x, y, z = P.T; b = box(P, (0, 0, 0), (.032, .028, .012), .005); s = np.maximum(np.abs(np.hypot(x, np.maximum(y - .045, 0)) - .021) - .005, np.maximum(np.abs(z) - .005, .02 - y)); return layers([(b, PAINT), (s, STEEL_), (cyl(P, (0, -.008, .010), (0, -.008, .0135), .008), RUBBER)])
     size = ((-.036, -.032, -.016), (.036, .075, .018), .0014, 900)
 
+class Van(Thing):
+    """Candongueiro: the blue and white minibus that carries Luanda, front along +z."""
+    coat = (.60, .61, .60); second = (.030, .165, .42); scale = 1.6; chip = .62; dirt = .5; soil = (.23, .17, .12)
+    def body(self, P):
+        x, y, z = P.T; w = .84 - .10 * np.clip(y - 1.15, 0, 1) ** 1.6; b = box(P * v(1, 1, 1), (0, 1.12, -.12), (.84, .82, 2.28), .14); b = smax(b, np.abs(x) - w, .05); b = smax(b, (z - 2.10) * .86 + (y - 1.18) * .52 - .06, .10); b = smin(b, box(P, (0, .74, 1.98), (.82, .34, .36), .12), .12); return b
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p)); b = self.body(P)
+        # glass all round
+        ws = np.maximum(np.maximum(1.20 - y, y - 1.72), np.maximum(mx - .66, 1.55 - z)); sd = np.maximum(np.maximum(1.22 - y, y - 1.70), .62 - mx); sd = np.maximum(sd, -np.minimum(np.minimum(np.abs(z - 1.12) - .045, np.abs(z - .10) - .04), np.abs(z + 1.05) - .04)); sd = np.maximum(sd, np.maximum(z - 1.72 + (y - 1.2) * .5, -2.14 - z)); bw = np.maximum(np.maximum(1.25 - y, y - 1.68), np.maximum(mx - .60, z + 2.20)); gl = np.minimum(np.minimum(ws, sd), bw); c = np.maximum(b, -np.maximum(gl, -(b + .018)))
+        for zz in (1.12, .10): c += .007 * ((np.abs(z - zz) < .007) & (y > .42) & (y < 1.76) & (mx > .5))
+        c += .007 * ((np.abs(y - .98) < .006) & (z < .1) & (z > -1.05) & (x < 0)); arch = np.minimum(np.hypot(y - .34, z - 1.52), np.hypot(y - .34, z + 1.42)) - .40; c = np.maximum(c, -np.maximum(arch, .52 - mx)); band = (y > .62) & (y < 1.13); add(np.where(band, 9, c), PAINT); add(np.where(band, c, 9), PLASTIC_); add(b + .017, GLASS_)
+        add(np.minimum(box(P, (0, .46, 2.32), (.82, .085, .05), .03), box(P, (0, .46, -2.40), (.82, .085, .04), .03)), RUBBER); add(np.minimum(box(M, (.63, .78, 2.33), (.15, .075, .03), .02), box(M, (.72, .86, -2.40), (.05, .16, .02), .012)), LIGHT); add(np.maximum(box(P, (0, .78, 2.345), (.44, .055, .02), .01) + .010 * (np.abs((y / .03) % 1 - .5) < .2), -9 + 0 * x), RUBBER)
+        add(np.minimum(cap(M, (.80, 1.26, 1.50), (.98, 1.30, 1.56), .010), box(M, (1.00, 1.34, 1.57), (.03, .10, .07), .02)), RUBBER); add(box(P, (0, 1.985, -.3), (.62, .015, 1.4), .01) + .02 * (np.abs((z / .34) % 1 - .5) < .38), STEEL_); add(np.min([cap(M, (.62, 1.93, zz), (.62, 2.02, zz), .014) for zz in (-1.6, -.3, 1.0)], 0), STEEL_); add(box(P, (0, .62, 2.36), (.24, .055, .008), .004), LIGHT)
+        t, r = [], []
+        for zz in (1.52, -1.42): a, d = wheel(M, .74, .33, zz, .33, .21); t.append(a); r.append(d)
+        add(np.minimum(*t), RUBBER); add(np.minimum(*r), STEEL_); return layers(D)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); k = part == PLASTIC_; r[k] = .38; return c, r, m
+    size = ((-1.06, -.01, -2.48), (1.06, 2.06, 2.44), .0150, 14000)
+
+class Suv(Thing):
+    """A big dark four-wheel drive, the car of people who do not queue. Front along +z."""
+    coat = (.010, .011, .013); scale = 1.5; chip = 9; dirt = .18; soil = (.22, .17, .12); ROUGH = {**Thing.ROUGH, PAINT: .16}
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p)); lo = box(P, (0, .80, 0), (.96, .34, 2.42), .12); lo = smin(lo, box(P, (0, 1.02, 1.55), (.90, .14, .84), .10), .08); hi = box(P, (0, 1.42, -.62), (.86 , .44, 1.62), .12); hi = smax(hi, (z - .78) * .70 + (y - 1.30) * .72, .07); hi = smax(hi, -(z + 2.12) * .94 + (y - 1.2) * .33 - .06, .07); hi = smax(hi, mx - .92 + .26 * np.clip(y - 1.12, 0, 1), .04); b = smin(lo, hi, .05)
+        g = np.maximum(np.maximum(1.17 - y, y - 1.66), .55 - mx); g = np.maximum(g, -np.minimum(np.abs(z + .22) - .04, np.abs(z + 1.18) - .05)); g = np.maximum(g, np.maximum(z - .62 + (y - 1.2) * .9, -2.02 - z + (y - 1.2) * .3)); fw = np.maximum(np.maximum(1.20 - y, y - 1.70), np.maximum(mx - .70, .2 - z)); bw = np.maximum(np.maximum(1.24 - y, y - 1.62), np.maximum(mx - .62, z + 1.95)); gl = np.minimum(np.minimum(g, fw), bw); arch = np.minimum(np.hypot(y - .40, z - 1.48), np.hypot(y - .40, z + 1.46)) - .49; c = np.maximum(b, -np.maximum(gl, -(b + .016))); c = np.maximum(c, -np.maximum(arch, .60 - mx))
+        for zz in (.62, -.24, -1.20): c += .006 * ((np.abs(z - zz) < .006) & (y > .52) & (y < 1.72) & (mx > .5))
+        add(c, PAINT); add(b + .015, GLASS_); gr = np.maximum(np.maximum(np.abs(y - .90) - .13, mx - .52), 2.30 - z); add(np.maximum(gr, b - .012) + .012 * (np.abs((y / .055) % 1 - .5) < .22), STEEL_); add(np.minimum(np.maximum(box(M, (.76, .94, 2.33), (.17, .085, .14), .03), b - .010), np.maximum(box(M, (.88, 1.05, -2.38), (.06, .19, .10), .02), b - .010)), LIGHT); add(np.minimum(np.maximum(np.abs(arch) - .035, np.abs(mx - .95) - .045), box(M, (.98, .47, 0), (.06, .035, .86), .02)), RUBBER); add(box(M, (1.05, 1.24, .62), (.09, .075, .05), .03), PAINT); add(box(M, (.70, 1.89, -.65), (.022, .022, 1.2), .015), STEEL_)
+        t, r = [], []
+        for zz in (1.48, -1.46): a, d = wheel(M, .86, .40, zz, .40, .27); t.append(a); r.append(d)
+        add(np.minimum(*t), RUBBER); add(np.minimum(*r), STEEL_); return layers(D)
+    size = ((-1.16, -.01, -2.50), (1.16, 1.94, 2.50), .0155, 14000)
+
+class Speedboat(Thing):
+    """White launch, bow along +z."""
+    coat = (.62, .62, .60); second = (.03, .06, .12); scale = 2.; chip = 9; dirt = .05; COL = {WOOD_: (.26, .13, .055), CLOTH_: (.52, .48, .40)}
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p)); t = np.clip((z + 3.2) / 6.6, 0, 1); w = 1.12 * np.clip(1 - np.clip((t - .42) / .58, 0, 1) ** 2.2, .0, 1) ** .8 + .005; top = .92 + .30 * t ** 2; keel = .02 + .62 * np.clip((t - .55) / .45, 0, 1) ** 2; side = mx - w * (.62 + .38 * np.clip((y - keel) / (.62), 0, 1) ** .6); h = smax(np.maximum(side * .85, y - top), keel - y + mx * .32, .05); h = np.maximum(h, np.abs(z - .1) - 3.32); inn = np.maximum(np.maximum(mx - w + .11, .42 - y), np.maximum(z - 1.1, -2.9 - z)); add(np.maximum(h, -inn) , PAINT); add(np.maximum(np.maximum(np.abs(h) - .012, np.abs(y - top + .20) - .045), .02 - mx), PLASTIC_)
+        add(np.maximum(np.maximum(np.abs(y - .45) - .02, h + .10), z - 1.1) + .004 * (np.abs((x / .11) % 1 - .5) > .46), WOOD_); ws = np.maximum(np.abs((z - 1.02) * .82 + (y - 1.18) * .57) - .012, np.maximum(np.maximum(mx - .80 + .3 * np.maximum(y - 1.1, 0), 1.0 - y), y - 1.52)); add(ws, GLASS_); add(np.abs(np.maximum(mx - .80 + .3 * np.maximum(y - 1.1, 0), y - 1.52)) * .7 - .014 + 9 * (np.abs((z - 1.02) * .82 + (y - 1.18) * .57) > .02), STEEL_); add(box(P, (0, .86, .78), (.62, .22, .16), .05), PAINT); add(np.minimum(torus(P @ rot(x=35), (.34, 1.02 * .82 + .56 * .57 * 0 + .02, .56), .14, .014, 2), 9), RUBBER)
+        for px, pz, hx, hz in ((.36, .02, .27, .26), (-.36, .02, .27, .26)): add(np.minimum(box(P, (px, .66, pz), (hx, .10, hz), .05), box(P, (px, .95, pz - .24), (hx, .24, .06), .05)), CLOTH_)
+        add(np.minimum(box(P, (0, .66, -1.75), (.84, .10, .30), .05), box(P, (0, .92, -2.08), (.84, .20, .07), .05)), CLOTH_); en = smin(box(P, (0, 1.12, -3.42), (.22, .26, .24), .10), box(P, (0, .50, -3.40), (.07, .46, .11), .04), .06); add(en, PLASTIC_); add(np.min([cap(M, (.62, 1.18, 1.6 + i * .7), (.50 - i * .16, 1.42, 1.6 + i * .7), .012) for i in range(3)], 0), STEEL_); add(np.minimum(cap(M, (.62, 1.42, 1.5), (.20, 1.44, 3.0), .013), cap(M, (0, 1.44, 3.05), (.20, 1.44, 3.0), .013)), STEEL_); return layers(D)
+    size = ((-1.2, -.02, -3.72), (1.2, 1.58, 3.46), .0190, 9000)
+
+class Decks(Thing):
+    """What a DJ stands behind: two players, a mixer and a laptop."""
+    coat = (.016, .016, .018); second = (.05, .05, .055); scale = 1.; dirt = .03
+    def sdf(self, P):
+        x, y, z = P.T; D = []; add = lambda d, p: D.append((d, p))
+        for s in (-1, 1):
+            b = box(P, (s * .36, .045, 0), (.165, .042, .20), .008); add(b, PAINT); r = np.hypot(x - s * .36, z + .03); add(np.maximum(r - .118, np.abs(y - .092) - .008) + .0012 * (np.abs((np.arctan2(z + .03, x - s * .36) * 24 / np.pi) % 1 - .5) < .2), STEEL_); add(np.maximum(r - .050, np.abs(y - .101) - .003), LIGHT); add(np.min([cyl(P, (s * .36 - .12 + i * .045, .085, .15), (s * .36 - .12 + i * .045, .094, .15), .014) for i in range(3)], 0), LIGHT); add(box(P, (s * .36 + .135, .090, .06), (.010, .008, .06), .002), STEEL_)
+        add(box(P, (0, .050, 0), (.155, .047, .20), .008), PLASTIC_); add(np.min([cyl(P, (-.10 + i * .066, .095, -.13 + j * .055), (-.10 + i * .066, .113, -.13 + j * .055), .0125, .002) for i in range(4) for j in range(4)], 0), STEEL_); add(np.min([box(P, (-.10 + i * .066, .102, .135), (.010, .008, .016), .002) for i in range(4)], 0), LIGHT); add(box(P, (0, .17, -.34), (.17, .008, .12), .004), STEEL_); add(box(P, (0, .30, -.455), (.17, .115, .006), .004, rot(x=-12)), PLASTIC_); add(box(P, (0, .302, -.447), (.155, .098, .005), .002, rot(x=-12)), LIGHT); add(np.min([cap(P, (s * .15, .0, zz), (s * .12, .165, zz), .008) for s in (-1, 1) for zz in (-.40, -.28)], 0), STEEL_); return layers(D)
+    size = ((-.55, -.002, -.50), (.55, .43, .23), .0046, 4200)
+
+class Speaker(Thing):
+    """Stage loudspeaker, 1.3 m tall, cone towards +z."""
+    coat = (.013, .013, .014); second = (.028, .028, .030); scale = .8; dirt = .08
+    def sdf(self, P):
+        x, y, z = P.T; b = box(P, (0, .65, 0), (.31, .645, .27), .02); fr = np.maximum(np.maximum(np.abs(x) - .275, np.abs(y - .65) - .60), .24 - z); b = np.maximum(b, -fr); g = np.maximum(np.maximum(np.maximum(np.abs(x) - .275, np.abs(y - .65) - .60), np.abs(z - .252) - .004), .0042 - np.hypot(((x / .016) % 1 - .5) * .016, ((y / .016) % 1 - .5) * .016) * 0 - .0042); co = [np.maximum(np.abs(np.hypot(x, y - yy) - r) - .012, np.abs(z - .258) - .008) for yy, r in ((.34, .20), (.82, .20), (1.13, .07))]; dm = [ell(P, (0, yy, .215), (r * .92, r * .92, .035)) for yy, r in ((.34, .20), (.82, .20), (1.13, .07))]; hd = np.min([np.minimum(box(P, (s * .315, .95, 0), (.012, .06, .07), .01), 9) for s in (-1, 1)], 0); return layers([(b, PAINT), (g + .004, PLASTIC_), (np.min(co, 0), STEEL_), (np.min(dm, 0), PLASTIC_), (hd, STEEL_)])
+    size = ((-.335, -.002, -.28), (.335, 1.30, .275), .0068, 2600)
+
+class Lounger(Thing):
+    """Sun lounger with a mattress, head along -z."""
+    COL = {WOOD_: (.27, .15, .07), CLOTH_: (.58, .55, .48)}; scale = 1.; dirt = .1
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); q = P - v(0, .30, -.30); q = q @ rot(x=32); f = np.min([box(M, (.31, .27, .20), (.028, .035, .78), .008), box(M, (.29, .13, .85), (.03, .13, .035), .006), box(M, (.29, .13, -.52), (.03, .13, .035), .006), box(P, (0, .27, .95), (.31, .035, .03), .006)], 0); sl = np.maximum(box(P, (0, .295, .34), (.30, .010, .62), .003), .012 - np.abs((z / .085) % 1) * .085); mt = smin(box(P, (0, .345, .36), (.285, .042, .62), .03), box(q, (0, .05, -.36), (.285, .042, .38), .03), .03) - .003 * noise(P * 9); pl = box(q, (0, .115, -.58), (.21, .040, .11), .035); bk = box(q, (0, -.005, -.36), (.30, .012, .39), .004); return layers([(np.minimum(np.minimum(f, sl), bk), WOOD_), (np.minimum(mt, pl), CLOTH_)])
+    size = ((-.35, -.004, -.98), (.35, .84, 1.02), .0078, 2600)
+
+class Stool(Thing):
+    """Tall bar stool."""
+    COL = {LEATHER: (.13, .035, .015)}; scale = .8; dirt = .05
+    def sdf(self, P):
+        x, y, z = P.T; r = np.hypot(x, z); s = np.maximum(r - .19, np.abs(y - .745) - .035) - .012; p = cyl(P, (0, .03, 0), (0, .72, 0), .022); b = smin(np.maximum(r - .21, np.abs(y - .012) - .010), ell(P, (0, .02, 0), (.09, .035, .09)), .03); ri = torus(P, (0, .28, 0), .15, .009); sp = np.min([cap(P, (0, .28, 0), (np.cos(a) * .15, .28, np.sin(a) * .15), .006) for a in (0, 1.57, 3.14, 4.71)], 0); return layers([(s, LEATHER), (np.min([p, b, ri, sp], 0), STEEL_)])
+    size = ((-.22, -.002, -.22), (.22, .80, .22), .0050, 1500)
+
+class Grill(Thing):
+    """Half a drum on legs with fish over the coals."""
+    coat = (.045, .040, .036); scale = .8; dirt = .2; COL = {CLOTH_: (.34, .22, .11), LEATHER: (.55, .10, .015)}
+    def sdf(self, P):
+        x, y, z = P.T; r = np.hypot(y - .82, z); b = np.maximum(np.maximum(np.abs(r - .27) - .006, np.abs(x) - .44), y - .82); e = np.maximum(np.maximum(r - .27, np.abs(np.abs(x) - .44) - .006), y - .82); lg = np.min([cap(P, (s * .36, .66, t * .18), (s * .42, 0, t * .30), .015) for s in (-1, 1) for t in (-1, 1)], 0); g = np.maximum(np.minimum(np.abs(((x / .03) % 1 - .5) * .03) - .0035, np.abs(np.abs(z) - .24) - .006), np.maximum(np.abs(y - .835) - .004, np.maximum(np.abs(x) - .45, np.abs(z) - .25))); co = np.maximum(r - .245, y - .69 - .02 * noise(P * 26)); co = np.maximum(co, np.abs(x) - .42)
+        fi = np.min([smin(ell(P, (-.28 + i * .14, .860, .02 * (-1) ** i), (.036, .017, .150)), np.maximum(np.abs(y - .860) - .006, np.maximum(np.abs(z - .02 * (-1) ** i + .175) - .025, np.abs(x + .28 - i * .14) - .014 - .8 * np.maximum(-(z - .02 * (-1) ** i + .165), 0))), .015) for i in range(5)], 0); return layers([(np.min([b, e, lg], 0), PAINT), (g, STEEL_), (co, LEATHER), (fi, CLOTH_)])
+    size = ((-.47, -.004, -.32), (.47, .90, .32), .0066, 3600)
+
+class Bottles(Thing):
+    """A row of bottles for the shelf behind a bar, 1.2 m wide."""
+    scale = .4; dirt = .02
+    def sdf(self, P):
+        x, y, z = P.T; i = np.clip(np.round((x + .54) / .09), 0, 12); q = np.stack([x + .54 - i * .09, y, z], 1); k = (i * 7 % 5); h = .20 + .022 * k; r = .030 + .002 * (k % 3); b = np.maximum(np.maximum(np.hypot(q[:, 0], z) - r, y - h * .68), .001 - y); n = np.maximum(np.hypot(q[:, 0], z) - .0125, np.maximum(y - h * 1.15, -y)); b = smin(b, n, .03); l = np.maximum(np.maximum(np.hypot(q[:, 0], z) - r - .0008, np.abs(y - h * .36) - .035), -z); self._i = i; return layers([(b, GLASS_), (l, LIGHT), (np.maximum(np.hypot(q[:, 0], z) - .0140, np.abs(y - h * 1.13) - .014), STEEL_)])
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); i = np.clip(np.round((P[:, 0] + .54) / .09), 0, 12).astype(int); C = np.array([(.20, .075, .012), (.02, .09, .03), (.30, .30, .28), (.10, .012, .010), (.015, .035, .10), (.28, .16, .02)], F); g = part == GLASS_; c[g] = C[(i[g] * 5) % 6] * .8; l = part == LIGHT; L = np.array([(.50, .46, .36), (.40, .04, .03), (.03, .06, .20), (.45, .33, .04)], F); c[l] = L[(i[l] * 3) % 4]; return c, r, m
+    size = ((-.58, -.002, -.045), (.58, .34, .045), .0042, 5200)
+
 class LogProp(Thing):
     """A sawn trunk, seven metres long, lying along x."""
     COL = {WOOD_: (.36, .20, .095), RUST: (.105, .078, .055)}; scale = .9; dirt = .5
@@ -248,6 +339,102 @@ class Key(Thing):
     def sdf(self, P):
         x, y, z = P.T; k = np.minimum(np.maximum(np.abs(np.hypot(x + .035, z) - .011) - .0032, np.abs(y - .006) - .0026), np.minimum(cap(P, (-.024, .006, 0), (.030, .006, 0), .0030), np.minimum(box(P, (.024, .006, .007), (.0030, .0018, .0060), .0006), box(P, (.015, .006, .006), (.0022, .0018, .0045), .0006)))); r = np.maximum(np.abs(np.hypot(x + .055, (z) * 1.0) - .013) - .0011, np.abs(y - .006) - .0011); t = box(P, (-.095, .006, .006), (.030, .0045, .016), .003, rot(y=12)); return layers([(k, STEEL_), (r, STEEL_), (t, WOOD_)])
     size = ((-.130, -.001, -.026), (.038, .014, .030), .0012, 1100)
+
+class Locomotive(Thing):
+    """Diesel shunter of the old Benguela line, 11 m, cab towards -z, front along +z."""
+    coat = (.40, .055, .025); second = (.52, .34, .03); scale = 3.; dirt = .55; soil = (.20, .13, .08)
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; N = np.stack([mx, y, np.abs(z)], 1); D = []; add = lambda d, p: D.append((d, p))
+        add(box(P, (0, 1.10, 0), (1.32, .14, 5.45), .03), RUBBER); add(np.minimum(box(P, (0, .98, 5.50), (1.38, .28, .06), .02), box(P, (0, .98, -5.50), (1.38, .28, .06), .02)) , PLASTIC_)
+        ho = box(P, (0, 2.10, 1.75), (.86, .88, 3.45), .14); ho += .016 * ((np.abs((z / .115) % 1 - .5) < .26) & (np.abs(y - 1.95) < .45) & (z > 2.6) & (z < 4.7)); ho += .010 * ((np.abs((z / .92) % 1 - .5) < .010) & (mx > .8)); gr = (mx < .52) & (np.abs(y - 2.05) < .52) & (z > 5.1); ho += .05 * gr * (np.abs((y / .085) % 1 - .5) < .26); st = (np.abs(y - 1.62) < .085) & (mx > .80) | (np.abs(y - 1.62) < .085) & (z > 5.1); add(np.where(st, 9, ho), PAINT); add(np.where(st, ho, 9), PLASTIC_)
+        ca = box(P, (0, 2.42, -3.05), (1.28, 1.22, 1.38), .10); w1 = np.maximum(np.abs(y - 2.92) - .34, np.minimum(np.maximum(np.abs(z + 3.42) - .42, np.abs(z + 3.42) * 0 - 9), np.abs(z + 2.36) - .38)); w1 = np.maximum(w1, 1.1 - mx); w2 = np.maximum(np.maximum(np.abs(y - 2.95) - .30, np.abs(mx - .74) - .36), 1.2 - np.abs(z + 3.05)); gl = np.minimum(w1, w2); s2 = np.abs(y - 1.62) < .085; c = np.maximum(ca, -np.maximum(gl, -(ca + .03))); c += .012 * ((np.abs(np.maximum(np.abs(z + 2.36) - .46, np.abs(y - 2.35) - 1.08)) < .010) & (mx > 1.2)); add(np.where(s2, 9, c), PAINT); add(np.where(s2, c, 9), PLASTIC_); add(ca + .028, GLASS_); add(smax(np.maximum(np.abs(np.hypot(x / 2.6, (y - 2.1) / 1.62) - 1) * 1.6 - .035, 3.52 - y), np.abs(z + 3.05) - 1.62, .02), STEEL_)
+        add(np.min([cap(M, (1.30, 1.24, zz), (1.30, 2.10, zz), .018) for zz in np.arange(-1.4, 5.5, 1.36)], 0), PLASTIC_); add(cap(M, (1.30, 2.10, -1.5), (1.30, 2.10, 5.35), .020), PLASTIC_); add(np.minimum(cyl(P, (0, 2.9, 3.9), (0, 3.34, 3.9), .13, .01), cyl(P, (0, 2.9, .6), (0, 3.16, .6), .20, .02)), RUST); add(np.minimum(cyl(P, (.0, 2.72, 5.12), (.0, 2.72, 5.26), .15, .01), np.minimum(cyl(M, (.98, 1.02, 5.5), (.98, 1.02, 5.62), .09, .01), cyl(M, (.98, 1.02, -5.62), (.98, 1.02, -5.5), .09, .01))), LIGHT)
+        q = N - v(.86, .46, 2.9); wh = np.min([np.maximum(np.hypot(y - .46, np.abs(z) - zz) - .46, np.abs(mx - .60) - .065) for zz in (2.1, 3.7)], 0); wh = np.minimum(wh, np.min([np.maximum(np.hypot(y - .46, np.abs(z) - zz) - .50, np.abs(mx - .515) - .018) for zz in (2.1, 3.7)], 0)); add(wh, RUST); add(np.minimum(box(N, (.80, .56, 2.9), (.07, .17, 1.35), .05), box(N, (.80, .50, 2.9), (.12, .22, .30), .04)), RUBBER); add(box(P, (0, .72, 0), (.92, .26, 1.25), .08), RUBBER); add(np.min([box(M, (1.18, .34 + i * .27, zz), (.14, .015, .20), .005) for i in range(3) for zz in (-4.75, 4.85)], 0), STEEL_); add(np.minimum(box(P, (0, .92, 5.72), (.07, .12, .20), .03), box(P, (0, .92, -5.72), (.07, .12, .20), .03)), STEEL_); return layers(D)
+    size = ((-1.46, -.04, -5.96), (1.46, 3.78, 5.96), .0300, 20000)
+
+class Wagon(Thing):
+    """Flat wagon with stakes, 11 m, long axis along z."""
+    coat = (.16, .060, .030); scale = 2.5; dirt = .7; soil = (.21, .13, .075)
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, np.abs(z)], 1); mx, mz = M[:, 0], M[:, 2]; D = []; add = lambda d, p: D.append((d, p)); add(box(P, (0, 1.16, 0), (1.28, .045, 5.30), .01) + .012 * (np.abs((z / .24) % 1 - .5) > .45), WOOD_); fr = np.minimum(box(M, (1.22, 1.00, 0), (.07, .13, 5.32), .02), box(M, (0, 1.0, 5.30), (1.28, .13, .06), .02)); fr = np.minimum(fr, np.min([box(M, (0, .98, zz), (1.2, .09, .05), .01) for zz in (0, 1.2, 2.4, 3.6)], 0)); add(np.minimum(fr, box(M, (.16, .90, 0), (.05, .16, 5.2), .02)), PAINT)
+        add(np.min([box(M, (1.27, 1.72, zz), (.045, .62, .045), .008) for zz in (.75, 2.2, 3.6, 4.9)], 0), PAINT); wh = np.min([np.minimum(np.maximum(np.hypot(y - .43, mz - zz) - .43, np.abs(mx - .60) - .065), np.maximum(np.hypot(y - .43, mz - zz) - .47, np.abs(mx - .515) - .018)) for zz in (3.05, 4.45)], 0); add(wh, RUST); add(np.minimum(box(M, (.80, .50, 3.75), (.06, .15, 1.15), .05), box(M, (.78, .52, 3.75), (.12, .20, .26), .04)), RUBBER); add(np.minimum(box(M, (0, .90, 5.52), (.07, .11, .20), .03), cyl(M, (.88, .98, 5.36), (.88, .98, 5.56), .13, .02)), STEEL_); a = torus(P, (1.36, 1.02, -4.2), .23, .016, 0); add(np.minimum(a, np.min([cap(P, (1.36, 1.02, -4.2), (1.36, 1.02 + .23 * np.sin(t), -4.2 + .23 * np.cos(t)), .010) for t in (0, 2.1, 4.2)], 0)), PLASTIC_); return layers(D)
+    second = (.55, .36, .03); size = ((-1.40, -.04, -5.76), (1.44, 2.38, 5.76), .0290, 11000)
+
+class Forklift(Thing):
+    """Forklift, forks along +z."""
+    coat = (.56, .30, .015); scale = 1.4; dirt = .4
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p)); b = box(P, (0, .62, -.35), (.52, .32, .85), .08); b = smin(b, box(P, (0, .78, -.98), (.50, .42, .22), .12), .06); b = np.maximum(b, -box(P, (0, .86, .10), (.40, .30, .30), .05)); b += .012 * ((np.abs((y / .07) % 1 - .5) < .25) & (z < -1.12) & (mx < .34) & (np.abs(y - .80) < .20)); add(b, PAINT); add(np.min([cap(M, (.46, .95, .42), (.44, 2.06, .20), .030), cap(M, (.46, 1.10, -.92), (.44, 2.06, -.72), .030), cap(M, (.44, 2.06, .20), (.44, 2.06, -.72), .030)], 0), RUBBER); add(np.min([cap(P, (-.44, 2.06, zz), (.44, 2.06, zz), .016) for zz in np.linspace(.20, -.72, 7)], 0), RUBBER)
+        add(np.minimum(box(P, (0, .92, -.36), (.23, .055, .23), .04), box(P, (0, 1.22, -.60), (.22, .27, .05), .04, rot(x=8))), LEATHER); add(np.minimum(cap(P, (0, .95, .36), (0, 1.18, .20), .020), torus(P @ rot(x=30), v(0, 1.20, .19) @ rot(x=30), .15, .014, 1)), RUBBER); ma = np.minimum(box(M, (.32, 1.10, .74), (.035, 1.05, .055), .008), np.min([box(P, (0, yy, .74), (.32, .035, .03), .008) for yy in (.18, 1.15, 2.12)], 0)); add(ma, STEEL_); add(np.minimum(box(P, (0, .34, .86), (.46, .05, .025), .006), box(P, (0, .62, .86), (.46, .05, .025), .006)), STEEL_); fk = np.minimum(box(M, (.25, .40, .90), (.055, .34, .020), .006), box(M, (.25, .075, 1.40), (.055, .020, .52), .008)); add(fk, STEEL_)
+        t, r = [], []
+        for xx, zz, rr, w_ in ((.46, .42, .31, .22), (.44, -.78, .25, .19)): a, d = wheel(M, xx, rr, zz, rr, w_); t.append(a); r.append(d)
+        add(np.minimum(*t), RUBBER); add(np.minimum(*r), PAINT); add(np.minimum(cyl(M, (.40, 1.98, .30), (.40, 1.98, .38), .065), cyl(P, (0, 2.10, -.5), (0, 2.22, -.5), .05)), LIGHT); return layers(D)
+    size = ((-.62, -.01, -1.26), (.62, 2.26, 1.96), .0125, 9000)
+
+class Flask(Thing):
+    """Thermos of coffee with a cup for a lid."""
+    coat = (.36, .03, .025); second = (.50, .48, .43); scale = .3; dirt = .05
+    def sdf(self, P):
+        x, y, z = P.T; r = np.hypot(x, z); b = cyl(P, (0, .004, 0), (0, .235, 0), .046, .008); bd = np.abs(y - .12) < .035; return layers([(np.where(bd, 9, b), PAINT), (np.where(bd, b, 9), PLASTIC_), (smin(cyl(P, (0, .238, 0), (0, .300, 0), .041, .006), cap(P, (.040, .285, 0), (.060, .262, 0), .007), .01), PLASTIC_), (cyl(P, (0, .230, 0), (0, .240, 0), .044, .002), STEEL_)])
+    size = ((-.052, -.002, -.052), (.074, .308, .052), .0022, 1500)
+
+HIDE, HORN, MUZZLE = 0, 3, 2
+class Ox(Thing):
+    """Long-horned ox of the south, standing. Red-brown with a pale belly. Front along +z."""
+    COL = {HIDE: (.17, .062, .028), HORN: (.46, .41, .32), MUZZLE: (.022, .017, .015), LIGHT: (.05, .03, .02), CLOTH_: (.040, .022, .014)}; ROUGH = {**Thing.ROUGH, HIDE: .72, HORN: .45, MUZZLE: .5, LIGHT: .1, CLOTH_: .9}; METAL = {}; scale = 1.; dirt = .25; soil = (.20, .105, .055); down = 0.
+    def sdf(self, P):
+        x, y, z = P.T; y = y + self.down; P = np.stack([x, y, z], 1); M = np.stack([np.abs(x), y, z], 1); D = []; add = lambda d, p: D.append((d, p))
+        b = ell(P, (0, 1.02, -.05), (.30, .33, .66)); b = smin(b, ell(P, (0, 1.06, .46), (.255, .335, .34)), .12); b = smin(b, ell(P, (0, 1.08, -.56), (.255, .29, .30)), .12); b = smin(b, ell(P, (0, 1.40, .40), (.105, .125, .20)), .10); b = smin(b, ell(M, (.17, 1.16, -.66), (.07, .13, .13)), .10)
+        n = cap(P, (0, 1.18, .62), (0, 1.36, 1.02), .165, .110); n = smin(n, ell(P * v(1, 1, 1), (0, .98, .74), (.028, .24, .22)), .08); b = smin(b, n, .10); hd = smin(ell(P, (0, 1.42, 1.10), (.110, .125, .150)), cap(P, (0, 1.36, 1.18), (0, 1.22, 1.44), .078, .060), .06); hd = smin(hd, ell(M, (.075, 1.44, 1.17), (.030, .032, .045)), .03); b = smin(b, hd, .05)
+        # legs folded when it lies down
+        if self.down:
+            lg = np.min([smin(cap(M, (.17, .90, .42), (.27, .72, .62), .085, .055), cap(M, (.27, .72, .62), (.20, .70, .24), .050, .038), .03), smin(cap(M, (.19, .92, -.55), (.36, .74, -.18), .115, .062), cap(M, (.36, .74, -.18), (.30, .69, -.62), .050, .040), .03)], 0)
+        else:
+            lg = np.min([smin(smin(cap(M, (.155, .92, .44), (.150, .54, .47), .090, .052), cap(M, (.150, .54, .47), (.150, .10, .44), .046, .036), .03), ell(M, (.150, .52, .475), (.050, .060, .052)), .02), smin(smin(cap(M, (.165, .95, -.58), (.165, .60, -.72), .125, .058), cap(M, (.165, .60, -.72), (.160, .10, -.66), .048, .036), .04), ell(M, (.165, .58, -.735), (.044, .06, .05)), .02)], 0)
+        b = smin(b, lg, .06); b = b + .006 * noise(P * 5) + .0016 * noise(P * v(60, 20, 60)); add(b, HIDE); e = ell(M @ rot(z=-18), v(.185, 1.45, 1.05) @ rot(z=-18), (.105, .040, .022)); add(smin(e, cap(M, (.09, 1.45, 1.07), (.12, 1.45, 1.06), .022), .02), HIDE)
+        h = smin(cap(M, (.075, 1.53, 1.08), (.26, 1.60, 1.08), .036, .030), cap(M, (.26, 1.60, 1.08), (.40, 1.76, 1.12), .030, .022), .03); h = smin(h, cap(M, (.40, 1.76, 1.12), (.43, 1.98, 1.16), .022, .007), .02); add(h, HORN); add(np.maximum(ell(P, (0, 1.205, 1.455), (.068, .056, .050)), -np.linalg.norm(M - v(.026, 1.222, 1.500), axis=1) + .011), MUZZLE); add(np.linalg.norm(M - v(.093, 1.445, 1.195), axis=1) - .0175, LIGHT)
+        if not self.down: add(np.maximum(cap(M, (.150, .10, .445), (.150, .0, .46), .043, .052), -y), MUZZLE); add(np.maximum(cap(M, (.160, .10, -.655), (.160, .0, -.645), .043, .052), -y), MUZZLE)
+        t = smin(cap(P, (0, 1.26, -.86), (.02, 1.10, -.97), .028, .020), cap(P, (.02, 1.10, -.97), (.03, .62, -.98) if not self.down else (.18, .72, -.93), .018, .014), .02); add(t, HIDE); add(cap(P, (.03, .62, -.98), (.03, .44, -.98), .018, .034) if not self.down else cap(P, (.18, .72, -.93), (.30, .71, -.86), .018, .032), CLOTH_); return layers(D)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); y = P[:, 1] + self.down; k = part == HIDE; f = fbm(P * v(3, 3, 3) + self.seed, 3); g = noise(P * v(90, 40, 90)); w = k & (f > .10 - .5 * np.clip(.86 - y, 0, .3)); c[w] = np.array(self.pale) * .9; c[k] *= (.86 + .20 * g[k])[:, None]; q = k & (y < .60) & ~w; c[q] *= .75; c[k] *= (.45 + .60 * np.clip(ao[k] * 1.2, 0, 1))[:, None]; return c, r, np.zeros_like(m)
+    pale = (.40, .33, .25); seed = 3.; size = ((-.46, -.004, -1.06), (.46, 2.02, 1.54), .0128, 7000)
+class OxDown(Ox):
+    """The same, lying in the grass at dawn."""
+    down = .66; seed = 9.; pale = (.30, .22, .15); COL = {**Ox.COL, HIDE: (.075, .040, .024)}; size = ((-.46, -.004, -1.04), (.46, 1.36, 1.54), .0125, 6000)
+
+class Rock(Thing):
+    """Weathered granite, about a metre across."""
+    COL = {HIDE: (.27, .235, .195)}; ROUGH = {**Thing.ROUGH, HIDE: .92}; METAL = {}; scale = 1.; dirt = .35; soil = (.20, .105, .055); s = 0.
+    def sdf(self, P):
+        q = P + .055 * np.stack([noise(P * 2.3 + self.s), noise(P * 2.3 + self.s + 7), noise(P * 2.3 + self.s + 13)], 1); d = ell(q, (0, .20, 0), (.52, .40, .44)); a = np.random.default_rng(int(31 + self.s)).normal(size=(9, 3)); a /= np.linalg.norm(a, axis=1, keepdims=True); o = v(0, .20, 0)
+        for i, w in enumerate(a): d = smax(d, (q - o) @ w - (.30 + .045 * (i % 4)), .05)
+        d = d + .018 * fbm(P * 7 + self.s, 4) + .006 * noise(P * 34); return d, np.zeros(len(P), int)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); f, g = fbm(P * 5 + 3 + self.s, 4), fbm(P * 17 + 9, 3); c *= (.78 + .5 * f)[:, None]; k = (g > .16) & (n[:, 1] > -.1); c[k] = c[k] * .5 + np.array((.33, .29, .19)) * .5; k = (f + g * .6 < -.30); c[k] *= .45; c *= (.4 + .65 * np.clip(ao * 1.15, 0, 1))[:, None]; return c, r, np.zeros_like(m)
+    size = ((-.62, -.24, -.56), (.62, .68, .56), .0125, 1500)
+class Rock2(Rock): s = 40.
+
+class Phone(Thing):
+    """A telephone with a cracked corner."""
+    coat = (.012, .012, .014); scale = .1; dirt = .02
+    def sdf(self, P):
+        x, y, z = P.T; b = box(P, (0, .0045, 0), (.037, .0043, .077), .004); return layers([(b, PAINT), (box(P, (0, .0088, 0), (.0345, .0005, .0735), .0003), GLASS_), (np.min([box(P, (-.022 + (i % 4) * .0148, .0092, -.050 + (i // 4) * .021), (.0052, .0003, .0052), .0002) for i in range(20)], 0), LIGHT)])
+    def paint(self, P, n, part, ao): c, r, m = super().paint(P, n, part, ao); k = part == LIGHT; i = (np.floor((P[k, 0] + .03) / .0148) * 3 + np.floor((P[k, 2] + .06) / .021) * 5).astype(int); c[k] = np.array([(.10, .45, .12), (.10, .25, .60), (.60, .12, .08), (.62, .45, .06), (.55, .55, .55)], F)[i % 5]; return c, r, m
+    size = ((-.041, -.001, -.081), (.041, .012, .081), .0013, 900)
+
+class Card(Thing):
+    """White key card on a red ribbon."""
+    coat = (.56, .55, .52); second = (.40, .02, .02); scale = .1; dirt = .03
+    def sdf(self, P):
+        x, y, z = P.T; b = box(P, (0, .0020, 0), (.043, .0014, .027), .0012); st = box(P, (0, .0036, .012), (.043, .0004, .0055), .0002); a = np.arctan2(z, x + .115); ri = np.maximum(np.abs(np.hypot((x + .115) / 1.0, z * 1.35) - .070) - .0060, np.abs(y - .0025 - .0015 * np.sin(a * 3)) - .0009); return layers([(b, PAINT), (st, RUBBER), (ri, PLASTIC_)])
+    size = ((-.196, -.001, -.062), (.046, .007, .062), .0014, 1000)
+
+class Glass(Thing):
+    """Tall gin glass with lime."""
+    COL = {GLASS_: (.16, .20, .20), LIGHT: (.30, .42, .08), STEEL_: (.50, .55, .55)}; scale = .1; dirt = 0
+    def sdf(self, P):
+        x, y, z = P.T; r = np.hypot(x, z); w = np.maximum(np.maximum(np.abs(r - .032 - .05 * y) - .0016, y - .145), .001 - y); b = np.maximum(r - .032, np.abs(y - .006) - .005); liq = np.maximum(np.maximum(r - .030 - .05 * y, y - .112), .012 - y); li = np.maximum(np.abs(np.hypot(x - .030, y - .140) - .010) - .010, np.abs(z) - .0022); ice = np.min([box(P, (np.cos(a) * .012, .098 + .010 * i, np.sin(a) * .012), (.010, .010, .010), .002, rot(20 * i, 35 * i, 10)) for i, a in enumerate((0, 2.1, 4.2))], 0); return layers([(np.minimum(w, b), STEEL_), (liq, GLASS_), (li, LIGHT), (ice, STEEL_)])
+    size = ((-.044, -.002, -.044), (.054, .165, .044), .0014, 1500)
 
 class Door(Thing):
     """Door leaves, one metre wide with the hinge at x = 0. The game stretches them to the width of the opening."""
@@ -275,8 +462,8 @@ class Door(Thing):
     size = ((-.03, -.004, -.075), (1.01, 2.055, .075), .0062, 3600)
 DOORS = dict(porta_tabua=('tabua', (.2, .2, .2), .5), porta_madeira=('madeira', (.2, .2, .2), .1), porta_ferro=('ferro', (.13, .16, .15), .4), porta_vidro=('vidro', (.2, .2, .2), .15), porta_branca=('branca', (.60, .58, .54), .15))
 
-ALL = dict(cup=Cup, flask=Flask, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, tusk=Tusk, cadeado=Padlock, toro=LogProp, chave=Key, **{k: Door for k in DOORS})
-SIZE = dict(load=1024, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024)
+ALL = dict(cup=Cup, flask=Flask, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, tusk=Tusk, cadeado=Padlock, toro=LogProp, chave=Key, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+SIZE = dict(load=1024, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):
         m = ALL[k]()

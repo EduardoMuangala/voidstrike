@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Flora } from './flora';
 import type { Fx } from './fx';
-import type { Level } from './level';
+import type { Collider, Level } from './level';
 import type { Sound } from './sound';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -59,6 +59,60 @@ export class Logs {
       for (const l of this.logs) { const p = this.spot(l.s); this.y.level.add({ x: p.x, y: l.o.position.y, z: p.z, hx: this.len, hy: this.r, hz: this.r * 0.9, c: Math.cos(this.yaw), s: Math.sin(this.yaw), mat: 'wood', round: false, off: false, q: 0 }); }
       this.y.level.refit(this.spot(10), 14);
     }
+  }
+}
+
+/** A loaded wagon on a slope: only its brake holds it. */
+export class Wagon {
+  group = new THREE.Group();
+  going = false;
+  settled = false;
+  private y: Yard;
+  private s = 0;
+  private v = 0;
+  private len: number;
+  private from: THREE.Vector3;
+  private dir: THREE.Vector3;
+  private box: Collider;
+  private clack = 0;
+  constructor(y: Yard, car: THREE.Object3D, freight: THREE.Object3D[], at: [number, number], to: [number, number]) {
+    this.y = y;
+    this.from = V(at[0], 0, at[1]);
+    this.dir = V(to[0] - at[0], 0, to[1] - at[1]);
+    this.len = this.dir.length();
+    this.dir.divideScalar(this.len);
+    this.group.add(car, ...freight);
+    freight.forEach((o, i) => { o.position.set([-0.8, 0, 0.8, -0.4, 0.4][i % 5], 1.56 + (i > 2 ? 0.72 : 0), 0); o.rotation.y = 0.01 * (i - 2); });
+    this.group.rotation.y = Math.atan2(this.dir.x, this.dir.z);
+    this.box = this.wall(true);
+    this.pose();
+  }
+  private at(s: number) { return this.from.clone().addScaledVector(this.dir, s); }
+  private wall(on: boolean) { const p = this.at(this.s), a = this.group.rotation.y; return this.y.level.add({ x: p.x, y: 1.1, z: p.z, hx: 1.34, hy: 1.1, hz: 5.5, c: Math.cos(a), s: Math.sin(a), mat: 'metal', round: false, off: !on, q: 0 }); }
+  private pose() { const p = this.at(this.s); this.group.position.set(p.x, 0.10, p.z); }
+  release() {
+    if (this.going) return;
+    this.going = true;
+    this.box.off = true;
+    this.y.level.refit(this.at(0), 8);
+    this.y.snd.locker();
+    this.y.snd.creak(this.at(0), 0.7);
+  }
+  update(dt: number) {
+    if (!this.going || this.settled) return;
+    this.v = Math.min(7.5, this.v + 1.15 * dt);
+    this.s = Math.min(this.len, this.s + this.v * dt);
+    this.pose();
+    const p = this.at(this.s);
+    // rail joints under the wheels
+    if ((this.clack -= this.v * dt) < 0) { this.clack = 2.6; this.y.snd.clack(p, Math.min(1, 0.25 + this.v / 8)); }
+    if (this.v > 1.6) this.y.crush((q) => { const x = q.x - p.x, z = q.z - p.z, u = x * this.dir.x + z * this.dir.z; return Math.abs(x * this.dir.z - z * this.dir.x) < 1.45 && u > -5.6 && u < 6.3; });
+    if (this.s < this.len) return;
+    this.settled = true;
+    this.y.snd.crash(p);
+    this.y.noise(p, 40);
+    this.box = this.wall(true);
+    this.y.level.refit(p, 8);
   }
 }
 
@@ -192,5 +246,40 @@ export class Birds {
     });
     this.mesh.instanceMatrix.needsUpdate = this.phase.needsUpdate = true;
     if (this.free && this.b.every((b) => b.wait < -26)) this.mesh.visible = false;
+  }
+}
+
+/** Coloured stage lights that sweep the floor in time with the music. */
+export class Beams {
+  group = new THREE.Group();
+  private list: { m: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; at: THREE.Vector3 }[] = [];
+  private geo = new THREE.CylinderGeometry(0.06, 1.05, 1, 20, 1, true).translate(0, -0.5, 0);
+  set(at: [number, number, number][]) {
+    for (const b of this.list) { this.group.remove(b.m); b.m.material.dispose(); }
+    this.list = at.map((p) => {
+      const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() } },
+        vertexShader: 'varying float k; varying vec3 n, v; void main(){ k = -position.y; vec4 p = modelViewMatrix * vec4( position, 1. ); n = normalize( normalMatrix * vec3( position.x, 0., position.z ) ); v = normalize( -p.xyz ); gl_Position = projectionMatrix * p; }',
+        fragmentShader: 'uniform vec3 c; varying float k; varying vec3 n, v; void main(){ float e = abs( dot( normalize( n ), normalize( v ) ) ); gl_FragColor = vec4( c * e * e * ( .16 / ( .10 + k ) + .06 ) * smoothstep( 1., .82, k ), 1. ); }',
+      }));
+      m.position.set(...p);
+      m.renderOrder = 15;
+      m.frustumCulled = false;
+      this.group.add(m);
+      return { m, at: new THREE.Vector3(...p) };
+    });
+  }
+  /** `t` seconds of music; below zero the lights are out. */
+  update(t: number) {
+    this.group.visible = t >= 0 && this.list.length > 0;
+    if (!this.group.visible) return;
+    const b = t * (100 / 60), hue = [[1, 0.1, 0.75], [0.1, 0.75, 1], [1, 0.5, 0.06], [0.45, 0.2, 1]];
+    this.list.forEach(({ m }, i) => {
+      const c = hue[(Math.floor(b / 8) + i) % 4], pulse = 0.35 + 0.65 * Math.exp(-(b % 1) * 2.2), on = (Math.floor(b / 2) + i) % 5 ? 1 : 0.15;
+      m.material.uniforms.c.value.setRGB(c[0], c[1], c[2]).multiplyScalar(0.55 * pulse * on);
+      const a = Math.sin(b * 0.39 + i * 1.3) * 0.75, e = 0.55 + 0.35 * Math.sin(b * 0.26 + i * 2.1);
+      m.rotation.set(e, a, 0, 'YXZ');
+      m.scale.set(1, 7.5 / Math.max(0.5, Math.cos(e)) * 0.62, 1);
+    });
   }
 }

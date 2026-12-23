@@ -3,7 +3,7 @@
 +z is north, +x is west. A river crosses the place; the camp lies on its north bank, the player lands in the south."""
 import numpy as np
 import level as K
-from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, smooth as sm, value
+from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, roof, window_, hut, bulb, table, bench, smooth as sm, value
 
 R = np.random.default_rng(41)
 RIVER = np.array([(-120, 8), (-90, 3), (-62, -5), (-36, -16), (-12, -13), (12, -7), (34, -12), (56, -24), (92, -31), (122, -34)], float)
@@ -93,40 +93,12 @@ def log(a, b, r, m='bark', hard=True):
     a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L; tube(m, a, b, r, 14)
     for e, s in ((a, -1), (b, 1)): tube('ends', e, e + d * s * .004, r * .985, 14, True)
     if hard: c = (a + b) / 2; K.put(c[0], c[1], c[2], L / 2 * np.hypot(d[0], d[2]), r * .92, r * .9, np.arctan2(-d[2], d[0]), 'wood')
-def roof(m, w, d, y, rise, over=.45, r=0):
-    """Two slopes with the ridge along x."""
-    q = np.arctan2(rise, d); L = np.hypot(d, rise) + over
-    for s in (-1, 1): a = q * s; T = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); n = np.array([0, -np.sin(q) * L, np.cos(q) * L * s]); box(m, (0, y + rise + n[1] / 2, n[2] / 2), (w + over, .02, L / 2), r, tilt=T, solid=False)
-    solid(0, y + rise * .5, 0, w + over, .05, d + over * .8, 'metal')
-def window_(axis, at_, s, e, y0, y1, out=1, shut=False):
-    for u in (s + .03, e - .03): c, h = [u, (y0 + y1) / 2, at_], [.035, (y1 - y0) / 2, .075]; box('oldwood', c if axis == 'x' else [c[2], c[1], c[0]], h if axis == 'x' else [h[2], h[1], h[0]], solid=False)
-    for y in (y0 + .02, y1 - .02): c, h = [(s + e) / 2, y, at_], [(e - s) / 2, .03, .085]; box('oldwood', c if axis == 'x' else [c[2], c[1], c[0]], h if axis == 'x' else [h[2], h[1], h[0]], solid=False)
-    # shutters folded back against the wall
-    for u in (s - (e - s) * .27, e + (e - s) * .27): c, h = [u, (y0 + y1) / 2, at_ + out * .075], [(e - s) * .25, (y1 - y0) / 2, .015]; box('timber', c if axis == 'x' else [c[2], c[1], c[0]], h if axis == 'x' else [h[2], h[1], h[0]], solid=False)
-def hut(w, d, h, gaps_s=(), gaps_n=(), gaps_e=(), gaps_w=(), m='planks', rise=1.0, floor='planks', top='zinc'):
-    """A plank house, centred, its long side along x. Gaps are (start, end, bottom, top)."""
-    k = dict(t=.045, m=m, h=h, foot=None); box(floor, (0, .02, 0), (w, .03, d), solid=False)
-    wall('x', -d, -w, w, gaps_s, **k); wall('x', d, -w, w, gaps_n, **k); wall('z', w, -d, d, gaps_w, **k); wall('z', -w, -d, d, gaps_e, **k)
-    for x in (-w, w):
-        for z in (-d, d): box('oldwood', (x, h / 2, z), (.07, h / 2, .07), solid=False)
-        # gables
-        n = 7
-        for i in range(n): a, b = -d + 2 * d * i / n, -d + 2 * d * (i + 1) / n; t = rise * (1 - abs((a + b) / 2) / d); box(m, (x, h + t / 2, (a + b) / 2), (.045, t / 2, (b - a) / 2), solid=False)
-    for z in np.linspace(-d + .3, d - .3, 4): box('oldwood', (0, h + .02, z), (w, .05, .05), solid=False)
-    roof(top, w, d, h, rise)
 def bunk(x, z, r):
     with at(x, 0, z, r):
         for y in (.42, 1.32): box('oldwood', (0, y, 0), (.98, .03, .42), solid=False); box('canvas', (0, y + .08, 0), (.93, .06, .38), solid=False); box('cream', (-.75, y + .16, 0), (.16, .04, .28), 6, solid=False)
         for i in (-1, 1):
             for j in (-1, 1): box('oldwood', (i * .96, .85, j * .40), (.035, .85, .035), solid=False)
         solid(0, .75, 0, .98, .75, .42, 'wood')
-def bulb(x, y, z): tube('dark', (x, y + .55, z), (x, y + .06, z), .006, 5); tube('bulb', (x, y - .05, z), (x, y + .06, z), .034, 8, True)
-def table(x, z, r, w=.9, d=.38, h=.74):
-    with at(x, 0, z, r):
-        for i in range(4): box('timber', (0, h, -d + d * .25 + i * d * .5), (w, .02, d * .24), solid=False)
-        [box('oldwood', (i * (w - .1), h / 2, j * (d - .06)), (.035, h / 2, .035), solid=False) for i in (-1, 1) for j in (-1, 1)]; solid(0, h - .1, 0, w, .12, d, 'wood')
-def bench(x, z, r, w=.9):
-    with at(x, 0, z, r): box('timber', (0, .44, 0), (w, .022, .15)); [box('oldwood', (i * (w - .15), .21, 0), (.03, .21, .12), solid=False) for i in (-1, 1)]
 def stump(x, z, r=.42, h=.55): y = g(x, z); cone('bark', (x, y - .15, z), (x, y + h, z), r * 1.35, r, 14); tube('ends', (x, y + h, z), (x, y + h + .005, z), r * .98, 14, True); rod(x, y + h / 2, z, r * 1.05, h / 2, 'wood')
 
 def camp():
@@ -263,7 +235,7 @@ def camp():
     for x, z, hx, hz in ((-75.5, 0, .5, 76), (75.5, 0, .5, 76), (0, -77.5, 76, .5), (0, 75.5, 76, .5)): solid(x, 5, z, hx, 14, hz, 'edge')
     K.quad('water', np.array([(-110, WATER, -60), (-110, WATER, 40), (110, WATER, 40), (110, WATER, -60)], float), np.array([0, 1., 0]), np.array([(-110, -60), (-110, 40), (110, 40), (110, -60)], float) / 3)
 
-PLACE = dict(build=camp, H=2.8, sun=(.62, .56, -.40), sunE=9.6, sunC=(1., .84, .62), sky=(.95, 1.12, 1.30), scale=4., look=(.37, 4.5, .25, .115, 1.0), backdrop=3, shadow=[0, 6, 0, 84, 84], inside=(-75, 75, -77, 75), heavy=(-2, 1.6, 6, 0), cell=.4, reach=46., fog=(.105, .150, .108, .0088), tints=[(.74, .70, .64), (.86, .76, .70), (.72, .76, .62)], water=WATER,
+PLACE = dict(sources=[dict(kind='rio', at=[8, -1.6, -16], r=30), dict(kind='rio', at=[-36, -1.6, -16], r=30), dict(kind='rio', at=[52, -1.6, -20], r=30), dict(kind='gerador', at=[0, .6, 47], r=20), dict(kind='serra', at=[-20, 1, 37], r=34), dict(kind='fogo', at=[10.6, .4, 16.2], r=9)], roofs=[(-28, -12, 32.5, 41.5), (0, 9, 11.4, 17.6), (15.5, 24.5, 9, 15), (20, 29, 18.8, 24.8), (8, 16, 37.4, 42.8)], build=camp, H=2.8, sun=(.62, .56, -.40), sunE=9.6, sunC=(1., .84, .62), sky=(.95, 1.12, 1.30), scale=4., look=(.37, 4.5, .25, .115, 1.0), backdrop=3, shadow=[0, 6, 0, 84, 84], inside=(-75, 75, -77, 75), heavy=(-2, 1.6, 6, 0), cell=.4, reach=46., fog=(.105, .150, .108, .0088), tints=[(.74, .70, .64), (.86, .76, .70), (.72, .76, .62)], water=WATER,
     zones=[(-24.3, -15.7, 33, 41, 3), (7.6, 16.4, 37.3, 42.9, 2), (14, 30, 8, 26, 4), (-75, 75, -30, 2, 0), (-36, 48, 2, 64, 1), (-90, 90, -90, 90, 5)], eyes=[(12, .6, -10), (-6, 3.2, 20), (10.4, 4.1, 39.6), (-20, 3.2, 35.2), (20, 3.0, 12), (7, 2.4, -48)],
     ground=ground, extent=(-105, 105, -105, 105, 1.25), groundpx=640, splat=splat, splatpx=1536, layers=['litter', 'mud', 'moss'], tiles=['litter', 'mud', 'moss', 'bark', 'planks'], flora=FLORA, floraextent=(-105, 105, -105, 105), soil=(.085, .060, .034),
     probes=[dict(box=(-75, 75, -77, 75), step=2.5, ys=(.4, 1.5, 4., 10.)), dict(box=(7.6, 16.4, 34.4, 43), step=.8, ys=(.4, 1.3, 2.1)), dict(box=(17.4, 22.6, 8.4, 15.6), step=.9, ys=(.4, 1.3, 2.0)), dict(box=(22, 27, 18.2, 25.4), step=.9, ys=(.4, 1.3, 2.0))],

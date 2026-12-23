@@ -133,13 +133,21 @@ function tall(s: Wood, lod: number, v: number) {
   if (lod < 2) for (let i = 0; i < 5; i++) { const h = 11 + i * 1.5, a = i * 2.4 + v * 1.3, o = at(h); s.limb(o, o.clone().add(V(Math.sin(a) * 2.4, 1.6, Math.cos(a) * 2.4)), 0.09, 0.03, 4); }
 }
 
+/** Flat-topped tree of the dry plateau: a short trunk that opens into bent limbs. */
+function thorn(s: Wood, lod: number, v: number) {
+  const r = dice(111 + v), at = s.trunk((h, a) => 0.17 * (1 - h / 9) + 0.07 * Math.exp(-h / 0.35) + 0.012 * Math.sin(a * 5 + h * 2), 2.5, [8, 5, 3][lod], [12, 7, 5][lod], 2.4, 112 + v), n = lod < 2 ? 6 : 3;
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r() * 0.7, o = at(1.7 + (i % 3) * 0.35), k = V(o.x + Math.sin(a) * 0.95, 3.05 + r() * 0.4, o.z + Math.cos(a) * 0.95), e = V(Math.sin(a + 0.25) * (2.1 + r() * 0.7), 4.25 + r() * 0.35, Math.cos(a + 0.25) * (2.1 + r() * 0.7)); s.limb(o, k, 0.10, 0.065, lod ? 4 : 6); s.limb(k, e, 0.065, 0.025, lod ? 3 : 5); }
+}
+
 /** How each kind is built, how far each version reaches and how much it hides: radius, height and thickness for scale 1. */
-interface Kind { leaves?: (s: Sheet, lod: number, v: number) => void; wood?: (s: Wood, lod: number, v: number) => void; variants: number; reach: number[]; veil: [number, number, number]; gloss: number; through: number; sway: number }
+interface Kind { leaves?: (s: Sheet, lod: number, v: number) => void; wood?: (s: Wood, lod: number, v: number) => void; variants: number; reach: number[]; veil: [number, number, number]; gloss: number; through: number; sway: number; /** Colour of its own. */ hue?: [number, number, number] }
 const KINDS: Record<string, Kind> = {
   gigante: { variants: 2, reach: [16, 45, FAR], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: giant, leaves: (s, l, v) => crown(s, l, 71 + v, 46, 22, 39, 9.5, 5.2, BOUGH) },
   alto: { variants: 3, reach: [12, 38, FAR], veil: [0, 0, 0], gloss: 0.5, through: 0.7, sway: 1, wood: tall, leaves: (s, l, v) => crown(s, l, 81 + v, 25, 10.5, 21.5, 3.7, 2.7, v === 1 ? HEART : BOUGH) },
   fino: { variants: 2, reach: [12, 32, 85], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1.2, wood: (s, l, v) => s.trunk((h) => 0.058 * (1 - h / 11) + 0.02 * Math.exp(-h / 0.3), 7.4, [7, 4, 2][l], [8, 5, 3][l], 2.2, 90 + v), leaves: (s, l, v) => crown(s, l, 91 + v, 12, 3.1, 8.2, 1.25, 1.25, v ? HEART : BOUGH) },
   dendem: { variants: 1, reach: [15, 42, 100], veil: [0.5, 1.2, 0.4], gloss: 0.9, through: 0.45, sway: 1, wood: (s, l) => s.trunk((h, a) => 0.17 + 0.05 * Math.abs(Math.sin(h * 9 + a * 2)) * Math.min(1, h) + 0.06 * Math.exp(-h / 0.4), 3.5, [16, 7, 3][l], [16, 8, 5][l], 0.8, 95), leaves: (s, l) => palmHead(s, l, 3.4, [20, 15, 9][l], 3.5, 1.25, 97) },
+  acacia: { variants: 2, reach: [18, 48, FAR], veil: [0, 0, 0], gloss: 0.35, through: 0.8, sway: 0.9, wood: thorn, leaves: (s, l, v) => crown(s, l, 121 + v, 30, 4.0, 5.3, 3.3, 1.75, BOUGH) },
+  capim: { variants: 1, reach: [10, 24, 55], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [1.95, 1.35, 0.62], leaves: tuft },
   coqueiro: { variants: 1, reach: [18, 50, 110], veil: [0, 0, 0], gloss: 0.9, through: 0.4, sway: 1.4, wood: (s, l) => s.trunk((h) => 0.125 * (1 - h / 24) + 0.10 * Math.exp(-h / 0.35) + 0.006 * Math.sin(h * 26), 8.2, [22, 9, 4][l], [12, 8, 5][l], 3.0, 99), leaves: (s, l) => palmHead(s, l, 8.15, [22, 16, 9][l], 3.1, 1.0, 101) },
   feto: { variants: 1, reach: [11, 26, 62], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
   folha: { variants: 1, reach: [11, 26, 70], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },
@@ -183,7 +191,7 @@ function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = 
         vUp = air( w, h, 0. ) * a; vDn = air( w, h, 1. ) * a * .8; vS = ( uSunM * vec4( w, 1. ) ).xyz; vTint = mix( vec3( .82, .86, .70 ), vec3( 1.12, 1.10, .92 ), aHow.z );
         gl_Position = projectionMatrix * viewMatrix * vec4( w, 1. ); }`,
     fragmentShader: `${SHADOW.read}
-      uniform highp sampler2DShadow uSunT; uniform vec3 uSunC, uSunD; uniform vec4 uFlash; uniform vec2 uSoft; ${wood ? 'uniform mediump sampler2DArray uCol, uNrm; uniform float uLayer; uniform sampler2D uGrime;' : 'uniform sampler2D uC, uN;'} uniform vec2 uLook;
+      uniform highp sampler2DShadow uSunT; uniform vec3 uSunC, uSunD; uniform vec4 uFlash; uniform vec2 uSoft; ${wood ? 'uniform mediump sampler2DArray uCol, uNrm; uniform float uLayer; uniform sampler2D uGrime;' : 'uniform sampler2D uC, uN;'} uniform vec2 uLook; uniform vec3 uHue; uniform float uMoss;
       varying vec3 vN, vT, vP, vUp, vDn, vS, vTint; varying vec2 vU;
       float sun( vec3 q ) { q.z -= .00035; if ( any( lessThan( q, vec3( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uSoft.y;
         float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ) * uSoft.x; mat2 t = mat2( k.x, k.y, -k.y, k.x );
@@ -191,11 +199,11 @@ function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = 
       void main(){
         vec3 n = normalize( vN ), T = normalize( vT ), B = cross( n, T ), v = normalize( cameraPosition - vP );` + (wood ? `
         vec2 q = vU / 1.6; vec3 nr = texture( uNrm, vec3( q, uLayer ) ).rgb, col = texture( uCol, vec3( q, uLayer ) ).rgb * vTint; float gr = texture2D( uGrime, vec2( vU.x, vP.y ) / 5.12 ).r;
-        col = mix( col, vec3( .050, .078, .020 ) * ( .6 + gr ), smoothstep( .35, .8, gr + .55 * exp( -vU.y * .35 ) - .28 ) * .85 ); vec2 b = nr.xy * 2. - 1.; n = normalize( T * b.x + B * b.y + n * .75 ); const float through = 0.; float gloss = .25;` : `
+        col = mix( col, vec3( .050, .078, .020 ) * ( .6 + gr ), smoothstep( .35, .8, gr + .55 * exp( -vU.y * .35 ) - .28 ) * .85 * uMoss ); vec2 b = nr.xy * 2. - 1.; n = normalize( T * b.x + B * b.y + n * .75 ); const float through = 0.; float gloss = .25;` : `
         vec4 c = texture2D( uC, vU ); vec2 d = vec2( length( dFdx( vU * vec2( 4096., 2048. ) ) ), length( dFdy( vU * vec2( 4096., 2048. ) ) ) );
         // far away a leaf is thinner than a pixel; without help whole trees would fade out
         float al = c.a * ( 1. + max( 0., log2( max( max( d.x, d.y ), 1. ) ) ) * .13 ); al = clamp( ( al - .5 ) / max( fwidth( al ), .02 ) + .5, 0., 1. ); if ( al < .04 ) discard;
-        vec3 nr = texture2D( uN, vU ).rgb, col = c.rgb * vTint; vec2 b = nr.xy * 2. - 1.; float f = gl_FrontFacing ? 1. : -1.; n = normalize( T * b.x * .8 - B * b.y * .8 + n ) * f; float through = uLook.y * ( .35 + .65 * nr.b ), gloss = uLook.x;`) + `
+        vec3 nr = texture2D( uN, vU ).rgb, col = c.rgb * vTint * uHue; vec2 b = nr.xy * 2. - 1.; float f = gl_FrontFacing ? 1. : -1.; n = normalize( T * b.x * .8 - B * b.y * .8 + n ) * f; float through = uLook.y * ( .35 + .65 * nr.b ), gloss = uLook.x;`) + `
         float nl = dot( n, uSunD ), sh = uSunC.r > 0. ? sun( vS ) : 0.; vec3 L = uSunC * sh, amb = mix( vDn, vUp, n.y * .5 + .5 );
         vec3 o = col * ( amb + L * max( nl, 0. ) ) + col * vec3( 1.5, 1.45, .55 ) * through * ( L * max( -nl, 0. ) * .75 + vUp * .22 );
         // waxy leaves mirror the bright canopy, and glint in the sun
@@ -265,7 +273,7 @@ export class Flora {
         const at = new Float32Array(mine.length * 8), start = new Uint32Array(nx * nz + 1);
         mine.forEach((m, i) => { at.set([m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]], i * 8); start[m[0] + 1]++; });
         for (let i = 0; i < nx * nz; i++) start[i + 1] += start[i];
-        const own = { ...this.u, uSway: { value: kind.sway }, uLook: { value: new THREE.Vector2(kind.gloss, kind.through) } }, mats = [kind.leaves && leafMaterial(own, false), kind.wood && leafMaterial(own, true)];
+        const own = { ...this.u, uSway: { value: kind.sway }, uLook: { value: new THREE.Vector2(kind.gloss, kind.through) }, uHue: { value: V(...(kind.hue ?? [1, 1, 1])).multiply(V(...((level.data.green ?? [1, 1, 1]) as [number, number, number]))) }, uMoss: { value: level.data.green ? 0 : 1 } }, mats = [kind.leaves && leafMaterial(own, false), kind.wood && leafMaterial(own, true)];
         const crop: Crop = { name, kind, v, at, all: [], own, start, n: mine.length, sets: [] };
         for (let l = 0; l < 3; l++) {
           const geos = [kind.leaves && build(new Sheet(), kind.leaves, l, v), kind.wood && build(new Wood(), kind.wood, l, v)];

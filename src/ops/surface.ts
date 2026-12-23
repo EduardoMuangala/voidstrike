@@ -81,17 +81,17 @@ function base(s: Shader, amb: number, pars: string) {
     .replace('#include <lights_physical_fragment>', CH.lights_physical_fragment.replaceAll('nonPerturbedNormal', 'normal'));
 }
 
-export interface LevelMaps { color: THREE.Texture; bump: THREE.Texture; grime: THREE.Texture; env: { value: THREE.Texture[] }; power: { value: number }; time: { value: number } }
+export interface LevelMaps { color: THREE.Texture; bump: THREE.Texture; grime: THREE.Texture; env: { value: THREE.Texture[] }; power: { value: number }; time: { value: number }; beat: { value: number } }
 /** One material for the whole building: surface type, reflection room and tint travel with the vertices. */
 export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMaps) {
   const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale });
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
-      uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime; uniform samplerCube uEnv[ 6 ]; uniform float uPower, uTime;
+      uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime; uniform samplerCube uEnv[ 6 ]; uniform float uPower, uTime, uBeat;
       varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; varying vec4 vM, vC;
       vec3 room( vec3 d, float l ) { vec3 c; if ( vC.w < .5 ) c = textureLod( uEnv[ 0 ], d, l ).rgb; else if ( vC.w < 1.5 ) c = textureLod( uEnv[ 1 ], d, l ).rgb; else if ( vC.w < 2.5 ) c = textureLod( uEnv[ 2 ], d, l ).rgb; else if ( vC.w < 3.5 ) c = textureLod( uEnv[ 3 ], d, l ).rgb; else if ( vC.w < 4.5 ) c = textureLod( uEnv[ 4 ], d, l ).rgb; else c = textureLod( uEnv[ 5 ], d, l ).rgb; return c; }
       float cellHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`);
-    Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uEnv: maps.env, uPower: maps.power, uTime: maps.time });
+    Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uEnv: maps.env, uPower: maps.power, uTime: maps.time, uBeat: maps.beat });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aMat, aCol; attribute vec3 aTan, aBit; attribute vec2 aGr;
@@ -100,7 +100,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `
         vec4 nr = texture( uNrm, vec3( vT, vM.x ) );
-        diffuseColor.rgb = texture( uCol, vec3( vT, vM.x ) ).rgb * ( abs( vM.w - 2. ) < .5 ? vec3( .5 ) : vC.rgb );
+        diffuseColor.rgb = texture( uCol, vec3( vT, vM.x ) ).rgb * ( abs( vM.w - 2. ) < .5 || vM.w > 5.5 ? vec3( .5 ) : vC.rgb );
         { vec3 gm = texture2D( uGrime, vG ).rgb; float gr = gm.r;
           if ( abs( vM.w - 1. ) < .5 ) { // plaster: painted dado, peeling, water stains and scuffed skirting
             float ed = 1.12 + ( gm.g - .5 ) * .012, dado = 1. - smoothstep( ed - .004, ed + .004, vH );
@@ -109,7 +109,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
             diffuseColor.rgb *= ( 1. - .35 * smoothstep( .58, .85, gm.b ) ) * mix( .42, 1., smoothstep( -.05, .55, vH + ( gr - .5 ) * .7 ) );
           }
           diffuseColor.rgb *= .72 + .5 * gr;
-          if ( vM.w > 2.5 ) {
+          if ( vM.w > 2.5 && vM.w < 4.5 ) {
             if ( vM.w < 3.5 ) { // open water: four small waves crossing
               vec2 p = vG * 10.24, w = vec2( 0. ); for ( int i = 0; i < 4; i++ ) { float a = 1.1 + float( i ) * 1.7, k = 1.6 + float( i ) * 1.3; vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p, d ) * k + uTime * ( .9 + .4 * float( i ) ) + gm.g * 5. ); }
               nr.xy = .5 + w * .018; nr.b = 1.;
@@ -121,7 +121,10 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vM.z * nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.y;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; normal = normalize( vTan * b.x + vBit * b.y + normal * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
-      .replace('#include <emissivemap_fragment>', 'if ( abs( vM.w - 2. ) < .5 ) totalEmissiveRadiance = vC.rgb * uPower;')
+      .replace('#include <emissivemap_fragment>', `if ( abs( vM.w - 2. ) < .5 ) totalEmissiveRadiance = vC.rgb * uPower;
+        else if ( vM.w > 5.5 ) { // tiles that light up with the music
+          vec2 p = vG * 10.24 / .6, i = floor( p ), e = abs( fract( p ) - .5 ); float b = floor( uBeat ), f = fract( uBeat ), h = cellHash( i + b * 1.7 ), ring = fract( length( i + vec2( 8.3, -5. ) ) * .16 - uBeat * .25 ); float k = mix( smoothstep( .35, .9, h ), smoothstep( .75, 1., ring ), step( .5, fract( uBeat / 32. ) ) );
+          vec3 c = h < .5 ? vec3( 2.6, .25, 1.7 ) : h < .75 ? vec3( .2, 1.5, 2.4 ) : vec3( 2.6, 1., .15 ); totalEmissiveRadiance = ( c * k * ( 1.15 - .75 * f ) + vec3( .05, .02, .08 ) ) * uPower * step( max( e.x, e.y ), .455 ) * .75; }`)
       .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
   };
   m.customProgramCacheKey = () => 'level';
@@ -129,7 +132,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
 }
 
 /** The ground of a big place: dead leaves everywhere, with red earth or low green on top where the map says so. */
-export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][]) {
+export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false) {
   const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale }), tint = [0, 1, 2].map((i) => new THREE.Vector3(...(tints[i] ?? [1, 1, 1])));
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
@@ -146,13 +149,13 @@ export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMap
         vec2 q0 = mat2( .82, .57, -.57, .82 ) * vXZ / 2.2, q1 = vXZ / 2.6; vec3 n0 = texture( uNrm, vec3( q0, uLay.x ) ).rgb, n1 = texture( uNrm, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb, c0 = texture( uCol, vec3( q0, uLay.x ) ).rgb * uTints[ 0 ], c1 = texture( uCol, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud );
         // bright leaves lie on top of the soil, so they go last
         float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
-        vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;`)
+        vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;${dry ? ' nr.b = max( nr.b, .66 );' : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; b.x *= 1.; mat3 f = vFrame; vec3 g = normal; f[ 0 ] = normalize( f[ 0 ] - g * dot( g, f[ 0 ] ) ); f[ 1 ] = normalize( f[ 1 ] - g * dot( g, f[ 1 ] ) ); normal = normalize( f[ 0 ] * b.x + f[ 1 ] * b.y + g * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
       .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
   };
-  m.customProgramCacheKey = () => 'land';
+  m.customProgramCacheKey = () => 'land' + dry;
   return m;
 }
 

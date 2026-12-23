@@ -7,13 +7,13 @@ import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from '.
 import { Fx } from './fx';
 import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
-import { Birds, Load, Logs, Tree } from './hazard';
+import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { Level, MOVING } from './level';
 import { Menu, load, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
-import { CHATTER, CONTROL_LINES, MISSIONS, reel, type Bark, type MissionDef, type Person } from './missions';
+import { CHATTER, CONTROL_LINES, MISSIONS, reel, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Body } from './rig';
 import { Sound } from './sound';
@@ -63,6 +63,7 @@ let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
 let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zone = -1, stale = true;
 const pacer = new Pacer(), lods = new Lods();
 let watch: Stopwatch;
+const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
@@ -90,7 +91,7 @@ const fetchModel = (path: string) => { let p = cache.get(path); if (!p) cache.se
 type Extra = { root: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial };
 const props = new Map<string, Extra>();
 /** Models that a round moves around: trunks that roll, a crate on a hook. */
-let heavy: { src: GLTF; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial } | null = null;
+let heavy = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial; one?: THREE.Object3D }>();
 const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x050505 }));
 
 const shadeMat = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
@@ -197,7 +198,7 @@ function sleeve(c: [number, number, number]) { hands.tint[0].setRGB(...c); }
 /** Hands the settings of the mouse to the player. */
 function taste() { if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
 /** Light of the room on things that lie around. */
-function lightThings() { if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister); if (heavy && yard.children.length) level.probe(yard.children[0].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0)), heavy.probe); for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(p.root.position.y + 0.3), p.probe); }
+function lightThings() { if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister); for (const h of heavy.values()) if (h.one) level.probe(h.one.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0)), h.probe); for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(p.root.position.y + 0.3), p.probe); }
 
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
 
@@ -291,6 +292,7 @@ const world: GuardWorld = {
   veil: (a, b) => level.flora?.veil(a, b) ?? 1,
   pass: (a, b) => things.pass(a, b),
   tell: (_who, to, at) => mission?.tell(to, at),
+  report: (g, at) => mission?.report(g, at),
   danger: (p) => throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(p) < 5.5 && level.clear(p.clone().setY(p.y + 1), l.p.clone().setY(l.p.y + 0.3)))?.p ?? null,
   lob(g, to) {
     const from = g.head.add(new THREE.Vector3(Math.sin(g.yaw) * 0.4, 0.15, Math.cos(g.yaw) * 0.4)), v = to.clone().setY(level.ground(to.x, to.z) + 0.1).sub(from), t = Math.max(0.75, Math.min(1.5, Math.hypot(v.x, v.z) / 9));
@@ -333,7 +335,7 @@ function bark(g: Guard, kind: Bark, now = false) {
   const list = CHATTER[kind], t = list[Math.floor(Math.random() * list.length)], d = g.pos.distanceTo(player.pos);
   if (d > 60) return;
   const play = () => snd.line(reel(g.voice, t), d < 14 ? { p: g.head, wall: !level.clear(player.eye, g.head) } : { radio: true, gain: 0.75 });
-  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? g.name.split(' ').at(-1)! : 'Guarda') : 'Rádio deles', t, undefined, now, play);
+  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Guarda') : 'Rádio deles', t, undefined, now, play);
   else if (clock - barkT > 1.3) play();
   barkT = clock;
 }
@@ -450,6 +452,8 @@ function release_() {
 function step(dt: number) {
   clock += dt;
   Body.beat = snd.beat ?? clock;
+  level.beat.value = Body.beat * (100 / 60);
+  beams.update(level.powered ? Body.beat : -1);
   if (state === 'menu') {
     world.alive = false;
     wander(dt);
@@ -676,13 +680,13 @@ async function visit(m: MissionDef | null) {
   if (ready && def === m && state === 'menu' && place === map) return;
   await common;
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...(m.logs ? ['toro'] : []), ...(m.drop ? [m.drop.model] : [])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set([...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
     Promise.all(kinds.map((k) => fetchModel(k === 'guard' ? k : 'people/' + k))),
     Promise.all(stuff_.map(([, n]) => fetchModel('props/' + n))),
-    drops.length ? fetchModel('props/' + drops[0]) : null,
+    Promise.all(drops.map((n) => fetchModel('props/' + n))),
     folk.some((p) => p.gun === 'ak') ? fetchModel('guns/ak') : null,
     spread,
     m && recordings(m.id),
@@ -693,7 +697,7 @@ async function visit(m: MissionDef | null) {
     renderer.setPixelRatio(1);
     lens = new Lens(renderer, scene);
     watch = new Stopwatch(context!);
-    scene.add(actors, things_, yard);
+    scene.add(actors, things_, yard, beams.group);
     things_.add(cable);
   }
   ready = false;
@@ -712,6 +716,8 @@ async function visit(m: MissionDef | null) {
     level.capture(renderer, scene);
     things.shine();
     actors.visible = yard.visible = true;
+    beams.set(level.data.beams ?? []);
+    snd.music(level.data.music ?? null);
     snd.sources(level.data.sources ?? [], level.big && !!level.flora && map === 'maiombe');
     BEYOND.value = level.big ? 0.22 : 1;
     lens.film(level.sun, level.look, level.fog, level.reach);
@@ -738,10 +744,10 @@ async function visit(m: MissionDef | null) {
     const guns = who.role === 'civil' || who.role === 'target' ? [] : who.gun === 'ak' ? [ak!] : who.gun === 'pistola' ? [arms_[0]] : [models.gun, models.mag];
     return { who, src, probe, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
   });
-  heavy = trunk && (() => { const probe = cube(); return { src: trunk, probe, mat: material(trunk, probe, { metal: true }) }; })();
+  heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }
   stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); things_.add(root); props.set(n, { root, probe, mat }); });
-  const all = [hands.skin, hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...(heavy ? [heavy.mat] : [])] as THREE.MeshStandardMaterial[];
+  const all = [hands.skin, hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
   for (const x of all) x.envMap = level.env[0];
   sharp = [...level.tiles, ...all.flatMap((x) => [x.map!, x.normalMap!])].filter((t, i, a) => t && a.indexOf(t) === i);
   state = 'menu';
@@ -775,11 +781,12 @@ async function visit(m: MissionDef | null) {
 function stage() {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   const s: Stage = { level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve };
-  const put = () => dress(heavy!.src.scene.clone(), heavy!.mat);
+  const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; return o; };
   yard.clear();
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }
-  if (d.drop) { const o = put(); yard.add(o); cable.scale.y = 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
+  if (d.wagon) { s.wagon = new Wagon(y, put('vagao'), [0, 1, 2, 3, 4].map(() => put()), d.wagon.at, d.wagon.to); yard.add(s.wagon.group); level.refit(new THREE.Vector3(d.wagon.at[0], 0, d.wagon.at[1]), 8); }
+  if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
   if (d.birds) { s.birds = new Birds(d.birds, snd); yard.add(s.birds.mesh); }
   mission = new Mission(d, menu.level, s);
 }
