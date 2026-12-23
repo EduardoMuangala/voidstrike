@@ -37,6 +37,7 @@ const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('l
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const save = load(), hud = new Hud(), chart = new Chart(hud.root);
 const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options });
+THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, all);
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
 if (!context) { menu.open('erro', { error: 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.' }); throw new Error('no WebGL 2'); }

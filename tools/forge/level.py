@@ -1,7 +1,7 @@
 """Levels: geometry, ground, collision, light baked with and without electricity, and light probes.
 `python level.py <edificio|maiombe|ilha|lobito|leba> <outdir> [samples] [size]`. Baked with Cycles; the *direct* light
 of the sun (or of a flood light) is left out because the game adds it live. The big places live in files of their own."""
-import sys, json, struct, base64, importlib
+import sys, os, json, struct, base64, importlib, ctypes, subprocess, tempfile
 import numpy as np
 F = np.float32
 
@@ -360,11 +360,22 @@ def charts(P, N, T, L, W, H):
         px[s][m] = (w0[..., None] * P[t[0]] + w1[..., None] * P[t[1]] + w2[..., None] * P[t[2]])[m]; nm[s][m] = N[t[0]]
     return px, nm
 
+def _quiet():
+    """The filter in C, built once next to the temporary files. None where there is no compiler."""
+    so = os.path.join(tempfile.gettempdir(), 'forge_quiet.so'); src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'quiet.c')
+    try:
+        if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src): subprocess.run(['cc', '-O3', '-march=native', '-fopenmp', '-shared', '-fPIC', '-o', so, src, '-lm'], check=True, capture_output=True)
+        return ctypes.CDLL(so).quiet
+    except (OSError, subprocess.CalledProcessError): return None
+
 def denoise(E, mask, px, nm):
     """A-trous filter steered by world position and normal, so light never bleeds between unrelated charts."""
     # each chart has its own scale: what lies far away is coarse, a wall at hand is not
     gap = np.full((2, *mask.shape), 1e3, F); g = np.sqrt(np.sum((px[:, 1:] - px[:, :-1]) ** 2, -1)); g[~(mask[:, 1:] & mask[:, :-1])] = 1e3; gap[0, :, 1:] = g; gap[1, :, :-1] = g; texel = gap.min(0); mid = float(np.median(texel[mask & (texel < 900)])); texel = np.where(texel < 900, texel, mid)
     print('texel', mid); I = np.log1p(np.maximum(E, 0) * 8).astype(F)
+    fast = _quiet()
+    if fast:
+        C = lambda A, t: np.ascontiguousarray(A, t); I = C(I, F); f, u = np.ctypeslib.ndpointer(F), np.ctypeslib.ndpointer(np.uint8); fast.argtypes = [f, f, f, u, f, ctypes.c_int, ctypes.c_int]; fast.restype = None; fast(I, C(px, F), C(nm, F), C(mask, np.uint8), C(texel, F), *mask.shape); return np.expm1(I) / 8
     # sparks: a texel far brighter than its whole neighbourhood is a lucky ray, not light
     for _ in range(2):
         acc = np.zeros_like(I); ws = np.full(E.shape[:2], 1e-3, F)
@@ -511,8 +522,9 @@ def main():
             more = 1 if tag == 'day' else 9 if part == 'DIRECT' else 2 if CFG.get('nightground') else 1; sc.cycles.sample_clamp_indirect = 12 if tag == 'day' else 5
             for q, o, im, n in todo: co.hide_render = q != 'p'; sc.cycles.samples = n if q == 'p' else n * more; a = bake({part}, o, im); R[tag + q] = a if part == 'INDIRECT' else R[tag + q] + a
     # without electricity: sky and sun. A flood light is a lamp too, so it goes with the others.
-    soak('day', True, not flood, False); soak('lit', False, bool(flood), True)
-    np.savez(f'{out}/raw.npz', **R); day, lit = R['day'], R['lit']; mask = day[..., 3] > .5
+    if os.environ.get('RAW'): R = dict(np.load(f'{out}/raw.npz'))  # only the work after the light, on what was baked before
+    else: soak('day', True, not flood, False); soak('lit', False, bool(flood), True); np.savez(f'{out}/raw.npz', **R)
+    day, lit = R['day'], R['lit']; mask = day[..., 3] > .5
     ij = distance_transform_edt(~mask, return_distances=False, return_indices=True); fill = lambda a: a[ij[0], ij[1]]
     px, nm = charts(P, N, T, L, W_, H_); E = fill(denoise(day[..., :3] * np.pi, mask, px, nm)); EL = fill(denoise(lit[..., :3] * np.pi, mask, px, nm))
     SC = CFG['scale']

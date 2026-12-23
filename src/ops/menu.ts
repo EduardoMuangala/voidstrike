@@ -48,6 +48,11 @@ export class Menu {
   private inGame = false;
   private ticket = 0;
   private info = '';
+  /** Files loaded and asked for: now, and when the current wait began. */
+  private files = [0, 0];
+  private from = [0, 0];
+  private part = 0;
+  private waiting: HTMLButtonElement | null = null;
   private mission: MissionDef | null = null;
 
   constructor(save: Save, base: string, calls: Calls) {
@@ -139,9 +144,20 @@ export class Menu {
   /** A button that waits for the place to load. */
   private start(m: MissionDef | null, text: string) {
     const b = h('<button type="button" class="go" id="go" disabled>A carregar…</button>') as HTMLButtonElement, t = ++this.ticket;
+    this.waiting = b;
+    this.from = [...this.files];
+    this.part = 0;
     this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; b.textContent = text; }, (e) => { console.error(e); if (t === this.ticket) b.textContent = 'Não foi possível carregar'; });
     b.onclick = () => this.calls.enter(m);
     return b;
+  }
+
+  /** Called whenever a file arrives. */
+  progress(got: number, all: number) {
+    this.files = [got, all];
+    if (!this.waiting?.disabled) return;
+    this.part = Math.max(this.part, Math.min(0.99, (got - this.from[0]) / Math.max(1, all - this.from[1])));
+    this.waiting.textContent = `A carregar ${Math.floor(this.part * 100)}%`;
   }
 
   private briefing(m: MissionDef) {

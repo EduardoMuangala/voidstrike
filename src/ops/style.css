@@ -78,7 +78,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: start; gap: 0 48px; }
 .num { display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 10px; } .num b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 8px; position: sticky; bottom: -40px; padding: 14px 0 40px; background: linear-gradient(#0000, #060908 26%); }
-.go { font: inherit; font-weight: 650; font-size: 17px; padding: 13px 28px; border: 0; background: var(--sun); color: var(--ink); cursor: pointer; } .go:hover { background: #ffc757; } .go:disabled { background: #39413c; color: #b3bcb5; cursor: default; }
+.go { min-width: 172px; font-variant-numeric: tabular-nums; font: inherit; font-weight: 650; font-size: 17px; padding: 13px 28px; border: 0; background: var(--sun); color: var(--ink); cursor: pointer; } .go:hover { background: #ffc757; } .go:disabled { background: #39413c; color: #b3bcb5; cursor: default; }
 .link { font: inherit; background: none; border: 0; color: var(--paper); text-decoration: underline; text-underline-offset: 4px; padding: 12px 2px; cursor: pointer; } .link:hover { color: var(--sun); }
 .menu :focus-visible, .levels input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 3px; }
 .set { display: grid; gap: 6px; max-width: 520px !important; } .set label { display: grid; grid-template-columns: 1fr 230px; align-items: center; gap: 18px; min-height: 44px; }

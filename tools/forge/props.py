@@ -246,7 +246,7 @@ class Van(Thing):
 
 class Suv(Thing):
     """A big dark four-wheel drive, the car of people who do not queue. Front along +z."""
-    coat = (.010, .011, .013); scale = 1.5; chip = 9; dirt = .18; soil = (.22, .17, .12); ROUGH = {**Thing.ROUGH, PAINT: .16}
+    coat = (.010, .011, .013); scale = 1.5; chip = 9; dirt = .07; soil = (.22, .17, .12); ROUGH = {**Thing.ROUGH, PAINT: .16}
     def sdf(self, P):
         x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p)); lo = box(P, (0, .80, 0), (.96, .34, 2.42), .12); lo = smin(lo, box(P, (0, 1.02, 1.55), (.90, .14, .84), .10), .08); hi = box(P, (0, 1.42, -.62), (.86 , .44, 1.62), .12); hi = smax(hi, (z - .78) * .70 + (y - 1.30) * .72, .07); hi = smax(hi, -(z + 2.12) * .94 + (y - 1.2) * .33 - .06, .07); hi = smax(hi, mx - .92 + .26 * np.clip(y - 1.12, 0, 1), .04); b = smin(lo, hi, .05)
         g = np.maximum(np.maximum(1.17 - y, y - 1.66), .55 - mx); g = np.maximum(g, -np.minimum(np.abs(z + .22) - .04, np.abs(z + 1.18) - .05)); g = np.maximum(g, np.maximum(z - .62 + (y - 1.2) * .9, -2.02 - z + (y - 1.2) * .3)); fw = np.maximum(np.maximum(1.20 - y, y - 1.70), np.maximum(mx - .70, .2 - z)); bw = np.maximum(np.maximum(1.24 - y, y - 1.62), np.maximum(mx - .62, z + 1.95)); gl = np.minimum(np.minimum(g, fw), bw); arch = np.minimum(np.hypot(y - .40, z - 1.48), np.hypot(y - .40, z + 1.46)) - .49; c = np.maximum(b, -np.maximum(gl, -(b + .016))); c = np.maximum(c, -np.maximum(arch, .60 - mx))
