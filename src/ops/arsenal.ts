@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+import { GRIP } from './rig';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export type GunId = 'carbine' | 'shotgun' | 'marksman' | 'pistol';
+export interface Weapon {
+  id: GunId;
+  name: string;
+  about: string;
+  auto: boolean;
+  /** Seconds between shots, and for a new magazine (or one shell). */
+  gap: number;
+  reload: number;
+  single?: boolean;
+  size: number;
+  reserve: number;
+  head: number; body: number; limb: number;
+  pellets: number;
+  /** Radians the shots stray: always, and more from the hip. */
+  cone: number;
+  hipCone: number;
+  /** Climb of the camera, jolt of the gun and of the picture. */
+  climb: number;
+  kick: number;
+  shock: number;
+  /** How far the shot is heard, and how bright the muzzle is. */
+  noise: number;
+  flash: number;
+  /** Enlargement while aiming, chosen with the wheel. */
+  zoom: number[];
+  scope: boolean;
+  /** Reflector pane, where there is one. */
+  pane?: { at: THREE.Vector3; size: number };
+  sight: THREE.Vector3;
+  muzzle: THREE.Vector3;
+  port: THREE.Vector3;
+  /** Distance from the eye to the sight, and where the gun hangs from the hip. */
+  relief: number;
+  hip: THREE.Vector3;
+  left: { p: THREE.Vector3; f: THREE.Vector3; t: THREE.Vector3 };
+  /** Where the left hand goes to reload. */
+  feed: THREE.Vector3;
+}
+export const ARSENAL: Record<GunId, Weapon> = {
+  carbine: {
+    id: 'carbine', name: 'Carabina', about: 'Automática e silenciada. Serve para tudo.', auto: true, gap: 0.082, reload: 2.35, size: 30, reserve: 90, head: 200, body: 42, limb: 26, pellets: 1, cone: 0.0008, hipCone: 0.006,
+    climb: 1.25, kick: 1.7, shock: 0.75, noise: 9, flash: 9, zoom: [1.25, 2.5], scope: false, pane: { at: V(0, 0.1105, 0.045), size: 1 }, sight: V(0, 0.1105, 0.045), muzzle: V(0, 0.045, 0.59), port: V(-0.03, 0.05, 0.06), relief: 0.225, hip: V(), left: GRIP.L, feed: V(0.005, -0.150, -0.172),
+  },
+  shotgun: {
+    id: 'shotgun', name: 'Caçadeira', about: 'Nove bagos por tiro. De perto não há segundo tiro, mas o prédio inteiro ouve.', auto: false, gap: 0.86, reload: 0.58, single: true, size: 7, reserve: 28, head: 34, body: 19, limb: 12, pellets: 9, cone: 0.034, hipCone: 0.020,
+    climb: 4.6, kick: 4.6, shock: 1.6, noise: 40, flash: 46, zoom: [1.2], scope: false, sight: V(0, 0.0835, -0.018), muzzle: V(0, 0.056, 0.585), port: V(-0.03, 0.045, 0.05), relief: 0.19, hip: V(0, 0.012, 0.01), left: { p: V(0, 0.022, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.02, 0.0, -0.22),
+  },
+  marksman: {
+    id: 'marksman', name: 'Precisão', about: 'Um tiro de cada vez, com mira telescópica até 8x. A roda do rato muda a ampliação.', auto: false, gap: 0.42, reload: 2.7, size: 10, reserve: 30, head: 400, body: 105, limb: 60, pellets: 1, cone: 0.0001, hipCone: 0.030,
+    climb: 3.0, kick: 3.4, shock: 1.15, noise: 13, flash: 14, zoom: [3, 5, 8], scope: true, sight: V(0, 0.1165, -0.110), muzzle: V(0, 0.045, 0.75), port: V(-0.03, 0.05, 0.07), relief: 0.085, hip: V(0, -0.015, -0.02), left: { p: V(0, 0.038, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.004, -0.10, -0.17),
+  },
+  pistol: {
+    id: 'pistol', name: 'Pistola', about: 'Silenciada. Quase ninguém a ouve.', auto: false, gap: 0.13, reload: 1.7, size: 15, reserve: 45, head: 200, body: 36, limb: 20, pellets: 1, cone: 0.0014, hipCone: 0.010,
+    climb: 1.9, kick: 2.3, shock: 0.55, noise: 5, flash: 6, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: { p: V(0.006, -0.056, 0.004), f: V(-0.90, -0.30, 0.10).normalize(), t: V(0.05, 0.30, 0.95).normalize() }, feed: V(0.0, -0.09, -0.02),
+  },
+};
+export const PRIMARY: GunId[] = ['carbine', 'shotgun', 'marksman'];
+
+export type ThrowId = 'capsula' | 'fumo' | 'atordoar' | 'fragmentacao';
+export interface Throwable { id: ThrowId; name: string; model: string | null; /** Seconds until it goes off (0 on landing). */ fuse: number; count: number }
+export const THROWS: Throwable[] = [
+  { id: 'capsula', name: 'Cápsula', model: null, fuse: 0, count: 6 },
+  { id: 'fumo', name: 'Fumo', model: 'smoke', fuse: 1.3, count: 2 },
+  { id: 'atordoar', name: 'Atordoamento', model: 'flash', fuse: 1.7, count: 2 },
+  { id: 'fragmentacao', name: 'Fragmentação', model: 'frag', fuse: 3.4, count: 2 },
+];

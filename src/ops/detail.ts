@@ -207,7 +207,7 @@ export class Lods {
     let set = this.made.get(full);
     if (!set) {
       full.computeBoundingSphere();
-      set = [full, ...this.lists[name].map((ix) => {
+      set = [full, ...(this.lists[name] ?? []).map((ix) => {
         const g = new THREE.BufferGeometry();
         for (const a in full.attributes) g.setAttribute(a, full.attributes[a]);
         g.setIndex(ix);
@@ -217,7 +217,7 @@ export class Lods {
       this.made.set(full, set);
     }
     const s = set;
-    return (d) => { mesh.geometry = s[d < 3.2 ? 0 : d < 8 ? 1 : 2]; };
+    return (d) => { mesh.geometry = s[Math.min(s.length - 1, d < 3.2 ? 0 : d < 8 ? 1 : 2)]; };
   }
   /** The lightest version, for shadows. */
   least(root: THREE.Object3D) { return this.made.get((root.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry)!.at(-1)!; }

@@ -2,42 +2,41 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
+import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import { Fx } from './fx';
-import { Guard, type GuardWorld } from './guard';
+import { Throws } from './grenade';
+import { Guard, Squad, type GuardWorld, type Stop } from './guard';
+import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
-import { Level, MOVING, zoneOf } from './level';
-import { Player, type Keys } from './player';
+import { Level, MOVING } from './level';
+import { Menu, load, store } from './menu';
+import { Mission, type Result, type Stage } from './mission';
+import { CHATTER, CONTROL_LINES, MISSIONS, reel, type Bark, type MissionDef } from './missions';
+import { Player, type Gear, type Keys } from './player';
 import { Sound } from './sound';
 import { actorMaterial, direct3d, setAniso } from './surface';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
-const ROUTES: [number, number][][] = [
+/** Rounds of the training floor, which has no target. */
+const TRAINING: Stop[][] = ([
   [[0, 11.5], [0, 18.2], [0.2, 14]],
   [[-2.2, 6.4], [-5.0, 9.2], [-4.6, 5.4]],
   [[3.6, 8.4], [5.0, 10.2], [2.6, 10.2]],
   [[-1.2, 17.6], [-3.4, 21.2], [0.4, 22]],
   [[3.4, 21.8], [1.0, 18.4], [3.2, 23.2]],
-];
+] as [number, number][][]).map((r) => r.map(([x, z]) => ({ x, z })));
 const TINTS: [number, number][] = [[0xffffff, 0xffffff], [0xb8c4d8, 0x8f959c], [0xe6cfa8, 0xd8d0bd], [0x9a9a9a, 0x707070], [0xc9d8b4, 0xc2c4ae]];
+/** Most people on screen: chief, guards and those who join on the hardest level. */
+const CAST = 10;
+const SLEEVE = new THREE.Color(1, 1, 1);
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-$('hud').innerHTML = `
-  <div class="osd" id="tl"><span id="rec"></span>REC\n<span id="now"></span></div><div class="osd" id="tr"></div><div class="osd" id="br"></div><div class="osd" id="bl" hidden></div><div class="osd" id="msg" role="status"></div><div id="eye"><i></i></div>
-  <div id="panel"><div><h1 id="ttl">Edifício 9, terceiro piso</h1><p id="txt">Cinco guardas armados. Neutraliza-os e volta à porta por onde entraste. Eles vêem, ouvem e avisam-se uns aos outros.</p>
-  <dl><dt>W A S D</dt><dd>andar</dd><dt>Rato</dt><dd>apontar · botão esquerdo dispara · direito usa a mira</dd><dt>Shift · C</dt><dd>correr · agachar</dd><dt>Q · E</dt><dd>inclinar</dd><dt>R · F</dt><dd>recarregar · lanterna</dd><dt>P</dt><dd>mostrar imagens por segundo</dd></dl>
-  <form id="opt"><label>Qualidade <select id="q"><option value="auto">Automática</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
-  <label>Sensibilidade <input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label><output id="fps"></output></form>
-  <button id="go" disabled>A carregar…</button></div></div>`;
-
-function refuse() {
-  $('go').textContent = 'Não foi possível carregar';
-  $('txt').textContent = 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.';
-}
-const canvas = $<HTMLCanvasElement>('view');
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+const save = load(), hud = new Hud();
+const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options });
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
-if (!context) { refuse(); throw new Error('no WebGL 2'); }
+if (!context) { menu.open('erro', { error: 'O jogo precisa de WebGL 2. Atualiza o navegador ou ativa a aceleração gráfica e recarrega a página.' }); throw new Error('no WebGL 2'); }
 const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false });
 // asking for the compiler's log stalls the first use of every shader
 renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -47,34 +46,48 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(86, 1, NEAR, FAR);
 const snd = new Sound();
-const level = new Level();
+const gltf = new GLTFLoader();
 const keys: Keys = { f: 0, r: 0, lean: 0, run: false, crouch: false, ads: false, fire: false };
 const down = new Set<string>();
 
-let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [];
+let level: Level, place = '';
+let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [], targets: Guard[] = [];
 let models: { guard: GLTF; arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'play' | 'over' = 'menu';
-let time = 0, clock = 0, overT = 0, msgT = 0;
-let mode = 'auto', best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, sens = 1, osdT = 0, zone = -1, stale = true;
+let mission: Mission | null = null, def: MissionDef | null = null, result: Result | null = null;
+let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
+let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zone = -1, stale = true;
 const pacer = new Pacer(), lods = new Lods();
 let watch: Stopwatch;
-const actors = new THREE.Group();
+const actors = new THREE.Group(), things = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: [number, number]; weave?: boolean; metal?: boolean } = {}) {
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean } = {}) {
   const m = ((src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
   // gun metal reads the third channel as real metalness, people as a tint mask
   m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint.map((c) => new THREE.Color(c)) }, weave: o.weave ? level.weave : undefined });
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined });
 }
 /** Materials live as long as the page, so a new round builds nothing the graphics card has to wait for. */
-type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial };
-let kits: Kit[] = [], sharp: THREE.Texture[] = [];
-const kit = (src: GLTF, o: Parameters<typeof material>[2]): Kit => {
-  const probe = cube();
-  return { probe, skin: material(src, probe, o), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }) };
+type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; tint: THREE.Color[] };
+let kits: Kit[] = [], hands: Kit, sharp: THREE.Texture[] = [];
+/** The guns only the player has. */
+const rack: Partial<Record<GunId, { src: GLTF; mat: THREE.MeshStandardMaterial }>> = {};
+let throws: Throws, canister: THREE.Vector3[] = [];
+const bag = {} as Record<ThrowId, number>;
+let held: ThrowId = 'capsula', wind = -1, letgo = -1, cooked = 0;
+const kit = (src: GLTF): Kit => {
+  const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)];
+  return { probe, tint, skin: material(src, probe, { tint, weave: true }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }) };
 };
+/** People and things that belong to one contract, loaded once. */
+const cache = new Map<string, Promise<GLTF>>();
+const fetchModel = (path: string) => { let p = cache.get(path); if (!p) cache.set(path, (p = gltf.loadAsync(`${BASE}${path}.glb`))); return p; };
+type Extra = { root: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial };
+const faces = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.Material }>(), props = new Map<string, Extra>();
+const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+
 const shadeMat = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
 
 function dress(o: THREE.Object3D, m: THREE.Material) {
@@ -98,42 +111,90 @@ function caster(o: THREE.Object3D) {
   m.parent!.add(c);
 }
 
+/** Everybody takes their place for a new round. */
 function reset() {
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
-  guards = ROUTES.map((r, i) => {
-    const k = kits[i], gun = new THREE.Group();
+  mission = null;
+  result = null;
+  fx.clear();
+  const diff = menu.level, rounds = def ? [def.chief, ...def.guards, ...(diff.more ? def.more : [])] : TRAINING;
+  guards = rounds.map((r, i) => {
+    const k = kits[i], gun = new THREE.Group(), tint = def ? def.uniform[i % def.uniform.length] : TINTS[i];
+    k.tint.forEach((c, j) => c.set(tint[j]));
     const parts = [dress(models.gun.scene.clone(), k.gun), dress(models.mag.scene.clone(), k.mag)];
     for (const p of parts) p.traverse((o) => { o.frustumCulled = true; });
     gun.add(...parts);
     const man = dress(clone(models.guard.scene), k.skin);
-    const g = new Guard(man, gun, r, actors);
+    const g = new Guard(man, gun, def && !i ? 'chief' : 'guard', r, actors);
     const set = [lods.attach(man, 'guard'), lods.attach(parts[0], 'carbine'), lods.attach(parts[1], 'mag')];
     g.detail = (d) => { for (const f of set) f(d); };
     g.probe = k.probe;
+    g.voice = `g${(i % 3) + 1}`;
     caster(man);
     caster(parts[0]);
     return g;
   });
-  const k = kits[ROUTES.length], arms = dress(clone(models.arms.scene), k.skin), gun = dress(models.gun.scene.clone(), k.gun);
-  player = new Player(arms, gun, dress(models.mag.scene.clone(), k.mag), level, snd);
-  player.probe = k.probe;
+  targets = (def?.targets ?? []).map((t) => {
+    const f = faces.get(t.model)!, man = dress(clone(f.src.scene), f.mat), g = new Guard(man, null, 'target', t.stops, actors);
+    g.detail = lods.attach(man, t.model);
+    g.probe = f.probe;
+    g.safe = t.safe;
+    g.exit = def!.flee;
+    caster(man);
+    return g;
+  });
+  if (targets.length) { guards[0].ward = targets[0]; if (targets[1]) targets[1].ward = targets[0]; }
+  guards.push(...targets);
+  world.people = guards;
+  const arms = dress(clone(models.arms.scene), hands.skin), gun = dress(models.gun.scene.clone(), hands.gun), main = new THREE.Group(), clip = dress(models.mag.scene.clone(), hands.mag);
+  main.add(gun, clip);
+  const gear: Partial<Record<GunId, Gear>> = { carbine: { root: main, mag: clip } };
+  for (const k in rack) { const g = rack[k as GunId]!, root = new THREE.Group(); root.add(dress(g.src.scene.clone(), g.mat)); gear[k as GunId] = { root, mag: null }; }
+  player = new Player(arms, gear, level, snd);
+  player.probe = hands.probe;
   player.onFire = playerFire;
+  player.outfit([save.gun, 'pistol'], diff.ammo);
+  player.regen = diff.regen;
+  taste();
+  world.acuity = def ? diff.acuity : 1;
+  world.skill = diff.skill;
+  world.squad.reset();
+  throws.clear();
+  for (const t of THROWS) bag[t.id] = t.count;
+  held = 'capsula';
+  wind = letgo = -1;
+  lens.blind = lens.shock = lens.scope = 0;
+  hands.tint[0].copy(SLEEVE);
   lods.attach(gun, 'carbine');
   caster(gun);
   arms.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.layers.enable(MOVING); } });
   actors.add(player.gun, player.rig.root);
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
+  if (def) [player.pos.x, player.pos.z, player.yaw] = def.start;
+  if (!level.powered) { level.power(true); snd.ambient({ power: true }); }
+  level.pits = [];
+  things.visible = !!def;
+  for (const [n, p] of props) p.root.visible = !!def && (n === 'vial' || n === 'load' && !!def.drop || n === def.cup.model || def.items.some((i) => i.model === n));
+  cable.visible = !!def?.drop;
+  keys.crouch = false;
   time = 0;
   zone = -1;
   lens.dead = lens.damage = 0;
   lens.cut();
+  hud.hush();
+  hud.marks([], cam);
 }
+/** Hands the settings of the mouse to the player. */
+function taste() { if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
+/** Light of the room on things that lie around. */
+function lightThings() { if (throws.live.length) level.probe(throws.live[0].p.clone().setY(0.6), canister); for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(Math.max(0.4, p.root.position.y + 0.15)), p.probe); }
 
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
 
 function noise(p: THREE.Vector3, r: number, loud: boolean) {
+  if (def?.rain) r *= 0.65;
   for (const g of guards) {
     const d = g.pos.distanceTo(p);
     const walls = level.clear(g.pos.clone().setY(1.5), p.clone().setY(1.5)) ? 1 : 0.6;
@@ -141,69 +202,138 @@ function noise(p: THREE.Vector3, r: number, loud: boolean) {
   }
 }
 
-function playerFire(m: THREE.Vector3, d: THREE.Vector3) {
-  snd.suppressed();
-  const a = amb(player.probe);
-  fx.flash(m, cam.position, 0.10, 6);
-  fx.smoke(m, d, a);
-  const gq = player.gunQ;
-  fx.shell(player.gun.localToWorld(new THREE.Vector3(-0.03, 0.05, 0.06)), new THREE.Vector3(-1.7 - Math.random() * 0.5, 1.2 + Math.random() * 0.4, -0.3).applyQuaternion(gq), gq);
+const facing = (g: Guard, p: THREE.Vector3) => { const a = Math.atan2(p.x - g.pos.x, p.z - g.pos.z) - g.yaw; return Math.cos(a) > 0.3 || g.pos.distanceTo(p) < 2; };
+function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
+  mission?.shot();
+  snd.gun(w.id);
+  const a = amb(player.probe), loud = w.flash > 30;
+  fx.flash(m, cam.position, loud ? 0.38 : 0.14, w.flash);
+  fx.smoke(m, dirs[0], a, loud ? 3 : 1);
+  const gq = player.gunQ.clone(), eject = () => fx.shell(player.gun.localToWorld(w.port.clone()), new THREE.Vector3(-1.9 - Math.random() * 0.6, 1.4 + Math.random() * 0.5, -0.3).applyQuaternion(gq), gq);
+  if (w.single) setTimeout(eject, 430); else eject();
   // a muzzle poking through cover must not shoot past it
   const eyeTo = m.clone().sub(player.eye), l = eyeTo.length();
   const o = level.raycast(player.eye, eyeTo.divideScalar(l), l) ? player.eye.clone() : m.clone();
-  const wall = level.raycast(o, d, 80);
-  let max = wall?.t ?? 80, hit: { g: Guard; t: number; part: string } | null = null;
-  for (const g of guards) { const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
-  const p = o.clone().addScaledVector(d, max);
-  if (hit) {
-    fx.blood(p, d, amb(hit.g.probe));
-    snd.flesh(p);
-    if (hit.g.hurt(hit.part === 'head' ? 200 : hit.part === 'body' ? 42 : 26, player.eye, p, d, world)) {
-      const b = hit.g.pos.clone();
-      setTimeout(() => snd.thud(b), 480);
-      for (const g of guards) if (g !== hit.g && g.mood !== 'dead' && level.clear(g.head, p)) g.alert(world, 0.6);
+  const struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3 }>();
+  let heard = 0, last: THREE.Vector3 | null = null;
+  for (const d of dirs) {
+    const wall = level.raycast(o, d, 90);
+    let max = wall?.t ?? 90, hit: { g: Guard; t: number; part: string } | null = null;
+    for (const g of guards) { if (g.hidden) continue; const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
+    const p = o.clone().addScaledVector(d, max);
+    if (hit) {
+      const dmg = hit.part === 'head' ? w.head : hit.part === 'body' ? w.body : w.limb, k = struck.get(hit.g);
+      if (!k) { fx.blood(p, d, amb(hit.g.probe)); snd.flesh(p); struck.set(hit.g, { dmg, p, d }); } else k.dmg += dmg;
+    } else if (wall) {
+      fx.impact(p, wall.n, wall.mat, a, w.pellets > 1 ? 0.55 : w.body > 60 ? 1.7 : 1);
+      if (heard++ < 3) snd.impact(p, wall.mat === 'metal');
+      last = p;
     }
-  } else if (wall) { fx.impact(p, wall.n, wall.mat, a); snd.impact(p, wall.mat === 'metal'); }
-  noise(player.pos, 9, true);
-  if (wall && !hit) noise(p, 5, false);
+  }
+  for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.body > 60 || w.pellets > 1 ? 7.5 : 4.2)) {
+    // whoever sees a colleague drop does not need to wonder
+    for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
+  }
+  noise(player.pos, w.noise, true);
+  if (last && !struck.size) noise(last, w.pellets > 1 ? 12 : 5, false);
 }
 
+/** Something thrown goes off. */
+function burst(kind: ThrowId, p: THREE.Vector3, by: Guard | null) {
+  const d = p.distanceTo(player.eye), open = level.clear(p.clone().setY(p.y + 0.2), player.eye), light = lightAt(p);
+  if (kind === 'fragmentacao') {
+    snd.blast(p, d);
+    fx.blast(p, light, level.ground(p.x, p.z));
+    player.rock(Math.max(0, 1 - d / 18));
+    if (open && d < 7.5 && state === 'play') player.hurt(175 * Math.pow(1 - d / 7.5, 1.25) * (by ? menu.level.damage : 1));
+    for (const g of guards) {
+      if (!g.alive || g.hidden) continue;
+      const c = g.chest, l = c.distanceTo(p);
+      if (l < 6.8 && level.clear(p.clone().setY(p.y + 0.2), c)) g.hurt(230 * Math.pow(1 - l / 6.8, 1.15), by ? g.pos : player.eye, c, c.clone().sub(p).setY(0.9).normalize(), world, 9);
+    }
+    noise(p, 60, true);
+    mission?.boom(p);
+  } else if (kind === 'atordoar') {
+    snd.bang(p);
+    fx.light.position.copy(p).setY(p.y + 0.5);
+    fx.light.intensity = 900;
+    if (open && d < 13) {
+      const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(p.clone().sub(player.eye).normalize());
+      lens.blind = Math.max(lens.blind, Math.min(1, (1 - d / 14) * (f > 0.35 ? 1.5 : 0.45)));
+      snd.ring(1 - d / 14);
+      player.rock(0.35 * (1 - d / 13));
+    }
+    for (const g of guards) if (g.alive && !g.hidden && g.head.distanceTo(p) < 10 && level.clear(p.clone().setY(p.y + 0.3), g.head)) g.daze(6 * (1 - g.head.distanceTo(p) / 14), world);
+    noise(p, 26, true);
+  } else {
+    const g = guards.find((x) => x.alive && x.mood === 'combat' && x.pos.distanceTo(p) < 14);
+    if (g) bark(g, 'smoke');
+    noise(p, 9, false);
+  }
+}
+const box = cube();
+function lightAt(p: THREE.Vector3) { level.probe(p, box); return amb(box); }
+
 const world: GuardWorld = {
-  level, eye: new THREE.Vector3(), alive: true, visible: 0.5,
+  get level() { return level; }, eye: new THREE.Vector3(), alive: true, visible: 0.5, acuity: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
+  hazy: (a, b) => throws.blocks(a, b),
+  danger: (p) => throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(p) < 5.5 && level.clear(p.clone().setY(1), l.p.clone().setY(l.p.y + 0.3)))?.p ?? null,
+  lob(g, to) {
+    const from = g.head.add(new THREE.Vector3(Math.sin(g.yaw) * 0.4, 0.15, Math.cos(g.yaw) * 0.4)), v = to.clone().setY(0.1).sub(from), t = Math.max(0.75, Math.min(1.5, Math.hypot(v.x, v.z) / 9));
+    throws.throw('fragmentacao', from, new THREE.Vector3(v.x / t, (v.y + 4.9 * t * t) / t, v.z / t), g);
+  },
+  cover: (g, d) => (mission ? mission.cover(g, d) : 1),
+  found: (g, b) => mission?.found(g, b),
+  arrive: (g, s) => mission?.arrive(g, s),
+  fell(g, fate) {
+    if (mission) mission.fell(g, fate); else { const b = g.pos.clone(); setTimeout(() => snd.thud(b), 480); }
+    const o = fate === 'shot' && guards.find((x) => x !== g && x.alive && x.mood === 'combat' && x.pos.distanceTo(g.pos) < 14);
+    if (o) setTimeout(() => { if (o.alive) bark(o, 'down'); }, 700);
+  },
   shoot(g, o, d) {
     const wall = level.raycast(o, d, 60);
     const to = player.eye.clone().setY(player.eye.y - 0.22).sub(o), t = to.dot(d);
     const miss = o.clone().addScaledVector(d, t).distanceTo(player.eye.clone().setY(player.eye.y - 0.22));
     snd.shot(o, !level.clear(o, player.eye));
-    fx.flash(o, cam.position, 0.42, 90);
+    fx.flash(o, cam.position, 0.46, 110);
     fx.smoke(o, d, amb(g.probe));
     const end = o.clone().addScaledVector(d, Math.min(wall?.t ?? 60, 60));
     if (Math.random() < 0.4) fx.tracer(o, end);
-    if (t > 0 && miss < 0.24 && t < (wall?.t ?? 60)) player.hurt(17 + Math.random() * 9);
+    if (t > 0 && miss < 0.24 && t < (wall?.t ?? 60)) player.hurt((17 + Math.random() * 9) * menu.level.damage);
     else {
-      if (t > 0 && miss < 1.2) snd.crack(player.eye);
+      if (t > 0 && miss < 1.2) { snd.crack(player.eye); player.rock(0.06); }
       if (wall) { fx.impact(end, wall.n, wall.mat, amb(player.probe)); snd.impact(end, wall.mat === 'metal'); }
     }
     for (const o2 of guards) if (o2 !== g && o2.mood !== 'combat' && o2.pos.distanceTo(g.pos) < 16) o2.hear(player.pos.clone(), true, world);
   },
   step(p) { snd.step(p); },
   call(g, kind) {
-    snd.radio(g.head, kind === 'contact');
-    if (g.pos.distanceTo(player.pos) < 14) say(kind === 'huh' ? '[rádio] «Ouviste isto? Vou ver.»' : '[rádio] «Contacto! Contacto!»');
+    if (mission) mission.call(g, kind); else bark(g, kind, kind === 'contact');
     if (kind === 'contact') for (const o of guards) if (o !== g && o.pos.distanceTo(g.pos) < 11) o.hear(player.pos.clone(), true, world);
   },
 };
 
-function say(t: string, s = 2.6) { $('msg').textContent = t; $('msg').style.opacity = '.9'; msgT = s; }
+let barkT = 0;
+/** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
+function bark(g: Guard, kind: Bark, now = false) {
+  const list = CHATTER[kind], t = list[Math.floor(Math.random() * list.length)], d = g.pos.distanceTo(player.pos);
+  if (d > 60) return;
+  const play = () => snd.line(reel(g.voice, t), d < 14 ? { p: g.head, wall: !level.clear(player.eye, g.head) } : { radio: true, gain: 0.75 });
+  if (now || !hud.speaking) hud.say(d < 14 ? 'Guarda' : 'Rádio deles', t, undefined, now, play);
+  else if (clock - barkT > 1.3) play();
+  barkT = clock;
+}
 
-function finish(win: boolean) {
+function finish(r: Result) {
   state = 'over';
   overT = 0;
-  const left = guards.filter((g) => g.mood !== 'dead').length;
-  $('ttl').textContent = win ? 'Piso limpo' : 'Sinal perdido';
-  $('txt').textContent = win ? `Saíste em ${Math.floor(time / 60)} min ${Math.floor(time % 60)} s com ${Math.round(player.hp)}% de saúde.` : `Ficaram ${left} de ${guards.length} guardas de pé. Experimenta a lanterna apagada, agachado, e um disparo de cada vez.`;
-  $('go').textContent = 'Repetir';
+  result = r;
+  if (!r.won || !def) return;
+  const b = save.best[def.id];
+  if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
+  store(save);
 }
+const lost = (): Result => ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
 
 /** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
 function resize(mp = 0) {
@@ -229,10 +359,10 @@ function apply() {
 /** Milliseconds and size of the two scenes that were measured. */
 let sample: [number, number, number, number] = [10, 1, 20, 2], planned = 1;
 function choose() {
-  const ms = pacer.period * 1000, l = Number(mode);
+  const ms = pacer.period * 1000, l = Number(save.q);
   best = plan(...sample, pacer.period, pacer.win);
   planned = pacer.win;
-  pacer.auto = mode === 'auto';
+  pacer.auto = !LOOKS[l] || save.q === 'auto';
   if (pacer.auto) pacer.set(best.look, best.scale, best.every);
   else {
     let n = 1;
@@ -243,78 +373,138 @@ function choose() {
 }
 function showFps() {
   const q = LOOKS[pacer.look];
-  $('bl').textContent = `${pacer.fps ? Math.round(pacer.fps) : '--'} fps · ecrã ${Math.round(1 / pacer.period)} Hz · ${q.name} ${Math.round(pacer.scale * 100)}%${pacer.gpu ? ` · placa ${pacer.gpu.toFixed(1)} ms` : ''}`;
+  hud.fps(`${pacer.fps ? Math.round(pacer.fps) : '--'} fps · ecrã ${Math.round(1 / pacer.period)} Hz · ${q.name} ${Math.round(pacer.scale * 100)}%${pacer.gpu ? ` · placa ${pacer.gpu.toFixed(1)} ms` : ''}`);
   // laptops with two cards often give the browser the weak one
   const weak = best.look < 2 && /intel|radeon(\(tm\))? graphics/i.test(card);
-  text('fps', `Placa gráfica: ${card} · qualidade: ${LOOKS[pacer.look].name}.${weak ? ' Se este computador tiver uma segunda placa, escolhe-a para o navegador nas definições gráficas do sistema.' : ''}`);
+  menu.machine(warning || `Placa gráfica: ${card}. Qualidade: ${q.name}.${weak ? ' Se este computador tiver uma segunda placa, escolhe-a para o navegador nas definições gráficas do sistema.' : ''}`);
 }
-const text = (id: string, t: string) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 
-function osd() {
-  const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
-  const on = time % 1.2 < 0.7 ? '1' : '0.15';
-  if ($('rec').style.opacity !== on) $('rec').style.opacity = on;
-  text('now', `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
-  text('tr', `VOID CAM 03\nUNIDADE 7 · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}`);
-  text('br', `${player.ammo} / ${player.reserve}`);
-}
-const eye = $('eye'), arrow = eye.firstElementChild as HTMLElement;
-let eyeOn = false;
 /** Points at whoever is about to notice the player. */
 function warnEye() {
   let top: Guard | null = null;
-  for (const g of guards) if (g.mood !== 'dead' && g.mood !== 'combat' && g.notice > 0.04 && (!top || g.notice > top.notice)) top = g;
-  if (!top) { if (eyeOn) eye.style.opacity = '0'; eyeOn = false; return; }
-  eyeOn = true;
-  eye.style.opacity = String(Math.min(1, 0.25 + top.notice));
-  eye.style.transform = `rotate(${player.yaw - Math.atan2(top.pos.x - player.pos.x, top.pos.z - player.pos.z)}rad)`;
-  arrow.style.borderColor = top.notice > 0.6 ? '#ff5a3c' : '#fff';
+  if (state === 'play') for (const g of guards) if (g.alive && g.mood !== 'combat' && g.mood !== 'panic' && g.notice > 0.04 && (!top || g.notice > top.notice)) top = g;
+  hud.warn(top ? player.yaw - Math.atan2(top.pos.x - player.pos.x, top.pos.z - player.pos.z) : null, top?.notice);
+}
+
+/** In the menu the camera wanders through the rooms by itself. */
+function wander(dt: number) {
+  const e = level.eyes, n = e.length, k = clock / 14, i = Math.floor(k) % n, f = k % 1, [x, y, z] = e[i];
+  const a = clock * 0.07 + i * 2.1;
+  cam.position.set(x + Math.sin(clock * 0.21) * 0.35, y + 0.05 + Math.sin(clock * 0.6) * 0.02, z + Math.cos(clock * 0.17) * 0.35);
+  cam.quaternion.setFromEuler(new THREE.Euler(-0.03, a, Math.sin(clock * 0.4) * 0.012, 'YXZ'));
+  if (Math.abs(cam.fov - 86) > 0.02) { cam.fov = 86; cam.updateProjectionMatrix(); }
+  if (f * 14 < dt * 1.5) lens.cut();
+  world.eye.set(0, -50, 0);
+}
+
+/** From pulling the pin to letting go. */
+function throwing() {
+  const d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), k = held === 'capsula' ? 9 : keys.crouch ? 8.5 : 12.5;
+  const from = player.eye.clone().addScaledVector(d, 0.35).add(new THREE.Vector3(Math.cos(player.yaw) * 0.18, 0, -Math.sin(player.yaw) * 0.18));
+  return { from, v: d.multiplyScalar(k).add(new THREE.Vector3(0, held === 'capsula' ? 1.8 : 2.7, 0)) };
+}
+function hurl(dt: number) {
+  if (wind >= 0) {
+    wind += dt;
+    const { from, v } = throwing();
+    throws.aim(from, v);
+    if (held === 'fragmentacao' && wind > 3.1) release_();
+  }
+  if (letgo >= 0 && (letgo -= dt) < 0) {
+    letgo = -1;
+    const { from, v } = throwing();
+    if (held === 'capsula') fx.shell(from, v, cam.quaternion.clone(), true); else throws.throw(held, from, v, null, held === 'fragmentacao' ? cooked : 0);
+    if (!--bag[held]) held = THROWS.find((t) => bag[t.id] > 0)?.id ?? held;
+  }
+}
+function wind_() {
+  if (state !== 'play' || wind >= 0 || letgo >= 0 || player.free || player.hp <= 0 || !bag[held]) return;
+  wind = 0;
+  if (held !== 'capsula') snd.pin();
+}
+function release_() {
+  if (wind < 0) return;
+  cooked = wind;
+  wind = -1;
+  throws.aim(null);
+  player.toss = 0.55;
+  letgo = 0.2;
+  snd.rustle();
 }
 
 function step(dt: number) {
-  if (state === 'play') time += dt;
   clock += dt;
+  if (state === 'menu') {
+    world.alive = false;
+    wander(dt);
+    for (const g of guards) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); }
+    fx.update(dt, cam.position);
+    return;
+  }
+  if (state === 'play') time += dt;
   keys.f = (down.has('KeyW') ? 1 : 0) - (down.has('KeyS') ? 1 : 0);
   keys.r = (down.has('KeyD') ? 1 : 0) - (down.has('KeyA') ? 1 : 0);
   keys.lean = (down.has('KeyE') ? 1 : 0) - (down.has('KeyQ') ? 1 : 0);
   keys.run = down.has('ShiftLeft');
   if (drag && edge) player.look(edge * dt * 2.4, 0);
+  hurl(dt);
   player.update(keys, cam, dt);
-  const at = zoneOf(player.pos.x, player.pos.z);
-  if (at !== zone) { zone = at; for (const m of [kits[ROUTES.length].gun, kits[ROUTES.length].mag]) m.envMap = level.env[at]; }
+  lens.scope = player.scoped ? 1 : 0;
+  lens.shock = player.jar;
+  lens.blind = Math.max(0, lens.blind - dt * (lens.blind > 0.6 ? 0.22 : 0.34));
+  world.rush = player.speed;
+  world.squad.update(dt, player.eye);
+  throws.update(dt);
+  const at = level.reflects(player.pos.x, player.pos.z);
+  if (at !== zone) { zone = at; for (const m of [hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat)]) m.envMap = level.env[at]; snd.ambient({ rain: def?.rain ? (level.indoors(player.pos.x, player.pos.z) ? 0.045 : 0.15) : 0 }); }
   world.eye.copy(player.eye);
-  world.alive = player.hp > 0;
-  world.visible = 0.42 + player.noise * 0.35 + (player.torch ? 0.7 : 0) - (keys.crouch ? 0.17 : 0);
-  if (player.noise > 0.9 && state === 'play' && Math.random() < dt * 3) noise(player.pos, 6.5, false);
-  if (state !== 'menu') for (const g of guards) g.update(dt, world);
-  for (const g of guards) g.detail?.(g.pos.distanceTo(player.pos) * (1 - player.ads * 0.3));
-  fx.update(dt);
+  world.alive = player.hp > 0 && state === 'play';
+  // dark corners hide people: about a hundredth of the light is too little to see by
+  const l = amb(player.probe), seen = Math.min(1, Math.max(0, (Math.log10(l.r * 0.3 + l.g * 0.6 + l.b * 0.1 + 1e-5) + 1.9) / 1.7));
+  lux += (Math.pow(l.g, 0.8) * 420 - lux) * Math.min(1, dt * 4);
+  world.visible = (0.42 + player.noise * 0.35 - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
+  if (player.noise > 0.9 && state === 'play' && Math.random() < dt * 3 && !mission?.disguised) noise(player.pos, 6.5, false);
+  for (const g of guards) g.update(dt, world);
+  for (const g of guards) {
+    g.detail?.(g.pos.distanceTo(player.pos) * (player.scoped ? 1 / player.magnification : 1 - player.ads * 0.3));
+    // people do not walk through each other
+    if (!g.alive || g.mood === 'held' || player.busy) continue;
+    const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
+    if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
+  }
+  mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
+  fx.update(dt, cam.position);
+  if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
   lens.damage += (Math.min(1, (100 - player.hp) / 85) - lens.damage) * Math.min(1, dt * 6);
   snd.listen(player.eye, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion));
-  if ((msgT -= dt) < 0) $('msg').style.opacity = '0';
   if (state === 'play') {
-    if (player.hp <= 0) finish(false);
-    else if (guards.every((g) => g.mood === 'dead')) {
-      if (player.pos.z < 1.6 && Math.abs(player.pos.x) < 1.2) finish(true);
-      else if (msgT < -4) say('Piso limpo. Volta à porta de entrada.', 4);
+    if (player.hp <= 0) finish(lost());
+    else if (!def && guards.every((g) => !g.alive)) {
+      if (player.pos.z < 1.6 && Math.abs(player.pos.x) < 1.2) finish({ won: true, title: 'Piso limpo', stars: 0, rank: '', checks: [], time, text: [`Saíste em ${Math.floor(time / 60)} min ${Math.floor(time % 60)} s com ${Math.round(player.hp)}% de saúde.`] });
+      else if (!hud.speaking && Math.random() < dt * 0.2) hud.say('Controlo', CONTROL_LINES.empty, undefined, false, () => snd.line(reel('controlo', CONTROL_LINES.empty), { radio: true }));
     }
-  } else if (state === 'over') {
+  } else {
     overT += dt;
     if (player.hp <= 0) lens.dead = Math.min(1, overT / 1.6);
-    if (overT > 2.2 && $('panel').hidden) { $('panel').hidden = false; document.exitPointerLock?.(); }
+    if (overT > 2.2 && !menu.visible) { release(); hud.root.hidden = true; menu.open('resultado', { result: result! }); }
   }
   warnEye();
-  if ((osdT -= dt) < 0) { osdT = 0.1; osd(); }
+  hud.dot(state === 'play' && save.dot && player.ads < 0.4 && !player.free && !player.reloading && !keys.run ? player.target(40) : null, cam);
+  const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
+  hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
+  const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
+  hud.tick(dt, time, `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
 function draw(dt: number) {
   // the building's shadows never change, so only people in the sun cost anything
-  let on = level.sunny(player.pos);
-  for (const g of guards) on ||= level.sunny(g.mood === 'dead' ? spot_.copy(g.joint('hips')) : g.pos);
+  let on = state !== 'menu' && level.sunny(player.pos);
+  for (const g of guards) on ||= !g.hidden && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
   const s = level.movers.shadow;
   s.needsUpdate = on;
   s.intensity = on ? 1 : 0;
+  level.tick(clock);
   lens.render(scene, cam, clock, dt);
 }
 
@@ -334,8 +524,9 @@ function measure() {
 }
 function benchmark() {
   const p = cam.position.clone(), q = cam.quaternion.clone();
-  cam.position.set(0.2, 1.6, 16.8);
-  cam.quaternion.setFromEuler(new THREE.Euler(0, Math.PI - 0.1, 0, 'YXZ'));
+  const [x, y, z, a0] = level.heavy;
+  cam.position.set(x, y, z);
+  cam.quaternion.setFromEuler(new THREE.Euler(0, a0, 0, 'YXZ'));
   // both sizes are fixed, because a small window would make them the same
   const at = (look: number) => { pacer.look = look; pacer.scale = 1; resize(LOOKS[look].mp); lens.cut(); return measure(); };
   const t0 = performance.now();
@@ -355,7 +546,7 @@ function benchmark() {
 async function warm() {
   const hidden: THREE.Object3D[] = [], culled: THREE.Object3D[] = [];
   fx.puff(player.eye, new THREE.Vector3(), 1, 0.01, 0.01, new THREE.Color(), 0);
-  fx.update(0);
+  fx.update(0, cam.position);
   scene.traverse((o) => {
     if (!o.visible) { hidden.push(o); o.visible = true; }
     if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
@@ -397,6 +588,8 @@ function refused() {
   return '';
 }
 
+let warning = '';
+
 let lastT = 0, lastBeat = 0;
 function loop(t: number) {
   requestAnimationFrame(loop);
@@ -405,7 +598,8 @@ function loop(t: number) {
   const raw = (t - lastT) / 1000;
   if (!pacer.due(raw)) return;
   lastT = t;
-  const paused = !$('panel').hidden && state === 'play';
+  if (!ready) return;
+  const paused = menu.visible && state === 'play';
   if (paused && !stale) return;
   stale = false;
   const dt = Math.min(pacer.snap(raw), 0.05);
@@ -425,84 +619,168 @@ let beat0 = 0, booting = true;
 function beat(t: number) { if (beat0) beats.push((t - beat0) / 1000); beat0 = t; if (booting) requestAnimationFrame(beat); }
 requestAnimationFrame(beat);
 
-async function boot() {
+let arms_: GLTF[] = [];
+let voices: Record<string, Record<string, [number, number]>> = {};
+/** Without the voices there is still a game, so a missing file does not stop it. */
+const recordings = (n: string) => snd.reel(n, `${BASE}voz/${n}.mp3`, voices[n] ?? {}).catch((e) => console.warn('voz', n, e));
+/** Everything that every place needs. */
+const common = (async () => {
   // embedded textures then load as plain images, which works under stricter page policies than fetch(blob:)
   Reflect.deleteProperty(window, 'createImageBitmap');
-  const gltf = new GLTFLoader();
-  const [[guard, arms, gun, mag]] = await Promise.all([
-    Promise.all(['guard', 'arms', 'carbine', 'mag'].map((n) => gltf.loadAsync(`${BASE}${n}.glb`))),
-    level.load(gltf, renderer, BASE),
-    lods.load(BASE),
-  ]);
-  booting = false;
+  const [guard, arms, gun, mag] = await Promise.all([...['guard', 'arms', 'carbine', 'mag'].map(fetchModel), lods.load(BASE)]) as GLTF[];
   models = { guard, arms, gun, mag };
-  renderer.setPixelRatio(1);
-  scene.add(level.group, actors);
-  lens = new Lens(renderer, level.sun, scene);
-  watch = new Stopwatch(renderer.getContext() as WebGL2RenderingContext);
-  level.capture(renderer, scene);
-  fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, envMap: level.env[0], emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
-  fx.onShell = (p) => snd.shell(p);
-  scene.add(fx.group);
-  kits = [...TINTS.map((tint) => kit(guard, { tint, weave: true })), kit(arms, { weave: true })];
-  sharp = [...level.tiles, ...kits.flatMap((k) => [k.skin, k.gun]).flatMap((m) => [(m as THREE.MeshStandardMaterial).map!, (m as THREE.MeshStandardMaterial).normalMap!])];
+  voices = await fetch(BASE + 'voz/index.json').then((r) => r.json());
+  await Promise.all(['guardas', 'controlo'].map(recordings));
+  arms_ = await Promise.all(['pistol', 'shotgun', 'marksman', 'smoke', 'flash', 'frag'].map((n) => fetchModel('guns/' + n)));
+})();
+let ready = false, job: Promise<void> = Promise.resolve(), wanted: MissionDef | null = MISSIONS[0];
+
+/** Loads one place at a time, in the order in which they were asked for. */
+function prepare(m: MissionDef | null) {
+  wanted = m;
+  return (job = job.catch(() => {}).then(() => { if (wanted === m) return visit(m); }));
+}
+async function visit(m: MissionDef | null) {
+  const map = m?.map ?? 'edificio';
+  if (ready && def === m && state === 'menu' && place === map) return;
+  await common;
+  const next = place === map ? null : new Level();
+  const names = m ? ['vial', m.cup.model, ...(m.drop ? ['load'] : []), ...m.items.map((i) => i.model)] : [];
+  const [people, stuff] = await Promise.all([
+    Promise.all((m?.targets ?? []).map((t) => fetchModel('people/' + t.model))),
+    Promise.all(names.map((n) => fetchModel('props/' + n))),
+    next?.load(gltf, renderer, BASE, map),
+    m && recordings(m.id),
+  ]);
+  if (wanted !== m) { next?.dispose(); return; }
+  const first = !lens;
+  if (first) {
+    renderer.setPixelRatio(1);
+    lens = new Lens(renderer, scene);
+    watch = new Stopwatch(context!);
+    scene.add(actors, things);
+    things.add(cable);
+  }
+  ready = false;
+  if (next) {
+    if (place) { scene.remove(level.group); level.dispose(); }
+    level = next;
+    place = map;
+    scene.add(level.group);
+    actors.visible = things.visible = false;
+    if (fx) fx.group.visible = false;
+    level.capture(renderer, scene);
+    actors.visible = true;
+    lens.film(level.sun, level.look);
+  }
+  if (!fx) {
+    fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
+    fx.onShell = (p, thrown) => { snd.shell(p); if (thrown) noise(p.clone(), 9, false); };
+    scene.add(fx.group);
+    kits = Array.from({ length: CAST }, () => kit(models.guard));
+    hands = kit(models.arms);
+    (['pistol', 'shotgun', 'marksman'] as GunId[]).forEach((k, i) => { rack[k] = { src: arms_[i], mat: material(arms_[i], hands.probe, { metal: true }) }; });
+    const probe = cube(), shells = (['fumo', 'atordoar', 'fragmentacao'] as ThrowId[]).map((k, i) => [k, dress(arms_[i + 3].scene.clone(), material(arms_[i + 3], probe, { metal: true }))] as const);
+    throws = new Throws({ get level() { return level; }, fx, snd, light: lightAt, burst }, Object.fromEntries(shells));
+    scene.add(throws.group);
+    canister = probe;
+  }
+  fx.group.visible = true;
+  fx.level = level;
+  fx.reflect(level.env[0]);
+  fx.rain(m?.rain ? level.roofs : null);
+  def = m;
+  for (const [i, t] of (m?.targets ?? []).entries()) if (!faces.has(t.model)) { const probe = cube(); faces.set(t.model, { src: people[i], probe, mat: material(people[i], probe) }); }
+  names.forEach((n, i) => { if (props.has(n)) return; const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); things.add(root); props.set(n, { root, probe, mat }); });
+  const all = [...kits, hands].flatMap((k) => [k.skin, k.gun, k.mag]).concat(Object.values(rack).map((r) => r.mat), [...faces.values()].map((f) => f.mat), [...props.values()].map((p) => p.mat)) as THREE.MeshStandardMaterial[];
+  for (const x of all) x.envMap = level.env[0];
+  sharp = [...level.tiles, ...all.flatMap((x) => [x.map!, x.normalMap!])].filter((t, i, a) => t && a.indexOf(t) === i);
+  state = 'menu';
   reset();
-  resize();
-  addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
-  step(0.001);
+  if (first) resize();
+  zone = -1;
+  if (m) stage();
+  mission = null;
+  player.update(keys, cam, 0.001);
+  lightThings();
   await warm();
-  if (beats.length > 11) pacer.period = rhythm(beats);
-  benchmark();
-  try { const o = JSON.parse(localStorage.getItem('voidstrike.bodycam') ?? '{}') as { q?: string; sens?: number }; if (o.q === 'auto' || LOOKS[Number(o.q)]) mode = o.q!; if (o.sens) sens = o.sens; } catch { /* storage can be off */ }
-  $<HTMLSelectElement>('q').value = mode;
-  $<HTMLInputElement>('sens').value = String(sens);
-  choose();
-  const bad = refused();
-  if (bad) $('txt').textContent = `A tua placa gráfica recusou um dos efeitos do jogo. Copia-me esta mensagem para eu o corrigir: ${card} · ${bad}`;
-  else if (software) $('txt').textContent = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
-  else if (pacer.period > 1 / 40) $('txt').textContent = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
-  requestAnimationFrame(loop);
-  const go = $<HTMLButtonElement>('go');
-  go.disabled = false;
-  go.textContent = 'Entrar';
+  if (first && beats.length > 11) pacer.period = rhythm(beats);
+  booting = false;
+  if (first || next) { benchmark(); choose(); }
+  if (first) {
+    const bad = refused();
+    if (bad) warning = `A tua placa gráfica recusou um dos efeitos do jogo. Copia esta mensagem para eu o corrigir: ${card} · ${bad}`;
+    else if (software) warning = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
+    else if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) warning = 'Este jogo precisa de rato e teclado. Abre-o num computador.';
+    else if (pacer.period > 1 / 40) warning = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
+    showFps();
+    addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
+    requestAnimationFrame(loop);
+  }
+  lens.cut();
+  ready = true;
+  stale = true;
+}
+function stage() {
+  const s: Stage = {
+    level, player, guards, targets, world, snd, hud, fx, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark,
+    dress(on) { if (on) hands.tint[0].setRGB(1.5, 1.25, 0.85); else hands.tint[0].copy(SLEEVE); },
+  };
+  s.props.cable = cable;
+  if (def?.drop) cable.scale.y = 9;
+  mission = new Mission(def!, menu.level, s);
 }
 
-function options() {
-  mode = $<HTMLSelectElement>('q').value;
-  sens = Number($<HTMLInputElement>('sens').value);
-  try { localStorage.setItem('voidstrike.bodycam', JSON.stringify({ q: mode, sens })); } catch { /* storage can be off */ }
-  choose();
-}
-canvas.addEventListener('webglcontextlost', () => {
-  document.exitPointerLock?.();
-  $('ttl').textContent = 'A placa gráfica reiniciou';
-  $('txt').textContent = 'Pode acontecer quando o computador acorda ou atualiza. Recarrega a página para continuar.';
-  $('go').textContent = 'Recarregar';
-  $('go').onclick = () => location.reload();
-  $<HTMLButtonElement>('go').disabled = false;
-  $('panel').hidden = false;
-});
-$('opt').addEventListener('input', options);
-$('opt').addEventListener('submit', (e) => e.preventDefault());
-
-const locked = () => document.pointerLockElement === canvas;
-let edge = 0;
-let drag = false; // fallback where the page is not allowed to capture the mouse
-function enter() {
+/** Starts the round. */
+function enter(m: MissionDef | null) {
+  if (!ready || def !== m) return;
   snd.start();
-  if (state !== 'play') { if (state === 'over') reset(); state = 'play'; snd.beep(); say('Três salas e um átrio. Vai com calma.', 3.5); }
-  $('panel').hidden = true;
+  snd.volume(save.vol);
+  reset();
+  if (def) stage();
+  else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
+  state = 'play';
+  snd.beep();
+  menu.playing(m);
+  resume();
+}
+function resume() {
+  menu.close();
+  hud.root.hidden = false;
   if (pacer.rise()) apply();
   drag = false;
   capture();
 }
-const playing = () => state === 'play' && $('panel').hidden;
+function restart() { enter(def); }
+function quit() {
+  release();
+  state = 'menu';
+  hud.root.hidden = true;
+  reset();
+  level.power(true);
+  menu.open('campanha');
+}
+function options() {
+  taste();
+  hud.subtitles = save.subs;
+  snd.volume(save.vol);
+  if (ready) choose();
+}
+hud.subtitles = save.subs;
+
+canvas.addEventListener('webglcontextlost', () => { release(); menu.open('erro', { error: 'A placa gráfica reiniciou. Pode acontecer quando o computador acorda ou atualiza. Recarrega a página para continuar.' }); });
+
+const locked = () => document.pointerLockElement === canvas;
+const release = () => document.exitPointerLock?.();
+let edge = 0;
+let drag = false; // fallback where the page is not allowed to capture the mouse
+const playing = () => state === 'play' && !menu.visible;
 let promised = false, tried = 0;
 /** Hides the cursor and reads the mouse directly, without the system's acceleration where the browser can. */
 function capture(raw = true, again = true) {
   tried = performance.now();
   if (!canvas.requestPointerLock) { drag = true; return; }
-  const p = canvas.requestPointerLock(raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
+  const p = canvas.requestPointerLock(raw && save.raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
   promised = !!p;
   p?.catch(() => {
     if (raw) return capture(false, again);
@@ -515,41 +793,45 @@ function pause() {
   if (!playing()) return;
   down.clear();
   keys.fire = keys.ads = false;
-  $('ttl').textContent = 'Em pausa';
-  $('go').textContent = 'Continuar';
-  $('panel').hidden = false;
+  menu.open('pausa');
   stale = true;
 }
-$('go').addEventListener('click', enter);
 document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
 document.addEventListener('pointerlockchange', () => { if (locked()) drag = false; else if (!drag) pause(); });
-let far = 0;
+let far = 0, turned = 0;
 addEventListener('mousemove', (e) => {
   // some systems report one huge jump when the hidden cursor is put back in the middle
   const m = Math.hypot(e.movementX, e.movementY), odd = m > 600 && far < 40;
   far = m;
-  if ((locked() || drag) && $('panel').hidden && !odd) player.look(e.movementX * 0.0019 * sens, e.movementY * 0.0019 * sens);
+  if ((locked() || drag) && playing() && !odd) player.look(e.movementX, e.movementY);
   // without capture the cursor runs out of room, so the borders keep turning
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
 });
-addEventListener('mousedown', (e) => { if (!$('panel').hidden) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (e.button === 0) keys.fire = true; if (e.button === 2) keys.ads = true; });
-addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2) keys.ads = false; });
+addEventListener('mousedown', (e) => { if (menu.visible) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (e.button === 0) { if (wind >= 0) release_(); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
+addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
+addEventListener('wheel', (e) => { if (playing() && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (drag) pause(); });
 addEventListener('keydown', (e) => {
-  if (!$('panel').hidden) return;
+  if (menu.visible) return;
   if (e.code === 'Escape' && drag) return pause();
-  if (['Space', 'Tab', 'KeyF', 'KeyR'].includes(e.code)) e.preventDefault();
+  if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   down.add(e.code);
   if (e.code === 'KeyC') keys.crouch = !keys.crouch;
-  if (e.code === 'KeyP') $('bl').hidden = !$('bl').hidden;
+  if (e.code === 'KeyP') hud.toggleFps();
   if (e.code === 'KeyR') player.reload();
+  if (e.code === 'KeyG') wind_();
+  if (e.code === 'KeyH' && wind < 0 && letgo < 0) { const i = THROWS.findIndex((t) => t.id === held); for (let k = 1; k <= THROWS.length; k++) { const t = THROWS[(i + k) % THROWS.length]; if (bag[t.id]) { held = t.id; break; } } snd.click(0, 2600, 0.3); }
+  if (e.code === 'Digit1') player.draw(player.carry[0]);
+  if (e.code === 'Digit2') player.draw(player.carry[1]);
+  if (e.code === 'KeyT') mission?.scan();
+  if (e.code === 'Tab') mission?.goals(true);
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });
-addEventListener('keyup', (e) => down.delete(e.code));
+addEventListener('keyup', (e) => { down.delete(e.code); if (e.code === 'KeyG') release_(); });
 
-boot().catch((e) => { console.error(e); refuse(); });
+prepare(MISSIONS[import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('missao') ?? 0) : 0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, start() { state = 'play'; $('panel').hidden = true; }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, get lens() { return lens; }, get fx() { return fx; }, world, renderer, level, get state() { return state; }, get drag() { return drag; }, get best() { return best; } } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

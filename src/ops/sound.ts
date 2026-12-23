@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 
-/** Every sound is synthesised: no samples to license or download. */
+type Reel = { buf: AudioBuffer; at: Record<string, [number, number]> };
+/** Everything but the voices is synthesised while playing. */
 export class Sound {
   private ac: AudioContext | null = null;
   private dry!: GainNode;
   private wet!: ConvolverNode;
   private noise!: AudioBuffer;
+  private master!: GainNode;
+  private tone_!: { hum: GainNode; osc: GainNode; rain: GainNode };
+  private level = 1;
+  private reels = new Map<string, Reel>();
+  private crush!: WaveShaperNode;
+  private duck!: GainNode;
   private ear = new THREE.Vector3();
   private right = new THREE.Vector3(1, 0, 0);
 
@@ -19,7 +26,14 @@ export class Sound {
     const hp = new BiquadFilterNode(a, { type: 'highpass', frequency: 95 });
     const comp = new DynamicsCompressorNode(a, { threshold: -20, ratio: 14, attack: 0.001, release: 0.22 });
     this.dry = new GainNode(a, { gain: 0.9 });
-    this.dry.connect(hp).connect(lp).connect(comp).connect(a.destination);
+    // gunshots push everything else down for a moment, as the camera's gain control does
+    this.duck = new GainNode(a, { gain: 1 });
+    const clip = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; clip[i] = Math.tanh(x * 3.4) * 0.92; }
+    this.crush = new WaveShaperNode(a, { curve: clip, oversample: '2x' });
+    this.master = new GainNode(a, { gain: this.level });
+    this.dry.connect(this.duck).connect(hp).connect(lp).connect(comp).connect(this.master).connect(a.destination);
+    this.crush.connect(new BiquadFilterNode(a, { type: 'highpass', frequency: 60 })).connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 8200 })).connect(this.master);
     const ir = a.createBuffer(2, a.sampleRate * 1.3, a.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = ir.getChannelData(c);
@@ -27,13 +41,23 @@ export class Sound {
     }
     this.wet = new ConvolverNode(a, { buffer: ir });
     this.wet.connect(new GainNode(a, { gain: 0.35 })).connect(this.dry);
-    // room tone
-    const hum = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true });
-    hum.connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 240 })).connect(new GainNode(a, { gain: 0.05 })).connect(this.dry);
-    hum.start();
-    const osc = new OscillatorNode(a, { type: 'sawtooth', frequency: 100 });
-    osc.connect(new BiquadFilterNode(a, { type: 'bandpass', frequency: 1200, Q: 2 })).connect(new GainNode(a, { gain: 0.004 })).connect(this.dry);
+    // room tone, lamps and rain, faded by the place
+    const loop = (f: AudioNode, gain: number) => { const s = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), g = new GainNode(a, { gain }); s.connect(f).connect(g).connect(this.dry); s.start(); return g; };
+    const osc = new OscillatorNode(a, { type: 'sawtooth', frequency: 100 }), og = new GainNode(a, { gain: 0.004 });
+    osc.connect(new BiquadFilterNode(a, { type: 'bandpass', frequency: 1200, Q: 2 })).connect(og).connect(this.dry);
     osc.start();
+    this.tone_ = { hum: loop(new BiquadFilterNode(a, { type: 'lowpass', frequency: 240 }), 0.05), osc: og, rain: loop(new BiquadFilterNode(a, { type: 'bandpass', frequency: 2100, Q: 0.35 }), 0) };
+    this.ambient();
+  }
+  volume(v: number) { this.level = v; if (this.ac) this.master.gain.value = v; }
+  private place = { power: true, rain: 0 };
+  /** Lamps hum while there is power; rain is loud outside and dull under a roof. */
+  ambient(o: Partial<{ power: boolean; rain: number }> = {}) {
+    Object.assign(this.place, o);
+    if (!this.ac) return;
+    const t = this.ac.currentTime;
+    this.tone_.osc.gain.setTargetAtTime(this.place.power ? 0.004 : 0, t, 0.05);
+    this.tone_.rain.gain.setTargetAtTime(this.place.rain, t, 0.4);
   }
 
   listen(p: THREE.Vector3, right: THREE.Vector3) { this.ear.copy(p); this.right.copy(right); }
@@ -77,22 +101,71 @@ export class Sound {
     o.stop(t + dur + 0.02);
   }
 
-  suppressed() {
-    if (!this.ac) return;
-    const o = this.out(undefined, 1, 1.1);
-    this.hiss(o, 0, 0.09, 1.1, 'lowpass', 3800, 500);
-    this.hiss(o, 0.004, 0.17, 0.4, 'bandpass', 1500, 380);
-    this.tone(o, 0, 0.10, 1.1, 165, 52);
-    this.hiss(o, 0.028, 0.03, 0.5, 'bandpass', 4300, 2900, 4); // bolt
-    this.hiss(o, 0.062, 0.03, 0.4, 'bandpass', 3000, 2200, 4);
+  /** The player's own guns, an arm's length from the microphone. */
+  gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman') {
+    const a = this.ac;
+    if (!a) return;
+    const o = this.out(undefined, 1, 1.0), hot = new GainNode(a, { gain: 1.25 }), t = a.currentTime;
+    hot.connect(this.crush);
+    const big = kind === 'shotgun' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
+    // the first instant overloads the microphone
+    this.hiss(hot, 0, 0.045, 1.5 * big, 'highpass', 700, 2200);
+    this.hiss(hot, 0.001, 0.11 * big + 0.03, 1.6 * big, 'lowpass', 4600, 420);
+    this.tone(hot, 0, 0.13 * big + 0.04, 1.5 * big, 190, 40);
+    this.tone(hot, 0.004, 0.06, 0.7 * big, 92, 38, 'triangle');
+    // then the room answers
+    this.hiss(o, 0.012, 0.30 + 0.25 * big, 0.65 * big, 'bandpass', 1500, 230, 0.6);
+    this.hiss(o, 0.05, 0.55 * big, 0.28 * big, 'lowpass', 900, 120);
+    if (kind === 'shotgun') { this.hiss(o, 0.42, 0.06, 0.7, 'bandpass', 1900, 1100, 3); this.tone(o, 0.42, 0.05, 0.4, 300, 160); this.hiss(o, 0.60, 0.07, 0.8, 'bandpass', 2500, 1300, 3); this.tone(o, 0.60, 0.05, 0.4, 340, 180); }
+    else if (kind === 'marksman') { this.hiss(o, 0.10, 0.05, 0.5, 'bandpass', 3200, 1900, 4); this.hiss(o, 0.19, 0.05, 0.5, 'bandpass', 2400, 1500, 4); }
+    else { this.hiss(o, 0.026, 0.03, 0.55, 'bandpass', 4300, 2900, 4); this.hiss(o, 0.058, 0.03, 0.45, 'bandpass', 3000, 2200, 4); }
+    const d = this.duck.gain;
+    d.cancelScheduledValues(t);
+    d.setValueAtTime(1, t + 0.02);
+    d.linearRampToValueAtTime(1 - 0.45 * big, t + 0.05);
+    d.setTargetAtTime(1, t + 0.09, 0.16 * big);
   }
   shot(p: THREE.Vector3, wall: boolean) {
-    if (!this.ac) return;
-    const o = this.out(p, 7, 2.2, wall);
-    this.hiss(o, 0, 0.05, 1.8, 'highpass', 900, 1800);
-    this.hiss(o, 0.002, 0.34, 1.4, 'lowpass', 3000, 160);
-    this.tone(o, 0, 0.16, 1.5, 130, 38);
+    const a = this.ac;
+    if (!a) return;
+    const o = this.out(p, 7, 2.6, wall), l = p.distanceTo(this.ear);
+    this.hiss(o, 0, 0.05, 1.9, 'highpass', 900, 1800);
+    this.hiss(o, 0.002, 0.40, 1.5, 'lowpass', 3200, 150);
+    this.tone(o, 0, 0.18, 1.7, 130, 34);
+    this.hiss(o, 0.09, 0.7, 0.35, 'bandpass', 620, 160, 0.7);
+    if (l < 9 && !wall) { const h = new GainNode(a, { gain: 0.9 * (1 - l / 9) }); h.connect(this.crush); this.hiss(h, 0, 0.07, 1.6, 'lowpass', 5200, 500); this.tone(h, 0, 0.12, 1.2, 150, 42); }
   }
+  /** A blast: pressure, debris, then ringing ears. */
+  blast(p: THREE.Vector3, d: number) {
+    const a = this.ac;
+    if (!a) return;
+    const k = Math.max(0.15, 1 - d / 26), o = this.out(p, 14, 2.4), hot = new GainNode(a, { gain: 1.7 * k }), t = a.currentTime;
+    hot.connect(this.crush);
+    this.hiss(hot, 0, 0.5, 2, 'lowpass', 2600, 60);
+    this.tone(hot, 0, 0.55, 2, 95, 22);
+    this.hiss(o, 0.05, 1.6, 0.9, 'lowpass', 700, 70);
+    for (let i = 0; i < 12; i++) this.hiss(o, 0.18 + Math.random() * 1.1, 0.05, 0.35, 'bandpass', 1200 + Math.random() * 3200, 900, 3);
+    this.duck.gain.cancelScheduledValues(t);
+    this.duck.gain.setValueAtTime(1 - 0.85 * k, t + 0.1);
+    this.duck.gain.setTargetAtTime(1, t + 0.4, 0.7 * k);
+    if (k > 0.55) this.ring(k);
+  }
+  /** Ears ringing after something far too loud. */
+  ring(k: number) {
+    const a = this.ac;
+    if (!a) return;
+    const t = a.currentTime, g = new GainNode(a, { gain: 0 }), o = new OscillatorNode(a, { frequency: 4150 });
+    g.gain.setValueAtTime(0.05 * k, t);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + 3.6);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 3.7);
+  }
+  pin() { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.tone(o, 0, 0.05, 0.4, 3300, 2700, 'triangle'); this.hiss(o, 0.05, 0.05, 0.5, 'bandpass', 3600, 2400, 5); } }
+  pop(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 6, 1.6); this.hiss(o, 0, 0.09, 1.4, 'bandpass', 1400, 500, 0.8); this.hiss(o, 0.05, 3.5, 0.5, 'highpass', 2400, 3600); } }
+  bang(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 12, 2.2); this.hiss(o, 0, 0.12, 2, 'highpass', 900, 3000); this.tone(o, 0, 0.12, 1.2, 240, 70); } }
+  bounce(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 3, 0.7); this.tone(o, 0, 0.06, 0.5, 1250 + Math.random() * 300, 900, 'triangle'); this.hiss(o, 0, 0.05, 0.4, 'bandpass', 1900, 900, 3); } }
+  rack() { this.click(0.02, 1700, 0.8); this.click(0.20, 2300, 0.8); }
   crack(p: THREE.Vector3) { if (this.ac) this.hiss(this.out(p, 2, 0.9), 0, 0.03, 1, 'highpass', 3800, 5200); }
   impact(p: THREE.Vector3, metal: boolean) {
     if (!this.ac) return;
@@ -112,7 +185,8 @@ export class Sound {
   shell(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 1.6, 0.18); for (let i = 0; i < 3; i++) this.tone(o, i * 0.07, 0.08, 0.5 / (i + 1), 4600 + Math.random() * 900, 4300); } }
   dry_() { if (this.ac) this.hiss(this.out(undefined, 1, 0.5), 0, 0.03, 0.8, 'bandpass', 2800, 2000, 4); }
   click(at: number, f = 2200, g = 0.5) { if (this.ac) { const o = this.out(undefined, 1, g); this.hiss(o, at, 0.05, 0.9, 'bandpass', f, f * 0.6, 3); this.tone(o, at, 0.03, 0.4, 260, 120); } }
-  reload() { this.click(0.35, 1900); this.click(1.25, 1500, 0.7); this.click(1.95, 2600, 0.7); this.click(2.05, 1700, 0.6); }
+  reload(k = 1) { this.click(0.35 * k, 1900); this.click(1.25 * k, 1500, 0.7); this.click(1.95 * k, 2600, 0.7); this.click(2.05 * k, 1700, 0.6); }
+  breath(hold: boolean) { if (this.ac) this.hiss(this.out(undefined, 1, 0.35), 0, hold ? 0.45 : 0.7, 0.4, 'bandpass', hold ? 900 : 1500, hold ? 1900 : 600, 0.9); }
   hit() { if (this.ac) { const o = this.out(undefined, 1, 1.2); this.hiss(o, 0, 0.12, 1.2, 'lowpass', 800, 120); this.tone(o, 0, 0.6, 0.05, 3900, 3700); } }
   radio(p: THREE.Vector3, hot: boolean) {
     if (!this.ac) return;
@@ -123,5 +197,55 @@ export class Sound {
     for (let i = 0; i < n; i++) { const f = (hot ? 210 : 140) * (0.85 + Math.random() * 0.4); this.tone(o, 0.07 + i * 0.105, 0.09, 0.22, f, f * 0.82, 'sawtooth'); this.hiss(o, 0.07 + i * 0.105, 0.08, 0.35, 'bandpass', 700 + Math.random() * 1500, 900, 5); }
     this.hiss(o, 0.1 + n * 0.105, 0.09, 0.5, 'bandpass', 2600, 2000, 2);
   }
+  /** Loads one long recording with many lines in it. */
+  async reel(name: string, url: string, at: Reel['at']) {
+    if (this.reels.has(name)) return;
+    const data = await (await fetch(url)).arrayBuffer();
+    this.reels.set(name, { buf: await new OfflineAudioContext(1, 1, 24000).decodeAudioData(data), at });
+  }
+  /**
+   * Plays a recorded line and returns how long it is, or 0 when there is none. In the room it comes from the
+   * speaker's mouth; over the radio it is thin, crushed and framed by the clicks of the button.
+   */
+  line(key: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): number {
+    const r = [...this.reels.values()].find((x) => x.at[key]);
+    if (!r) return 0;
+    const [from, len] = r.at[key], a = this.ac;
+    if (!a) return len;
+    const src = new AudioBufferSourceNode(a, { buffer: r.buf }), t = a.currentTime + (o.radio ? 0.09 : 0);
+    if (o.radio) {
+      const to = this.out(undefined, 1, (o.gain ?? 1) * 0.62), sh = new WaveShaperNode(a, { curve: this.crush.curve! });
+      src.connect(new BiquadFilterNode(a, { type: 'highpass', frequency: 480, Q: 0.9 })).connect(new BiquadFilterNode(a, { type: 'peaking', frequency: 1700, Q: 0.8, gain: 7 })).connect(new GainNode(a, { gain: 1.9 })).connect(sh).connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 2900, Q: 0.8 })).connect(to);
+      this.hiss(to, 0, 0.05, 0.55, 'bandpass', 2300, 2300, 2);
+      // the carrier hisses as long as the button is held
+      const n = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), g = new GainNode(a, { gain: 0.035 });
+      n.connect(new BiquadFilterNode(a, { type: 'bandpass', frequency: 1900, Q: 0.7 })).connect(g).connect(to);
+      n.start(t - 0.05, Math.random());
+      n.stop(t + len + 0.10);
+      this.hiss(to, 0.09 + len + 0.09, 0.09, 0.7, 'bandpass', 2700, 1900, 1.6);
+    } else src.connect(this.out(o.p, 3.2, (o.gain ?? 1) * 1.15, o.wall));
+    src.start(t, from, len);
+    return len + (o.radio ? 0.25 : 0);
+  }
+
+  /** Cloth, a boot scraping and no air. */
+  choke() { if (this.ac) { const o = this.out(undefined, 1, 0.8); for (let i = 0; i < 6; i++) this.hiss(o, i * 0.27 + Math.random() * 0.1, 0.22, 0.35, 'bandpass', 900 + Math.random() * 700, 400, 1.2); this.hiss(o, 0.2, 0.5, 0.16, 'bandpass', 1700, 900, 6); this.hiss(o, 0.95, 0.6, 0.12, 'bandpass', 1500, 700, 6); } }
+  cough(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 4, 0.9); for (let i = 0; i < 3; i++) { this.hiss(o, i * 0.34, 0.16, 0.8, 'bandpass', 1100, 420, 1); this.tone(o, i * 0.34, 0.12, 0.25, 190, 95, 'sawtooth'); } } }
+  rustle() { if (this.ac) { const o = this.out(undefined, 1, 0.5); for (let i = 0; i < 4; i++) this.hiss(o, i * 0.13, 0.16, 0.4, 'highpass', 2600, 1700); } }
+  scrape() { if (this.ac) this.hiss(this.out(undefined, 1, 0.3), 0, 0.35, 0.6, 'lowpass', 620, 260); }
+  locker() { if (this.ac) { const o = this.out(undefined, 1, 0.9); this.hiss(o, 0, 0.12, 0.8, 'bandpass', 900, 500, 2); this.tone(o, 0, 0.3, 0.2, 310, 240, 'triangle'); this.hiss(o, 0.42, 0.14, 0.9, 'bandpass', 700, 300, 2); this.tone(o, 0.42, 0.35, 0.25, 220, 170, 'triangle'); } }
+  power(on: boolean) { if (this.ac) { const o = this.out(undefined, 1, 1.1); this.hiss(o, 0, 0.05, 1, 'bandpass', 1500, 700, 2); this.tone(o, 0, on ? 0.5 : 1.3, 0.5, on ? 48 : 110, on ? 98 : 30, 'sawtooth'); this.tone(o, 0.02, 0.2, 0.6, 70, 40); } this.ambient({ power: on }); }
+  crash(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 9, 2); this.hiss(o, 0, 0.5, 1.6, 'lowpass', 2600, 120); this.tone(o, 0, 0.5, 1.3, 90, 30); for (let i = 0; i < 6; i++) this.hiss(o, 0.05 + i * 0.09 * Math.random() * 2, 0.12, 0.6, 'bandpass', 900 + Math.random() * 2200, 500, 2); } }
+  splash(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 7, 1.4); this.hiss(o, 0, 0.7, 1.2, 'bandpass', 900, 350, 0.6); this.hiss(o, 0.12, 0.9, 0.5, 'highpass', 2600, 1500); } }
+  /** The handler on the radio: a tone, then a hiss of words. */
+  handler(words: number) {
+    if (!this.ac) return;
+    const o = this.out(undefined, 1, 0.42);
+    this.tone(o, 0, 0.05, 0.35, 1320, 1320, 'square');
+    for (let i = 0; i < words; i++) { const f = 96 * (0.9 + Math.random() * 0.25), at = 0.12 + i * 0.16; this.tone(o, at, 0.13, 0.20, f, f * 0.9, 'square'); this.hiss(o, at, 0.12, 0.26, 'bandpass', 600 + Math.random() * 1500, 900, 6); }
+    this.hiss(o, 0.14 + words * 0.16, 0.08, 0.5, 'bandpass', 2600, 2000, 2);
+  }
+  tick() { if (this.ac) this.tone(this.out(undefined, 1, 0.3), 0, 0.05, 0.5, 2100, 2100, 'square'); }
+  paper() { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.hiss(o, 0, 0.12, 0.5, 'highpass', 3200, 2300); this.hiss(o, 0.13, 0.18, 0.4, 'highpass', 4200, 2600); } }
   beep() { if (this.ac) { const o = this.out(undefined, 1, 0.25); this.tone(o, 0, 0.12, 0.5, 1850, 1850, 'square'); this.tone(o, 0.18, 0.12, 0.5, 1850, 1850, 'square'); } }
 }

@@ -1,4 +1,4 @@
-"""Original guard + player arms. `python people.py guard|arms <out.glb>`"""
+"""Original people. `python people.py guard|arms|nery|kessel|brandt|varela <out.glb>`"""
 import sys
 from sdfkit import *
 
@@ -287,7 +287,125 @@ class Arms(Guard):
         return d[i, np.arange(len(P))], np.array([CLOTH, GLOVE, PLASTIC, STRAP, PLASTIC])[i]
     COL = {**Guard.COL, CLOTH: (.040, .050, .062), GLOVE: (.030, .029, .027)}
 
+COAT, SHIRT, TIE, SKIN, HAIR, EYE, SHADES, SHOE, TROUS, BTN, FELT, RIB = range(13, 25)
+
+class Civil(Guard):
+    """The people the contracts are about: bare head and hands, clothes set by a few choices."""
+    def __init__(self, hem=.52, open_=True, coat=(.30, .215, .125), shirt=(.42, .41, .39), tie=None, scarf=None, hair='short', haircol=(.10, .095, .09), beard=0., moustache=False, shades=False, hood=False, uniform=False, beret=None, trousers=(.030, .030, .034), skin=(.46, .27, .185), rough=.90):
+        self.__dict__.update(hem=hem, open_=open_, tie=tie, scarf=scarf, hair=hair, beard=beard, moustache=moustache, shades=shades, hood=hood, uniform=uniform, beret=beret, skin=v(*skin), haircol=v(*haircol))
+        self.COL = {COAT: coat, SHIRT: shirt, TIE: tie or scarf or (.1, .1, .1), SKIN: skin, HAIR: haircol, EYE: (.55, .53, .50), SHADES: (.008, .008, .009), SHOE: (.018, .013, .010), TROUS: trousers, BTN: (.42, .28, .09) if uniform else (.03, .025, .02), FELT: beret or (.1, 0, 0), RIB: (.3, .05, .05), SOLE: (.012, .011, .010), STRAP: (.02, .018, .016)}
+        self.ROUGH = {COAT: rough, SHIRT: .88, TIE: .80, SKIN: .52, HAIR: .62, EYE: .12, SHADES: .08, SHOE: .30, TROUS: .90, BTN: .35, FELT: .95, RIB: .85, SOLE: .8, STRAP: .5}
+
+    def sdf(self, P):
+        x, y, z = P.T; M = P.copy(); M[:, 0] = np.abs(x); mx = M[:, 0]; big = np.full(len(P), 9.0, F); D = []
+        def add(d, part): D.append((d.astype(F), part))
+        # ---- shirt under the coat
+        t = ell(P, (0, 1.30, 0), (.166, .20, .108)); t = smin(t, ell(P, (0, 1.415, -.008), (.172, .10, .092)), .06); t = smin(t, ell(P, (0, 1.12, .004), (.150, .18, .104)), .06)
+        t = smin(t, cap(M, (.02, 1.535, -.018), (.165, 1.462, -.01), .052, .052), .04)
+        col = np.maximum(np.abs(np.hypot(x / 1.0, (z + .012) / 1.05) - .066 - .10 * np.maximum(1.53 - y, 0)) - .0045, np.abs(y - 1.535 - z * .12) - .024); add(smin(t, col, .004), SHIRT)
+        if self.tie: add(np.maximum(np.maximum(t - .0075, mx - .013 - np.clip((1.50 - y) * .085, 0, .026)), np.maximum(y - 1.525, -z)), TIE)
+        # ---- coat: body, sleeves, skirt
+        c = ell(P, (0, 1.30, 0), (.186, .21, .128)); c = smin(c, ell(P, (0, 1.415, -.008), (.188, .105, .107)), .06); c = smin(c, ell(P, (0, 1.10, .004), (.170, .20, .121)), .06)
+        c = smin(c, cap(M, (.03, 1.540, -.018), (.172, 1.468, -.01), .058, .060), .04); c = smin(c, ell(M, SH + v(-.008, 0, 0), (.082, .083, .082)), .04)
+        c += folds(P, v(.2, .97, 0), .0035 + .003 * gate(P, v(0, 1.02, 0), .14), 11) * (np.abs(c) < .05)
+        c = smin(c, arm(P, M) - .0065, .035)
+        k = np.clip(1.02 - y, 0, 1); an = np.arctan2(x, z); wave = .010 * sm(1.0, .62, y) * np.sin(an * 8 + 2.2 * noise(P * v(5, 2, 5)) + 1.3)
+        e = (np.hypot(x / (.176 + .125 * k), (z + .004) / (.127 + .125 * k)) - 1) * (.15 + .1 * k) + wave
+        sk = smax(np.abs(e) - .0065, np.maximum(self.hem - y, y - 1.06), .004)
+        if self.open_: sk = np.where(z > 0, smax(sk, .010 + .16 * k * k - np.abs(x - .004), .006), sk)  # hangs open below the waist
+        c = smin(c, sk, .012)
+        if self.open_:
+            w = (y - 1.235) * .42; cut = np.maximum(mx - np.clip(w, 0, .085), -z + .01); c = smax(c, -np.maximum(cut, 1.235 - y), .004)
+            lap = (mx > w - .004) & (mx < w + .058 - .04 * np.abs(y - 1.42) * 2) & (y > 1.24) & (y < 1.50) & (z > .02); c -= .0065 * lap * sm(0, .01, mx - w + .004)
+        else:
+            c = smin(c, np.maximum(np.abs(np.hypot(x, (z + .012) / 1.05) - .071) - .007, np.abs(y - 1.540 - z * .10) - .030), .010); c += .0035 * ((np.abs(x - .018) < .0022) & (z > 0) & (y < 1.52) & (y > self.hem))
+        pk = (np.abs(y - 1.045 + .10 * (mx - .11)) < .004) & (np.abs(mx - .115) < .055) & (z > .02); c += .0035 * pk
+        add(c, COAT)
+        ys = (1.47, 1.40, 1.33, 1.26, 1.19) if self.uniform else (1.19, 1.08, .97) if self.open_ else (1.42, 1.28, 1.14, 1.0, .86)
+        for b in ys:
+            g = np.where(np.abs(P[:, 1] - b) < .03, np.abs(np.hypot(x - (.034 if self.open_ else .030), y - b)) - (.0085 if self.uniform else .0095), 9); add(np.maximum(np.maximum(g, c - .0045), -z), BTN)
+        if self.uniform:
+            add(np.maximum(box(M, (.150, 1.512, -.012), (.052, .010, .026), .006, rot(z=-22)), big * 0 - 9), BTN); rb = np.maximum(np.maximum(np.abs(x - .092) - .034, np.abs(y - 1.365) - .012), np.maximum(c - .0045, -z)); add(rb, RIB)
+            be = (np.hypot(x / .182, (z + .002) / .133) - 1) * .15; add(np.maximum(np.abs(be) - .009, np.abs(y - 1.055) - .023), STRAP); add(box(P, (0, 1.055, .141), (.026, .021, .006), .003), BTN)
+        if self.scarf:
+            a = np.arctan2(x, z + .01); rr = np.hypot(np.hypot(x / .92, (z + .012) / 1.05) - .088, (y - 1.528 + .10 * (z + .01) - .010 * np.cos(a * 2))) - .025; rr += .0055 * np.sin(y * 210 + a * 5 + 3 * noise(P * 14)) ; add(rr, TIE)
+            zf = z - (.112 + .06 * np.clip(1.5 - y, 0, .3)); add(np.maximum(np.maximum(np.abs(zf + .18 * x * x) - .011 + .002 * np.sin(x * 260), np.abs(x - .030 - .05 * (1.5 - y)) - .036), np.maximum(y - 1.52, 1.20 - y)), TIE)
+        if self.hood: hd = np.abs(ell(P, (0, 1.497, -.072), (.128, .070, .078))) - .010; add(np.maximum(hd, np.maximum(y - 1.545, -z - .16)) + .006 * noise(P * 16), COAT)
+        # ---- trousers, shoes
+        l = cap(M, HIP + v(.002, 0, -.004), KN, .092, .064); l = smin(l, cap(M, KN, v(.125, .13, -.022), .064, .058), .03); l = smin(l, ell(M, (.124, .10, -.012), (.060, .045, .072)), .03)
+        pv = ell(P, (0, .965, -.004), (.160, .125, .112)); pv = smin(pv, ell(M, (.072, .93, -.042), (.086, .10, .084)), .05); l = smin(l, pv, .05); l += folds(P, v(.1, .99, .1), .0040 + .006 * gate(M, KN, .09) + .007 * gate(M, v(.125, .14, -.01), .07), 23) * (np.abs(l) < .06); l = smax(l, .062 - y, .006); add(l, TROUS)
+        b = ell(M, (.127, .055, -.032), (.040, .050, .050)); b = smin(b, ell(M, (.133, .040, .075), (.044, .038, .098)), .035); b = smax(b, .018 - y, .005); b += .0010 * ((np.abs(z - .118) < .002) & (y > .03)); add(b, SHOE)
+        c2 = np.abs((z - .030) / .142); w2 = .043 + .006 * sm(-.02, .08, z) - .006 * sm(.0, -.08, z); so = (np.hypot((mx - .131) / w2, c2 ** 1.6) - 1) * .044; add(smax(so, np.abs(y - .012) - .012, .004), SOLE)
+        # ---- hands
+        nh = np.linalg.norm(M - WR, axis=1) < .24; g = big.copy()
+        for right in (True, False):
+            m = nh & ((x < 0) == right)
+            if m.any(): g[m] = hand((M[m] - WR) @ HANDM, right)[0]
+        add(g, SKIN)
+        # ---- head
+        if True:
+            h = ell(P, (0, 1.728, -.014), (.0745, .092, .0945)); h = smin(h, ell(P, (0, 1.668, .020), (.0585, .064, .067)), .03); h = smin(h, ell(P, (0, 1.627, .034), (.0475, .034, .052)), .025)
+            h = smin(h, ell(P, (0, 1.6045, .070), (.0195, .0125, .014)), .018); h = smin(h, ell(M, (.043, 1.675, .056), (.021, .016, .022)), .02); h = smin(h, cap(M, (.010, 1.7155, .087), (.043, 1.7175, .066), .0085, .0075), .012)
+            h = smax(h, -ell(M, (.031, 1.6960, .098), (.0185, .0110, .017)), .010)
+            n = cap(P, (0, 1.706, .087), (0, 1.668, .110), .0072, .0095); n = smin(n, ell(P, (0, 1.6612, .1135), (.0108, .0095, .0105)), .008); n = smin(n, ell(M, (.0112, 1.6575, .1010), (.0076, .0070, .0098)), .006); n = smax(n, -ell(M, (.0064, 1.6510, .1055), (.0034, .0040, .0065)), .003); h = smin(h, n, .010)
+            h = smin(h, ell(P, (0, 1.6358, .0925), (.0235, .0052, .0085)), .006); h = smin(h, ell(P, (0, 1.6262, .0915), (.0200, .0060, .0085)), .006); h = smax(h, -ell(P, (0, 1.6312, .1040), (.0230, .0013, .0120)), .0025)
+            ea = ell(M, (.0775, 1.688, -.010), (.0080, .0300, .0185), rot(y=18, z=-8)); ea = smax(ea, -ell(M, (.0860, 1.690, -.006), (.0055, .0205, .0110)), .004); h = smin(h, ea, .006)
+            h = smin(h, cap(P, (0, 1.45, -.020), (0, 1.62, -.014), .062, .054), .03); h = smin(h, cap(P, (0, 1.548, .038), (0, 1.568, .040), .010, .010), .02)
+            ball = ell(M, (.0310, 1.6952, .0745), (.0124, .0124, .0124)); lid = smax(ball - .0024, -ell(M, (.0310, 1.6950, .0920), (.0126, .0050, .0170)), .0012); h = smin(h, lid, .004); h += .0005 * noise(P * 120) + .0004 * noise(P * 260)
+            if self.beard:
+                be = np.maximum(np.maximum(y - 1.654 - .05 * sm(.035, .062, mx), 1.590 - y), np.maximum(-.012 - z, -ell(P, (0, 1.6310, .100), (.0265, .0100, .02)))); add(smax(h - .0042 - .0016 * noise(P * v(170, 80, 170)), be, .006), HAIR)
+            if self.moustache: add(ell(M, (.0135, 1.6440, .0985), (.0170, .0050, .0070), rot(z=-13)) + .0009 * noise(P * v(260, 90, 120)), HAIR)
+            hl = 1.770 - .040 * sm(.066, .030, z) - .012 * sm(.030, .055, mx) - .098 * sm(-.020, -.085, z); cr = ell(P, (0, 1.7315, -.0165), (.0800, .0975, .1010)) - .0017 * noise(P * v(200, 60, 55)) - .0010 * noise(P * v(330, 90, 90))
+            if self.hair == 'bald': add(smax(smax(cr + .004, hl - .012 - y, .006), y - 1.728 + .10 * z, .010), HAIR)
+            elif self.hair: add(smax(cr, hl - y, .008), HAIR)
+            add(h, SKIN); add(ball, EYE)
+            if self.shades:
+                q = np.maximum(np.maximum(np.abs(mx - .0325) - .0210, np.abs(y - 1.6945 - .05 * (mx - .03)) - .0155), np.abs(z - .1045 + 2.2 * mx * mx * 3) - .0032); add(q, SHADES); add(np.minimum(cap(M, (0, 1.6990, .1075), (.013, 1.6985, .1055), .0028), cap(M, (.0520, 1.6990, .0860), (.0800, 1.7010, -.0050), .0030)), SHADES)
+            if self.beret:
+                q = (P - v(.010, 1.788, -.014)) @ rot(z=-13, x=-6); bt = ell(q, (.018, 0, 0), (.122, .030, .124)); bt = smin(bt, ell(q, (0, -.014, 0), (.093, .026, .108)), .02) + .0030 * noise(P * 22); add(smax(bt, 1.757 - .012 * sm(0, -.08, z) - y, .004), FELT); add(np.maximum(np.abs(ell(P, (0, 1.728, -.015), (.0835, .1, .1035))) - .0040, np.abs(y - 1.762) - .0085), STRAP); add(ell(P, (.046, 1.786, .079), (.0105, .0130, .0050)), BTN)
+        d = np.stack([a for a, _ in D]); i = d.argmin(0)
+        return d[i, np.arange(len(P))], np.array([p for _, p in D])[i]
+
+    def paint(self, P, n, part, ao):
+        C = np.zeros((26, 3), F); R = np.zeros(26, F)
+        for k, c in self.COL.items(): C[k] = c; R[k] = self.ROUGH[k]
+        x, y, z = P.T; mx = np.abs(x); col = C[part].copy(); rough = R[part].copy(); f = fbm(P * 9, 4); g = fbm(P * 55 + 5, 3); cloth = np.isin(part, [COAT, SHIRT, TIE, TROUS, FELT, RIB])
+        col *= np.where(cloth, 1 + .10 * f + .16 * g, 1)[:, None]; col *= np.where(cloth, .70 + np.clip(ao - .55, 0, 1) * .75, 1)[:, None]
+        wool = part == COAT; col[wool] *= (1 + .07 * np.sign(np.sin((x + y) * 900)) * np.sin((x - y) * 420))[wool, None]
+        # skin: blood near the surface, pores, stubble, brows, lips
+        s = part == SKIN; head = s & (y > 1.50); M = np.stack([mx, y, z], 1); q = col[s]; p = M[s]
+        q *= (1 + .10 * f + .10 * g)[s, None]; red = .55 * gate(p, v(.040, 1.664, .078), .024) + .60 * gate(p, v(0, 1.661, .115), .016) + .50 * gate(p, v(.080, 1.688, -.01), .026) + .25 * gate(p, v(.031, 1.688, .09), .014); q *= 1 + red[:, None] * v(.22, -.16, -.20)
+        lip = np.clip(1 - ell(p * v(1, 1, 1), (0, 1.6310, .096), (.0240, .0098, .014)) * 0 - 1, 0, 1) + (np.hypot(p[:, 0] / .0235, (p[:, 1] - 1.6310) / .0088) < 1) * (p[:, 2] > .080); q *= 1 + np.clip(lip, 0, 1)[:, None] * v(-.12, -.42, -.38)
+        st = sm(1.660, 1.640, p[:, 1]) * sm(1.555, 1.590, p[:, 1]) * sm(-.005, .025, p[:, 2]) * (lip < .5) * np.clip(.55 + 1.1 * noise(P[s] * 420), 0, 1); q *= (1 - .34 * st * (0 if self.beard else 1))[:, None]
+        br = np.abs(p[:, 1] - 1.7205 - .06 * (p[:, 0] - .010) + 1.9 * (p[:, 0] - .026) ** 2 * 4) < .0044; br &= (p[:, 0] > .009) & (p[:, 0] < .050) & (p[:, 2] > .050); q[br] = self.haircol * (.55 + .5 * np.clip(noise(P[s][br] * v(420, 160, 200)) + .5, 0, 1))[:, None]
+        q *= (.42 + .62 * np.clip(ao[s] * 1.25, 0, 1))[:, None]; col[s] = q; rough[s] = np.clip(.50 + .10 * g[s] - .10 * gate(p, v(0, 1.70, .10), .05) + .2 * br, .2, 1)
+        ha = part == HAIR; col[ha] *= (.60 + .85 * np.clip(noise(P[ha] * v(300, 70, 80)) + .45, 0, 1.2))[:, None]
+        ey = part == EYE; q = (M[ey] - v(.0310, 1.6952, .0745)) / .0124; r = np.hypot(q[:, 0] + .02, q[:, 1] - .02); col[ey] = np.where((r < .20)[:, None], .004, np.where((r < .47)[:, None], v(.10, .065, .035) * (.7 + .9 * r[:, None]), v(.52, .48, .45) * (1 - .35 * np.clip(r - .7, 0, 1))[:, None]))
+        if self.uniform: rb = part == RIB; k = ((x[rb] - .058) / .0136).astype(int) % 5; col[rb] = np.array([(.30, .02, .02), (.03, .06, .22), (.36, .26, .05), (.05, .16, .06), (.40, .40, .38)], F)[k]
+        dust = .30 * sm(.20, .0, y) * np.clip(.6 + f, 0, 1); col += (v(.14, .12, .09) - col) * dust[:, None]
+        return np.clip(col, 0, 1), np.clip(rough + .06 * g, .05, 1), np.zeros(len(P), F)
+
+    def weights(self, P):
+        part = np.concatenate([self.sdf(c)[1] for c in np.array_split(P, 8)]); x, y, z = P.T; M = P.copy(); M[:, 0] = np.abs(x); mx = M[:, 0]; W = np.zeros((len(P), len(ORDER)), F); ix = {b: i for i, b in enumerate(ORDER)}
+        s1, s2 = sm(1.00, 1.10, y), sm(1.12, 1.26, y); nk, hd = sm(1.485, 1.565, y), sm(1.555, 1.625, y); top = np.isin(part, [HAIR, EYE, SHADES, FELT]) | ((part == SKIN) & (y > 1.63) & (mx < .12)); nk = np.where(top, 1, nk); hd = np.where(top, 1, hd)
+        low = np.isin(part, [COAT, TIE, BTN, RIB]); nk = np.where((mx > .10) | low, 0, nk); hd = np.where((mx > .12) | low, 0, hd)
+        t = (M - SH) @ ARM; perp = np.linalg.norm(M - SH - t[:, None] * ARM, axis=1); am = sm(-.045, .055, t) * sm(.18, .11, perp); am = np.where(t > .16, 1, am) * (mx > .13); skirt = (part == COAT) & (y < 1.0) & (mx < .33); am = np.where((y < .85) | skirt | np.isin(part, [TROUS, SHOE, SOLE, STRAP, RIB, TIE]), 0, am); am = np.where((part == BTN) & (mx < .2), 0, am)
+        e = sm(-.045, .045, ((M - EL) @ norm(ARM + FORE))); w = sm(-.022, .012, (M - WR) @ FORE); lg = sm(.985, .845, y); lg = np.where(skirt, .72 * sm(1.0, .62, y), lg); lg = np.where(np.isin(part, [BTN]) & (y > .8), .25 * sm(1.0, .7, y), lg); lg *= 1 - am; body = (1 - am) * (1 - lg)
+        kn = np.where(skirt, .22 * sm(KN[1] + .16, KN[1] - .02, y), sm(KN[1] + .06, KN[1] - .06, y)); ft = np.where(skirt, 0, sm(.15, .09, y)); wide = np.where(skirt, .10, .025)
+        W[:, ix['hips']] = body * (1 - s1); W[:, ix['spine']] = body * s1 * (1 - s2); W[:, ix['chest']] = body * s1 * s2 * (1 - nk); W[:, ix['neck']] = body * s2 * nk * (1 - hd); W[:, ix['head']] = body * s2 * nk * hd; k = np.clip((x / wide + 1) / 2, 0, 1); k = k * k * (3 - 2 * k)
+        for s, sd in (('L', k), ('R', 1 - k)):
+            W[:, ix['arm' + s]] = am * sd * (1 - e); W[:, ix['fore' + s]] = am * sd * e * (1 - w); W[:, ix['hand' + s]] = am * sd * e * w; W[:, ix['leg' + s]] = lg * sd * (1 - kn); W[:, ix['shin' + s]] = lg * sd * kn * (1 - ft); W[:, ix['foot' + s]] = lg * sd * kn * ft
+        J = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, J, 1); return J, w4 / np.maximum(w4.sum(1, keepdims=True), 1e-6)
+
+PEOPLE = dict(
+    nery=dict(scarf=(.20, .016, .016), hair='short', haircol=(.20, .19, .18), beard=1, shades=True),
+    kessel=dict(hem=.60, open_=False, coat=(.62, .40, .030), hair='bald', haircol=(.075, .055, .040), moustache=True, hood=True, skin=(.50, .30, .215), rough=.42, trousers=(.045, .042, .036)),
+    brandt=dict(hem=.88, open_=False, coat=(.58, .56, .51), hair='short', haircol=(.27, .26, .25), moustache=True, uniform=True, beret=(.105, .010, .014), skin=(.44, .255, .175), trousers=(.50, .48, .44)),
+    varela=dict(hem=.90, coat=(.016, .020, .034), shirt=(.55, .55, .54), tie=(.20, .02, .025), hair='short', haircol=(.018, .015, .013), skin=(.40, .235, .155), trousers=(.016, .020, .034), rough=.86),
+)
+
 if __name__ == '__main__':
     kind, out = sys.argv[1:3]; q = float(sys.argv[3]) if len(sys.argv) > 3 else 1
-    if kind == 'guard': build(Guard(), (-.75, -.01, -.24), (.75, 1.86, .25), .0036 * q, 26000, int(2048 / q), out, BONES)
+    if kind in PEOPLE: build(Civil(**PEOPLE[kind]), (-.75, -.01, -.27), (.75, 1.87, .27), .0034 * q, 24000, int(2048 / q), out, BONES)
+    elif kind == 'guard': build(Guard(), (-.75, -.01, -.24), (.75, 1.86, .25), .0036 * q, 26000, int(2048 / q), out, BONES)
     else: build(Arms(), (-.75, .85, -.14), (.75, 1.52, .18), .0026 * q, 14000, int(2048 / q), out, BONES)

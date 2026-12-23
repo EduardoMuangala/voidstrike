@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARSENAL, type GunId, type Weapon } from './arsenal';
 import { MOVING, SHADE, type Level } from './level';
 import { Rig } from './rig';
 import type { Sound } from './sound';
@@ -6,11 +7,13 @@ import type { Sound } from './sound';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const E = (x: number, y: number, z = 0) => new THREE.Euler(x, y, z, 'YXZ');
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
+const half = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
+/** Radians per count of the mouse at sensitivity 1: a full turn takes about 15 cm with an ordinary mouse. */
+const COUNT = 0.00105;
 /** Fixed kick pattern (yaw, pitch) in milliradians, so it can be learned and countered. */
 const RECOIL: [number, number][] = [[1, 9], [2, 11], [-2, 12], [-4, 11], [-5, 9], [-3, 8], [2, 8], [5, 7], [7, 6], [6, 6], [2, 6], [-3, 6], [-7, 5], [-7, 5], [-3, 5], [3, 5], [6, 5], [4, 5]];
-const SIGHT = V(0, 0.1105, 0.045);
-const MAG = 30;
+const SWAP = 0.62, BREATH = 4.5;
 // reflector sight: the dot sits at infinity, so it only shows where the bore points
 const PANE = new THREE.PlaneGeometry(0.034, 0.0345);
 const GLASS = new THREE.ShaderMaterial({
@@ -20,6 +23,9 @@ const GLASS = new THREE.ShaderMaterial({
 });
 
 export interface Keys { f: number; r: number; lean: number; run: boolean; crouch: boolean; ads: boolean; fire: boolean }
+export interface Gear { root: THREE.Object3D; mag: THREE.Object3D | null }
+/** How the player likes to aim. */
+export interface Taste { sens: number; aim: number; invert: boolean; fov: number }
 
 export class Player {
   pos = V(0, 0, 1.1);
@@ -28,8 +34,6 @@ export class Player {
   yaw = 0;
   pitch = 0;
   hp = 100;
-  ammo = MAG;
-  reserve = 90;
   torch = false;
   ads = 0;
   noise = 0;
@@ -38,8 +42,36 @@ export class Player {
   rig: Rig;
   probe = Array.from({ length: 6 }, () => V());
   spot = new THREE.SpotLight(0xf1f6ff, 0, 34, 0.40, 0.55, 2);
-  onFire?: (muzzle: THREE.Vector3, dir: THREE.Vector3) => void;
-  private mag: THREE.Object3D;
+  taste: Taste = { sens: 1, aim: 1, invert: false, fov: 86 };
+  /** One shot: where it leaves, and where every pellet goes. */
+  onFire?: (w: Weapon, muzzle: THREE.Vector3, dirs: THREE.Vector3[]) => void;
+  /** Both hands off the gun, which then hangs on its sling. */
+  free = false;
+  /** Where the free hands go, in the world. */
+  reach: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
+  /** Neither walks nor turns. */
+  busy = false;
+  /** Pulls a body along. */
+  load = false;
+  /** Health that comes back per second. */
+  regen = 14;
+  /** Left arm winds up and throws. */
+  toss = 0;
+  /** Jolt of the whole picture from shots and blasts. */
+  jar = 0;
+  weapon: Weapon = ARSENAL.carbine;
+  /** What can be drawn, first the main gun. */
+  carry: GunId[] = ['carbine', 'pistol'];
+  zoom = 0;
+  /** Seconds of held breath left. */
+  breath = BREATH;
+  steady = false;
+  private winded = 0;
+  private gear: Partial<Record<GunId, Gear>>;
+  private stock: Record<string, { ammo: number; reserve: number }> = {};
+  private next: GunId | null = null;
+  private swapT = 0;
+  private stow = 0;
   /** Recoil still to be handed to the camera, and jolts that wear off by themselves. */
   private push = new THREE.Vector2();
   private jolt = 0;
@@ -55,7 +87,6 @@ export class Player {
   private roll = 0;
   private reloadT = 0;
   private wall = 0;
-  private shock = 0;
   private hurtT = 9;
   private t = 0;
   private sway = new THREE.Vector2();
@@ -64,18 +95,22 @@ export class Player {
   private run = 0;
   private dead = 0;
   private latch = false;
-
+  private tossV = 0;
+  private fov = 86;
   private level: Level;
   private snd: Sound;
-  constructor(arms: THREE.Object3D, gun: THREE.Object3D, mag: THREE.Object3D, level: Level, snd: Sound) {
+
+  constructor(arms: THREE.Object3D, gear: Partial<Record<GunId, Gear>>, level: Level, snd: Sound) {
     this.level = level;
     this.snd = snd;
     this.rig = new Rig(arms);
-    this.mag = mag;
-    this.gun.add(gun, mag);
-    const glass = new THREE.Mesh(PANE, GLASS);
-    glass.position.copy(SIGHT);
-    this.gun.add(glass);
+    this.gear = gear;
+    for (const k in gear) {
+      const g = gear[k as GunId]!, w = ARSENAL[k as GunId];
+      if (w.pane) { const glass = new THREE.Mesh(PANE, GLASS); glass.position.copy(w.pane.at); glass.scale.setScalar(w.pane.size); g.root.add(glass); }
+      this.stock[k] = { ammo: w.size, reserve: w.reserve };
+      this.gun.add(g.root);
+    }
     this.spot.castShadow = true;
     this.spot.shadow.mapSize.set(1024, 1024);
     this.spot.shadow.camera.near = 0.25;
@@ -86,50 +121,99 @@ export class Player {
     this.spot.position.set(0.034, 0.05, 0.42);
     this.spot.target.position.set(0.02, 0.05, 8);
     this.gun.add(this.spot, this.spot.target);
+    this.show();
   }
 
+  get ammo() { return this.stock[this.weapon.id].ammo; }
+  set ammo(n: number) { this.stock[this.weapon.id].ammo = n; }
+  get reserve() { return this.stock[this.weapon.id].reserve; }
+  set reserve(n: number) { this.stock[this.weapon.id].reserve = n; }
+  get speed() { return Math.hypot(this.vel.x, this.vel.z); }
+  /** Looks through the telescope. */
+  get scoped() { return this.weapon.scope && this.ads > 0.9 && this.reloadT <= 0 && this.hp > 0; }
+  get magnification() { return this.weapon.zoom[Math.min(this.zoom, this.weapon.zoom.length - 1)]; }
+  get reloading() { return this.reloadT > 0; }
+
+  /** Takes these guns along, the first one in hand. */
+  outfit(ids: GunId[], part: number) {
+    this.carry = ids;
+    for (const k in this.stock) { const w = ARSENAL[k as GunId]; this.stock[k] = { ammo: w.size, reserve: Math.round((w.reserve * part) / w.size) * w.size }; }
+    this.weapon = ARSENAL[ids[0]];
+    this.show();
+  }
+  private show() { for (const k in this.gear) this.gear[k as GunId]!.root.visible = k === this.weapon.id; }
+  /** Draws another gun. */
+  draw(id?: GunId) {
+    const to = id ?? this.carry[(this.carry.indexOf(this.next ?? this.weapon.id) + 1) % this.carry.length];
+    if (!to || to === (this.next ?? this.weapon.id) || this.free || this.hp <= 0) return;
+    this.reloadT = 0;
+    this.next = to;
+    if (this.swapT <= 0) this.swapT = SWAP;
+    this.snd.rack();
+  }
+  /** The wheel: enlargement while aiming, otherwise the other gun. */
+  wheel(up: boolean) {
+    if (this.ads < 0.5) { this.draw(); return; }
+    const z = Math.max(0, Math.min(this.weapon.zoom.length - 1, this.zoom + (up ? 1 : -1)));
+    if (z !== this.zoom) { this.zoom = z; this.snd.click(0, 3400, 0.25); }
+  }
+
+  /** Counts from the mouse. The same movement of the hand covers the same part of the picture at any enlargement. */
   look(dx: number, dy: number) {
-    if (this.hp <= 0) return;
-    const k = 1 - this.ads * 0.45;
+    if (this.hp <= 0 || this.busy) return;
+    const q = this.taste, k = COUNT * q.sens * (1 + (q.aim - 1) * this.ads) * (half(this.fov) / half(q.fov)), y = dy * k * (q.invert ? -1 : 1);
     this.yaw -= dx * k;
-    this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch + dy * k));
+    this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch + y));
     this.sway.x += dx * k;
-    this.sway.y += dy * k;
+    this.sway.y += y;
+  }
+
+  /** Moves to a place and turns, a little every frame. */
+  glide(p: THREE.Vector3, yaw: number, dt: number) {
+    const k = 1 - Math.exp(-dt * 11);
+    this.pos.x += (p.x - this.pos.x) * k;
+    this.pos.z += (p.z - this.pos.z) * k;
+    this.yaw += Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * k;
+    this.pitch += (0.12 - this.pitch) * k;
   }
 
   reload() {
-    if (this.reloadT > 0 || this.ammo >= MAG + 1 || !this.reserve || this.hp <= 0) return;
-    this.reloadT = 2.35;
-    this.snd.reload();
+    const w = this.weapon;
+    if (this.free || this.swapT > 0 || this.reloadT > 0 || this.ammo >= w.size + (w.single ? 0 : 1) || !this.reserve || this.hp <= 0) return;
+    this.reloadT = w.reload;
+    if (w.single) this.snd.click(0.12, 1500, 0.7); else this.snd.reload(w.reload / 2.35);
   }
 
   hurt(d: number) {
     this.hp = Math.max(0, this.hp - d);
     this.hurtT = 0;
-    this.shock = 1;
-    this.roll += (Math.random() - 0.5) * 0.25;
-    this.jolt += (Math.random() - 0.5) * 0.09;
+    this.jar = Math.min(1.6, this.jar + 0.9);
+    this.roll += (Math.random() - 0.5) * 0.30;
+    this.jolt += (Math.random() - 0.5) * 0.12;
     this.snd.hit();
   }
+  /** A pressure wave from something that went off. */
+  rock(k: number) { this.jar = Math.min(2.4, this.jar + k * 2.4); this.roll += (Math.random() - 0.5) * 0.35 * k; this.jolt += (Math.random() - 0.3) * 0.20 * k; }
 
   update(k: Keys, cam: THREE.PerspectiveCamera, dt: number) {
+    const w = this.weapon, alive = this.hp > 0;
     this.t += dt;
-    const alive = this.hp > 0;
     this.hurtT += dt;
-    if (alive && this.hurtT > 5) this.hp = Math.min(100, this.hp + dt * 14);
-    this.shock *= Math.exp(-dt * 6);
+    if (alive && this.hurtT > 5) this.hp = Math.min(100, this.hp + dt * this.regen);
 
     // ---- movement
-    const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive;
+    this.stow = damp(this.stow, this.free ? 1 : 0, 9, dt);
+    const aiming = k.ads && alive && !this.free && this.reloadT <= 0 && this.swapT <= 0;
+    const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && !this.free;
     this.run = damp(this.run, run ? 1 : 0, 8, dt);
     this.crouch = damp(this.crouch, k.crouch ? 1 : 0, 9, dt);
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
-    const sp = alive ? (run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0;
-    const w = V(-k.r, 0, k.f);
-    if (w.lengthSq() > 1) w.normalize();
-    w.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
-    this.vel.x = damp(this.vel.x, w.x, 10, dt);
-    this.vel.z = damp(this.vel.z, w.z, 10, dt);
+    const sp = alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0;
+    const go = V(-k.r, 0, k.f);
+    if (go.lengthSq() > 1) go.normalize();
+    go.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
+    this.vel.x = damp(this.vel.x, go.x, 10, dt);
+    this.vel.z = damp(this.vel.z, go.z, 10, dt);
     this.pos.addScaledVector(this.vel, dt);
     const h = 1.62 - this.crouch * 0.62;
     this.level.resolve(this.pos, 0.28, 0.28, h + 0.1);
@@ -139,36 +223,44 @@ export class Player {
     this.noise = v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
     if (Math.floor(this.stride) !== s0 && v > 0.4) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
 
-    this.ads = damp(this.ads, k.ads && alive && this.reloadT <= 0 && this.run < 0.4 ? 1 : 0, 11, dt);
+    this.ads = damp(this.ads, aiming && this.run < 0.4 ? 1 : 0, w.scope ? 8.5 : w.id === 'pistol' ? 14 : 11, dt);
+    if (this.ads < 0.05 && !k.ads) this.zoom = 0;
+    // Shift while aiming holds the breath, for as long as there is air
+    const hold = k.run && this.ads > 0.7 && this.winded <= 0 && alive;
+    if (hold && !this.steady) this.snd.breath(true);
+    if (!hold && this.steady) this.snd.breath(false);
+    this.steady = hold;
+    if (hold) { if ((this.breath -= dt) <= 0) { this.winded = 2.5; this.breath = 0; } } else { this.winded -= dt; if (this.winded <= 0) this.breath = Math.min(BREATH, this.breath + dt * 1.6); }
+    const calm = hold ? 0.10 : this.winded > 0 ? 1.8 : 1;
+
     // the kick reaches the camera over a few frames, so it climbs instead of jumping
-    const give = 1 - Math.exp(-dt * 30);
+    const give = 1 - Math.exp(-dt * 34);
     this.yaw += this.push.x * give;
     this.pitch = Math.max(-1.25, this.pitch - this.push.y * give);
     this.push.multiplyScalar(1 - give);
     this.jolt *= Math.exp(-dt * 5);
+    this.jar *= Math.exp(-dt * 10);
 
     // ---- camera on the chest rig: steps, breath and a loose mount
     const ph = this.stride * Math.PI, mv = Math.min(1, v / 2.4), q = 1 - this.ads * 0.6;
     const br = Math.sin(this.t * 1.55);
     const jit = (f: number, o: number) => Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 2.17 + o * 3) * 0.4;
+    // the mount rattles: fast, uneven and gone in a tenth of a second
+    const jr = this.jar * (this.scoped ? 0.35 : 1), rat = (f: number, o: number) => jr * (Math.sin(this.t * f + o) + 0.6 * Math.sin(this.t * f * 1.63 + o * 2.1));
     if (!alive) this.dead = Math.min(1, this.dead + dt * 1.5);
     const fall = this.dead * this.dead * (3 - 2 * this.dead);
     const side = V(-1, 0, 0).applyAxisAngle(V(0, 1), this.yaw);
     const lx = this.lean * 0.36;
-    let ox = side.clone().multiplyScalar(lx + Math.sin(ph) * 0.022 * mv * q);
+    let ox = side.clone().multiplyScalar(lx + Math.sin(ph) * 0.022 * mv * q + rat(83, 1) * 0.004);
     const from = V(this.pos.x, h * 0.95, this.pos.z), od = ox.length();
     if (od > 0.05) { const b = this.level.raycast(from, ox.clone().normalize(), od + 0.2); if (b) ox = ox.normalize().multiplyScalar(Math.max(0, b.t - 0.2)); }
-    this.eye.set(this.pos.x + ox.x, h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004, this.pos.z + ox.z);
+    this.eye.set(this.pos.x + ox.x, h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
     this.eye.y += (0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);
-    const cr = this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + fall * 1.25;
+    const cr = this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
     const cq = new THREE.Quaternion().setFromEuler(E(
-      (this.pitch + this.jolt) * (1 - fall) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.10 - fall * 0.10,
-      this.yaw + Math.cos(ph) * 0.007 * mv * q + jit(0.9, 5) * 0.0028 * q, cr));
-    cam.position.copy(this.eye);
-    cam.quaternion.copy(cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
-    const fov = 86 - this.ads * 16 + this.run * 4;
-    if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
+      (this.pitch + this.jolt) * (1 - fall) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
+      this.yaw + Math.cos(ph) * 0.007 * mv * q + jit(0.9, 5) * 0.0028 * q + rat(79, 3) * 0.0085, cr));
 
     // ---- weapon
     this.cd -= dt;
@@ -177,66 +269,98 @@ export class Player {
     this.kickV += (-this.kick * 420 - this.kickV * 26) * dt;
     this.kick += this.kickV * dt;
     this.sway.multiplyScalar(Math.exp(-dt * 11));
-    const sx = Math.max(-0.16, Math.min(0.16, this.sway.x * 0.35)), sy = Math.max(-0.12, Math.min(0.12, this.sway.y * 0.35));
-    const hip = 1 - this.ads, rl = this.reloadT > 0 ? Math.sin(Math.min(1, (2.35 - this.reloadT) / 0.4) * Math.PI / 2) * Math.min(1, this.reloadT / 0.35) : 0;
+    if (this.swapT > 0) {
+      const b = this.swapT;
+      this.swapT -= dt;
+      if (b > SWAP / 2 && this.swapT <= SWAP / 2 && this.next) { this.weapon = ARSENAL[this.next]; this.next = null; this.zoom = 0; this.show(); }
+    }
+    const sw = this.swapT > 0 ? Math.sin((this.swapT / SWAP) * Math.PI) : 0, low = Math.max(this.stow, sw);
+    this.toss = Math.max(0, this.toss - dt);
+    this.tossV = damp(this.tossV, this.toss > 0 ? 1 : 0, 16, dt);
+    const sx = Math.max(-0.16, Math.min(0.16, this.sway.x * 0.55)), sy = Math.max(-0.12, Math.min(0.12, this.sway.y * 0.55));
+    const R = w.reload, hip = 1 - this.ads, rl = this.reloadT > 0 ? Math.sin(Math.min(1, (R - this.reloadT) / (w.single ? 0.2 : 0.4)) * Math.PI / 2) * (w.single ? 1 : Math.min(1, this.reloadT / 0.35)) : 0;
     const aimF = V(0, 0, 1).applyEuler(E(this.pitch, this.yaw));
     const near = this.level.raycast(this.eye, aimF, 0.95);
     this.wall = damp(this.wall, near && alive ? Math.min(1, (0.95 - near.t) / 0.45) : 0, 12, dt);
-    const up = this.wall, rn = this.run;
+    const up = this.wall * (1 - this.stow), rn = this.run, drift = 0.0035 * (1 - this.ads * (w.scope ? 0.45 : 0.75)) * (this.ads > 0.5 ? calm : 1);
     this.lead = sx * hip * 0.8;
     this.gunQ.setFromEuler(E(
-      this.pitch + sy * hip * 0.8 - this.kick * (0.8 - this.ads * 0.42) + jit(1.4, 2) * 0.0035 * (1 - this.ads * 0.75) + Math.abs(Math.sin(ph)) * 0.010 * mv * hip - up * 1.05 + rn * 0.55 - rl * 0.32 + fall * 0.6,
-      this.yaw - sx * hip * 0.8 + jit(1.05, 7) * 0.0035 * (1 - this.ads * 0.75) + Math.cos(ph) * 0.010 * mv * hip + rn * 0.85 + up * 0.15 + rl * 0.10,
-      cr * 0.6 + this.ads * cr * 0.4 - sx * hip + rl * -0.42 - rn * 0.25 - hip * 0.05));
+      this.pitch + sy * hip * 0.8 - this.kick * (0.8 - this.ads * 0.42) + jit(1.4, 2) * drift + Math.abs(Math.sin(ph)) * 0.010 * mv * hip - up * 1.05 + rn * 0.55 - rl * 0.32 + fall * 0.6 + low * 0.95,
+      this.yaw - sx * hip * 0.8 + jit(1.05, 7) * drift + Math.cos(ph) * 0.010 * mv * (hip + (w.scope ? 0.25 : 0)) + rn * 0.85 + up * 0.15 + rl * 0.10,
+      cr * 0.6 + this.ads * cr * 0.4 - sx * hip + rl * -0.42 - rn * 0.25 - hip * 0.05 + this.tossV * 0.35));
     const g = this.gun;
     g.quaternion.copy(this.gunQ);
-    const off = V(-0.105, -0.185, 0.215).add(V(Math.cos(ph) * 0.010 * mv + sx * 0.10, -Math.abs(Math.sin(ph)) * 0.014 * mv + sy * 0.05 + br * 0.0025, 0)).add(V(0.05, -0.02, -0.06).multiplyScalar(rn)).add(V(0.03, -0.05, -0.12).multiplyScalar(up)).add(V(0.02, 0.055, 0.0).multiplyScalar(rl));
-    off.z -= this.kick * 0.45;
+    const off = V(-0.105, -0.185, 0.215).add(w.hip).add(V(Math.cos(ph) * 0.010 * mv + sx * 0.10, -Math.abs(Math.sin(ph)) * 0.014 * mv + sy * 0.05 + br * 0.0025, 0)).add(V(0.05, -0.02, -0.06).multiplyScalar(rn)).add(V(0.03, -0.05, -0.12).multiplyScalar(up)).add(V(0.02, 0.055, 0.0).multiplyScalar(rl)).add(V(0.03, -0.36, -0.10).multiplyScalar(low)).add(V(-0.02, -0.03, -0.05).multiplyScalar(this.tossV));
+    off.z -= this.kick * 0.60;
     off.applyQuaternion(new THREE.Quaternion().setFromEuler(E(this.pitch * 0.85, this.yaw, cr))).add(this.eye);
-    const line = V(0, 0, 1).applyQuaternion(this.gunQ).multiplyScalar(0.225 - this.kick * 0.35).add(this.eye).sub(SIGHT.clone().applyQuaternion(this.gunQ));
+    const line = V(0, 0, 1).applyQuaternion(this.gunQ).multiplyScalar(w.relief - this.kick * 0.45).add(this.eye).sub(w.sight.clone().applyQuaternion(this.gunQ));
     g.position.copy(off).lerp(line, this.ads * this.ads * (3 - 2 * this.ads) * (1 - up));
     if (fall) g.position.y -= fall * 0.25;
     g.updateMatrixWorld(true);
 
+    // through the telescope the picture is what the gun points at
+    const tube = this.scoped;
+    this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; });
+    this.rig.root.visible = !tube;
+    cam.position.copy(this.eye);
+    cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
+    const z = this.magnification, wide = this.taste.fov + this.run * 4, narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
+    const want = wide + (narrow - wide) * a;
+    this.fov = tube || Math.abs(this.fov - want) > 25 ? want : damp(this.fov, want, 22, dt);
+    const fov = this.fov + (tube ? 0 : Math.min(1.2, this.jar) * 2.6);
+    if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
+
     if (this.reloadT > 0) {
       this.reloadT -= dt;
-      if (this.reloadT <= 0) { const need = MAG + (this.ammo > 0 ? 1 : 0) - this.ammo, n = Math.min(need, this.reserve); this.ammo += n; this.reserve -= n; }
+      if (w.single && k.fire && this.ammo > 0) this.reloadT = 0;
+      else if (this.reloadT <= 0) {
+        const need = w.single ? 1 : w.size + (this.ammo > 0 ? 1 : 0) - this.ammo, n = Math.min(need, this.reserve);
+        this.ammo += n;
+        this.reserve -= n;
+        if (w.single && this.ammo < w.size && this.reserve) { this.reloadT = w.reload; this.snd.click(0.12, 1500, 0.7); }
+      }
     }
     if (!k.fire) this.latch = false;
-    if (k.fire && alive && this.cd <= 0 && this.reloadT <= 0 && this.run < 0.35 && up < 0.6) {
-      if (this.ammo > 0) this.shoot();
+    if (k.fire && alive && this.cd <= 0 && this.reloadT <= 0 && this.swapT <= 0 && this.toss <= 0 && this.run < 0.35 && up < 0.6 && this.stow < 0.25 && !(this.latch && !w.auto)) {
+      if (this.ammo > 0) { this.latch = true; this.shoot(); }
       else if (!this.latch) { this.latch = true; this.snd.dry_(); this.reload(); }
     }
-    this.pose(dt);
+    this.pose();
     this.level.probe(this.eye, this.probe);
     // the lamp stays in the scene when it is off: removing it would mean other shaders
     this.spot.intensity = this.torch && alive ? 42 : 0;
     this.spot.shadow.needsUpdate = this.spot.intensity > 0;
   }
 
-  private shoot() {
-    this.cd = 0.082;
-    this.ammo--;
-    const [ry, rp] = RECOIL[Math.min(this.burst, 6 + ((this.burst - 6) % 12 + 12) % 12)] ?? [0, 5];
-    const c = (this.ads > 0.5 ? 0.62 : 1) * (1 - this.crouch * 0.25);
-    this.push.x += ry * 0.001 * c;
-    this.push.y += rp * 0.001 * c;
-    this.kickV += 1.35;
-    this.roll += (this.burst % 2 ? 1 : -1) * 0.006;
-    this.burst++;
-    this.sinceShot = 0;
-    const m = this.gun.localToWorld(V(0, 0.045, 0.59));
-    const f = V(0, 0, 1).applyQuaternion(this.gunQ);
-    const o = this.gun.localToWorld(SIGHT.clone());
+  /** Where the gun points at right now. */
+  target(far = 60) {
+    const f = V(0, 0, 1).applyQuaternion(this.gunQ), o = this.gun.localToWorld(this.weapon.sight.clone()), hit = this.level.raycast(o, f, far);
     // the bore is zeroed to the sight, so rounds land on the dot
-    const hit = this.level.raycast(o, f, 60);
-    const at = o.addScaledVector(f, Math.max(hit?.t ?? 60, 2));
-    this.onFire?.(m, at.sub(m).normalize());
+    return o.addScaledVector(f, Math.max(hit?.t ?? far, 2));
   }
 
-  private pose(dt: number) {
-    const r = this.rig;
-    const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42, 0));
+  private shoot() {
+    const w = this.weapon;
+    this.cd = w.gap;
+    this.ammo--;
+    const [ry, rp] = w.auto ? RECOIL[Math.min(this.burst, 6 + ((this.burst - 6) % 12 + 12) % 12)] ?? [0, 5] : [(Math.random() - 0.5) * 5, 10];
+    const c = (this.ads > 0.5 ? 0.72 : 1) * (1 - this.crouch * 0.22) * w.climb * (this.scoped ? 1 / Math.sqrt(this.magnification) : 1);
+    this.push.x += ry * 0.001 * c;
+    this.push.y += rp * 0.001 * c;
+    this.kickV += w.kick;
+    this.jar = Math.min(1.9, this.jar + w.shock);
+    this.roll += (this.burst % 2 ? 1 : -1) * (0.006 + 0.008 * w.shock);
+    this.burst++;
+    this.sinceShot = 0;
+    const m = this.gun.localToWorld(w.muzzle.clone()), at = this.target(), aim = at.sub(m).normalize();
+    const X = V(1, 0, 0).applyQuaternion(this.gunQ), Y = V(0, 1, 0).applyQuaternion(this.gunQ), wide = w.cone + w.hipCone * (1 - this.ads);
+    const dirs = Array.from({ length: w.pellets }, () => { const r = wide * Math.sqrt(Math.random()), a = Math.random() * 6.283; return aim.clone().addScaledVector(X, Math.cos(a) * r).addScaledVector(Y, Math.sin(a) * r).normalize(); });
+    this.onFire?.(w, m, dirs);
+  }
+
+  private pose() {
+    const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
+    const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.id === 'pistol' ? 0.35 : 1), 0));
     r.root.quaternion.copy(bq);
     r.root.position.copy(this.eye).add(V(0.0, -1.63, -0.13).applyQuaternion(bq));
     r.root.updateMatrixWorld(true);
@@ -246,16 +370,31 @@ export class Player {
     // reload: hand drops with the magazine, returns with a fresh one, slaps it home
     let off: THREE.Vector3 | undefined, drop = 0;
     if (this.reloadT > 0) {
-      const t = 2.35 - this.reloadT, S = THREE.MathUtils.smoothstep;
-      const toMag = S(t, 0.10, 0.42) * (1 - S(t, 1.78, 2.2));
-      const down = S(t, 0.45, 0.85) * (1 - S(t, 0.95, 1.38));
-      off = V(0.005, -0.150, -0.172).multiplyScalar(toMag).add(V(0.10, -0.30, -0.06).multiplyScalar(down));
-      drop = down;
-      off.applyQuaternion(gq);
+      const S = THREE.MathUtils.smoothstep;
+      if (w.single) {
+        const t = 1 - this.reloadT / w.reload, k = S(t, 0.05, 0.40) * (1 - S(t, 0.62, 0.98));
+        off = w.feed.clone().add(V(0.05, -0.16, -0.02).multiplyScalar(k)).applyQuaternion(gq);
+      } else {
+        const t = ((w.reload - this.reloadT) / w.reload) * 2.35, toMag = S(t, 0.10, 0.42) * (1 - S(t, 1.78, 2.2)), down = S(t, 0.45, 0.85) * (1 - S(t, 0.95, 1.38));
+        off = w.feed.clone().multiplyScalar(toMag).add(V(0.10, -0.30, -0.06).multiplyScalar(down)).applyQuaternion(gq);
+        drop = down;
+      }
     }
-    this.mag.position.set(0.10 * drop, -0.30 * drop, -0.06 * drop);
-    r.hand('L', gq, gp, off);
+    if (mag) mag.position.set(0.10 * drop, -0.30 * drop, -0.06 * drop);
+    r.hand('L', gq, gp, off, 1, w.left);
+    if (this.tossV > 0.02) {
+      // back over the shoulder, then through
+      const t = Math.max(0, Math.min(1, 1 - this.toss / 0.55)), p = V(0.30, 1.52, 0.02).lerp(V(0.10, 1.72, 0.52), t * t * (3 - 2 * t));
+      p.lerp(r.at.handL, 1 - this.tossV);
+      r.limb('armL', 'foreL', 'handL', p, V(1, -0.4, -0.3));
+      r.rot.handL.copy(r.rot.foreL);
+    }
+    if (this.stow > 0.02) for (const s of ['L', 'R'] as const) {
+      const sg = s === 'L' ? 1 : -1, p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : V(sg * 0.24, 1.02, 0.16);
+      p.lerp(r.at['hand' + s], 1 - this.stow);
+      r.limb('arm' + s, 'fore' + s, 'hand' + s, p, V(sg * 0.7, -1, -0.25));
+      r.rot['hand' + s].copy(r.rot['fore' + s]);
+    }
     r.apply();
-    void dt;
   }
 }

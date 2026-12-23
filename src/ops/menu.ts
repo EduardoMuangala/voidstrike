@@ -1,0 +1,215 @@
+import { ARSENAL, PRIMARY, type GunId } from './arsenal';
+import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
+import type { Result } from './mission';
+
+/** What the player keeps between visits. */
+export interface Save { q: string; sens: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; best: Record<string, { stars: number; time: number; ending?: string }> }
+const KEY = 'voidstrike.unidade7';
+export function load(): Save {
+  const s: Save = { q: 'auto', sens: 1, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', best: {} };
+  try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* storage can be off */ }
+  if (!LEVELS.some((l) => l.id === s.level)) s.level = 'operacional';
+  if (!PRIMARY.includes(s.gun)) s.gun = 'carbine';
+  return s;
+}
+export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage can be off */ } }
+
+export type Page = 'campanha' | 'missao' | 'treino' | 'definicoes' | 'comandos' | 'pausa' | 'resultado' | 'erro';
+export interface Calls {
+  /** Loads the place of a mission (or the training floor) and says when it is ready. */
+  prepare(m: MissionDef | null): Promise<void>;
+  enter(m: MissionDef | null): void;
+  resume(): void;
+  restart(): void;
+  quit(): void;
+  options(): void;
+}
+
+const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
+const KEYS: [string, [string, string][]][] = [
+  ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
+  ['Agir', [['V', 'usar, neutralizar por trás, arrastar'], ['X', 'vestir uniforme, largar, empurrar'], ['G', 'atirar: mantém para ver o arco, larga para atirar'], ['H', 'escolher cápsula, fumo, atordoamento ou granada'], ['T', 'varrer a zona'], ['Tab', 'ver os objetivos']]],
+  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliação com a mira, senão trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['F', 'lanterna']]],
+  ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
+];
+
+export class Menu {
+  root = h('<div class="menu"><div class="side"><header><h1>VOIDSTRIKE</h1><p>Unidade 7. Câmara corporal.</p></header><nav aria-label="Menu"></nav><footer></footer></div><main tabindex="-1"></main></div>');
+  save: Save;
+  page: Page = 'campanha';
+  private calls: Calls;
+  private base: string;
+  private nav: HTMLElement;
+  private main: HTMLElement;
+  private inGame = false;
+  private ticket = 0;
+  private info = '';
+  private mission: MissionDef | null = null;
+
+  constructor(save: Save, base: string, calls: Calls) {
+    this.save = save;
+    this.base = base;
+    this.calls = calls;
+    this.nav = this.root.querySelector('nav')!;
+    this.main = this.root.querySelector('main')!;
+    document.body.append(this.root);
+    this.open('campanha');
+  }
+  get visible() { return !this.root.hidden; }
+  get level(): Difficulty { return LEVELS.find((l) => l.id === this.save.level)!; }
+  close() { this.root.hidden = true; }
+  /** One line about the machine, at the foot of the menu. */
+  machine(t: string) { this.info = t; this.root.querySelector('footer')!.textContent = t; const o = this.main.querySelector('output'); if (o) o.textContent = t; }
+
+  open(page: Page, o: { result?: Result; mission?: MissionDef | null; error?: string } = {}) {
+    this.page = page;
+    this.root.hidden = false;
+    this.root.dataset.page = page;
+    if (page === 'pausa') this.inGame = true;
+    if (page === 'campanha' || page === 'resultado') this.inGame = false;
+    const items: [string, string][] = this.inGame
+      ? [['continuar', 'Continuar'], ['recomecar', 'Recomeçar'], ['definicoes', 'Definições'], ['comandos', 'Comandos'], ['sair', 'Sair para o menu']]
+      : [['campanha', 'Campanha'], ['treino', 'Treino'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
+    this.nav.replaceChildren(...items.map(([id, t]) => {
+      const b = h(`<button type="button">${t}</button>`) as HTMLButtonElement;
+      if (id === page || (id === 'campanha' && (page === 'missao' || page === 'resultado'))) b.setAttribute('aria-current', 'page');
+      b.onclick = () => this.go(id);
+      return b;
+    }));
+    const draw: Record<Page, () => HTMLElement[]> = {
+      campanha: () => this.campaign(), missao: () => this.briefing(o.mission ?? this.mission!), treino: () => this.training(), definicoes: () => this.settings(), comandos: () => this.controls(),
+      pausa: () => this.paused(), resultado: () => this.results(o.result!), erro: () => [h(`<h2>Não foi possível carregar</h2>`), h(`<p class="lead">${o.error}</p>`)],
+    };
+    this.main.replaceChildren(...draw[page]());
+    this.main.scrollTop = 0;
+  }
+  private go(id: string) {
+    if (id === 'continuar') this.calls.resume();
+    else if (id === 'recomecar') this.calls.restart();
+    else if (id === 'sair') this.calls.quit();
+    else this.open(id as Page);
+  }
+
+  private campaign() {
+    const total = MISSIONS.reduce((n, m) => n + (this.save.best[m.id]?.stars ?? 0), 0);
+    const list = h('<div class="cards"></div>');
+    for (const m of MISSIONS) {
+      const b = this.save.best[m.id], c = h(`<button type="button" class="card"><img alt="" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="n">${m.n}</span><span class="txt"><b>${m.title}</b><small>${m.place}. ${m.when}.</small>${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : '<small class="new">Por jogar</small>'}</span></button>`) as HTMLButtonElement;
+      c.onclick = () => this.open('missao', { mission: m });
+      list.append(c);
+    }
+    return [h('<h2>O livro de contas</h2>'), h(`<p class="lead">Três contratos, três noites. Cada alvo leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>`), list, h(`<p class="note">${total ? `Tens ${total} de ${MISSIONS.length * 5} estrelas.` : 'Joga por ordem para perceberes a história.'}</p>`)];
+  }
+
+  private pickLevel() {
+    const f = h('<fieldset class="levels"><legend>Dificuldade</legend><div></div><p></p></fieldset>'), box = f.querySelector('div')!, p = f.querySelector('p')!;
+    for (const l of LEVELS) {
+      const r = h(`<label><input type="radio" name="nivel" value="${l.id}"${l.id === this.save.level ? ' checked' : ''}><span>${l.name}</span></label>`);
+      r.querySelector('input')!.onchange = () => { this.save.level = l.id; store(this.save); p.textContent = l.about; };
+      box.append(r);
+    }
+    p.textContent = this.level.about;
+    return f;
+  }
+
+  private pair() { const d = h('<div class="pair"></div>'); d.append(this.pickLevel(), this.pickGun()); return d; }
+  private pickGun() {
+    const f = h('<fieldset class="levels"><legend>Arma principal</legend><div></div><p></p></fieldset>'), box = f.querySelector('div')!, p = f.querySelector('p')!;
+    for (const id of PRIMARY) {
+      const w = ARSENAL[id], r = h(`<label><input type="radio" name="arma" value="${id}"${id === this.save.gun ? ' checked' : ''}><span>${w.name}</span></label>`);
+      r.querySelector('input')!.onchange = () => { this.save.gun = id; store(this.save); p.textContent = w.about; };
+      box.append(r);
+    }
+    p.textContent = ARSENAL[this.save.gun].about;
+    return f;
+  }
+
+  /** A button that waits for the place to load. */
+  private start(m: MissionDef | null, text: string) {
+    const b = h('<button type="button" class="go" id="go" disabled>A carregar…</button>') as HTMLButtonElement, t = ++this.ticket;
+    this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; b.textContent = text; }, (e) => { console.error(e); if (t === this.ticket) b.textContent = 'Não foi possível carregar'; });
+    b.onclick = () => this.calls.enter(m);
+    return b;
+  }
+
+  private briefing(m: MissionDef) {
+    this.mission = m;
+    const T = m.targets, two = h('<div class="brief"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
+    for (const p of m.brief) story.append(h(`<p>${p}</p>`));
+    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.map((i) => `<li>${i.label}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`));
+    for (const t of T) side.append(h(`<figure><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
+    const back = h('<button type="button" class="link">Voltar aos capítulos</button>');
+    back.onclick = () => this.open('campanha');
+    const row = h('<div class="row"></div>');
+    row.append(this.start(m, 'Entrar'), back);
+    return [h(`<p class="kicker">Capítulo ${m.n}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, this.pair(), row];
+  }
+
+  private training() {
+    const row = h('<div class="row"></div>');
+    row.append(this.start(null, 'Entrar no treino'));
+    return [h('<h2>Treino</h2>'), h('<p class="lead">Edifício 9, sem história e sem alvo. Cinco guardas armados que já esperam por ti. Neutraliza-os e volta à porta por onde entraste.</p>'), this.pair(), row];
+  }
+
+  private settings() {
+    const s = this.save, f = h(`<form class="set">
+      <h3>Imagem</h3><label>Qualidade<select name="q"><option value="auto">Automática</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+      <h3>Rato e mira</h3><label>Sensibilidade<span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
+      <label>Sensibilidade a apontar<span class="num"><input name="aim" type="range" min="0.3" max="1.6" step="0.05"><b></b></span></label>
+      <label>Campo de visão<span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
+      <label class="check"><input name="toggle" type="checkbox">Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></label>
+      <label class="check"><input name="dot" type="checkbox">Ponto de mira no ecrã</label>
+      <label class="check"><input name="invert" type="checkbox">Inverter o eixo vertical</label>
+      <label class="check"><input name="raw" type="checkbox">Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></label>
+      <h3>Som</h3><label>Volume<span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
+      <label class="check"><input name="subs" type="checkbox">Legendas</label><output></output></form>`) as HTMLFormElement;
+    const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
+    q<HTMLSelectElement>('q').value = s.q;
+    const ranges = ['sens', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'dot', 'invert', 'raw', 'subs'] as const;
+    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' ? `${Math.round(s.vol * 100)}%` : s[n].toFixed(2); };
+    for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
+    for (const n of checks) q<HTMLInputElement>(n).checked = s[n];
+    f.querySelector('output')!.textContent = this.info;
+    f.onsubmit = (e) => e.preventDefault();
+    f.oninput = () => {
+s.q = q<HTMLSelectElement>('q').value;
+      for (const n of ranges) { s[n] = Number(q<HTMLInputElement>(n).value); label(n); }
+      for (const n of checks) s[n] = q<HTMLInputElement>(n).checked;
+      store(s);
+      this.calls.options();
+    };
+    return [h('<h2>Definições</h2>'), f];
+  }
+
+  private controls() {
+    return [h('<h2>Comandos</h2>'), h(`<div class="keymap">${KEYS.map(([t, l]) => `<section><h3>${t}</h3><dl>${l.map(([k, d]) => `<dt>${k.split(' ').length > 1 && k.length < 9 ? k.split(' ').map((x) => `<kbd>${x}</kbd>`).join('') : `<kbd>${k}</kbd>`}</dt><dd>${d}</dd>`).join('')}</dl></section>`).join('')}</div>`),
+      h('<p class="note">Neutralizar em silêncio só funciona por trás e com quem ainda não te viu. De uniforme vestido, anda devagar e não apontes a arma a ninguém.</p>')];
+  }
+
+  private paused() {
+    const b = h('<button type="button" class="go" id="go">Continuar</button>') as HTMLButtonElement;
+    b.onclick = () => this.calls.resume();
+    const out = [h('<h2>Em pausa</h2>')];
+    if (this.mission) out.push(h(`<p class="lead">${this.mission.title}, ${this.mission.place}. Dificuldade: ${this.level.name}.</p>`));
+    return [...out, b];
+  }
+  /** The mission the pause page talks about. */
+  playing(m: MissionDef | null) { this.mission = m; }
+
+  private results(r: Result) {
+    const m = this.mission, next = r.won && m ? MISSIONS[MISSIONS.indexOf(m) + 1] : undefined, row = h('<div class="row"></div>'), out: HTMLElement[] = [];
+    out.push(h(`<p class="kicker">${m ? `Capítulo ${m.n}. ${this.level.name}.` : `Treino. ${this.level.name}.`}</p>`), h(`<h2>${r.title}</h2>`));
+    if (r.won && m) out.push(h(`<div class="rank">${stars(r.stars)}<b>${r.rank}</b><span>${clock(r.time)}</span></div>`));
+    const two = h('<div class="brief"><div class="story"></div><aside></aside></div>');
+    for (const p of r.text) two.firstElementChild!.append(h(`<p>${p}</p>`));
+    if (r.won && r.checks.length) two.lastElementChild!.append(h(`<ul class="checks">${r.checks.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.text}</li>`).join('')}</ul>`));
+    out.push(two);
+    const add = (t: string, main: boolean, run: () => void) => { const b = h(`<button type="button" class="${main ? 'go' : 'link'}"${main ? ' id="go"' : ''}>${t}</button>`) as HTMLButtonElement; b.onclick = run; row.append(b); };
+    if (next) add(`Capítulo ${next.n}: ${next.title}`, true, () => this.open('missao', { mission: next }));
+    add('Repetir', !next, () => this.calls.restart());
+    add('Voltar ao menu', false, () => this.calls.quit());
+    return [...out, row];
+  }
+}

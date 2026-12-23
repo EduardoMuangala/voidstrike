@@ -1,4 +1,4 @@
-"""Seamless PBR surfaces painted from noise. `python textures.py <dir>`"""
+"""Seamless PBR surfaces painted from noise. `python textures.py <dir> [names]`"""
 import sys, os
 from multiprocessing import Pool
 import numpy as np
@@ -89,7 +89,67 @@ def fabric(d):
     n = 128; w = np.sin(xx * 2 * np.pi * n) * np.sin(yy * 2 * np.pi * n); k = np.where(((xx * n).astype(int) + (yy * n).astype(int)) % 2, np.abs(np.sin(xx * np.pi * n)), np.abs(np.sin(yy * np.pi * n)))
     c = flat([.075, .085, .10]) * (.75 + .4 * k + .15 * spec(1.4, 71))[..., None]; return c, .8 * k + .1 * spec(.8, 72, 20), .94 + 0 * w, 1.4
 
-ALL = dict(plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
+def ribs(d):
+    """Container steel: trapezoid ribs under worn paint. Painted white, tinted in the game."""
+    n = 7; t = (xx * n) % 1; h = sm(.10, .22, t) * (1 - sm(.60, .72, t)); ru = np.clip(sm(.72, 1.0, spec(1.35, 81, 2) + .28 * spec(.8, 82, 18)) + .7 * sm(.86, 1.1, spec(1.0, 83, 1, 1, .18)), 0, 1); s = lines(90, 84)
+    c = flat([.62, .62, .60]) * (.90 + .10 * h + .10 * spec(1.5, 85))[..., None]; c = mix(c, [.30, .29, .27], np.clip(.55 * sm(.1, 1.3, spec(1.2, 86, 1, 1, .12)), 0, 1)); c = mix(c, [.80, .80, .78], s * .35)
+    c = mix(c, np.array([.17, .068, .026]) * (1 + .35 * spec(.8, 87, 15))[..., None], ru)
+    return c, 14 * h + .10 * spec(.8, 88, 20) - .25 * s + .7 * ru * spec(.6, 89, 30), np.clip(.46 + .08 * spec(1.2, 90) + .42 * ru, .1, 1), 1.0
+
+def asphalt(d):
+    """Yard after hours of rain: standing water where the ground is low."""
+    g = spec(.35, 101, 90); low = spec(1.9, 102, 0) + .12 * spec(1.1, 103, 6); wet = sm(-.55, .25, low); pud = sm(.42, .60, low); cr = np.abs(spec(1.5, 104, 4)); cr = (1 - sm(0, .012, cr)) * sm(.2, .7, spec(1.8, 105))
+    c = flat([.105, .105, .108]) * (1 + .30 * g + .12 * spec(1.4, 106))[..., None]; c = mix(c, [.19, .185, .17], sm(.9, 1.4, spec(.6, 107, 50)) * .6); c = c * (1 - .45 * wet - .15 * pud)[..., None]; c = mix(c, [.02, .02, .02], cr * .8)
+    return c, (.34 * g - 1.2 * cr) * (1 - pud) * (1 - .3 * wet), np.clip(.80 - .42 * wet + .10 * g, .1, 1) * (1 - pud) + .035 * pud, 1.9
+
+def block(d):
+    """Painted concrete blocks, 40 x 20 cm."""
+    ny, nx = 10, 5; r = (yy * ny).astype(int); u = (xx * nx + .5 * (r % 2)) % 1; v = (yy * ny) % 1; g = np.minimum(np.minimum(u, 1 - u) / nx, np.minimum(v, 1 - v) / ny); j = 1 - sm(.0022, .0050, g)
+    ids = (((xx * nx + .5 * (r % 2)).astype(int) % nx) + r * nx) % 50; k = np.random.default_rng(7).random(50)[ids]; pit = spots(500, .0012, .004, 111)
+    c = flat([.44, .45, .43]) * (.90 + .14 * k + .06 * spec(1.4, 112))[..., None]; c = mix(c, [.20, .195, .18], np.clip(sm(.0, 1.4, spec(1.3, 113, 1, 1, .25)) * .6, 0, 1)); c = mix(c, [.27, .26, .24], j * .7); c = mix(c, [.16, .155, .15], pit * .6)
+    return c, .16 * spec(.5, 114, 50) - 1.3 * j - .7 * pit, .84 + .06 * spec(1, 115, 10), 1.8
+
+def stucco(d):
+    """Smooth white render."""
+    c = flat([.74, .72, .68]) * (1 + .018 * spec(1.7, 121) + .012 * spec(.9, 122, 20))[..., None]
+    return c, .10 * spec(.7, 123, 50) + .12 * spec(1.6, 124, 3), .86 + .03 * spec(1.2, 125), 1.3
+
+def parquet(d):
+    """Oiled oak planks, eight across a tile."""
+    n = 8; r = (xx * n).astype(int); off = np.random.default_rng(9).random(n)[r]; v = (yy * 1.0 + off) % 1; L = 2; q = (v * L).astype(int); ids = r * L + q; rnd = np.random.default_rng(11).random((n * L, 3)); k = rnd[ids]
+    u = (xx * n) % 1; w = (v * L) % 1; g = np.minimum(np.minimum(u, 1 - u) / n, np.minimum(w, 1 - w) / L); j = 1 - sm(.0008, .0020, g)
+    y2 = (yy + k[..., 1]) % 1; grain = np.sin((xx * n * 3 + k[..., 0] * 9 + .35 * spec(2.4, 131, 0, 1, .3)) * 2 * np.pi) * .5 + .5; f = spec(.6, 132, 14, 1, .04)
+    c = mix(flat([.44, .27, .145]), [.27, .150, .072], np.clip(.55 * grain + .30 * f, 0, 1)) * (.80 + .34 * k[..., 2])[..., None]; c = mix(c, [.05, .03, .018], j * .85)
+    return c, .10 * f - .9 * j - .06 * grain, .34 + .10 * grain + .06 * spec(1.4, 133), .8
+
+def marble(d):
+    n = 2; g = np.minimum(np.minimum(xx * n % 1, 1 - xx * n % 1), np.minimum(yy * n % 1, 1 - yy * n % 1)) / n; j = 1 - sm(.0010, .0022, g)
+    a = np.abs(spec(1.75, 141, 1)); b = np.abs(spec(1.45, 142, 3)); ve = (1 - sm(.0, .10, a)) * .8 + (1 - sm(.0, .05, b)) * .4 * sm(-.2, .8, spec(1.8, 143))
+    c = flat([.70, .68, .64]) * (1 + .05 * spec(1.6, 144))[..., None]; c = mix(c, [.34, .32, .30], np.clip(ve, 0, 1) * .62); c = mix(c, [.30, .29, .27], j * .8)
+    return c, -.5 * j, .13 + .05 * ve + .4 * j + .03 * spec(1.2, 145), 1.0
+
+def stone(d):
+    """Terrace slabs, 60 cm."""
+    n = 3; tx, ty = xx * n, yy * n; g = np.minimum(np.minimum(tx % 1, 1 - tx % 1), np.minimum(ty % 1, 1 - ty % 1)) / n; j = 1 - sm(.0022, .0055, g); k = np.random.default_rng(13).random(9)[tx.astype(int) + n * ty.astype(int)]
+    c = flat([.41, .385, .34]) * (.86 + .24 * k + .10 * spec(1.3, 151, 3) + .06 * spec(.5, 152, 60))[..., None]; c = mix(c, [.13, .12, .10], j * .8); c = mix(c, [.17, .18, .11], np.clip(sm(.7, 1.4, spec(1.5, 153)) * .5, 0, 1))
+    return c, .22 * spec(.8, 154, 12) + .10 * spec(.4, 155, 80) - 1.4 * j, .74 + .08 * spec(1.1, 156), 1.7
+
+def grass(d):
+    a = spec(.45, 161, 70, 1, .55); b = spec(.45, 162, 70, .55, 1); t = np.maximum(a, b); big = spec(1.6, 163)
+    c = mix(flat([.035, .062, .018]), [.135, .185, .062], np.clip(.42 + .40 * t, 0, 1)) * (1 + .20 * big)[..., None]; c = mix(c, [.22, .19, .10], np.clip(sm(1.0, 1.6, t) * .6 + .25 * sm(.8, 1.5, big), 0, 1))
+    return c, .9 * t, .93 + .02 * t, 2.2
+
+def leaves(d):
+    """Clipped hedge."""
+    r = np.random.default_rng(171); h = np.zeros((S, S)); c = flat([.012, .022, .008])
+    for i in range(5200):
+        x, y, a, L = r.random(), r.random(), r.uniform(0, np.pi), r.uniform(.010, .019); z = i / 5200; cx, cy, m = int(x * S), int(y * S), int(L * S * 1.2)
+        ix = np.arange(cx - m, cx + m) % S; iy = np.arange(cy - m, cy + m) % S; u, w = np.meshgrid((np.arange(-m, m)) / S, (np.arange(-m, m)) / S); p, q = u * np.cos(a) + w * np.sin(a), -u * np.sin(a) + w * np.cos(a)
+        k = (p / L) ** 2 + (q / (L * .48)) ** 2 < 1; o = h[np.ix_(iy, ix)]; hh = z * 1.6 + .5 * p / L; o[k] = hh[k]; h[np.ix_(iy, ix)] = o
+        col = c[np.ix_(iy, ix)]; base = np.array([.045, .085, .022]) * (.45 + .9 * z) * r.uniform(.75, 1.3) * (1 + .5 * (r.random() < .08)); col[k] = base * (1 - .35 * (np.abs(q[k]) < L * .05))[:, None]; c[np.ix_(iy, ix)] = col
+    return c, 1.1 * h, .66 + .1 * spec(1, 172, 10), 2.0
+
+ALL = dict(ribs=ribs, asphalt=asphalt, block=block, stucco=stucco, parquet=parquet, marble=marble, stone=stone, grass=grass, leaves=leaves, plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
 
 def run(a):
     k, d = a; c, h, r, s = ALL[k](d)
@@ -102,4 +162,4 @@ def run(a):
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
-    with Pool(4) as p: p.map(run, [(k, sys.argv[1]) for k in ALL])
+    with Pool(4) as p: p.map(run, [(k, sys.argv[1]) for k in (sys.argv[2:] or ALL)])

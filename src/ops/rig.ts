@@ -88,8 +88,8 @@ export class Rig {
     this.rot[bone].setFromUnitVectors(from, want.clone().normalize()).multiply(base);
   }
 
-  hand(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, off?: THREE.Vector3, blend = 1) {
-    const g = GRIP[s], h = HAND[s];
+  hand(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, off?: THREE.Vector3, blend = 1, g = GRIP[s]) {
+    const h = HAND[s];
     const f = g.f.clone().applyQuaternion(wq), t = g.t.clone().applyQuaternion(wq);
     const q = Q().setFromRotationMatrix(basis(f, t).multiply(handRest[s]));
     const p = g.p.clone().applyQuaternion(wq).add(wp);
@@ -120,7 +120,13 @@ export interface Stance {
   /** Local velocity, metres per second. */
   vx: number; vz: number;
   aim: number; yaw: number; pitch: number; crouch: number; flinch: number; reload: number; kick: number;
+  /** Someone has an arm around the neck. */
+  held: number;
+  /** Only people without a weapon have these: what the hands do, each 0..1. */
+  hands?: Hands;
 }
+export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number }
+export type Act = keyof Hands;
 
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
 export class Body {
@@ -152,7 +158,7 @@ export class Body {
       -0.02 * s.aim - s.crouch * 0.08);
     const turn = 0.34 * s.aim; // bladed stance, left foot forward
     const hq = r.rot.hips.setFromEuler(new THREE.Euler(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv, -Math.sin(ph) * 0.035 * mv, 'YXZ'));
-    const lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25;
+    const h = s.hands, lean = 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
     r.place('spine');
     r.rot.spine.setFromEuler(new THREE.Euler(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv, 'YXZ'));
     r.place('chest');
@@ -160,7 +166,7 @@ export class Body {
     r.place('neck');
     r.rot.neck.setFromEuler(new THREE.Euler(0.12 * s.aim + s.pitch * 0.8, s.yaw - turn * 0.3, -0.06 * s.aim, 'YXZ'));
     r.place('head');
-    r.rot.head.setFromEuler(new THREE.Euler(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3, s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
+    r.rot.head.setFromEuler(new THREE.Euler(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3 - s.held * 0.35 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 : 0), s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
 
     // weapon: low ready -> shouldered
     const c = r.at.chest, cq = Q().setFromEuler(new THREE.Euler(0, s.yaw, 0));
@@ -170,11 +176,36 @@ export class Body {
     const p = pLow.lerp(pAim, a).add(bob);
     p.applyQuaternion(cq).add(V(c.x, c.y, c.z));
     const wq = Q().setFromEuler(new THREE.Euler(s.pitch * a + (1 - a) * 0.62 - s.kick * 0.03 + s.reload * -0.25, s.yaw + (1 - a) * 0.55 + Math.sin(ph) * 0.02 * mv, (1 - a) * -0.25 + s.reload * -0.35, 'YXZ'));
-    this.weapon.position.copy(p);
-    this.weapon.quaternion.copy(wq);
-    r.hand('R', wq, p);
-    const rl = Math.sin(Math.min(1, s.reload) * Math.PI);
-    r.hand('L', wq, p, rl > 0 ? V(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined);
+    if (!h) {
+      this.weapon.position.copy(p);
+      this.weapon.quaternion.copy(wq);
+      r.hand('R', wq, p);
+      const rl = Math.sin(Math.min(1, s.reload) * Math.PI);
+      r.hand('L', wq, p, rl > 0 ? V(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined);
+    }
+    if (h || s.held > 0.01) for (const sd of ['L', 'R'] as const) {
+      const sg = sd === 'L' ? 1 : -1, H = r.at.head, hr = r.rot.head, C = r.at.chest, cr = r.rot.chest, tr = Math.sin(this.t * 23 + sg) * 0.012;
+      // arms hang and swing against the legs
+      const at = V(sg * (0.235 + 0.02 * run), -0.47 + 0.20 * run, 0.05 - sg * Math.cos(ph) * (0.17 + 0.16 * run) * mv + 0.12 * run).applyQuaternion(cr).add(C), pole = V(sg * 0.35, -0.2, -1);
+      const to = (k: number, x: number, y: number, z: number, q: THREE.Quaternion, o: THREE.Vector3, px: number, py: number, pz: number) => {
+        if (k < 0.01) return;
+        const e = k * k * (3 - 2 * k);
+        at.lerp(V(x, y, z).applyQuaternion(q).add(o), e);
+        pole.lerp(V(px, py, pz), e);
+      };
+      if (h) {
+        const sip = THREE.MathUtils.smoothstep(Math.sin(this.t * 1.25), 0.25, 0.8);
+        to(h.back, sg * 0.05, -0.30, -0.185, cr, C, sg, 0, -0.5);
+        to(h.read, sg * 0.115, -0.11 + 0.004 * br, 0.32, cr, C, sg * 0.7, -1, -0.1);
+        if (sd === 'L') to(h.phone, 0.105, 0.035, 0.035, hr, H, 0.9, -0.7, 0.35);
+        else to(h.drink, -0.10 + 0.075 * sip, -0.33 + 0.33 * sip, 0.27 - 0.09 * sip, hr, H, -0.9, -0.8, 0.1);
+        to(h.up, sg * 0.21, 0.06 + tr, 0.16, hr, H, sg, -0.6, 0.1);
+        to(h.throat, sg * 0.045, -0.095 + tr, 0.10, hr, H, sg * 0.8, -0.8, 0.2);
+      }
+      to(s.held, sg * 0.05, -0.085 + tr, 0.13, hr, H, sg * 0.8, -0.7, 0.3);
+      r.limb('arm' + sd, 'fore' + sd, 'hand' + sd, at, pole);
+      r.rot['hand' + sd].copy(r.rot['fore' + sd]);
+    }
 
     for (const sd of ['L', 'R'] as const) {
       const sg = sd === 'L' ? 1 : -1;
@@ -209,9 +240,13 @@ export class Ragdoll {
   private p: Record<string, THREE.Vector3> = {};
   private o: Record<string, THREE.Vector3> = {};
   private links: [string, string, number, number][] = [];
+  /** Where someone holds the body by its shoulders. */
+  hold: THREE.Vector3 | null = null;
   private age = 0;
   private rig: Rig;
   private level: Level;
+  /** The middle of the body. */
+  get chest() { return this.p.chest; }
   constructor(rig: Rig, level: Level, vel: THREE.Vector3, hit: THREE.Vector3, push: THREE.Vector3) {
     this.rig = rig;
     this.level = level;
@@ -243,16 +278,19 @@ export class Ragdoll {
   }
 
   update(dt: number) {
+    if (this.hold) this.age = 3;
     if (this.age > 5) return;
     this.age += dt;
     const n = Math.min(4, Math.max(1, Math.round(dt * 90))), P = this.p, O = this.o;
     for (let s = 0; s < n; s++) {
       for (const k in P) {
-        const p = P[k], v = p.clone().sub(O[k]).multiplyScalar(0.988);
+        // water slows everything down
+        const p = P[k], v = p.clone().sub(O[k]).multiplyScalar(p.y < -0.15 && this.level.ground(p.x, p.z) < -0.5 ? 0.90 : 0.988);
         O[k].copy(p);
         p.add(v);
-        p.y -= 9.8 / 8100;
+        p.y -= (p.y < -0.15 && this.level.ground(p.x, p.z) < -0.5 ? 2.2 : 9.8) / 8100;
       }
+      if (this.hold) for (const k of ['chest', 'armL', 'armR']) { const p = P[k], d = this.hold.clone().sub(P.chest).multiplyScalar(0.35); p.add(d); O[k].add(d); }
       for (let it = 0; it < 7; it++) {
         for (const [a, b, lo, hi] of this.links) {
           const d = P[b].clone().sub(P[a]), l = d.length() || 1e-4;
@@ -264,14 +302,15 @@ export class Ragdoll {
         }
         for (const k in P) {
           const p = P[k], rad = k === 'head' ? 0.13 : k === 'hips' || k === 'chest' || k === 'back' ? 0.13 : 0.075;
-          if (p.y < rad) {
-            p.y = rad;
+          const low = rad + this.level.ground(p.x, p.z);
+          if (p.y < low) {
+            p.y = low;
             O[k].x += (p.x - O[k].x) * 0.12;
             O[k].z += (p.z - O[k].z) * 0.12;
           }
         }
       }
-      for (const k in P) this.level.resolve(P[k], k === 'head' ? 0.12 : 0.08, P[k].y - 0.05, P[k].y + 0.05);
+      for (const k in P) this.level.resolve(P[k], k === 'head' ? 0.12 : 0.08, P[k].y - 0.05, P[k].y + 0.05, true);
     }
     this.pose();
   }
