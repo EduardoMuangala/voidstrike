@@ -3,7 +3,7 @@ import type { Skill, Stop } from './guard';
 /** Everything that makes one contract: place, people, rounds, things to use and the story. */
 export interface Person { name: string; model: string; stops: Stop[]; safe: [number, number]; brief: string }
 export interface Spot { at: [number, number]; y?: number; label: string }
-export interface Item extends Spot { id: string; model: string; say?: string; need?: boolean; turn?: number }
+export interface Item extends Spot { id: string; model: string; goal: string; say?: string; need?: boolean; turn?: number }
 export interface Line { who: string; text: string; s?: number }
 export interface MissionDef {
   id: string;
@@ -74,7 +74,7 @@ export const MISSIONS: MissionDef[] = [
     exits: [{ at: [0, 0.7], label: 'Sair pela porta de serviço' }, { at: [4.55, 21.2], label: 'Sair pela saída de emergência' }],
     hides: [{ at: [0.45, 3.2], label: 'no cacifo' }, { at: [-4.1, 15.2], label: 'na despensa' }, { at: [4.1, 22.6], label: 'no armário' }, { at: [5.2, 9.9], label: 'atrás das caixas' }],
     power: { at: [1.95, 14.0], y: 1.2, label: 'o quadro elétrico' },
-    items: [{ id: 'livro', model: 'ledger', at: [-4.1, 4.34], y: 0.768, turn: 0.4, label: 'Levar o livro de contas', need: true, say: 'Página 43. «Unidade 7, três pagamentos. Origem: Controlo.» Unidade 7 és tu.' }],
+    items: [{ id: 'livro', model: 'ledger', at: [-4.1, 4.34], y: 0.768, turn: 0.4, label: 'Levar o livro de contas', goal: 'Leva o livro de contas', need: true, say: 'Página 43. «Unidade 7, três pagamentos. Origem: Controlo.» Unidade 7 és tu.' }],
     cup: { at: [-1.76, 0.925, 12.42], model: 'cup', label: 'o café do Nery', tag: 'cafe' },
     poison: '4.62,14.35,1.0|Veneno para ratos',
     note: { at: [-0.75, 9.2], y: 1.5, label: 'Ler o quadro de avisos', text: '«O Sr. Nery bebe o café na copa, sozinho. NINGUÉM mexe na chávena dele. O veneno para ratos fica na sala técnica, longe da comida.»' },
@@ -120,7 +120,7 @@ export const MISSIONS: MissionDef[] = [
     exits: [{ at: [-11, -2.3], label: 'Sair pelo portão' }, { at: [12.5, 26.1], label: 'Fugir na lancha' }],
     hides: [{ at: [-9.4, 9.9], label: 'no contentor' }, { at: [-15.6, 16.6], label: 'atrás dos bidões' }, { at: [16.0, 13.6], label: 'atrás da estante' }, { at: [-14.4, 23.2], label: 'na cabine' }],
     power: { at: [-16.2, 24.0], y: 1.2, label: 'o quadro do cais' },
-    items: [{ id: 'manifesto', model: 'folder', at: [13.95, 18.1], y: 0.768, turn: 2.9, label: 'Levar o manifesto', need: true, say: '«Carga autorizada pela agência. Visto: T. V.» Quem é T. V.?' }],
+    items: [{ id: 'manifesto', model: 'folder', at: [13.95, 18.1], y: 0.768, turn: 2.9, label: 'Levar o manifesto', goal: 'Leva o manifesto de carga', need: true, say: '«Carga autorizada pela agência. Visto: T. V.» Quem é T. V.?' }],
     cup: { at: [14.95, 0.768, 17.95], model: 'flask', label: 'o cantil do Kessel', tag: 'cantil' },
     poison: '1.4,4.6,0.86|Anticongelante',
     drop: { control: { at: [2.4, 21.15], y: 1.35, label: 'Soltar a carga da grua' }, over: [-1.9, 24.2], high: 6.6, tag: 'grua' },

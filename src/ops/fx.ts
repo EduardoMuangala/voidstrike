@@ -220,7 +220,8 @@ export class Fx {
       q.p.addScaledVector(q.v, dt);
       if (q.p.y < 0.01) { q.p.y = 0.01; q.v.set(0, 0, 0); }
       P.setXYZ(i, q.p.x, q.p.y, q.p.z);
-      C.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * (1 - k) * Math.min(1, k * 14));
+      // thick smoke holds together until its last moments
+      C.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * (q.a > 0.99 && q.r1 > 1 ? 1 - k * k * k : 1 - k) * Math.min(1, k * 14));
       S.setXY(i, q.r0 + (q.r1 - q.r0) * Math.sqrt(k), (q.r1 * 91.7) % 1);
     });
     g.instanceCount = this.puffs.length;

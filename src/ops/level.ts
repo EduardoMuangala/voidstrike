@@ -51,6 +51,10 @@ export class Level {
   private gw = 0;
   private gh = 0;
   private grid!: Uint8Array;
+  /** Double precision: rounded costs would look like improvements and start the search all over. */
+  private cost?: Float64Array;
+  private done?: Uint8Array;
+  private from?: Int32Array;
   private lit!: Uint8Array;
   /** Is the electricity on? */
   powered = true;
@@ -399,8 +403,10 @@ export class Level {
     };
     const s = cell(a), g = cell(b);
     if (s < 0 || g < 0) return [];
-    const cost = new Float32Array(GW * GH).fill(Infinity), from = new Int32Array(GW * GH).fill(-1);
-    const h = (n: number) => Math.hypot((n % GW) - (g % GW), ((n / GW) | 0) - ((g / GW) | 0));
+    const cost = (this.cost ??= new Float64Array(GW * GH)).fill(Infinity), from = (this.from ??= new Int32Array(GW * GH)).fill(-1);
+    // a detour does not have to be the best one, so its search leans towards the goal and ends sooner
+    const gi = g % GW, gj = (g / GW) | 0, eager = toll ? 1.7 : 1.04;
+    const h = (n: number) => { const x = (n % GW) - gi, y = ((n / GW) | 0) - gj; return Math.sqrt(x * x + y * y) * eager; };
     const key: number[] = [], val: number[] = [];
     const push = (k: number, v: number) => {
       let i = key.length;
@@ -416,14 +422,17 @@ export class Level {
       }
       return v;
     };
+    const done = (this.done ??= new Uint8Array(GW * GH)).fill(0);
     push(h(s), s);
     cost[s] = 0;
     while (key.length) {
       const n = pop();
       if (n === g) break;
+      if (done[n]) continue;
+      done[n] = 1;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const k = n + dj * GW + di;
-        if (k < 0 || k >= GW * GH || k === n || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
+        if (k < 0 || k >= GW * GH || k === n || done[k] || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
         const c = cost[n] + (di && dj ? 1.414 : 1) + (toll ? toll(GX + ((k % GW) + 0.5) * CELL, GZ + (((k / GW) | 0) + 0.5) * CELL) : 0);
         if (c < cost[k]) { cost[k] = c; from[k] = n; push(c + h(k), k); }
       }

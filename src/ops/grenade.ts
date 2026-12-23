@@ -109,10 +109,11 @@ export class Throws {
       return c.t < CLOUD;
     });
     if (this.clouds.length && (this.emit -= dt) < 0) {
-      this.emit = 0.11;
+      this.emit = 0.075;
       for (const c of this.clouds) if (c.t < 9.5) {
-        const a = Math.random() * 6.3, k = Math.sqrt(Math.random()) * c.r * 0.75, l = this.a.light(c.p).multiplyScalar(0.75);
-        fx.puff(c.p.clone().add(V(Math.cos(a) * k, -0.7 + Math.random() * 1.5, Math.sin(a) * k)), V(Math.cos(a) * 0.5, 0.25, Math.sin(a) * 0.5), 4.4, 0.55, 1.5 + Math.random() * 0.5, l, 0.72, -0.05);
+        const a = Math.random() * 6.3, k = Math.sqrt(Math.random()) * c.r * 0.75, l = this.a.light(c.p).multiplyScalar(1.05);
+        l.offsetHSL(0, -0.05, 0.015);
+        fx.puff(c.p.clone().add(V(Math.cos(a) * k, -0.7 + Math.random() * 1.5, Math.sin(a) * k)), V(Math.cos(a) * 0.5, 0.25, Math.sin(a) * 0.5), 4.2, 0.7, 1.7 + Math.random() * 0.5, l, 1, -0.05);
       }
     }
   }

@@ -96,7 +96,7 @@ export class Mission {
 
   goals(flash = false) {
     const d = this.def, g: Goal[] = [{ text: `Elimina ${d.targets[0].name}`, done: !this.todo.alive }];
-    for (const i of d.items) g.push({ text: i.label, done: this.has.has(i.id) });
+    for (const i of d.items) g.push({ text: i.goal, done: this.has.has(i.id) });
     if (d.talk) {
       g.push({ text: 'Ouve a conversa no escritório', done: this.has.has('gravacao'), extra: true });
       if (this.has.has('gravacao')) g.push({ text: 'T. V. é Controlo. A decisão é tua', done: !this.s.targets[1].alive, extra: true });

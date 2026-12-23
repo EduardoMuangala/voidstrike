@@ -148,7 +148,8 @@ export class Player {
     if (!to || to === (this.next ?? this.weapon.id) || this.free || this.hp <= 0) return;
     this.reloadT = 0;
     this.next = to;
-    if (this.swapT <= 0) this.swapT = SWAP;
+    // changing one's mind while the last gun comes up turns the movement round
+    if (this.swapT <= 0) this.swapT = SWAP; else if (this.swapT <= SWAP / 2) this.swapT = SWAP - this.swapT;
     this.snd.rack();
   }
   /** The wheel: enlargement while aiming, otherwise the other gun. */

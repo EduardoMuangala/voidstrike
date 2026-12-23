@@ -183,7 +183,14 @@ export class Guard {
     if (this.role !== 'target') this.go(p, w.level);
   }
 
-  go(p: THREE.Vector3, l: Level) { this.path = l.path(this.pos, p); this.stuck = 0; }
+  /** Seconds to wait after a search that led nowhere, since those are the expensive ones. */
+  private dry = 0;
+  go(p: THREE.Vector3, l: Level) {
+    this.stuck = 0;
+    if (this.dry > 0) { this.path = []; return; }
+    this.path = l.path(this.pos, p);
+    if (!this.path.length) this.dry = 0.6;
+  }
 
   /** Capsule test against the posed skeleton. */
   trace(o: THREE.Vector3, d: THREE.Vector3, max: number): { t: number; part: 'head' | 'body' | 'limb' } | null {
@@ -511,6 +518,7 @@ export class Guard {
     const s = this.st;
     let m: Move = { speed: 0, face: this.yaw };
     this.blind = Math.max(0, this.blind - dt);
+    this.dry -= dt;
     if (this.mood !== 'held') {
       const dist = this.sense(dt, w);
       if (this.sick >= 0) m = this.dying(dt, w);

@@ -395,6 +395,7 @@ function wander(dt: number) {
   if (Math.abs(cam.fov - 86) > 0.02) { cam.fov = 86; cam.updateProjectionMatrix(); }
   if (f * 14 < dt * 1.5) lens.cut();
   world.eye.set(0, -50, 0);
+  player.gun.visible = player.rig.root.visible = false;
 }
 
 /** From pulling the pin to letting go. */

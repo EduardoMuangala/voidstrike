@@ -32,7 +32,11 @@ export class Sound {
     for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; clip[i] = Math.tanh(x * 3.4) * 0.92; }
     this.crush = new WaveShaperNode(a, { curve: clip, oversample: '2x' });
     this.master = new GainNode(a, { gain: this.level });
-    this.dry.connect(this.duck).connect(hp).connect(lp).connect(comp).connect(this.master).connect(a.destination);
+    // whatever adds up beyond full scale is rounded off instead of cracking
+    const soft = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) soft[i] = Math.tanh((i / 512 - 1) * 2.4) * 0.985;
+    this.dry.connect(this.duck).connect(hp).connect(lp).connect(comp).connect(this.master);
+    this.master.connect(new GainNode(a, { gain: 1 / 2.4 })).connect(new WaveShaperNode(a, { curve: soft })).connect(a.destination);
     this.crush.connect(new BiquadFilterNode(a, { type: 'highpass', frequency: 60 })).connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 8200 })).connect(this.master);
     const ir = a.createBuffer(2, a.sampleRate * 1.3, a.sampleRate);
     for (let c = 0; c < 2; c++) {
@@ -114,8 +118,10 @@ export class Sound {
     this.tone(hot, 0, 0.13 * big + 0.04, 1.5 * big, 190, 40);
     this.tone(hot, 0.004, 0.06, 0.7 * big, 92, 38, 'triangle');
     // then the room answers
-    this.hiss(o, 0.012, 0.30 + 0.25 * big, 0.65 * big, 'bandpass', 1500, 230, 0.6);
-    this.hiss(o, 0.05, 0.55 * big, 0.28 * big, 'lowpass', 900, 120);
+    this.hiss(hot, 0.02, 0.22 + 0.20 * big, 0.55 * big, 'lowpass', 1500, 130);
+    this.tone(hot, 0.03, 0.20 + 0.14 * big, 0.45 * big, 74, 33);
+    this.hiss(o, 0.012, 0.42 + 0.35 * big, 1.5 * big, 'bandpass', 1500, 210, 0.6);
+    this.hiss(o, 0.05, 0.9 * big, 0.9 * big, 'lowpass', 900, 110);
     if (kind === 'shotgun') { this.hiss(o, 0.42, 0.06, 0.7, 'bandpass', 1900, 1100, 3); this.tone(o, 0.42, 0.05, 0.4, 300, 160); this.hiss(o, 0.60, 0.07, 0.8, 'bandpass', 2500, 1300, 3); this.tone(o, 0.60, 0.05, 0.4, 340, 180); }
     else if (kind === 'marksman') { this.hiss(o, 0.10, 0.05, 0.5, 'bandpass', 3200, 1900, 4); this.hiss(o, 0.19, 0.05, 0.5, 'bandpass', 2400, 1500, 4); }
     else { this.hiss(o, 0.026, 0.03, 0.55, 'bandpass', 4300, 2900, 4); this.hiss(o, 0.058, 0.03, 0.45, 'bandpass', 3000, 2200, 4); }

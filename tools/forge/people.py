@@ -289,11 +289,18 @@ class Arms(Guard):
 
 COAT, SHIRT, TIE, SKIN, HAIR, EYE, SHADES, SHOE, TROUS, BTN, FELT, RIB = range(13, 25)
 
+def sleeve(P, M, fat, amp):
+    """A tailored sleeve: slimmer than the guards', with fewer folds."""
+    d = cap(M, SH, EL, .061 + fat, .050 + fat); d = smin(d, cap(M, EL, WR - FORE * .030, .051 + fat, .040 + fat), .03); d = smin(d, ell(M, EL + v(.003, -.003, -.010), (.050 + fat,) * 3), .03); near = d < .05
+    if near.any():
+        Q = P[near]; m = M[near]; d[near] += folds(Q, ARM if Q[:, 0].mean() > 0 else ARM * v(-1, 1, 1), amp * (.6 + 1.5 * gate(m, EL, .075) + .5 * gate(m, SH, .08)), 3)
+    t = (M - WR) @ FORE; rad = np.linalg.norm(M - WR - t[:, None] * FORE, axis=1); return smin(d, np.maximum(np.abs(rad - .040 - fat) - .0035, np.abs(t + .036) - .010), .006)
+
 class Civil(Guard):
     """The people the contracts are about: bare head and hands, clothes set by a few choices."""
-    def __init__(self, hem=.52, open_=True, coat=(.30, .215, .125), shirt=(.42, .41, .39), tie=None, scarf=None, hair='short', haircol=(.10, .095, .09), beard=0., moustache=False, shades=False, hood=False, uniform=False, beret=None, trousers=(.030, .030, .034), skin=(.46, .27, .185), rough=.90):
-        self.__dict__.update(hem=hem, open_=open_, tie=tie, scarf=scarf, hair=hair, beard=beard, moustache=moustache, shades=shades, hood=hood, uniform=uniform, beret=beret, skin=v(*skin), haircol=v(*haircol))
-        self.COL = {COAT: coat, SHIRT: shirt, TIE: tie or scarf or (.1, .1, .1), SKIN: skin, HAIR: haircol, EYE: (.55, .53, .50), SHADES: (.008, .008, .009), SHOE: (.018, .013, .010), TROUS: trousers, BTN: (.42, .28, .09) if uniform else (.03, .025, .02), FELT: beret or (.1, 0, 0), RIB: (.3, .05, .05), SOLE: (.012, .011, .010), STRAP: (.02, .018, .016)}
+    def __init__(self, hem=.52, open_=True, coat=(.30, .215, .125), shirt=(.42, .41, .39), tie=None, scarf=None, hair='short', haircol=(.10, .095, .09), beard=0., moustache=False, shades=False, hood=False, uniform=False, beret=None, trousers=(.030, .030, .034), skin=(.46, .27, .185), rough=.90, fat=0., crease=.0028):
+        self.__dict__.update(hem=hem, open_=open_, tie=tie, scarf=scarf, hair=hair, beard=beard, moustache=moustache, shades=shades, hood=hood, uniform=uniform, beret=beret, fat=fat, crease=crease, skin=v(*skin), haircol=v(*haircol))
+        self.COL = {COAT: coat, SHIRT: shirt, TIE: tie or scarf or (.1, .1, .1), SKIN: skin, HAIR: haircol, EYE: (.36, .33, .31), SHADES: (.008, .008, .009), SHOE: (.018, .013, .010), TROUS: trousers, BTN: (.42, .28, .09) if uniform else (.03, .025, .02), FELT: beret or (.1, 0, 0), RIB: (.3, .05, .05), SOLE: (.012, .011, .010), STRAP: (.02, .018, .016)}
         self.ROUGH = {COAT: rough, SHIRT: .88, TIE: .80, SKIN: .52, HAIR: .62, EYE: .12, SHADES: .08, SHOE: .30, TROUS: .90, BTN: .35, FELT: .95, RIB: .85, SOLE: .8, STRAP: .5}
 
     def sdf(self, P):
@@ -302,13 +309,14 @@ class Civil(Guard):
         # ---- shirt under the coat
         t = ell(P, (0, 1.30, 0), (.166, .20, .108)); t = smin(t, ell(P, (0, 1.415, -.008), (.172, .10, .092)), .06); t = smin(t, ell(P, (0, 1.12, .004), (.150, .18, .104)), .06)
         t = smin(t, cap(M, (.02, 1.535, -.018), (.165, 1.462, -.01), .052, .052), .04)
-        col = np.maximum(np.abs(np.hypot(x / 1.0, (z + .012) / 1.05) - .066 - .10 * np.maximum(1.53 - y, 0)) - .0045, np.abs(y - 1.535 - z * .12) - .024); add(smin(t, col, .004), SHIRT)
+        t = smin(t, cap(M, (.026, 1.560, -.030), (.135, 1.482, -.020), .040, .040), .035); col = np.maximum(np.abs(np.hypot(x, (z + .016) / 1.06) - .0605 - .28 * np.maximum(1.525 - y, 0)) - .0040, np.abs(y - 1.532 - z * .16) - .022); add(smin(t, col, .006), SHIRT)
         if self.tie: add(np.maximum(np.maximum(t - .0075, mx - .013 - np.clip((1.50 - y) * .085, 0, .026)), np.maximum(y - 1.525, -z)), TIE)
         # ---- coat: body, sleeves, skirt
-        c = ell(P, (0, 1.30, 0), (.186, .21, .128)); c = smin(c, ell(P, (0, 1.415, -.008), (.188, .105, .107)), .06); c = smin(c, ell(P, (0, 1.10, .004), (.170, .20, .121)), .06)
-        c = smin(c, cap(M, (.03, 1.540, -.018), (.172, 1.468, -.01), .058, .060), .04); c = smin(c, ell(M, SH + v(-.008, 0, 0), (.082, .083, .082)), .04)
-        c += folds(P, v(.2, .97, 0), .0035 + .003 * gate(P, v(0, 1.02, 0), .14), 11) * (np.abs(c) < .05)
-        c = smin(c, arm(P, M) - .0065, .035)
+        f_ = self.fat; c = ell(P, (0, 1.30, 0), (.176 + f_, .21, .122 + f_)); c = smin(c, ell(P, (0, 1.415, -.008), (.176 + f_, .105, .102 + f_)), .06); c = smin(c, ell(P, (0, 1.10, .004), (.166 + f_, .20, .119 + f_)), .06)
+        c = smin(c, cap(M, (.03, 1.536, -.018), (.168, 1.470, -.01), .054 + f_, .050 + f_), .04); c = smin(c, ell(M, SH + v(-.010, .002, 0), (.067 + f_, .069 + f_, .068 + f_)), .035)
+        c = smin(c, cap(M, (.036, 1.546, -.030), (.140, 1.486, -.020), .047 + f_, .044 + f_), .035)
+        c += folds(P, v(.2, .97, 0), self.crease * (1 + .9 * gate(P, v(0, 1.02, 0), .14)), 11) * (np.abs(c) < .05)
+        c = smin(c, sleeve(P, M, f_, self.crease * 1.1), .030)
         k = np.clip(1.02 - y, 0, 1); an = np.arctan2(x, z); wave = .010 * sm(1.0, .62, y) * np.sin(an * 8 + 2.2 * noise(P * v(5, 2, 5)) + 1.3)
         e = (np.hypot(x / (.176 + .125 * k), (z + .004) / (.127 + .125 * k)) - 1) * (.15 + .1 * k) + wave
         sk = smax(np.abs(e) - .0065, np.maximum(self.hem - y, y - 1.06), .004)
@@ -318,7 +326,7 @@ class Civil(Guard):
             w = (y - 1.235) * .42; cut = np.maximum(mx - np.clip(w, 0, .085), -z + .01); c = smax(c, -np.maximum(cut, 1.235 - y), .004)
             lap = (mx > w - .004) & (mx < w + .058 - .04 * np.abs(y - 1.42) * 2) & (y > 1.24) & (y < 1.50) & (z > .02); c -= .0065 * lap * sm(0, .01, mx - w + .004)
         else:
-            c = smin(c, np.maximum(np.abs(np.hypot(x, (z + .012) / 1.05) - .071) - .007, np.abs(y - 1.540 - z * .10) - .030), .010); c += .0035 * ((np.abs(x - .018) < .0022) & (z > 0) & (y < 1.52) & (y > self.hem))
+            c = smin(c, np.maximum(np.abs(np.hypot(x, (z + .016) / 1.06) - .0655 - .30 * np.maximum(1.525 - y, 0)) - .0058, np.abs(y - 1.538 - z * .16) - .027), .014); c += .0035 * ((np.abs(x - .018) < .0022) & (z > 0) & (y < 1.52) & (y > self.hem))
         pk = (np.abs(y - 1.045 + .10 * (mx - .11)) < .004) & (np.abs(mx - .115) < .055) & (z > .02); c += .0035 * pk
         add(c, COAT)
         ys = (1.47, 1.40, 1.33, 1.26, 1.19) if self.uniform else (1.19, 1.08, .97) if self.open_ else (1.42, 1.28, 1.14, 1.0, .86)
@@ -330,7 +338,7 @@ class Civil(Guard):
         if self.scarf:
             a = np.arctan2(x, z + .01); rr = np.hypot(np.hypot(x / .92, (z + .012) / 1.05) - .088, (y - 1.528 + .10 * (z + .01) - .010 * np.cos(a * 2))) - .025; rr += .0055 * np.sin(y * 210 + a * 5 + 3 * noise(P * 14)) ; add(rr, TIE)
             zf = z - (.112 + .06 * np.clip(1.5 - y, 0, .3)); add(np.maximum(np.maximum(np.abs(zf + .18 * x * x) - .011 + .002 * np.sin(x * 260), np.abs(x - .030 - .05 * (1.5 - y)) - .036), np.maximum(y - 1.52, 1.20 - y)), TIE)
-        if self.hood: hd = np.abs(ell(P, (0, 1.497, -.072), (.128, .070, .078))) - .010; add(np.maximum(hd, np.maximum(y - 1.545, -z - .16)) + .006 * noise(P * 16), COAT)
+        if self.hood: hd = np.abs(ell(P, (0, 1.505, -.060), (.128, .078, .098)) + .012 * np.sin(x * 38) * sm(-.05, -.12, z)) - .0075; add(np.maximum(hd, np.maximum(y - 1.565 + .35 * np.maximum(z, 0), 1.440 - y)) + .004 * noise(P * 20), COAT)
         # ---- trousers, shoes
         l = cap(M, HIP + v(.002, 0, -.004), KN, .092, .064); l = smin(l, cap(M, KN, v(.125, .13, -.022), .064, .058), .03); l = smin(l, ell(M, (.124, .10, -.012), (.060, .045, .072)), .03)
         pv = ell(P, (0, .965, -.004), (.160, .125, .112)); pv = smin(pv, ell(M, (.072, .93, -.042), (.086, .10, .084)), .05); l = smin(l, pv, .05); l += folds(P, v(.1, .99, .1), .0040 + .006 * gate(M, KN, .09) + .007 * gate(M, v(.125, .14, -.01), .07), 23) * (np.abs(l) < .06); l = smax(l, .062 - y, .006); add(l, TROUS)
@@ -356,8 +364,7 @@ class Civil(Guard):
                 be = np.maximum(np.maximum(y - 1.654 - .05 * sm(.035, .062, mx), 1.590 - y), np.maximum(-.012 - z, -ell(P, (0, 1.6310, .100), (.0265, .0100, .02)))); add(smax(h - .0042 - .0016 * noise(P * v(170, 80, 170)), be, .006), HAIR)
             if self.moustache: add(ell(M, (.0135, 1.6440, .0985), (.0170, .0050, .0070), rot(z=-13)) + .0009 * noise(P * v(260, 90, 120)), HAIR)
             hl = 1.770 - .040 * sm(.066, .030, z) - .012 * sm(.030, .055, mx) - .098 * sm(-.020, -.085, z); cr = ell(P, (0, 1.7315, -.0165), (.0800, .0975, .1010)) - .0017 * noise(P * v(200, 60, 55)) - .0010 * noise(P * v(330, 90, 90))
-            if self.hair == 'bald': add(smax(smax(cr + .004, hl - .012 - y, .006), y - 1.728 + .10 * z, .010), HAIR)
-            elif self.hair: add(smax(cr, hl - y, .008), HAIR)
+            if self.hair != 'bald': add(smax(cr, hl - y, .008), HAIR)
             add(h, SKIN); add(ball, EYE)
             if self.shades:
                 q = np.maximum(np.maximum(np.abs(mx - .0325) - .0210, np.abs(y - 1.6945 - .05 * (mx - .03)) - .0155), np.abs(z - .1045 + 2.2 * mx * mx * 3) - .0032); add(q, SHADES); add(np.minimum(cap(M, (0, 1.6990, .1075), (.013, 1.6985, .1055), .0028), cap(M, (.0520, 1.6990, .0860), (.0800, 1.7010, -.0050), .0030)), SHADES)
@@ -377,10 +384,11 @@ class Civil(Guard):
         q *= (1 + .10 * f + .10 * g)[s, None]; red = .55 * gate(p, v(.040, 1.664, .078), .024) + .60 * gate(p, v(0, 1.661, .115), .016) + .50 * gate(p, v(.080, 1.688, -.01), .026) + .25 * gate(p, v(.031, 1.688, .09), .014); q *= 1 + red[:, None] * v(.22, -.16, -.20)
         lip = np.clip(1 - ell(p * v(1, 1, 1), (0, 1.6310, .096), (.0240, .0098, .014)) * 0 - 1, 0, 1) + (np.hypot(p[:, 0] / .0235, (p[:, 1] - 1.6310) / .0088) < 1) * (p[:, 2] > .080); q *= 1 + np.clip(lip, 0, 1)[:, None] * v(-.12, -.42, -.38)
         st = sm(1.660, 1.640, p[:, 1]) * sm(1.555, 1.590, p[:, 1]) * sm(-.005, .025, p[:, 2]) * (lip < .5) * np.clip(.55 + 1.1 * noise(P[s] * 420), 0, 1); q *= (1 - .34 * st * (0 if self.beard else 1))[:, None]
-        br = np.abs(p[:, 1] - 1.7205 - .06 * (p[:, 0] - .010) + 1.9 * (p[:, 0] - .026) ** 2 * 4) < .0044; br &= (p[:, 0] > .009) & (p[:, 0] < .050) & (p[:, 2] > .050); q[br] = self.haircol * (.55 + .5 * np.clip(noise(P[s][br] * v(420, 160, 200)) + .5, 0, 1))[:, None]
+        br = np.abs(p[:, 1] - 1.7205 - .06 * (p[:, 0] - .010) + 1.9 * (p[:, 0] - .026) ** 2 * 4) < .0036 + .0012 * noise(P[s] * v(500, 60, 200)); br &= (p[:, 0] > .009) & (p[:, 0] < .050) & (p[:, 2] > .050); q[br] = self.haircol * (.55 + .5 * np.clip(noise(P[s][br] * v(420, 160, 200)) + .5, 0, 1))[:, None]
         q *= (.42 + .62 * np.clip(ao[s] * 1.25, 0, 1))[:, None]; col[s] = q; rough[s] = np.clip(.50 + .10 * g[s] - .10 * gate(p, v(0, 1.70, .10), .05) + .2 * br, .2, 1)
+        if self.hair == 'bald': sh_ = np.clip((ell(p, (0, 1.7315, -.030), (.076, .080, .092)) < .012) * sm(1.745, 1.705, p[:, 1]) * sm(.035, -.01, p[:, 2]), 0, 1) * np.clip(.5 + noise(P[s] * 380), 0, 1); col[s] = col[s] * (1 - .42 * sh_)[:, None]
         ha = part == HAIR; col[ha] *= (.60 + .85 * np.clip(noise(P[ha] * v(300, 70, 80)) + .45, 0, 1.2))[:, None]
-        ey = part == EYE; q = (M[ey] - v(.0310, 1.6952, .0745)) / .0124; r = np.hypot(q[:, 0] + .02, q[:, 1] - .02); col[ey] = np.where((r < .20)[:, None], .004, np.where((r < .47)[:, None], v(.10, .065, .035) * (.7 + .9 * r[:, None]), v(.52, .48, .45) * (1 - .35 * np.clip(r - .7, 0, 1))[:, None]))
+        ey = part == EYE; q = (M[ey] - v(.0310, 1.6952, .0745)) / .0124; r = np.hypot(q[:, 0] + .02, q[:, 1] - .02); up_ = np.clip(1 - 1.1 * np.maximum(q[:, 1], 0), .35, 1); col[ey] = np.where((r < .23)[:, None], .003, np.where((r < .54)[:, None], v(.075, .045, .024) * (.5 + 1.1 * r[:, None]), v(.36, .325, .30) * (1 - .55 * np.clip(r - .55, 0, 1))[:, None])) * up_[:, None]
         if self.uniform: rb = part == RIB; k = ((x[rb] - .058) / .0136).astype(int) % 5; col[rb] = np.array([(.30, .02, .02), (.03, .06, .22), (.36, .26, .05), (.05, .16, .06), (.40, .40, .38)], F)[k]
         dust = .30 * sm(.20, .0, y) * np.clip(.6 + f, 0, 1); col += (v(.14, .12, .09) - col) * dust[:, None]
         return np.clip(col, 0, 1), np.clip(rough + .06 * g, .05, 1), np.zeros(len(P), F)
@@ -398,10 +406,10 @@ class Civil(Guard):
         J = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, J, 1); return J, w4 / np.maximum(w4.sum(1, keepdims=True), 1e-6)
 
 PEOPLE = dict(
-    nery=dict(scarf=(.20, .016, .016), hair='short', haircol=(.20, .19, .18), beard=1, shades=True),
-    kessel=dict(hem=.60, open_=False, coat=(.62, .40, .030), hair='bald', haircol=(.075, .055, .040), moustache=True, hood=True, skin=(.50, .30, .215), rough=.42, trousers=(.045, .042, .036)),
-    brandt=dict(hem=.88, open_=False, coat=(.58, .56, .51), hair='short', haircol=(.27, .26, .25), moustache=True, uniform=True, beret=(.105, .010, .014), skin=(.44, .255, .175), trousers=(.50, .48, .44)),
-    varela=dict(hem=.90, coat=(.016, .020, .034), shirt=(.55, .55, .54), tie=(.20, .02, .025), hair='short', haircol=(.018, .015, .013), skin=(.40, .235, .155), trousers=(.016, .020, .034), rough=.86),
+    nery=dict(fat=.004, crease=.0026, scarf=(.20, .016, .016), hair='short', haircol=(.20, .19, .18), beard=1, shades=True),
+    kessel=dict(hem=.58, open_=False, fat=.007, crease=.0022, coat=(.44, .245, .016), hair='bald', haircol=(.075, .055, .040), moustache=True, hood=True, skin=(.50, .30, .215), rough=.50, trousers=(.045, .042, .036)),
+    brandt=dict(hem=.88, open_=False, crease=.0018, coat=(.46, .445, .41), hair='short', haircol=(.27, .26, .25), moustache=True, uniform=True, beret=(.105, .010, .014), skin=(.44, .255, .175), trousers=(.40, .385, .355)),
+    varela=dict(hem=.90, crease=.0018, coat=(.016, .020, .034), shirt=(.55, .55, .54), tie=(.20, .02, .025), hair='short', haircol=(.018, .015, .013), skin=(.40, .235, .155), trousers=(.016, .020, .034), rough=.86),
 )
 
 if __name__ == '__main__':

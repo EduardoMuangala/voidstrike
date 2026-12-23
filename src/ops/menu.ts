@@ -138,7 +138,7 @@ export class Menu {
     this.mission = m;
     const T = m.targets, two = h('<div class="brief"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
     for (const p of m.brief) story.append(h(`<p>${p}</p>`));
-    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.map((i) => `<li>${i.label}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`));
+    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.map((i) => `<li>${i.goal}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`));
     for (const t of T) side.append(h(`<figure><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
     const back = h('<button type="button" class="link">Voltar aos capítulos</button>');
     back.onclick = () => this.open('campanha');
