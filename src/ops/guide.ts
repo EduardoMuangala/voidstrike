@@ -31,15 +31,28 @@ export class Guide {
   private was = new THREE.Vector3();
   private hot = false;
   private bodies = new Set<unknown>();
+  /** What could not be said because somebody else was talking, and for how long it is still worth saying. */
+  private due: Tip | null = null;
+  private dueT = 0;
   private m: Mission;
   private s: Stage;
   constructor(m: Mission, s: Stage) { this.m = m; this.s = s; this.was.copy(s.player.pos); }
 
+  /** How far it is to walk there, doors included; far too much when there is no way. */
+  private steps(to: THREE.Vector3) {
+    let l = 0, at = this.s.player.pos;
+    const way = this.s.level.path(at, to);
+    for (const q of way) { l += flat(at, q); at = q; }
+    return way.length ? l : 99;
+  }
+
   /** Says one of the lines, unless that has just been said. */
   tell(k: Tip) {
     const { m, s } = this, before = this.last.get(k);
-    if (!m.level.guide || this.quiet > 0 || s.hud.speaking || m.story.talking || s.riddle.open) return false;
+    if (!m.level.guide || m.story.talking || s.riddle.open) return false;
     if (before !== undefined && (AGAIN[k] === undefined || this.t - before < AGAIN[k]!)) return false;
+    if (this.quiet > 0 || s.hud.speaking) { if (this.dueT <= 0) { this.due = k; this.dueT = 5; } return false; }
+    this.dueT = 0;
     const n = this.count.get(k) ?? 0, list = GUIDE[k];
     this.count.set(k, n + 1);
     this.last.set(k, this.t);
@@ -51,8 +64,10 @@ export class Guide {
   update(dt: number) {
     this.t += dt;
     this.quiet -= dt;
+    this.dueT -= dt;
     if ((this.slow -= dt) > 0) return;
     this.slow = 0.4;
+    if (this.due && this.dueT > 0 && !this.s.hud.speaking && this.quiet <= 0) { const k = this.due; this.due = null; if (this.tell(k)) return; }
     const { m, s } = this, p = s.player, go = p.pos.clone().sub(this.was).setY(0), moved = go.length();
     this.was.copy(p.pos);
     if (m.over || p.hp <= 0 || p.seat) return;
@@ -63,7 +78,7 @@ export class Guide {
     // ---- where the next steps lead
     if (moved > 0.25 && moved < 4) {
       const ahead = p.pos.clone().addScaledVector(go.divideScalar(moved), 4.6), z = m.zoneAt(ahead);
-      if (z !== m.zone && !m.fits(z) && m.fits(m.zone) && s.level.clear(p.eye, ahead.clone().setY(p.eye.y)) && this.tell(z.grave ? 'grave' : 'near')) return;
+      if (z !== m.zone && !m.fits(z) && (m.fits(m.zone) || (z.grave && !m.zone.grave)) && this.steps(ahead) < 8 && this.tell(z.grave ? 'grave' : 'near')) return;
       for (const c of m.def.cams ?? []) {
         const x = p.pos.x - c.at[0], q = p.pos.z - c.at[2], l = Math.hypot(x, q), r = c.reach ?? 13;
         if (l < r + 2.5 && l > 3 && Math.abs(p.pos.y - c.at[1] + 2) < 3 && Math.abs(Math.atan2(Math.sin(Math.atan2(x, q) - c.turn), Math.cos(Math.atan2(x, q) - c.turn))) < c.sweep + 0.7 && !m.fits(m.zoneAt(p.pos)) && this.tell('camera')) return;

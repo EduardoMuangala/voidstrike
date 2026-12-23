@@ -93,8 +93,8 @@ def plants():
     screen = np.array([(196.6, -125.2), (195.4, -132.4), (199.6, -133.6), (55.0, -117.4), (52.6, -121.6), (48.4, -109.6), (203.0, -92.0), (198.6, -91.9), (201.6, -87.4)])  # what hides the beginnings of the footpaths
     tuft = G[wild & (st < 1.5) & (q > -.35)][:6200]; low = G[wild & (st < 1.3) & (q > .22) & (d > 8)]; tree_ = G[wild & (st < .95) & (q > .30) & (d > 11)]; keep = [tree_[0]]
     for t in tree_[1:]:
-        if len(keep) < 90 and min((t[0] - k[0]) ** 2 + (t[1] - k[1]) ** 2 for k in keep) > 42: keep.append(t)
-    town = [(290.2, 39.6), (277.6, 40.2), (301.8, 49.8), (312.6, 50.4), (289.4, 9.6), (299.4, 5.4), (310.6, 7.4), (277.4, 33.4)]
+        if len(keep) < 90 and min((t[0] - k[0]) ** 2 + (t[1] - k[1]) ** 2 for k in keep) > 42 and min(np.hypot(t[0] - h[1], t[1] - h[2]) for h in VILLAGE) > 7: keep.append(t)
+    town = [(290.0, 46.1), (278.1, 43.2), (301.8, 49.8), (312.6, 50.4), (287.4, 9.9), (299.4, 5.4), (310.6, 7.4), (276.6, 33.6)]
     return dict(acacia=np.concatenate([row(ac, .72, 1.28), row(np.array(keep), .5, 1.0), row(town, .75, 1.05)]), arbusto=np.concatenate([row(bush[:70], .45, 1.05), row(low[:520], .5, 1.35), row(screen, 1.0, 1.4)]), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=np.concatenate([row(grass + edge, .45, 1.1), row(tuft, .5, 1.35)]), moita=np.concatenate([row(bush[70:], .5, 1.1), row(low[520:900], .6, 1.3)]))
 FLORA = plants()
 
@@ -362,7 +362,7 @@ def build():
     # the end of the world, except where the gorge comes up
     for x, z, hx, hz, r in ((-67, 0, .4, 60, 0), (-33, -58.4, 37, .4, 0), (4, -85, .4, 27, 0), (20, -112, 16, .4, 0), (50, -122.5, 17.5, .4, .6435), (0, 56.5, 60, .4, 0)): solid(x, 2, z, hx, 5, hz, 'edge', r)
 
-PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 2.8, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 319, -152, 55), walk=[(252, 318, -7, 54), (-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(1.06, .97, .80),
+PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 4.4, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 319, -152, 55), walk=[(252, 318, -7, 54), (-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(1.06, .97, .80),
     zones=[(1.2, 12, 17, 24, 1), (-2.5, 12, 8, 17, 2), (-12, -2.5, 8, 24, 3), (-2.5, 1.2, 13, 24, 2), (-14, 14, 24, 35, 4), (36, 60, 8, 20, 5), (-90, 340, -170, 90, 0)], eyes=[(0, 1.8, -20), (7.0, 1.6, 20.6), (4.6, 1.6, 12.4), (-7.0, 1.6, 12.8), (6.5, 1.7, 30), (44.0, 1.8, 14)], roofs=[(-12, 12, 8, 24), (-36, -22, -7.6, -1.2), (-39, -29, 23.8, 30.2)],
     ground=ground, extent=(-68, 320.5, -165, 60, 1.5), groundpx=1160, splat=splat, splatpx=1600, layers=['capim', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], tints=[(1, .98, .9), (.95, .92, .90), (1.5, 1.22, .50)], flora=FLORA, floraextent=(-68, 320.5, -165, 60), road=np.round(ROAD, 3).tolist(), beyond=.03, bays=[(275.5, 8.5, 6.5), (204.5, -125.5, 7.2)], soil=(.17, .105, .050),
     sources=[dict(kind='vento', at=[60, 4, 14], r=46), dict(kind='agua', at=[0, 1, -4], r=9), dict(kind='galo', at=[-34, 1, 34], r=60), dict(kind='bois', at=[-53, 1, -35], r=42)],

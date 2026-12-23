@@ -335,12 +335,12 @@ def build():
     for a, b in ((-58.4, -10.45), (-8.75, 58)): solid((a + b) / 2, .3, QUAY + .22, (b - a) / 2, .7, .12, 'edge')
     solid(-61, 0, 47.4, 3.4, 2, .3, 'edge'); solid(-57.9, -.6, 44, .3, 2, 4.2, 'edge')
     # the bay, with a gap where the ship keeps it out
-    for x0, x1, z0, z1 in ((-190, 190, 34, 43.2), (-190, -19.0, 43.2, 53.6), (19.6, 190, 43.2, 53.6), (-190, 190, 53.6, 210)): K.quad('bay_', np.array([(x0, WATER, z0), (x0, WATER, z1), (x1, WATER, z1), (x1, WATER, z0)], float), np.array([0, 1., 0]), np.array([(x0, z0), (x0, z1), (x1, z1), (x1, z0)], float) / 3)
+    for x0, x1, z0, z1 in ((-190, 190, 34, 43.12), (-190, -19.06, 43.12, 53.68), (19.66, 190, 43.12, 53.68), (-190, 190, 53.68, 210)): K.quad('bay_', np.array([(x0, WATER, z0), (x0, WATER, z1), (x1, WATER, z1), (x1, WATER, z0)], float), np.array([0, 1., 0]), np.array([(x0, z0), (x0, z1), (x1, z1), (x1, z0)], float) / 3)
     # the sand spit across the bay: palms and houses, very small
     for i in range(46): x = R.uniform(-150, 150); box(['white', 'terracotta', 'sky_', 'cream'][i % 4], (x, 2.2 + (i % 3), 172 + R.uniform(-6, 6)), (R.uniform(3, 7), R.uniform(2, 4.5), 3), solid=False)
     box('sand', (0, -.6, 176), (190, 1.0, 14), solid=False)
 
-PLACE = dict(build=build, H=4., sun=(.78, .40, .34), sunE=12.5, sunC=(1, .80, .56), sky=(.78, .94, 1.22), scale=4.6, look=(.40, 2.4, .035, .10, 1.0), backdrop=5, shadow=[0, 1, 0, 70, 56], inside=(-64.5, 64.5, -60.2, 56), heavy=(11.6, 1.6, -13.3, 0), cell=.36, reach=26., fog=(.62, .60, .56, .0022), water=WATER, dry=True,
+PLACE = dict(build=build, H=4., sun=(.78, .40, .34), sunE=12.5, sunC=(1, .80, .56), sky=(.78, .94, 1.22), scale=4.6, look=(.40, 3.6, .035, .10, 1.0), backdrop=5, shadow=[0, 1, 0, 70, 56], inside=(-64.5, 64.5, -60.2, 56), heavy=(11.6, 1.6, -13.3, 0), cell=.36, reach=26., fog=(.62, .60, .56, .0022), water=WATER, dry=True,
     zones=[(11, 43, -29, 5, 1), (-44, -21, -7.4, 6.6, 2), (14.6, 29.4, 43.8, 53, 3), (-58, -7, -34, -14, 4), (-90, 90, 25, 90, 5), (-90, 90, -90, 90, 0)], eyes=[(0, 1.8, 3), (24, 1.8, -13), (-32.6, 1.7, -4.4), (18, 4.6, 48.4), (-30, 1.8, -24.8), (-2, 1.8, 32)], roofs=[(11, 43, -29, 5), (-44, -21, -7.4, 6.6), (14.6, 29.4, 43.8, 53), (51.4, 55.4, 7.2, 11.6)],
     ground=ground, extent=(-66, 66, -63, 54, 1.5), groundpx=768, splat=splat, splatpx=1024, layers=['concrete', 'sand', 'asphalt'], tiles=['concrete', 'sand', 'asphalt', 'bark'], tints=[(.92, .88, .82), (.72, .66, .60), (1.5, 1.45, 1.4)], flora=FLORA, floraextent=(-66, 66, -54, 54), soil=(.30, .27, .23),
     sources=[dict(kind='mar', at=[0, -1.2, 42], r=34), dict(kind='gerador', at=[-51, 1.8, 16.4], r=16), dict(kind='gerador', at=[53.6, 1, 9.4], r=7), dict(kind='gaivotas', at=[0, 8, 44], r=70), dict(kind='navio', at=[24, 8, 50], r=90), dict(kind='fogo', at=[-12, 1, 5.1], r=6)],

@@ -102,6 +102,14 @@ def bunk(x, z, r):
 def stump(x, z, r=.42, h=.55): y = g(x, z); cone('bark', (x, y - .15, z), (x, y + h, z), r * 1.35, r, 14); tube('ends', (x, y + h, z), (x, y + h + .005, z), r * .98, 14, True); rod(x, y + h / 2, z, r * 1.05, h / 2, 'wood')
 
 VILLAGE = [('bar', 31.0, -70.2, 0), ('shop', 21.6, -69.6, 14), ('healer', 43.2, -66.4, -52), ('hunter', 42.4, -56.0, -118), ('home', 33.4, -52.2, 180)]
+def beside(k, P):
+    """Nothing grows into a house of the village: how far each plant reaches at scale 1."""
+    reach = dict(alto=.7, fino=1.0, dendem=2.5, feto=.55, folha=.55, arbusto=.9, moita=.35, erva=.25, liana=.9).get(k, 0) * P[:, 3]; keep = np.ones(len(P), bool)
+    for kind, x, z, r in VILLAGE:
+        hx, hz = dict(bar=(5.2, 4.2), shop=(3.8, 4.0)).get(kind, (3.4, 3.4)); t = np.radians(r); dx, dz = P[:, 0] - x, P[:, 1] - z - .3; u, w = dx * np.cos(t) - dz * np.sin(t), dx * np.sin(t) + dz * np.cos(t); keep &= np.hypot(np.maximum(0, np.abs(u) - hx), np.maximum(0, np.abs(w) - hz)) > reach
+    return P[keep]
+FLORA['gigante'][3, :2] = 39.4, -46.6
+FLORA = {k: beside(k, P) for k, P in FLORA.items()}
 def healer():
     """Bundles of leaves under the roof, roots in jars."""
     [tube(['leaves', 'moss', 'thatch'][i % 3], (-2.6 + i * .5, 2.05, -1.9 + .3 * (i % 2)), (-2.6 + i * .5, 1.6, -1.9 + .3 * (i % 2)), .07, 6) for i in range(9)]; [venda.bottles(-2.4, -.6, y, -2.35, 6) for y in (1.02,)]; box('oldwood', (-1.5, 1.0, -2.35), (1.1, .018, .16), solid=False)

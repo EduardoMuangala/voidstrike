@@ -615,7 +615,7 @@ export class Mission {
     const fwd = V(Math.sin(player.yaw), 0, Math.cos(player.yaw)), best: Partial<Record<'V' | 'X', { a: Action; s: number }>> = {};
     const low = level.cellars.length > 0 && !!level.under(player.pos.x, player.pos.z, player.pos.y + 0.1);
     if (!this.over) for (const a of this.actions()) {
-      const x = a.at.x - player.pos.x, z = a.at.z - player.pos.z, l = Math.hypot(x, z), dot = l < 0.35 ? 1 : (x * fwd.x + z * fwd.z) / l;
+      const x = a.at.x - player.pos.x, z = a.at.z - player.pos.z, l = Math.hypot(x, z), dot = l < 0.35 ? 0.6 : (x * fwd.x + z * fwd.z) / l;
       if (l > (a.reach ?? 1.4) || dot < 0.35) continue;
       // nothing reaches through a deck
       if (low !== (level.cellars.length > 0 && !!level.under(a.at.x, a.at.z, a.at.y))) continue;
