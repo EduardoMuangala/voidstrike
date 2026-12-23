@@ -92,6 +92,8 @@ export class Level {
   private stamp = 0;
   private high: Float32Array | null = null;
   private rise: Float32Array | null = null;
+  /** 1 next to a drop: the sides of a ramp, a pier, a bank. People keep away from it. */
+  private brink: Uint8Array | null = null;
   private gx = 0;
   private gz = 0;
   private gw = 0;
@@ -179,6 +181,10 @@ export class Level {
     this.grid = new Uint8Array(GW * GH);
     if (G || data.decks?.length) { const h = (this.rise = new Float32Array(GW * GH)); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) h[j * GW + i] = this.ground(GX + (i + 0.5) * CELL, GZ + (j + 0.5) * CELL); }
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) this.grid[j * GW + i] = this.blocked(GX + (i + 0.5) * CELL, GZ + (j + 0.5) * CELL, 0.3) ? 1 : 0;
+    if (this.rise) {
+      const h = this.rise, b = (this.brink = new Uint8Array(GW * GH)), top = CELL * 1.05 + 0.06;
+      for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) { const n = j * GW + i; for (const k of [n - 1, n + 1, n - GW, n + GW, n - GW - 1, n - GW + 1, n + GW - 1, n + GW + 1]) if (Math.abs(h[k] - h[n]) > top) { b[n] = 1; break; } }
+    }
 
     this.sunDir.fromArray(data.sun);
     const e = new THREE.Color().fromArray(data.sunE);
@@ -296,7 +302,9 @@ export class Level {
     const n = parts.reduce((k, { from }) => k + from.length, 0), f = (k: number) => new Float32Array(n * k);
     const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
     const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], keys = new Map<string, number>();
-    const piece = (x: number, z: number) => { const k = this.big ? `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}` : ''; if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); } return keys.get(k)!; };
+    // the view beyond the edge of the place is few large pieces, and throws no shadow on it
+    const [ex0, ex1, ez0, ez1] = this.data.inside, away = (x: number, z: number) => this.big && (x < ex0 - 9 || x > ex1 + 9 || z < ez0 - 9 || z > ez1 + 9);
+    const piece = (x: number, z: number) => { const k = !this.big ? '' : away(x, z) ? `f${+(x > ex1)}${+(z > 0)}` : `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`; if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); } return keys.get(k)!; };
     const A = new THREE.Vector3(), B = new THREE.Vector3();
     let at = 0;
     for (const { g, name, from, tri } of parts) {
@@ -315,9 +323,9 @@ export class Level {
       }
       for (let i = 0; i < tri.length; i += 3) {
         const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 3);
-        const c = piece((P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3);
+        const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, c = piece(cx, cz);
         all[c].push(...t);
-        if (name !== 'paper' && kind !== 3) cast[c].push(...t);
+        if (name !== 'paper' && kind !== 3 && !away(cx, cz)) cast[c].push(...t);
         if (kind !== 3) bare_[c].push(...t);
         // directions in which the tile's axes run over the surface
         A.fromBufferAttribute(P, q[1]).sub(B.fromBufferAttribute(P, q[0]));
@@ -346,7 +354,7 @@ export class Level {
       const shade = new THREE.Mesh(geo(cast[i], ['position']), dull);
       shade.castShadow = true;
       shade.layers.set(SHADE);
-      for (const o of [mesh, depth, shade]) { o.frustumCulled = this.big; if (this.big) o.geometry.boundingSphere = box; o.matrixAutoUpdate = false; this.group.add(o); }
+      for (const o of cast[i].length ? [mesh, depth, shade] : [mesh, depth]) { o.frustumCulled = this.big; if (this.big) o.geometry.boundingSphere = box; o.matrixAutoUpdate = false; this.group.add(o); }
     });
   }
 
@@ -676,7 +684,7 @@ export class Level {
   }
   private known = new Map<string, THREE.Vector3[]>();
   private seek(a: THREE.Vector3, b: THREE.Vector3, toll?: (x: number, z: number) => number): THREE.Vector3[] {
-    const { gx: GX, gz: GZ, gw: GW, gh: GH, cell: CELL, rise: Y } = this, climb = CELL * 1.05 + 0.06;
+    const { gx: GX, gz: GZ, gw: GW, gh: GH, cell: CELL, rise: Y, brink: B } = this, climb = CELL * 1.05 + 0.06;
     const cell = (v: THREE.Vector3) => {
       const i = Math.floor((v.x - GX) / CELL), j = Math.floor((v.z - GZ) / CELL);
       for (let r = 0; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
@@ -719,7 +727,7 @@ export class Level {
         const k = n + dj * GW + di;
         if (k < 0 || k >= GW * GH || k === n || done[k] || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
         if (Y && Math.abs(Y[k] - Y[n]) > climb) continue;
-        const c = cost[n] + (di && dj ? 1.414 : 1) + (toll ? toll(GX + ((k % GW) + 0.5) * CELL, GZ + (((k / GW) | 0) + 0.5) * CELL) : 0);
+        const c = cost[n] + (di && dj ? 1.414 : 1) + (B?.[k] ? 3 : 0) + (toll ? toll(GX + ((k % GW) + 0.5) * CELL, GZ + (((k / GW) | 0) + 0.5) * CELL) : 0);
         if (c < cost[k]) { cost[k] = c; from[k] = n; push(c + h(k), k); }
       }
     }
@@ -734,6 +742,8 @@ export class Level {
       for (let i = 0; i <= k; i++) {
         const c = Math.round(y0 + ((y1 - y0) * i) / k) * GW + Math.round(x0 + ((x1 - x0) * i) / k);
         if (this.grid[c] || (Y && Math.abs(Y[c] - Y[was]) > climb)) return false;
+        // along an edge only for the last steps, when the place itself is on one
+        if (B?.[c] && !(B[p] && i < 12) && !(B[q] && k - i < 12)) return false;
         was = c;
       }
       return true;
