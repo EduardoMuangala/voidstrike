@@ -144,6 +144,8 @@ export class Hud {
     });
   }
 
+  /** What time it is in the story, instead of in the room where it is played. */
+  base: { day: string; s: number } | null = null;
   tick(dt: number, time: number, ammo: string, lux: number, air = -1) {
     show(this.air, air >= 0);
     if (air >= 0) this.air.style.setProperty('--k', String(air));
@@ -157,9 +159,9 @@ export class Hud {
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
     if ((this.osdT -= dt) > 0) return;
     this.osdT = 0.1;
-    const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
+    const z = (n: number) => String(n).padStart(2, '0'), d = new Date(), at = this.base && this.base.s + time;
     this.rec.style.opacity = time % 1.2 < 0.7 ? '1' : '0.15';
-    set(this.now, `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
+    set(this.now, at && this.base ? `${this.base.day}  ${z(Math.floor(at / 3600) % 24)}:${z(Math.floor(at / 60) % 60)}:${z(Math.floor(at) % 60)}` : `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
     set(this.tr, `CÂMARA 03\nPALANCA · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
     set(this.br, ammo);
   }

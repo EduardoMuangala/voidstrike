@@ -9,6 +9,7 @@ import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
 import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
 import { Chart } from './chart';
+import { Drive } from './drive';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { Level, MOVING } from './level';
@@ -16,10 +17,15 @@ import { Menu, load, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, MISSIONS, reel, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
+import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
+import { POST } from './post';
+import { Serra } from './serra';
+import { Signs } from './signs';
 import { Sound } from './sound';
 import { BEYOND, actorMaterial, direct3d, setAniso } from './surface';
 import { Things } from './things';
+import { Watch } from './watch';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 /** The training floor has no story, only five armed men on their rounds. */
@@ -51,6 +57,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(86, 1, NEAR, FAR);
 const snd = new Sound();
 const gltf = new GLTFLoader();
+const riddle = new Riddle(hud.root, snd), signs = new Signs(), cams = new Watch();
 const keys: Keys = { f: 0, r: 0, lean: 0, run: false, crouch: false, ads: false, fire: false };
 const down = new Set<string>();
 
@@ -59,6 +66,8 @@ let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [], targets: Guard[] =
 let models: { arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'play' | 'over' = 'menu';
 let mission: Mission | null = null, def: MissionDef | null = null, result: Result | null = null;
+/** The road up to a place, for the missions that begin on one. */
+let ride: Drive | null = null;
 let tick_ = 0;
 const lag: number[] = [];
 let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
@@ -93,6 +102,8 @@ const fetchModel = (path: string) => { let p = cache.get(path); if (!p) cache.se
 type Extra = { root: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial };
 const props = new Map<string, Extra>();
 /** Models that a round moves around: trunks that roll, a crate on a hook. */
+/** Things of which there may be several, each with the light of its own place. */
+let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material }[] = [];
 let heavy = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial; one?: THREE.Object3D }>();
 const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x050505 }));
 
@@ -124,6 +135,12 @@ function reset() {
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
   yard.clear();
+  if (ride) { snd.engine('stop'); snd.music(level.data.music ?? null); lens.shade(0); ride.dispose(); ride = null; }
+  for (const l of loose) l.mat.dispose();
+  loose = [];
+  signs.clear();
+  cams.set([], () => new THREE.Object3D());
+  riddle.close();
   mission = null;
   result = null;
   fx.clear();
@@ -200,7 +217,18 @@ function sleeve(c: [number, number, number]) { hands.tint[0].setRGB(...c); }
 /** Hands the settings of the mouse to the player. */
 function taste() { if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
 /** Light of the room on things that lie around. */
-function lightThings() { if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister); for (const h of heavy.values()) if (h.one) level.probe(h.one.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0)), h.probe); for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(p.root.position.y + 0.3), p.probe); }
+function lightThings() {
+  if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister);
+  for (const [n, h] of heavy) if (h.one) {
+    level.probe(h.one.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0)), h.probe);
+    // a roof keeps out half of the sky
+    if (n === 'cabine' || n === 'volante') for (const v of h.probe) v.multiplyScalar(0.5);
+  }
+  for (const p of props.values()) if (p.root.visible) level.probe(p.root.position.clone().setY(p.root.position.y + 0.3), p.probe);
+  for (const l of loose) level.probe(l.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.3, 0)), l.probe);
+  signs.light(level, lightAt);
+  if (ride) { const g = ride.at(def!.ride!.gate); ride.shine(lightAt(new THREE.Vector3(g.x, g.y + 1.2, g.z))); }
+}
 
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
 
@@ -231,6 +259,8 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   let heard = 0, last: THREE.Vector3 | null = null;
   for (const d of dirs) {
     const wall = level.raycast(o, d, 90);
+    const lens_ = cams.shot(o, d, wall?.t ?? 90);
+    if (lens_) { fx.impact(lens_.root.position, new THREE.Vector3(0, 1, 0), 'metal', a, 1); snd.impact(lens_.root.position, true); }
     let max = wall?.t ?? 90, hit: { g: Guard; t: number; part: string } | null = null;
     for (const g of guards) { if (g.hidden) continue; const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
     const p = o.clone().addScaledVector(d, max);
@@ -343,6 +373,7 @@ function bark(g: Guard, kind: Bark, now = false) {
 }
 
 function finish(r: Result) {
+  idle();
   state = 'over';
   overT = 0;
   result = r;
@@ -351,7 +382,7 @@ function finish(r: Result) {
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
   store(save);
 }
-const lost = (): Result => ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
+const lost = (): Result => ride?.state === 'in' ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar.', 'Trava antes das curvas, mantém-te à direita e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
 
 /** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
 function resize(mp = 0) {
@@ -399,8 +430,10 @@ function showFps() {
 
 /** Points at whoever is about to notice the player. */
 function warnEye() {
-  let top: Guard | null = null;
+  let top: { pos: THREE.Vector3; notice: number } | null = null;
   if (state === 'play') for (const g of guards) if (g.alive && g.mood !== 'combat' && g.mood !== 'panic' && g.notice > 0.04 && (!top || g.notice > top.notice)) top = g;
+  const eye = cams.worst;
+  if (state === 'play' && eye && (!top || eye.notice > top.notice)) top = { pos: eye.root.position, notice: eye.notice };
   hud.warn(top ? player.yaw - Math.atan2(top.pos.x - player.pos.x, top.pos.z - player.pos.z) : null, top?.notice);
 }
 
@@ -464,11 +497,15 @@ function step(dt: number) {
     fx.update(dt, cam.position);
     return;
   }
-  if (state === 'play') time += dt;
-  keys.f = (down.has('KeyW') ? 1 : 0) - (down.has('KeyS') ? 1 : 0);
-  keys.r = (down.has('KeyD') ? 1 : 0) - (down.has('KeyA') ? 1 : 0);
-  keys.lean = (down.has('KeyE') ? 1 : 0) - (down.has('KeyQ') ? 1 : 0);
-  keys.run = down.has('ShiftLeft');
+  const axis = (a: string, b: string) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0), play = state === 'play';
+  if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD'), hand: down.has('Space'), horn: down.has('KeyH') });
+  const sits = ride?.state === 'in', free = sits || riddle.open ? 0 : 1;
+  if (play) time += dt;
+  if (sits) keys.crouch = false;
+  keys.f = axis('KeyW', 'KeyS') * free;
+  keys.r = axis('KeyD', 'KeyA') * free;
+  keys.lean = axis('KeyE', 'KeyQ') * free;
+  keys.run = down.has('ShiftLeft') && !sits;
   if (drag && edge) player.look(edge * dt * 2.4, 0);
   hurl(dt);
   player.update(keys, cam, dt);
@@ -486,6 +523,7 @@ function step(dt: number) {
   const l = amb(player.probe), seen = Math.min(1, Math.max(0, (Math.log10(l.r * 0.3 + l.g * 0.6 + l.b * 0.1 + 1e-5) + 1.9) / 1.7));
   lux += (Math.pow(l.g, 0.8) * 420 - lux) * Math.min(1, dt * 4);
   world.visible = (0.42 + player.noise * 0.35 - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
+  { const v = mission?.local?.visible; if (v !== null && v !== undefined) world.visible = v; }
   // wading and running are heard, unless one is where one belongs
   const wade = player.wading > 0.12 && player.speed > 1.6;
   if ((player.noise > 0.9 || wade) && state === 'play' && Math.random() < dt * 3 && (!mission || !mission.welcome || mission.hot > 0)) noise(player.pos, wade ? 9 : 6.5, false);
@@ -495,7 +533,8 @@ function step(dt: number) {
   // people far away are worked out less often, which nobody can see
   tick_++;
   guards.forEach((g, i) => {
-    const d = g.pos.distanceTo(player.pos), n = Math.min(player.scoped || g.mood === 'combat' || g.mood === 'held' || d < 24 ? 1 : d < 48 ? 2 : 4, Math.max(1, Math.floor(0.1 / dt)));
+    const d = g.pos.distanceTo(player.pos);
+    const n = Math.min(player.scoped || g.mood === 'combat' || g.mood === 'held' || d < 24 ? 1 : d < 48 ? 2 : 4, Math.max(1, Math.floor(0.1 / dt)));
     lag[i] = (lag[i] ?? 0) + dt;
     if ((tick_ + i) % n) return;
     g.update(Math.min(0.1, lag[i]), world);
@@ -504,11 +543,18 @@ function step(dt: number) {
   for (const g of guards) {
     g.detail?.(g.pos.distanceTo(player.pos) * (player.scoped ? 1 / player.magnification : 1 - player.ads * 0.3));
     // people do not walk through each other
-    if (!g.alive || g.mood === 'held' || player.busy) continue;
+    if (!g.alive || g.mood === 'held' || player.busy || sits) continue;
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
   }
+  if (ride) { lens.shade(ride.deep); heavy.get('camiao')!.one = ride.truck; }
   if (mission) chart.update(dt, mission, player);
+  if (mission && play) {
+    const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), c = signs.update(dt, player.eye, look, (a, b) => level.clear(a, b));
+    if (c) mission.jot(c);
+    cams.update(dt, level, player.eye, world.alive && (mission.shady || !mission.welcome) && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
+  }
+  riddle.update(dt);
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
@@ -530,7 +576,7 @@ function step(dt: number) {
   const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
-  hud.tick(dt, time, player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
+  hud.tick(dt, time, sits ? ride!.panel : player.bare ? 'SEM ARMAS\n' + `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
@@ -683,7 +729,7 @@ async function visit(m: MissionDef | null) {
   if (ready && def === m && state === 'menu' && place === map) return;
   await common;
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set([...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -722,7 +768,7 @@ async function visit(m: MissionDef | null) {
     beams.set(level.data.beams ?? []);
     snd.music(level.data.music ?? null);
     snd.sources(level.data.sources ?? [], level.big && !!level.flora && map === 'maiombe');
-    BEYOND.value = level.big ? 0.22 : 1;
+    BEYOND.value = level.data.beyond ?? (level.big ? 0.22 : 1);
     lens.film(level.sun, level.look, level.fog, level.reach);
   }
   if (!fx) {
@@ -741,6 +787,7 @@ async function visit(m: MissionDef | null) {
   fx.reflect(level.env[0]);
   fx.rain(m?.rain ? level.roofs : null);
   def = m;
+  if (ak && !rack.ak) rack.ak = { src: ak, mat: material(ak, hands.probe, { metal: true }) };
   for (const a of cast) for (const x of [a.skin, ...a.gun.map((g) => g.mat)]) x.dispose();
   cast = folk.map((who) => {
     const src = people[kinds.indexOf(who.model)], probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)], old = who.model === 'guard';
@@ -752,6 +799,7 @@ async function visit(m: MissionDef | null) {
   stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); things_.add(root); props.set(n, { root, probe, mat }); });
   const all = [hands.skin, hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
   for (const x of all) x.envMap = level.env[0];
+  for (const n of ['cabine', 'volante']) if (heavy.has(n)) heavy.get(n)!.mat.envMapIntensity = 0.4;
   sharp = [...level.tiles, ...all.flatMap((x) => [x.map!, x.normalMap!])].filter((t, i, a) => t && a.indexOf(t) === i);
   state = 'menu';
   reset();
@@ -783,17 +831,75 @@ async function visit(m: MissionDef | null) {
 }
 function stage() {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
-  const s: Stage = { level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve };
+  secret = d.secrets?.(Math.random) ?? {};
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve, sack: sack_ };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; return o; };
   yard.clear();
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }
   if (d.wagon) { s.wagon = new Wagon(y, put('vagao'), [0, 1, 2, 3, 4].map(() => put()), d.wagon.at, d.wagon.to); yard.add(s.wagon.group); level.refit(new THREE.Vector3(d.wagon.at[0], 0, d.wagon.at[1]), 8); }
   if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
-  if (d.birds) { s.birds = new Birds(d.birds, snd); yard.add(s.birds.mesh); }
+  if (d.birds) { s.birds = new Birds(d.birds.slice(0, Number(secret.aves ?? d.birds.length)), snd); yard.add(s.birds.mesh); }
+  if (d.ride && level.data.road) {
+    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi') }, { player, snd, hud, fx, level });
+    yard.add(ride.group);
+  }
+  packed.bag = packed.o = null;
+  // what is drawn by lot, and everything that shows it
+  signs.set(d.signs ?? [], secret, level);
+  for (const q of d.bags ?? []) { const o = single('saco'); o.position.set(q.at[0], level.ground(...q.at), q.at[1]); o.rotation.y = q.turn; yard.add(o); }
+  cams.set(d.cams ?? [], () => single('camara'));
+  yard.add(signs.group, cams.group);
+  for (const l of d.locks ?? []) {
+    if (!l.model) continue;
+    const g = new THREE.Group(), y0 = l.y !== undefined && l.model === 'teclado' ? l.y : level.ground(...l.at);
+    g.position.set(l.at[0], y0, l.at[1]);
+    g.rotation.y = l.turn ?? 0;
+    g.add(single(l.model));
+    if (l.model === 'cofre') {
+      const door = single('cofre_porta');
+      door.position.set(-0.25, 0, 0.237);
+      g.add(door);
+      s.safes[l.id] = { door, k: 0 };
+      level.add({ x: l.at[0], y: y0 + 0.32, z: l.at[1], hx: 0.27, hy: 0.32, hz: 0.24, c: Math.cos(l.turn ?? 0), s: Math.sin(l.turn ?? 0), mat: 'metal', round: false, off: false, q: 0 });
+      level.refit(new THREE.Vector3(l.at[0], 0, l.at[1]), 0.8);
+    }
+    yard.add(g);
+  }
   mission = new Mission(d, menu.level, s);
-  chart.load(level, d);
+  if (ride) mission.local = new Serra(ride, mission, s);
+  const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
+  hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
 }
+/** A copy with light of its own. */
+function single(n: string) { const h = heavy.get(n)!, probe = cube(), mat = material(h.src, probe, { metal: true }), o = dress(h.src.scene.clone(), mat); mat.envMap = level.env[0]; loose.push({ o, probe, mat }); return o; }
+/** The part of the place that is drawn on the plan: where the player is, or everything from the wheel of a car. */
+function plan_() {
+  const w = level.data.walk, p = player.pos;
+  if (!w || !ride) return undefined;
+  return ride.state === 'in' ? null : w.find((b) => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]) ?? null;
+}
+let secret: Secret = {};
+
+/** The bag with the guns, and the grenades that are in it. */
+const packed = { bag: null as Record<string, number> | null, o: null as THREE.Object3D | null };
+function sack_(at: THREE.Vector3 | null, lost = false) {
+  if (at) {
+    packed.bag = { ...bag };
+    for (const t of THROWS) if (t.id !== 'capsula') bag[t.id] = 0;
+    held = 'capsula';
+    const o = (packed.o = single('saco'));
+    o.position.copy(at);
+    o.rotation.y = player.yaw + 1.2;
+    yard.add(o);
+    return;
+  }
+  if (packed.o) yard.remove(packed.o);
+  if (packed.bag && !lost) for (const t of THROWS) if (t.id !== 'capsula') bag[t.id] = packed.bag[t.id];
+  packed.bag = packed.o = null;
+}
+/** Nobody has a foot on the pedal. */
+function idle() { if (ride?.state === 'in') snd.engine('run', 820); }
 
 /** Starts the round. */
 function enter(m: MissionDef | null) {
@@ -801,7 +907,8 @@ function enter(m: MissionDef | null) {
   snd.start();
   snd.volume(save.vol);
   reset();
-  if (def) stage();
+  hud.base = null;
+  if (def) { stage(); mission!.begin(); }
   else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
   state = 'play';
   snd.beep();
@@ -857,6 +964,7 @@ function pause() {
   if (!playing()) return;
   down.clear();
   keys.fire = keys.ads = false;
+  idle();
   menu.open('pausa');
   stale = true;
 }
@@ -872,17 +980,20 @@ addEventListener('mousemove', (e) => {
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
 });
-addEventListener('mousedown', (e) => { if (menu.visible) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (e.button === 0) { if (wind >= 0) release_(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
+addEventListener('mousedown', (e) => { if (menu.visible) return; if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) { if (wind >= 0) release_(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
 addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
-addEventListener('wheel', (e) => { if (playing() && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
+addEventListener('wheel', (e) => { if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (drag) pause(); });
 addEventListener('keydown', (e) => {
   if (menu.visible) return;
   if (e.code === 'Escape' && drag) return pause();
-  if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH'].includes(e.code)) e.preventDefault();
+  if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH', 'Backspace'].includes(e.code)) e.preventDefault();
+  if (riddle.open) { if (!e.repeat || e.code === 'Backspace') riddle.key(e.code); return; }
   if (e.repeat) return;
   down.add(e.code);
+  // both hands are on the wheel
+  if (ride?.state === 'in' && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'Tab'].includes(e.code)) return;
   if (e.code === 'KeyC') keys.crouch = !keys.crouch;
   if (e.code === 'KeyP') hud.toggleFps();
   if (e.code === 'KeyR') player.reload();
@@ -891,8 +1002,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') player.draw(player.carry[0]);
   if (e.code === 'Digit2') player.draw(player.carry[1]);
   if (e.code === 'KeyZ') player.hide();
+  if (e.code === 'KeyB') mission?.stash();
   if (e.code === 'KeyT') mission?.scan();
-  if (e.code === 'KeyM' && mission) chart.toggle();
+  if (e.code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
+  if (e.code === 'KeyN' && mission) riddle.toggle(mission.notes);
   if (e.code === 'Tab') mission?.goals(true);
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });
@@ -900,4 +1013,4 @@ addEventListener('keyup', (e) => { down.delete(e.code); if (e.code === 'KeyG') r
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false) { enter(m); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

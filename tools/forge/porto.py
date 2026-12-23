@@ -1,4 +1,4 @@
-"""Port of Lobito, a quarter past five on a hot afternoon: the last ship of the week takes timber on board.
+"""A commercial port, a quarter past five on a hot afternoon: the last ship of the week takes timber on board.
 
 +z is the bay, -z the avenue with the gate, +x lies to the left of someone who comes in. A lorry road runs from the gate
 to the quay; the warehouse stands on its left, the containers and the old office of the forwarding agent on its right."""
@@ -29,7 +29,7 @@ def plants():
     return dict(coqueiro=row(palms, .85, 1.15), arbusto=row(beds[:14], .4, .7), folha=row(beds[14:], .4, .7), moita=row(weeds, .4, .95), erva=row([(a + R.uniform(-.8, .8), b + R.uniform(-.5, .5)) for a, b in weeds for _ in range(2)], .6, 1.1))
 FLORA = plants()
 
-STROKES = {**__import__('ilha').STROKES, 'L': [(0, 1, 0, 0), (0, 0, .55, 0)], 'O': [(0, .15, 0, .85), (0, .85, .15, 1), (.15, 1, .45, 1), (.45, 1, .6, .85), (.6, .85, .6, .15), (.6, .15, .45, 0), (.45, 0, .15, 0), (.15, 0, 0, .15)], 'T': [(.3, 0, .3, 1), (0, 1, .6, 1)], 'S': [(0, .1, .15, 0), (.15, 0, .45, 0), (.45, 0, .6, .15), (.6, .15, .6, .4), (.6, .4, 0, .62), (0, .62, 0, .86), (0, .86, .15, 1), (.15, 1, .58, .95)], 'C': [(.6, .15, .45, 0), (.45, 0, .15, 0), (.15, 0, 0, .15), (0, .15, 0, .85), (0, .85, .15, 1), (.15, 1, .45, 1), (.45, 1, .6, .85)], 'Z': [(0, 1, .6, 1), (.6, 1, 0, 0), (0, 0, .6, 0)], 'H': [(0, 0, 0, 1), (.6, 0, .6, 1), (0, .5, .6, .5)], 'E': [(0, 0, 0, 1), (0, 0, .55, 0), (0, .5, .45, .5), (0, 1, .55, 1)], 'U': [(0, 1, 0, .15), (0, .15, .15, 0), (.15, 0, .45, 0), (.45, 0, .6, .15), (.6, .15, .6, 1)], 'M': [(0, 0, 0, 1), (0, 1, .3, .4), (.3, .4, .6, 1), (.6, 1, .6, 0)], '3': [(0, .9, .15, 1), (.15, 1, .45, 1), (.45, 1, .58, .8), (.58, .8, .4, .52), (.4, .52, .6, .25), (.6, .25, .45, 0), (.45, 0, .12, 0), (.12, 0, 0, .12)], ' ': []}
+STROKES = __import__('ilha').STROKES
 def letters(text, x, y, z, s, m, turn=0, w=.11, gap=.86):
     """Painted letters on a wall, flat boxes. They read from the side the turned -z looks at."""
     with at(x, y, z, turn):
@@ -65,7 +65,7 @@ def gate():
         if abs(x) > 6: tube('dark', (x, 2.9, -36), (x, 3.35, -36.25), .02, 5)
     for y, z in ((3.05, -36.08), (3.2, -36.17), (3.35, -36.25)): [tube('dark', (a, y, z), (b, y, z), .006, 4) for a, b in ((-58, -6), (6, 58))]
     for s in (-1, 1): box('dirty', (s * 6.2, 1.9, -36), (.34, 1.9, .34)); box('sky_', (s * 6.2, 3.86, -36), (.42, .07, .42), solid=False)
-    box('sky_', (0, 4.6, -36), (6.6, .55, .10), solid=False); [tube('steel', (s * 6.2, 3.8, -36), (s * 6.2, 5.0, -36), .05, 8) for s in (-1, 1)]; letters('PORTO DO LOBITO', 0, 4.26, -36.13, .68, 'navy', 0, .15)
+    box('sky_', (0, 4.6, -36), (6.6, .55, .10), solid=False); [tube('steel', (s * 6.2, 3.8, -36), (s * 6.2, 5.0, -36), .05, 8) for s in (-1, 1)]; letters('PORTO', 0, 4.26, -36.13, .68, 'navy', 0, .15)
     # hut with a window on the lane
     with at(3.4, 0, -32.6, 0):
         w = dict(m='sky_', h=2.7, foot=None, t=.08); wall('x', -1.9, -1.5, 1.5, [(-1.0, 1.0, 1.0, 2.1)], **w); wall('x', 1.9, -1.5, 1.5, **w); wall('z', -1.5, -1.8, 1.8, [(-1.3, .4, 1.0, 2.1)], **w); wall('z', 1.5, -1.8, 1.8, [(.5, 1.5, 0, 2.08)], **w); box('concrete', (0, 2.77, 0), (1.9, .07, 2.3)); box('floor', (0, .015, 0), (1.45, .015, 1.85), solid=False); box('walnut', (-1.1, .98, -.45), (.30, .02, 1.0)); chair(-.5, -.4, -90); lamp(0, 0, True, 'z', H=2.7); leaf(1.5, .5, -90, 1.0, 2.04, 'ferro', 1, name='guarita'); box('card', (0, 1.6, 1.81), (.6, .4, .012), solid=False); [box('paper', (-.4 + i * .27, 1.6 + R.uniform(-.15, .15), 1.795), (.10, .14, .003), solid=False) for i in range(4)]; box('dark', (-1.1, 1.12, .2), (.14, .12, .10), 14, solid=False)
@@ -128,7 +128,7 @@ def warehouse():
         w = dict(m='planks', h=2.5, foot=None, t=.05); wall('z', -3.2, -3.4, 3.2, [(-.6, 1.6, 1.0, 1.9)], **w); wall('x', 3.2, -3.2, 3.3, [(1.4, 2.5, 0, 2.05)], **w); desk(-2.2, .6, 90); chair(-1.2, .6, 95); shelf(1.4, -3.0, 0); [box('metal', (2.9, .66, -1.4 + i * .5), (.27, .66, .235)) for i in range(3)]; lamp(0, 0, True, 'x', H=2.6); box('planks', (0, 2.56, 0), (3.3, .03, 3.3), solid=False); leaf(1.4, 3.2, 0, 1.1, 2.02, 'tabua', -1, name='fiel')
 
 def office():
-    """Chimuco & Filhos, 1961: pink walls, white trim, tiled roof, a veranda on the side of the rails."""
+    """An old trading house of 1961: pink walls, white trim, tiled roof, a veranda on the side of the rails."""
     x0, x1, z0, z1 = -44, -21, -7.4, 6.6; K.H = 3.5; H = 3.5; w = dict(m='terracotta', h=H, foot='white', t=.15); i_ = dict(m='stucco', h=H, foot='walnut', t=.09); room('azulejo', 'stucco', x0, x1, z0, z1, y=.10, h=H, roof=None); deck((x0 + x1) / 2, (z0 + z1) / 2, 11.6, 7.1, .10)
     Wn = lambda a: (a, a + 1.3, .95, 2.45)
     S = [Wn(-42.4), Wn(-38.4), (-33.4, -31.9, .1, 2.6), Wn(-29.4), Wn(-25.4)]; N = [Wn(-42.4), (-39.0, -37.9, .1, 2.45), Wn(-35.2), Wn(-29.8), (-26.0, -24.9, .1, 2.45), Wn(-23.4)]; Ea = [(-1.0, .1, .1, 2.45), Wn(-5.6), Wn(2.8)]; We = [Wn(-5.4), Wn(-1.6), Wn(2.6)]
@@ -159,7 +159,7 @@ def office():
     for x in (-43.7, -38.2, -32.5, -26.8, -21.3): box('white', (x, 1.5, 10.0), (.11, 1.42, .11)); box('white', (x, 2.86, 10.0), (.17, .07, .17), solid=False)
     box('white', (-32.5, 2.98, 10.0), (11.5, .08, .12), solid=False); box('telha', (-32.5, 3.28, 8.5), (11.9, .025, 2.05), solid=False, tilt=np.array([[1, 0, 0], [0, .985, .174], [0, -.174, .985]]))
     for a, b in ((-43.6, -39.6), (-37.2, -27.0), (-23.9, -21.4)): box('white', ((a + b) / 2, .95, 10.0), ((b - a) / 2, .035, .05), solid=False); [box('white', (u, .52, 10.0), (.022, .42, .022), solid=False) for u in np.arange(a + .2, b, .26)]; solid((a + b) / 2, .5, 10.0, (b - a) / 2, .5, .05, 'wood')
-    prop('cadeirao', -28.6, .10, 8.0, 0); K.table(-29.8, 8.1, 0, .35, .35, .70); prop('termo', -29.98, .72, 8.28, 40); [box('stone', (x, .04, 10.55), (.8, .05, .22), solid=False) for x in (-38.4, -25.4)]; box('stone', (-32.6, .04, -7.95), (1.4, .05, .35), solid=False); letters('CHIMUCO', -32.6, 2.78, z0 - .165, .42, 'white', 0, .16)
+    prop('cadeirao', -28.6, .10, 8.0, 0); K.table(-29.8, 8.1, 0, .35, .35, .70); prop('termo', -29.98, .72, 8.28, 40); [box('stone', (x, .04, 10.55), (.8, .05, .22), solid=False) for x in (-38.4, -25.4)]; box('stone', (-32.6, .04, -7.95), (1.4, .05, .35), solid=False); letters('DESPACHOS', -32.6, 2.78, z0 - .165, .42, 'white', 0, .16)
 
 def chair_(x, z, r, m='walnut'):
     with at(x, 0, z, r): box(m, (0, .45, 0), (.21, .02, .21), solid=False); box(m, (0, .74, -.20), (.20, .18, .015), solid=False); [box(m, (i * .18, .22 if j > 0 else .46, j * .18), (.016, .22 if j > 0 else .46, .016), solid=False) for i in (-1, 1) for j in (-1, 1)]; solid(0, .3, 0, .18, .3, .18, 'wood')

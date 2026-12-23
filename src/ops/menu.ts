@@ -4,12 +4,12 @@ import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 
 /** What the player keeps between visits. */
-export interface Save { q: string; sens: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { q: string; sens: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { q: 'auto', sens: 1, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', best: {} };
+  const s: Save = { q: 'auto', sens: 1, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'operacional', climbed: false, best: {} };
   // settings of the earlier version are kept, its results are not
-  try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) s.best = {}; } catch { /* storage can be off */ }
+  try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   if (!LEVELS.some((l) => l.id === s.level)) s.level = 'operacional';
   if (!PRIMARY.includes(s.gun)) s.gun = 'carbine';
   return s;
@@ -32,8 +32,9 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
 const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
-  ['Agir', [['V', 'usar, abrir portas, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['Z', 'guardar ou tirar a arma'], ['T', 'varrer a zona e mudar de plano'], ['M', 'planta do sítio'], ['Tab', 'ver os objetivos'], ['G', 'atirar: mantém para ver o arco, larga para atirar'], ['H', 'escolher cápsula, fumo, atordoamento ou granada']]],
+  ['Agir', [['V', 'usar, abrir portas, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas, para passar numa revista'], ['N', 'caderno com as pistas'], ['T', 'varrer a zona e mudar de plano'], ['M', 'planta do sítio'], ['Tab', 'ver os objetivos'], ['G', 'atirar: mantém para ver o arco, larga para atirar'], ['H', 'escolher cápsula, fumo, atordoamento ou granada']]],
   ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliação com a mira, senão trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['F', 'lanterna']]],
+  ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
 ];
 
@@ -114,7 +115,7 @@ export class Menu {
     }
     two.querySelectorAll<SVGElement>('.pin').forEach((p) => { p.onclick = () => this.open('missao', { mission: MISSIONS.find((m) => m.id === p.dataset.id)! }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<h2>O Kilapi</h2>'), h('<p class="lead">Kilapi quer dizer dívida. Uma rede vende Angola às peças e tu recebes quatro contratos. Cada alvo leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>'), two, h(`<p class="note">${total ? `Tens ${total} de ${MISSIONS.length * 5} estrelas.` : 'Joga por ordem para perceberes a história.'}</p>`)];
+    return [h('<h2>A Dívida</h2>'), h('<p class="lead">Uma rede vende Angola às peças e tu recebes quatro contratos. Cada alvo leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>'), two, h(`<p class="note">${total ? `Tens ${total} de ${MISSIONS.length * 5} estrelas.` : 'Joga por ordem para perceberes a história.'}</p>`)];
   }
 
   private pickLevel() {

@@ -57,6 +57,14 @@ interface LevelData {
   /** Stage lights that sweep the floor: where they hang. */
   beams?: [number, number, number][];
   sources?: { kind: string; at: [number, number, number]; r: number }[];
+  /** Middle of the road that is driven on, point by point. */
+  road?: number[][];
+  /** Beside the road: places to pull over, as x, z and radius. */
+  bays?: number[][];
+  /** Where people can walk, if not everywhere inside: x0, x1, z0, z1. */
+  walk?: number[][];
+  /** Sunlight beyond the shadow maps, 0..1. */
+  beyond?: number;
 }
 const NONE: Collider[] = [];
 export interface RayHit { t: number; n: THREE.Vector3; mat: string }
@@ -259,9 +267,10 @@ export class Level {
   /** The bare ground of a big place, in square pieces. */
   private terrain(r: THREE.WebGLRenderer, G: GroundData) {
     const g = this.grounds!, X = (G.nx - 1) * G.step, Z = (G.nz - 1) * G.step, H = this.high!;
-    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? [], this.data.dry));
+    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? [], this.data.dry, !!this.data.road));
     void r;
     const n = Math.round(CHUNK / G.step), e = G.step;
+    const steep = !!this.data.road;
     const h = (i: number, j: number) => H[Math.min(G.nz - 1, Math.max(0, j)) * G.nx + Math.min(G.nx - 1, Math.max(0, i))];
     for (let cj = 0; cj < G.nz - 1; cj += n) for (let ci = 0; ci < G.nx - 1; ci += n) {
       const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], zone: number[] = [];
@@ -285,6 +294,23 @@ export class Level {
       m.matrixAutoUpdate = false;
       this.group.add(m);
     }
+    if (!steep) return;
+    // the edge hangs down a little, so that no light shows where other land begins
+    const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], I: number[] = [];
+    const rim = (list: [number, number][]) => list.forEach(([i, j], k) => {
+      const x = G.x + i * e, z = G.z + j * e, y = h(i, j), at = P.length / 3;
+      for (const d of [0, 5]) { P.push(x, y - d, z); N.push(0, 1, 0); U.push((x - G.x) / X, (z - G.z) / Z); Z0.push(0); }
+      if (k) I.push(at - 2, at - 1, at, at, at - 1, at + 1, at - 2, at, at - 1, at, at + 1, at - 1);
+    });
+    for (const j of [0, G.nz - 1]) rim(Array.from({ length: G.nx }, (_, i) => [i, j]));
+    for (const i of [0, G.nx - 1]) rim(Array.from({ length: G.nz }, (_, j) => [i, j]));
+    const q = new THREE.BufferGeometry();
+    for (const [k, v, n] of [['position', P, 3], ['normal', N, 3], ['uv1', U, 2], ['aZone', Z0, 1]] as [string, number[], number][]) q.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+    q.setIndex(I);
+    const m = new THREE.Mesh(q, mat);
+    m.renderOrder = 2;
+    m.matrixAutoUpdate = false;
+    this.group.add(m);
   }
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
@@ -303,7 +329,7 @@ export class Level {
     const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
     const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], keys = new Map<string, number>();
     // the view beyond the edge of the place is few large pieces, and throws no shadow on it
-    const [ex0, ex1, ez0, ez1] = this.data.inside, away = (x: number, z: number) => this.big && (x < ex0 - 9 || x > ex1 + 9 || z < ez0 - 9 || z > ez1 + 9);
+    const [ex0, ex1, ez0, ez1] = this.data.inside, near_ = this.data.walk ?? [[ex0, ex1, ez0, ez1]], away = (x: number, z: number) => this.big && !near_.some((w) => x > w[0] - 9 && x < w[1] + 9 && z > w[2] - 9 && z < w[3] + 9);
     const piece = (x: number, z: number) => { const k = !this.big ? '' : away(x, z) ? `f${+(x > ex1)}${+(z > 0)}` : `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`; if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); } return keys.get(k)!; };
     const A = new THREE.Vector3(), B = new THREE.Vector3();
     let at = 0;
@@ -317,7 +343,9 @@ export class Level {
         uv.set([U.getX(i), -U.getY(i)], j * 2); // the tiles are stored top row first
         uv1.set([L.getX(i), L.getY(i)], j * 2);
         const [u, v, w] = nx >= ny && nx >= nz ? [z, y, x] : nz >= ny ? [x, y, z] : [x, z, y];
-        gr.set([u / GRIME + Math.round(w * 8) * 0.377, v / GRIME], j * 2);
+        // land has no sides to unfold it from, so it is seen along a slanted line
+        if (kind === 5) gr.set([(x + y * 0.5) / GRIME, (z + y * 0.8) / GRIME], j * 2);
+        else gr.set([u / GRIME + Math.round(w * 8) * 0.377, v / GRIME], j * 2);
         am.set([k < 0 ? this.data.tiles.length : k, metal, rough, kind], j * 4);
         col.set([cr, cg, cb, from[e] & 7], j * 4);
       }
@@ -361,7 +389,7 @@ export class Level {
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
   reflects(x: number, z: number) { const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
-  private outside(x: number, z: number) { const b = this.data.inside; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
+  private outside(x: number, z: number) { const b = this.data.inside; if (this.data.walk && !this.data.walk.some((w) => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
   /** Height of the bare ground. */
   land(x: number, z: number) {
     const G = this.data.ground, H = this.high;
@@ -613,6 +641,14 @@ export class Level {
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
   tread(p: THREE.Vector3, ax: number, az: number, y: number) {
     let g = this.ground(p.x, p.z);
+    // on a mountain nobody walks straight up a cliff, or over the edge of one: feet follow the slope instead
+    if (this.data.road && Math.abs(g - this.land(p.x, p.z)) < 0.02) {
+      const e = 0.45, sx = (this.land(p.x + e, p.z) - this.land(p.x - e, p.z)) / (2 * e), sz = (this.land(p.x, p.z + e) - this.land(p.x, p.z - e)) / (2 * e), k = Math.hypot(sx, sz);
+      if (k > 1.02) {
+        const ux = sx / k, uz = sz / k, up = (p.x - ax) * ux + (p.z - az) * uz;
+        if (up > 0 || k > 1.42) { const m = up > 0 ? up : k > 1.42 && up < 0 ? up * Math.min(1, (k - 1.42) * 5) : 0; p.x -= ux * m; p.z -= uz * m; g = this.ground(p.x, p.z); }
+      }
+    }
     if (g > y + 0.42) {
       // slide along the edge if one of the two directions is free
       const u = this.ground(p.x, az), w = this.ground(ax, p.z);

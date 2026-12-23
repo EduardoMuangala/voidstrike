@@ -225,6 +225,7 @@ export class Lens {
   /** Films another place: its light, and exposure key, most gain, thickness of the air, strength of the shafts and of the colours. */
   film(sun: THREE.DirectionalLight, [key, gain, air, beams, sat = 0.8]: number[], fog: number[] = [0, 0, 0, 0], reach = 16) {
     this.sun = sun;
+    this.plain = [key, ...fog];
     this.out.uniforms.fog.value.set(...fog);
     this.out.uniforms.far.value = reach - 0.1;
     this.out.uniforms.dir.value.copy(sun.position).sub(sun.target.position).normalize();
@@ -235,6 +236,10 @@ export class Lens {
     this.shaft.uniforms.air.value.set(air, beams);
     this.cut();
   }
+
+  private plain = [0.6, 0, 0, 0, 0];
+  /** 1 deep down in the shade of a mountain before sunrise, 0 up in the light: less exposure, and mist that does not glow. */
+  shade(k: number) { const u = this.out.uniforms, [key, r, g, b, d] = this.plain; u.key.value = key * (1 - 0.40 * k); u.fog.value.set(r * (1 - 0.62 * k), g * (1 - 0.56 * k), b * (1 - 0.46 * k), d * (1 - 0.42 * k)); }
 
   /** Forget the last frame, so a jump to another place is not smeared. */
   cut() { this.fresh = true; }

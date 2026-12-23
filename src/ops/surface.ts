@@ -101,6 +101,13 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
       .replace('#include <map_fragment>', `
         vec4 nr = texture( uNrm, vec3( vT, vM.x ) );
         diffuseColor.rgb = texture( uCol, vec3( vT, vM.x ) ).rgb * ( abs( vM.w - 2. ) < .5 || vM.w > 5.5 ? vec3( .5 ) : vC.rgb );
+        float gl = log2( max( length( dFdx( vG ) ), length( dFdy( vG ) ) ) * 512. + 1e-4 );
+        if ( vM.w > 4.5 && vM.w < 5.5 ) { // a mountainside: stone where it is steep, dry grass, dark thickets in between
+          vec3 a = textureLod( uGrime, vG * .23, gl - 2.1 ).rgb, b = textureLod( uGrime, vG.yx * .061 + .3, gl - 4. ).rgb, d = textureLod( uGrime, vec2( ( vG.x + vG.y ) * .10, vH * .024 ), gl - 3. ).rgb;
+          float up = dot( normalize( vNormal ), ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ), rock = smoothstep( .86, .62, up + ( a.g - .5 ) * .55 ), wood = smoothstep( .50, .64, b.r * .6 + a.b * .4 ), grain_ = .4 + .6 * dot( diffuseColor.rgb / max( vC.rgb, vec3( 1e-3 ) ), vec3( .333 ) ) / .128;
+          vec3 c = mix( vC.rgb, vec3( .062, .070, .030 ), wood * .85 ); c = mix( c, mix( vec3( .15, .088, .058 ), vec3( .27, .185, .130 ), d.r ) * ( .62 + .6 * a.b ), rock );
+          diffuseColor.rgb = c * mix( clamp( grain_, .4, 1.6 ), 1., smoothstep( -1., 2.5, gl ) );
+        }
         { vec3 gm = texture2D( uGrime, vG ).rgb; float gr = gm.r;
           if ( abs( vM.w - 1. ) < .5 ) { // plaster: painted dado, peeling, water stains and scuffed skirting
             float ed = 1.12 + ( gm.g - .5 ) * .012, dado = 1. - smoothstep( ed - .004, ed + .004, vH );
@@ -132,30 +139,38 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
 }
 
 /** The ground of a big place: dead leaves everywhere, with red earth or low green on top where the map says so. */
-export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false) {
+export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false, cliffs = false) {
   const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale }), tint = [0, 1, 2].map((i) => new THREE.Vector3(...(tints[i] ?? [1, 1, 1])));
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
       uniform mediump sampler2DArray uCol, uNrm; uniform sampler2D uGrime, uSplat; uniform samplerCube uEnv[ 6 ]; uniform vec3 uLay, uTints[ 3 ];
-      varying vec2 vXZ; varying float vZone; varying mat3 vFrame;
+      varying vec2 vXZ; varying float vZone; varying mat3 vFrame; varying vec2 vUp; varying vec3 vAt, vOut;
       vec3 room( vec3 d, float l ) { vec3 c; if ( vZone < .5 ) c = textureLod( uEnv[ 0 ], d, l ).rgb; else if ( vZone < 1.5 ) c = textureLod( uEnv[ 1 ], d, l ).rgb; else if ( vZone < 2.5 ) c = textureLod( uEnv[ 2 ], d, l ).rgb; else if ( vZone < 3.5 ) c = textureLod( uEnv[ 3 ], d, l ).rgb; else if ( vZone < 4.5 ) c = textureLod( uEnv[ 4 ], d, l ).rgb; else c = textureLod( uEnv[ 5 ], d, l ).rgb; return c; }`);
     Object.assign(s.uniforms, { uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uSplat: { value: splat }, uEnv: maps.env, uLay: { value: new THREE.Vector3(...layers) }, uTints: { value: tint } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aZone; varying vec2 vXZ; varying float vZone; varying mat3 vFrame;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = position.xz; vZone = aZone; vFrame = normalMatrix * mat3( vec3( 1., 0., 0. ), vec3( 0., 0., -1. ), vec3( 0., 1., 0. ) );');
+      .replace('#include <common>', '#include <common>\nattribute float aZone; varying vec2 vXZ; varying float vZone; varying mat3 vFrame; varying vec2 vUp; varying vec3 vAt, vOut;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = position.xz; vZone = aZone; vUp = vec2( normal.y, position.y ); vAt = position; vOut = normal; vFrame = normalMatrix * mat3( vec3( 1., 0., 0. ), vec3( 0., 0., -1. ), vec3( 0., 1., 0. ) );');
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 sp = texture2D( uSplat, vLightMapUv ).rgb, gm = texture2D( uGrime, vXZ / 10.24 ).rgb; float mud = step( sp.g, sp.r ), up = max( sp.r, sp.g );
         vec2 q0 = mat2( .82, .57, -.57, .82 ) * vXZ / 2.2, q1 = vXZ / 2.6; vec3 n0 = texture( uNrm, vec3( q0, uLay.x ) ).rgb, n1 = texture( uNrm, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb, c0 = texture( uCol, vec3( q0, uLay.x ) ).rgb * uTints[ 0 ], c1 = texture( uCol, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud );
         // bright leaves lie on top of the soil, so they go last
         float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
-        vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;${dry ? ' nr.b = max( nr.b, .66 );' : ''}`)
+        vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;${dry ? ' nr.b = max( nr.b, .66 );' : ''}${cliffs ? `
+        { // layers of rock come through where the ground is steep; every ledge is light above and dark below. Seen from the side, so nothing is drawn out
+          vec2 side = pow( abs( vOut.xz ) + 1e-3, vec2( 5. ) ); side /= side.x + side.y; float along = vAt.x * side.y + vAt.z * side.x;
+          vec2 w = vec2( vAt.x * .019 + vAt.z * .023, vAt.y * .105 + gm.g * .04 ), v = vec2( ( vAt.x + vAt.z ) * .052, vAt.y * .165 + gm.r * .06 ); vec3 g1 = texture2D( uGrime, w ).rgb, g2 = texture2D( uGrime, v ).rgb; float e1 = texture2D( uGrime, w + vec2( .0, .012 ) ).r, e2 = texture2D( uGrime, v + vec2( .0, .014 ) ).g;
+          vec3 ra = texture( uCol, vec3( vAt.zy / 2.7, uLay.y ) ).rgb, rb = texture( uCol, vec3( vAt.xy / 2.7 + .37, uLay.y ) ).rgb, rk = ra * side.x + rb * side.y; float grit = dot( rk, vec3( .333 ) ) / .115;
+          float st = smoothstep( .86, .62, vUp.x + ( gm.b - .5 ) * .30 ), ledge = clamp( 1. + ( g1.r - e1 ) * 2.4 + ( g2.g - e2 ) * 1.1, .45, 1.5 ), crack = smoothstep( .64, .76, g2.b ) * smoothstep( .45, .6, texture2D( uGrime, vec2( along * .33, vAt.y * .09 ) ).r );
+          vec3 stone = mix( vec3( .150, .080, .050 ), vec3( .285, .190, .130 ), smoothstep( .36, .66, g1.r * .6 + g1.b * .4 ) ) * ( .66 + .55 * g2.r ) * ledge * ( 1. - .55 * crack ) * clamp( .35 + .65 * grit, .35, 1.75 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, stone, st ); nr = mix( nr, vec3( .5, .5, .92 ), st );
+        }` : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; b.x *= 1.; mat3 f = vFrame; vec3 g = normal; f[ 0 ] = normalize( f[ 0 ] - g * dot( g, f[ 0 ] ) ); f[ 1 ] = normalize( f[ 1 ] - g * dot( g, f[ 1 ] ) ); normal = normalize( f[ 0 ] * b.x + f[ 1 ] * b.y + g * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
       .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
   };
-  m.customProgramCacheKey = () => 'land' + dry;
+  m.customProgramCacheKey = () => 'land' + dry + cliffs;
   return m;
 }
 

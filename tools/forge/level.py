@@ -1,5 +1,5 @@
 """Levels: geometry, ground, collision, light baked with and without electricity, and light probes.
-`python level.py <edificio|maiombe|ilha|lobito|leba> <outdir> [samples] [size]`. Baked with Cycles; the *direct* light
+`python level.py <edificio|maiombe|ilha|porto|leba> <outdir> [samples] [size]`. Baked with Cycles; the *direct* light
 of the sun (or of a flood light) is left out because the game adds it live. The big places live in files of their own."""
 import sys, os, json, struct, base64, importlib, ctypes, subprocess, tempfile
 import numpy as np
@@ -25,7 +25,7 @@ MAT['street'] = T((.062, .062, .065), 'asphalt', 5.0); MAT['calcada'] = T((.30, 
 for k, e, bo in (('neonc', (.9, 6.5, 8.5), 2.2), ('neonm', (9., .7, 5.2), 2.2), ('neona', (9., 3.4, .5), 2.2), ('glow', (.5, 3.6, 4.6), 3.0), ('screen', (1.1, 1.9, 2.6), 1.5), ('lantern', (14., 7.4, 2.6), 3.0)): MAT[k] = T((.5, .5, .5), rough=.4, kind=2, emit=e, boost=bo)
 MAT['led'] = T((.5, .5, .5), rough=.12, kind=6, emit=(1.5, .45, 1.9), boost=.7); MAT['whitewood'] = tinted('planks', (2.6, 3.4, 4.6)); MAT['teal'] = T((.035, .19, .20), rough=.55); MAT['cushion'] = tinted('fabric', (1.2, 4.4, 5.0)); MAT['terracotta'] = tinted('stucco', (.78, .36, .20)); MAT['sky_'] = T((.42, .62, .70), rough=.6)
 MAT['balastro'] = T((.155, .125, .10), 'balastro', 1.7); MAT['telha'] = T((.28, .11, .06), 'telha', 2.1); MAT['capim'] = T((.20, .125, .06), 'capim', 2.6); MAT['bay_'] = T((.010, .040, .050), rough=.08, kind=3); MAT['hullblue'] = T((.020, .045, .085), 'metal', 3.2, tint=(.20, .42, .80), rough=.6); MAT['hullred'] = T((.20, .040, .025), 'metal', 3.2, tint=(1.6, .30, .20), rough=.8); MAT['hullwhite'] = T((.58, .57, .53), 'metal', 3.2, tint=(4.6, 4.5, 4.1), rough=.6); MAT['deckgreen'] = T((.075, .115, .085), 'metal', 2.2, tint=(.62, .92, .68), rough=.8)
-MAT['pedra_'] = tinted('stone', (.72, .66, .58)); MAT['caiado'] = tinted('stucco', (1.0, .97, .90)); MAT['serra'] = T((.185, .135, .062), 'capim', 1.); MAT['mata'] = T((.075, .092, .036), 'capim', 1., tint=(.42, .74, .55)); MAT['mata_'] = T((.050, .070, .026), 'leaves', 2.2, tint=(1.5, 1.35, 1.2)); MAT['rocha'] = T((.215, .165, .120), 'stone', 1., tint=(.62, .48, .37)); MAT['glassy'] = T((.05, .06, .065), rough=.04); MAT['farol'] = T((.5, .5, .5), rough=.4, kind=2, emit=(34., 20., 8.), boost=.2)
+MAT['pedra_'] = tinted('stone', (.72, .66, .58)); MAT['caiado'] = tinted('stucco', (1.0, .97, .90)); MAT['serra'] = T((.17, .125, .062), 'capim', 1., tint=(.185, .135, .062), kind=5); MAT['mata'] = T((.110, .115, .050), 'capim', 1., tint=(.62, .86, .66)); MAT['mata_'] = T((.050, .070, .026), 'leaves', 2.2, tint=(1.5, 1.35, 1.2)); MAT['rocha'] = T((.205, .150, .095), 'stone', 1., tint=(.62, .46, .32)); MAT['glassy'] = T((.05, .06, .065), rough=.04); MAT['farol'] = T((.5, .5, .5), rough=.4, kind=2, emit=(40., 23., 9.), boost=5.); MAT['tar'] = T((.070, .068, .066), 'concrete', 5., tint=(.30, .29, .28)); MAT['cream_'] = T((.52, .36, .05), rough=.7)
 MAT['steel'] = tinted('metal', (2.6, 2.5, 2.4)); MAT['yellow'] = T((.45, .26, .02), rough=.5); MAT['hull'] = tinted('ribs', (.10, .035, .03), per=6.0); MAT['navy'] = T((.012, .018, .035), rough=.6)
 MAT['cream'] = tinted('fabric', (7.0, 5.9, 4.6)); MAT['rug'] = tinted('fabric', (3.4, .75, .55)); MAT['walnut'] = tinted('wood', (.55, .50, .48)); MAT['dirty'] = tinted('stucco', (.62, .60, .54)); MAT['earth'] = T((.045, .030, .018), rough=.95)
 MATS = list(MAT)
@@ -554,10 +554,10 @@ def main():
     data = dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
                 materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
                 colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props)
-    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green'):
+    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'road', 'beyond', 'walk', 'bays'):
         if k in CFG: data[k] = CFG[k]
     if land:
-        lo_ = float(Y.min()); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=.002, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / .002).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))
+        lo_ = float(Y.min()); unit_ = max(.002, (float(Y.max()) - lo_) / 65000); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=unit_, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / unit_).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))
         if CFG.get('flora'):
             fk = list(CFG['flora']); fx = CFG.get('floraextent', CFG['extent'][:4]); qn = lambda v, a, b: np.clip(np.round((v - a) / (b - a) * 65535), 0, 65535); A = np.concatenate([np.stack([np.full(len(a), i), qn(a[:, 0], fx[0], fx[1]), qn(a[:, 1], fx[2], fx[3]), qn(a[:, 2] % (2 * np.pi), 0, 2 * np.pi), qn(a[:, 3], 0, 4), qn(a[:, 4], 0, 1)], 1) for i, a in enumerate(CFG['flora'].values())]).astype(np.uint16)
             data['flora'] = dict(kinds=fk, box=list(fx), n=len(A), data=base64.b64encode(A.tobytes()).decode()); print('plants', {k: len(a) for k, a in CFG['flora'].items()})

@@ -11,15 +11,15 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.json`). Correr sempre depois de refazer uma pessoa ou arma, senão aparecem rasgadas |
 | `leaves.py <pasta>` | folhas para as plantas |
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
-| `level.py ilha\|maiombe\|lobito\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
-| `node lines.mjs > falas.json` e `voices.py falas.json <voz.onnx> <pasta>` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts` |
+| `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
+| `node lines.mjs > falas.json` e `voices.py falas.json <pasta do modelo> <pasta> [grupos]` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts`, já como saem de um rádio |
 
 | Missão | Lugar | O que fica onde |
 |---|---|---|
 | Luanda | `ilha.py` | clube de praia na Ilha: avenida, restaurante, cozinha, pista, VIP, escritório, praia e pontão |
 | Cabinda | `maiombe.py` | floresta do Maiombe: rio, serração, acampamento, jaulas e casa sobre estacas |
-| Benguela | `lobito.py` | Porto do Lobito: portão, contentores, despacho, armazém, linha do comboio, cais e navio |
-| Huíla | `leba.py` | casa do general à beira da Serra da Leba, com a estrada das curvas lá em baixo |
+| Benguela | `porto.py` | porto comercial: portão, contentores, despacho, armazém, linha do comboio, cais e navio |
+| Huíla | `leba.py` | Serra da Leba: 1,2 km de estrada com ganchos, que se sobe de jipe (`src/ops/drive.ts`), e a casa do general lá em cima |
 
 Preparar (Python 3.13):
 
@@ -28,11 +28,14 @@ pip install numpy scipy scikit-image xatlas fast-simplification pillow bpy
 ```
 
 ```bash
-pip install piper-tts pyworld imageio-ffmpeg "setuptools<81"
+pip install piper-tts onnxruntime scipy imageio-ffmpeg
 ```
 
-As vozes vêm do modelo português `pt_PT-tugão-medium` do Piper, treinado com gravações CC0
-(<https://huggingface.co/rhasspy/piper-voices>). Cada personagem é essa voz com outro timbre.
+As vozes são do Kokoro (82M, Apache 2.0) com os pesos que o logus2k treinou para português europeu
+(`model.onnx` e `config.json` de <https://huggingface.co/OpenVoiceOS-Model-Exports/styletts2-pt_pt_x_lisbon-tuga_kokoro-tugaphone>,
+Apache 2.0) e as vozes de <https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX> em `voices/`. Cada personagem tem a sua.
+Do `piper-tts` só se usa a transcrição fonética, que o script abre para a pronúncia de Angola: as vogais dizem-se todas e o r é enrolado.
+O rádio é feito a seguir: microfone saturado, banda estreita, altifalante pequeno, estática, tramas perdidas, o clique do botão e o ruído ao largar.
 Quem mudar uma fala tem de voltar a correr os dois scripts, senão essa fala aparece só escrita.
 
 Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `level.py` também grava `raw.npz`

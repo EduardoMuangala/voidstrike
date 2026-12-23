@@ -64,10 +64,17 @@ export class Player {
   weapon: Weapon = ARSENAL.carbine;
   /** What can be drawn, first the main gun. */
   carry: GunId[] = ['carbine', 'pistol'];
+  /** Not a gun on them. */
+  bare = false;
   zoom = 0;
   /** Seconds of held breath left. */
   breath = BREATH;
   steady = false;
+  /** Sits in something that moves: where the eyes are, which way it points, how it leans. */
+  seat: { eye: THREE.Vector3; yaw: number; pitch: number; roll: number; q: THREE.Quaternion } | null = null;
+  /** How much the mouse moved since the last frame. */
+  turned = 0;
+  private far: { at: THREE.Vector3; to: THREE.Vector3 } | null = null;
   private winded = 0;
   private gear: Partial<Record<GunId, Gear>>;
   private stock: Record<string, { ammo: number; reserve: number }> = {};
@@ -77,7 +84,7 @@ export class Player {
   /** Recoil still to be handed to the camera, and jolts that wear off by themselves. */
   private push = new THREE.Vector2();
   private jolt = 0;
-  private vel = V();
+  vel = V();
   private crouch = 0;
   private lean = 0;
   private stride = 0;
@@ -143,16 +150,22 @@ export class Player {
 
   /** Takes these guns along, the first one in hand. */
   outfit(ids: GunId[], part: number) {
+    this.bare = false;
     this.carry = ids;
     for (const k in this.stock) { const w = ARSENAL[k as GunId]; this.stock[k] = { ammo: w.size, reserve: Math.round((w.reserve * part) / w.size) * w.size }; }
     this.weapon = ARSENAL[ids[0]];
     this.show();
   }
   private show() { for (const k in this.gear) this.gear[k as GunId]!.root.visible = k === this.weapon.id && !(this.away && this.stow > 0.92); }
+  /** Puts down everything that shoots, and says what it was. */
+  disarm() { const was = { carry: this.carry, stock: structuredClone(this.stock) }; this.bare = this.away = true; this.reloadT = 0; this.next = null; this.carry = []; this.show(); return was; }
+  /** Takes up guns again, with what is left in them. */
+  arm(carry: GunId[], stock?: Record<string, { ammo: number; reserve: number }>) { this.bare = false; this.carry = carry; if (stock) Object.assign(this.stock, structuredClone(stock)); this.weapon = ARSENAL[carry[0]]; this.next = null; this.show(); }
   /** Hides the gun, or takes it out again. */
-  hide(on = !this.away) { if (this.free || this.hp <= 0 || on === this.away) return; this.away = on; this.reloadT = 0; if (on) this.snd.rustle(); else this.snd.rack(); }
+  hide(on = !this.away) { if (this.bare || this.free || this.hp <= 0 || on === this.away) return; this.away = on; this.reloadT = 0; if (on) this.snd.rustle(); else this.snd.rack(); }
   /** Draws another gun. */
   draw(id?: GunId) {
+    if (this.bare) return;
     const to = id ?? this.carry[(this.carry.indexOf(this.next ?? this.weapon.id) + 1) % this.carry.length];
     if (this.away && !this.free && this.hp > 0) { this.hide(false); if (!to || to === this.weapon.id) return; }
     if (!to || to === (this.next ?? this.weapon.id) || this.free || this.hp <= 0) return;
@@ -174,6 +187,7 @@ export class Player {
     if (this.hp <= 0 || this.busy) return;
     const q = this.taste, k = COUNT * q.sens * (1 + (q.aim - 1) * this.ads) * (half(this.fov) / half(q.fov)), y = dy * k * (q.invert ? -1 : 1);
     this.yaw -= dx * k;
+    this.turned += Math.abs(dx) + Math.abs(dy);
     this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch + y));
     this.sway.x += dx * k;
     this.sway.y += y;
@@ -220,13 +234,16 @@ export class Player {
     this.run = damp(this.run, run ? 1 : 0, 8, dt);
     this.crouch = damp(this.crouch, k.crouch ? 1 : 0, 9, dt);
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
+    const h = 1.62 - this.crouch * 0.62, seat = this.seat;
+    let v = 0;
+    if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
     const sp = (alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
     const go = V(-k.r, 0, k.f);
     if (go.lengthSq() > 1) go.normalize();
     go.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
     this.vel.x = damp(this.vel.x, go.x, 10, dt);
     this.vel.z = damp(this.vel.z, go.z, 10, dt);
-    const ax = this.pos.x, az = this.pos.z, h = 1.62 - this.crouch * 0.62;
+    const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
     this.level.resolve(this.pos, 0.28, this.pos.y + 0.32, this.pos.y + h + 0.1);
     const floor = this.level.tread(this.pos, ax, az, this.pos.y);
@@ -235,11 +252,12 @@ export class Player {
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
     this.settled = true;
     this.wading = this.level.wet(this.pos.x, this.pos.z);
-    const v = Math.hypot(this.vel.x, this.vel.z);
+    v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
     this.stride += (v * dt) / (run ? 1.15 : 0.78);
     this.noise = v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
     if (Math.floor(this.stride) !== s0 && v > 0.4) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
+    }
 
     this.ads = damp(this.ads, aiming && this.run < 0.4 ? 1 : 0, w.scope ? 8.5 : w.id === 'pistol' ? 14 : 11, dt);
     if (this.ads < 0.05 && !k.ads) this.zoom = 0;
@@ -273,11 +291,12 @@ export class Player {
     const from = V(this.pos.x, this.pos.y + h * 0.95, this.pos.z), od = ox.length();
     if (od > 0.05) { const b = this.level.raycast(from, ox.clone().normalize(), od + 0.2); if (b) ox = ox.normalize().multiplyScalar(Math.max(0, b.t - 0.2)); }
     this.eye.set(this.pos.x + ox.x, this.pos.y + h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
-    this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
+    if (seat) this.eye.copy(seat.eye).add(V(rat(83, 1) * 0.006, br * 0.002 + rat(97, 2) * 0.007 - fall * 0.25, 0));
+    else this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);
-    const cr = this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
+    const cr = (seat?.roll ?? 0) + this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
     const cq = new THREE.Quaternion().setFromEuler(E(
-      (this.pitch + this.jolt) * (1 - fall) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
+      (this.pitch + this.jolt) * (1 - fall) + (seat?.pitch ?? 0) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
       this.yaw + Math.cos(ph) * 0.007 * mv * q + jit(0.9, 5) * 0.0028 * q + rat(79, 3) * 0.0085, cr));
 
     // ---- weapon
@@ -346,9 +365,18 @@ export class Player {
     this.pose();
     this.level.probe(this.eye, this.probe);
     // the lamp stays in the scene when it is off: removing it would mean other shaders
-    this.spot.intensity = this.torch && alive ? 42 : 0;
-    this.spot.shadow.needsUpdate = this.spot.intensity > 0;
+    const b = this.far, s = this.spot;
+    s.intensity = this.torch && alive ? (b ? 360 : 42) : 0;
+    s.distance = b ? 90 : 34;
+    s.angle = b ? 0.62 : 0.40;
+    s.shadow.intensity = b ? 0 : 1;
+    if (b) { s.position.copy(g.worldToLocal(b.at.clone())); s.target.position.copy(g.worldToLocal(b.to.clone())); } else { s.position.set(0.034, 0.05, 0.42); s.target.position.set(0.02, 0.05, 8); }
+    s.shadow.needsUpdate = s.intensity > 0 && !b;
+    this.turned = 0;
   }
+
+  /** The torch becomes the headlights of a car, or a torch again. */
+  beam(b: { at: THREE.Vector3; to: THREE.Vector3 } | null) { this.far = b; }
 
   /** Where the gun points at right now. */
   target(far = 60) {
@@ -379,6 +407,7 @@ export class Player {
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
     const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.id === 'pistol' ? 0.35 : 1), 0));
+    if (this.seat) bq.copy(this.seat.q);
     r.root.quaternion.copy(bq);
     r.root.position.copy(this.eye).add(V(0.0, -1.63, -0.13).applyQuaternion(bq));
     r.root.updateMatrixWorld(true);

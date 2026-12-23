@@ -9,7 +9,7 @@ export type Role = 'guard' | 'chief' | 'target' | 'civil';
 /** How someone went down. Only the first leaves them alive. */
 export type Fate = '' | 'ko' | 'shot' | 'strangled' | 'poison' | 'crushed' | 'drowned' | 'fell' | 'burnt';
 /** A place on someone's round. */
-export interface Stop { x: number; z: number; face?: number; wait?: number; act?: Act; also?: Act; say?: string; tag?: string }
+export interface Stop { x: number; z: number; face?: number; wait?: number; act?: Act; also?: Act; /** With several, the lot of the round decides which. */ say?: string | string[]; /** Worth writing down, under this heading. */ clue?: string; tag?: string }
 
 /** How well a side fights. */
 export interface Skill {
@@ -117,6 +117,10 @@ export class Guard {
   /** How far they make somebody out. */
   range = 28;
   small = false;
+  /** Has a gun, and has not lost it to the player. */
+  looted = false;
+  get armed() { return !!this.gun; }
+  drop() { if (this.gun) this.gun.visible = false; }
   /** Seconds of patience with someone who should not be here. */
   patience = 0;
   /** Where something terrible happened, and whom to tell. */
@@ -129,6 +133,8 @@ export class Guard {
   hp = 100;
   /** Suspicion, 1 = identified. */
   notice = 0;
+  /** Looks at something that has nothing to do with the round. */
+  stare: number | null = null;
   probe = Array.from({ length: 6 }, V);
   /** Swaps in lighter meshes with distance. */
   detail?: (d: number) => void;
@@ -445,7 +451,7 @@ export class Guard {
     if (this.wait <= 0 && !this.ward && this.stops.length > 1) this.next(w.level);
     // whoever was pushed aside goes back to the spot
     else if (this.there && !this.seat && s.act !== 'sit' && Math.hypot(s.x - this.pos.x, s.z - this.pos.z) > 1.2 && this.dry <= 0) { this.there = false; this.go(V().set(s.x, 0, s.z), w.level); }
-    return { speed: 0, face: s.face ?? this.yaw };
+    return { speed: 0, face: this.stare ?? s.face ?? this.yaw };
   }
   next(l: Level) {
     this.leg = (this.leg + 1) % this.stops.length;

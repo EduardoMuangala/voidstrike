@@ -98,3 +98,21 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 }
 @media (max-height: 640px) { .side header p { margin-bottom: 16px; } .side nav button { padding-block: 7px; font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.plan .path::before { height: 3px; margin-bottom: 4px; background: repeating-linear-gradient(90deg, #8fe3a8 0 5px, transparent 5px 8px); }
+
+/* locks and the notebook, over the running picture */
+.riddle { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: start; gap: clamp(20px, 3vw, 48px); background: radial-gradient(circle at 50% 50%, #050807c8, #05080766); font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; font-size: 16px; }
+.riddle[hidden], .riddle .lock[hidden] { display: none; }
+.riddle :is(ul, ol) { padding: 0; margin: 0; }
+.riddle section { background: #0a0f0df2; border: 1px solid var(--line); padding: 26px 30px 22px; }
+.riddle .lock { width: 440px; border-top: 3px solid var(--sun); } .riddle .notes { width: min(400px, 34vw); max-height: 68vh; overflow: auto; }
+.riddle h2 { font-size: 25px; font-weight: 650; letter-spacing: -.01em; } .riddle h3 { font-size: 17px; font-weight: 650; margin-bottom: 12px; }
+.riddle .about { color: #c3cbc4; margin-top: 8px; line-height: 1.45; } .riddle .help { color: var(--soft); font-size: 13.5px; margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.riddle kbd { font: 600 13px ui-monospace, Consolas, monospace; min-width: 1.9em; text-align: center; padding: 3px 7px; border: 1px solid var(--line); border-bottom-width: 2px; background: #ffffff10; color: var(--paper); }
+.digits { display: flex; gap: 10px; margin-top: 24px; } .digits i { flex: 1; height: 82px; display: grid; place-items: center; font: 600 46px ui-monospace, Consolas, monospace; background: #020403; border-bottom: 3px solid #ffffff2e; color: #9df0b4; } .digits i.on { border-bottom-color: var(--sun); }
+.lock.wrong .digits i { color: var(--hot); border-bottom-color: var(--hot); } .lock.wrong { animation: shake .3s; } @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+.words { list-style: none; display: grid; gap: 8px; margin: 20px 0 0 !important; } .words li { display: flex; align-items: center; gap: 14px; font-size: 19px; }
+.lamps { list-style: none; margin: 20px 0 0 !important; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); } .lamps li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 14px; background: #0a0f0d; padding: 11px 14px; } .lamps i { width: 14px; height: 14px; border-radius: 50%; background: #2a302c; } .lamps .lit i { background: #ffd069; box-shadow: 0 0 12px #ffb93e; } .lamps b { font-weight: 550; } .lamps span { color: var(--soft); font-size: 14px; } .lamps .fine span { color: #8fe3a8; }
+.switches { display: flex; gap: 10px; margin-top: 16px; } .switches kbd { flex: 1; font-size: 22px; padding: 14px 0; }
+.riddle .notes ul { list-style: none; display: grid; gap: 14px; } .riddle .notes li { border-left: 2px solid var(--sun); padding-left: 12px; } .riddle .notes b { display: block; font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 2px; } .riddle .notes span, .riddle .none { line-height: 1.45; color: #dfe4de; }
+.riddle .none { color: var(--soft); }

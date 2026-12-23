@@ -21,7 +21,7 @@ export class Chart {
     this.root.className = 'plan';
     this.root.hidden = true;
     const key = document.createElement('p');
-    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><kbd>M</kbd> fecha a planta';
+    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><kbd>M</kbd> fecha a planta';
     this.root.append(this.step, this.cv, key);
     to.append(this.root);
   }
@@ -31,9 +31,9 @@ export class Chart {
   private Y = (z: number) => (this.z1 - z) * this.s;
 
   /** What never changes during a mission. */
-  load(level: Level, def: MissionDef) {
+  load(level: Level, def: MissionDef, box?: number[] | null) {
     this.toggle(false);
-    const [x0, x1, z0, z1] = level.data.inside, s = (this.s = Math.min(1500 / (x1 - x0), 1050 / (z1 - z0), 14)), W = (x1 - x0) * s, H = (z1 - z0) * s;
+    const G0 = level.data.ground, far = box !== undefined && (!box || box[0] > 0), [x0, x1, z0, z1] = box ?? (box === null && G0 ? [G0.x, G0.x + (G0.nx - 1) * G0.step, G0.z, G0.z + (G0.nz - 1) * G0.step] : level.data.walk?.[0] ?? level.data.inside), s = (this.s = Math.min(1500 / (x1 - x0), 1050 / (z1 - z0), 14)), W = (x1 - x0) * s, H = (z1 - z0) * s;
     this.x1 = x1;
     this.z1 = z1;
     this.base = canvas(W, H);
@@ -47,9 +47,13 @@ export class Chart {
     if (G && cover) { g.save(); g.globalAlpha = 0.5; g.filter = 'grayscale(1) brightness(1.1)'; g.globalCompositeOperation = 'screen'; g.translate(X(G.x), Y(G.z)); g.scale(-1, -1); g.drawImage(cover, 0, 0, (G.nx - 1) * G.step * s, (G.nz - 1) * G.step * s); g.restore(); }
     if (G) for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
       const h = level.land(x + 0.5, z + 0.5);
-      if (h < sea - 0.05) g.fillStyle = '#14343f'; else if (h < -4.5) g.fillStyle = '#0a0f0d'; else continue;
+      if (h < sea - 0.05) g.fillStyle = '#14343f';
+      // the side of a mountain: lines of height, and light from the north
+      else if (far) { const u = level.land(x + 0.5, z + 2.5) - h, k = Math.max(0, Math.min(1, 0.42 + u * 0.16 - h * 0.0006)), line = Math.floor(h / 10) !== Math.floor((h + u) / 10); if (h > -4.5 && !line) continue; g.fillStyle = line ? '#4a594f' : `rgb(${14 + k * 26},${20 + k * 34},${17 + k * 28})`; }
+      else if (h < -4.5) g.fillStyle = '#0a0f0d'; else continue;
       g.fillRect(X(x + 1), Y(z + 1), s + 0.6, s + 0.6);
     }
+    if (level.data.road) for (const [w, c] of [[9.5, '#0b100e'], [6.6, '#c9cfc6']] as [number, string][]) { g.beginPath(); for (const [x, , z] of level.data.road) g.lineTo(X(x), Y(z)); g.lineJoin = g.lineCap = 'round'; g.lineWidth = w * s; g.strokeStyle = c; g.stroke(); }
     for (const [a, b, c, d] of level.roofs) { g.fillStyle = '#343f39'; g.fillRect(X(b), Y(d), (b - a) * s, (d - c) * s); }
     for (const [x, z, hx, hz, r, y0, y1] of level.data.decks ?? []) { if (y0 === y1 && Math.abs(y0 - level.land(x, z)) < 0.25) continue; g.save(); g.translate(X(x), Y(z)); g.rotate(-r); g.fillStyle = y0 === y1 ? '#46534b' : '#5c6a61'; g.fillRect(-hx * s, -hz * s, hx * 2 * s, hz * 2 * s); g.restore(); }
     for (const [x, y, z, hx, hy, hz, r, mat] of level.data.colliders) {
@@ -68,11 +72,40 @@ export class Chart {
     g.strokeStyle = '#f0b13a';
     g.lineWidth = Math.max(2, s * 0.22);
     for (const d of level.data.doors ?? []) { g.beginPath(); g.moveTo(X(d.p[0]), Y(d.p[2])); g.lineTo(X(d.p[0] + Math.cos(d.a) * d.w), Y(d.p[2] - Math.sin(d.a) * d.w)); g.stroke(); }
+    // footpaths few people know
+    g.save();
+    g.lineJoin = g.lineCap = 'round';
+    const named: [string, number, number][] = [];
+    for (const t of def.trails ?? []) {
+      for (const [w, col] of [[Math.max(5, s * 0.8), '#050807b0'], [Math.max(2.5, s * 0.34), '#8fe3a8']] as [number, string][]) { g.setLineDash(col === '#8fe3a8' ? [Math.max(7, s * 1.5), Math.max(6, s * 1.1)] : []); g.lineWidth = w; g.strokeStyle = col; g.beginPath(); for (const [x, z] of t.path) g.lineTo(X(x), Y(z)); g.stroke(); }
+      const [x, z] = t.path[t.path.length >> 1];
+      if (x > x0 && x < x1 && z > z0 && z < z1) named.push([t.name, X(x), Y(z)]);
+    }
+    g.restore();
     // names of the places, larger ones first
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     const used: number[][] = [];
+    for (const [t, x, y] of named) {
+      g.font = 'italic 600 15px system-ui, sans-serif';
+      const w = g.measureText(t).width, cx = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x)), cy = y + 17;
+      used.push([cx, cy, w]);
+      g.strokeStyle = '#050807d0'; g.lineWidth = 4; g.strokeText(t, cx, cy); g.fillStyle = '#a9f0bd'; g.fillText(t, cx, cy);
+    }
+    // where one is searched: a hand in a ring
+    for (const q of def.checks ?? []) {
+      const x = X(q.at[0]), y = Y(q.at[1]);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      g.beginPath(); g.arc(x, y, 13, 0, 7); g.fillStyle = '#ff5038'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
+      g.fillStyle = '#fff'; g.fillRect(x - 7, y - 2.5, 14, 5);
+      g.font = '600 15px system-ui, sans-serif';
+      const w = g.measureText('Revista').width;
+      used.push([x + 18 + w / 2, y, w]);
+      g.textAlign = 'left'; g.strokeStyle = '#050807d0'; g.lineWidth = 4; g.strokeText('Revista', x + 18, y); g.fillText('Revista', x + 18, y); g.textAlign = 'center';
+    }
+    // what the cameras can see
+    for (const q of def.cams ?? []) { const x = X(q.at[0]), y = Y(q.at[2]), r = Math.min(9, q.reach ?? 13) * s, a = -q.turn - Math.PI / 2, k = q.sweep + 0.4; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - k, a + k); g.closePath(); g.fillStyle = '#ff503830'; g.fill(); g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = '#ff5038'; g.fill(); }
     for (const z of def.zones.slice(0, -1)) {
       const [a, b, c, d] = [Math.max(z.box[0], x0), Math.min(z.box[1], x1), Math.max(z.box[2], z0), Math.min(z.box[3], z1)];
       if (b - a < 1 || d - c < 1 || (b - a) * (d - c) > (x1 - x0) * (z1 - z0) * 0.34) continue;

@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import type { Level } from './level';
+import type { Clue, Secret } from './riddle';
+
+/** Something written in the world: a plate, a sheet of paper, a poster, numbers on a container, a clock that has stopped. */
+export interface Sign {
+  at: [number, number, number];
+  /** Metres above the ground there, instead of the height given above. */
+  up?: number;
+  /** Which way it looks. */
+  turn: number;
+  size: [number, number];
+  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro';
+  /** The first line is the largest. */
+  text: string[] | ((s: Secret) => string[]);
+  /** What goes into the notebook once it has been read from close by. */
+  note?: Clue | ((s: Secret) => Clue);
+  /** Metres from which it can be read. */
+  reach?: number;
+  ink?: string;
+  /** Leans back, in radians. */
+  tilt?: number;
+}
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const HAND = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive', PLAIN = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+
+function paint(s: Sign, lines: string[]) {
+  const c = document.createElement('canvas'), k = 520 / Math.max(...s.size), W = (c.width = Math.round(s.size[0] * k)), H = (c.height = Math.round(s.size[1] * k)), g = c.getContext('2d')!;
+  let seed = lines.join().length * 7 + 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const text = (font: string, ink: string, top: number, big: number, small: number, left = 0) => {
+    g.fillStyle = ink;
+    g.textAlign = left ? 'left' : 'center';
+    g.textBaseline = 'middle';
+    let y = top;
+    lines.forEach((t, i) => {
+      let px = i ? small : big;
+      g.font = `${i ? 400 : 700} ${px}px ${font}`;
+      while (g.measureText(t).width > W * 0.9 - left && px > 8) { px *= 0.94; g.font = `${i ? 400 : 700} ${px}px ${font}`; }
+      g.fillText(t, left || W / 2, y + px * 0.55);
+      y += px * (i ? 1.34 : 1.42);
+    });
+  };
+  const tall = (big: number, small: number) => big * 1.42 + (lines.length - 1) * small * 1.34;
+  const fit = (big: number, small: number) => { let k = 1; while (tall(big * k, small * k) > H * 0.9) k *= 0.95; return [big * k, small * k]; };
+  if (s.look === 'papel' || s.look === 'quadro') {
+    g.fillStyle = s.look === 'papel' ? '#e9e2cb' : '#23352c';
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) { g.fillStyle = s.look === 'papel' ? `rgba(120,95,50,${rnd() * 0.05})` : `rgba(255,255,255,${rnd() * 0.035})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, rnd() * W * 0.22, 0, 7); g.fill(); }
+    if (s.look === 'quadro') { g.strokeStyle = '#6b4a2a'; g.lineWidth = W * 0.03; g.strokeRect(0, 0, W, H); } else { g.strokeStyle = 'rgba(40,70,120,.16)'; g.lineWidth = 1.5; for (let y = H * 0.16; y < H; y += H * 0.072) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
+    const [b, m] = fit(H * 0.13, H * 0.088);
+    text(HAND, s.ink ?? (s.look === 'papel' ? '#1c2b57' : '#e8ece4'), H * 0.06, b, m, W * 0.07);
+  } else if (s.look === 'placa' || s.look === 'lata') {
+    g.fillStyle = s.look === 'placa' ? '#e4e1d4' : '#5a5f52';
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { const e = rnd() < 0.7; g.fillStyle = `rgba(${e ? '92,48,20' : '30,30,26'},${rnd() * (s.look === 'placa' ? 0.10 : 0.16)})`; g.beginPath(); g.arc(e ? (rnd() < 0.5 ? rnd() * W * 0.08 : W - rnd() * W * 0.08) : rnd() * W, rnd() * H, rnd() * W * 0.05, 0, 7); g.fill(); }
+    g.strokeStyle = s.ink ?? (s.look === 'placa' ? '#1d3f6b' : '#d8d2b8');
+    g.lineWidth = H * 0.025;
+    g.strokeRect(H * 0.05, H * 0.05, W - H * 0.1, H - H * 0.1);
+    const [b, m] = fit(H * 0.36, H * 0.17);
+    text(PLAIN, s.ink ?? (s.look === 'placa' ? '#1d3f6b' : '#e6dfc4'), (H - tall(b, m)) / 2, b, m);
+    g.fillStyle = '#55504a';
+    for (const [x, y] of [[0.05, 0.1], [0.95, 0.1], [0.05, 0.9], [0.95, 0.9]]) { g.beginPath(); g.arc(W * x + (x < 0.5 ? H * 0.03 : -H * 0.03), H * y, H * 0.022, 0, 7); g.fill(); }
+  } else if (s.look === 'cartaz') {
+    const f = g.createLinearGradient(0, 0, 0, H);
+    f.addColorStop(0, '#0b1d3a'); f.addColorStop(0.55, '#7a1f4f'); f.addColorStop(1, '#f0903a');
+    g.fillStyle = f;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#ffd9a0';
+    g.lineWidth = 3;
+    for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, H * (0.80 + i * 0.045) + Math.sin(x / W * 9 + i) * H * 0.012); g.stroke(); }
+    const [b, m] = fit(H * 0.26, H * 0.085);
+    text(PLAIN, '#fff4e0', H * 0.10, b, m);
+  } else if (s.look === 'pintado') {
+    const [b, m] = fit(H * 0.62, H * 0.24);
+    text(PLAIN, s.ink ?? '#f2f2ee', (H - tall(b, m)) / 2, b, m);
+    // paint that has lost some of itself
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(0,0,0,${0.3 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, rnd() * H * 0.014, 0, 7); g.fill(); }
+  } else {
+    const r = Math.min(W, H) / 2, [hh, mm] = lines[0].split(':').map(Number), hand = (a: number, l: number, w: number, c_: string) => { g.strokeStyle = c_; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(W / 2 - Math.sin(a) * l * 0.12, H / 2 + Math.cos(a) * l * 0.12); g.lineTo(W / 2 + Math.sin(a) * l, H / 2 - Math.cos(a) * l); g.stroke(); };
+    g.fillStyle = '#4a2c14';
+    g.beginPath(); g.arc(W / 2, H / 2, r * 0.99, 0, 7); g.fill();
+    g.fillStyle = '#efe8d4';
+    g.beginPath(); g.arc(W / 2, H / 2, r * 0.86, 0, 7); g.fill();
+    g.fillStyle = '#1c1712';
+    g.font = `700 ${r * 0.21}px Georgia, serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => g.fillText(t, W / 2 + Math.sin((i * Math.PI) / 6) * r * 0.68, H / 2 - Math.cos((i * Math.PI) / 6) * r * 0.68));
+    for (let i = 0; i < 60; i++) { const a = (i * Math.PI) / 30, q = i % 5 ? 0.82 : 0.79; g.strokeStyle = '#1c1712'; g.lineWidth = i % 5 ? 1 : 3; g.beginPath(); g.moveTo(W / 2 + Math.sin(a) * r * q, H / 2 - Math.cos(a) * r * q); g.lineTo(W / 2 + Math.sin(a) * r * 0.85, H / 2 - Math.cos(a) * r * 0.85); g.stroke(); }
+    hand(((hh % 12) + mm / 60) * (Math.PI / 6), r * 0.44, r * 0.055, '#1c1712');
+    hand((mm * Math.PI) / 30, r * 0.66, r * 0.035, '#1c1712');
+    g.fillStyle = '#7a5a22';
+    g.beginPath(); g.arc(W / 2, H / 2, r * 0.045, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** All that is written in one place. */
+export class Signs {
+  group = new THREE.Group();
+  private list: { s: Sign; m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; read: boolean; note: Clue | null }[] = [];
+  private t = 0;
+  private wait = 0;
+  set(signs: Sign[], secret: Secret, level: Level) {
+    this.clear();
+    for (const q of signs) {
+      const s = q.up === undefined ? q : { ...q, at: [q.at[0], level.ground(q.at[0], q.at[2]) + q.up, q.at[2]] as [number, number, number] };
+      const lines = typeof s.text === 'function' ? s.text(secret) : s.text, see = s.look === 'pintado' || s.look === 'relogio';
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(...s.size), new THREE.MeshBasicMaterial({ map: paint(s, lines), transparent: see, alphaTest: see ? 0.35 : 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.position.set(...s.at);
+      m.rotation.set(-(s.tilt ?? 0), s.turn, 0, 'YXZ');
+      this.group.add(m);
+      this.list.push({ s, m, read: false, note: typeof s.note === 'function' ? s.note(secret) : s.note ?? null });
+    }
+  }
+  /** Takes on the light of the place. */
+  light(level: Level, amb: (p: THREE.Vector3) => THREE.Color) {
+    void level;
+    for (const { s, m } of this.list) m.material.color.copy(amb(V(s.at[0] + Math.sin(s.turn) * 0.35, s.at[1], s.at[2] + Math.cos(s.turn) * 0.35)));
+  }
+  /** Whatever has been looked at long enough to be read. */
+  update(dt: number, eye: THREE.Vector3, dir: THREE.Vector3, clear: (a: THREE.Vector3, b: THREE.Vector3) => boolean): Clue | null {
+    if ((this.wait -= dt) > 0) return null;
+    this.wait = 0.1;
+    let best: (typeof this.list)[number] | null = null, off = 0.90;
+    for (const q of this.list) {
+      const d = eye.distanceTo(q.m.position);
+      q.m.visible = d < 60 + q.s.size[0] * 60;
+      if (q.read || !q.note || d > (q.s.reach ?? 1.6 + q.s.size[1] * 3.4)) continue;
+      const to = q.m.position.clone().sub(eye).divideScalar(d), k = to.dot(dir);
+      if (k < off || to.x * Math.sin(q.s.turn) + to.z * Math.cos(q.s.turn) > -0.15) continue;
+      off = k;
+      best = q;
+    }
+    if (!best || !clear(eye, best.m.position.clone().add(V(Math.sin(best.s.turn) * 0.09, 0, Math.cos(best.s.turn) * 0.09)))) { this.t = 0; return null; }
+    if ((this.t += 0.1) < 0.7) return null;
+    this.t = 0;
+    best.read = true;
+    return best.note;
+  }
+  clear() { for (const { m } of this.list) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); this.group.remove(m); } this.list = []; }
+}

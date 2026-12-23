@@ -110,12 +110,12 @@ export class Sound {
   }
 
   /** The player's own guns, an arm's length from the microphone. */
-  gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman') {
+  gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman' | 'ak') {
     const a = this.ac;
     if (!a) return;
     const o = this.out(undefined, 1, 1.0), hot = new GainNode(a, { gain: 1.25 }), t = a.currentTime;
     hot.connect(this.crush);
-    const big = kind === 'shotgun' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
+    const big = kind === 'shotgun' || kind === 'ak' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
     // the first instant overloads the microphone
     this.hiss(hot, 0, 0.045, 1.5 * big, 'highpass', 700, 2200);
     this.hiss(hot, 0.001, 0.11 * big + 0.03, 1.6 * big, 'lowpass', 4600, 420);
@@ -180,7 +180,8 @@ export class Sound {
   // ---- music, written here and played by nobody: a slow kizomba in A minor, eight bars that come round with changes
   private band: { bus: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; at: THREE.Vector3; next: number; step: number; t0: number; on: boolean } | null = null;
   private song: [number, number, number] | null = null;
-  music(at: [number, number, number] | null) { this.song = at; if (this.band) { this.band.bus.disconnect(); this.band.lp.disconnect(); this.band = null; this.beat = null; } }
+  private songLevel = 1;
+  music(at: [number, number, number] | null, level = 1) { this.song = at; this.songLevel = level; if (this.band) { this.band.bus.disconnect(); this.band.lp.disconnect(); this.band = null; this.beat = null; } }
   silence(on: boolean) { if (this.band) this.band.on = !on; }
   private play(wall: boolean) {
     const a = this.ac!, T = 60 / 100 / 4;
@@ -191,7 +192,7 @@ export class Sound {
       this.band = { bus, lp, pan, at: new THREE.Vector3(...this.song!), next: a.currentTime + 0.1, step: 0, t0: a.currentTime + 0.1, on: true };
     }
     const b = this.band, d = b.at.clone().sub(this.ear), l = d.length(), t = a.currentTime, near = Math.max(0, 1 - l / 75);
-    b.bus.gain.setTargetAtTime(b.on ? 0.55 * near * near * near + 0.05 * near : 0, t, 0.15);
+    b.bus.gain.setTargetAtTime(b.on ? (0.55 * near * near * near + 0.05 * near) * this.songLevel : 0, t, 0.15);
     b.lp.frequency.setTargetAtTime(wall ? 420 : 1200 + 8500 * near * near, t, 0.25);
     b.pan.pan.setTargetAtTime(Math.max(-0.6, Math.min(0.6, d.dot(this.right) / (l + 6))), t, 0.1);
     this.beat = b.on ? t - b.t0 : null;
@@ -214,6 +215,41 @@ export class Sound {
       b.step++;
     }
   }
+  // ---- a car
+  private motor: { g: GainNode; o: OscillatorNode[]; lp: BiquadFilterNode; road: GainNode; tyre: GainNode; stop: () => void } | null = null;
+  engine(what: 'start' | 'run' | 'stop', rpm = 800, load = 0, speed = 0, slip = 0, p?: THREE.Vector3) {
+    const a = this.ac;
+    if (!a) return;
+    if (what === 'stop') { const m = this.motor; if (m) { m.g.gain.setTargetAtTime(0, a.currentTime, 0.12); setTimeout(m.stop, 700); this.motor = null; } return; }
+    if (!this.motor) {
+      const g = new GainNode(a, { gain: 0 }), lp = new BiquadFilterNode(a, { type: 'lowpass', frequency: 500, Q: 1.1 }), sh = new WaveShaperNode(a, { curve: Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6)) });
+      const o = [[1, 0.5, 'sawtooth'], [2.01, 0.28, 'square'], [0.5, 0.42, 'triangle']].map(([k, v, type]) => { const n = new OscillatorNode(a, { type: type as OscillatorType, frequency: 28 * (k as number) }); n.connect(new GainNode(a, { gain: v as number })).connect(sh); n.start(); return n; });
+      sh.connect(lp).connect(g).connect(this.dry);
+      const loop = (type: BiquadFilterType, f: number, q: number) => { const s = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), v = new GainNode(a, { gain: 0 }); s.connect(new BiquadFilterNode(a, { type, frequency: f, Q: q })).connect(v).connect(this.dry); s.start(0, Math.random()); return { s, v }; };
+      const road = loop('lowpass', 420, 0.6), tyre = loop('bandpass', 1050, 7);
+      this.motor = { g, o, lp, road: road.v, tyre: tyre.v, stop: () => { for (const n of [...o, road.s, tyre.s]) n.stop(); g.disconnect(); road.v.disconnect(); tyre.v.disconnect(); } };
+      // the starter turns it over
+      const s = this.out(undefined, 1, 0.6);
+      for (let i = 0; i < 5; i++) this.tone(s, 0.1 + i * 0.13, 0.11, 0.5, 62, 84, 'sawtooth');
+      g.gain.setTargetAtTime(0.10, a.currentTime + 0.75, 0.1);
+    }
+    if (what === 'start') return;
+    const m = this.motor, t = a.currentTime, f = rpm / 30;
+    [1, 2.01, 0.5].forEach((k, i) => m.o[i].frequency.setTargetAtTime(f * k, t, 0.04));
+    m.lp.frequency.setTargetAtTime(260 + rpm * 0.16 + load * 620, t, 0.06);
+    m.g.gain.setTargetAtTime(0.075 + 0.075 * load, t, 0.08);
+    m.road.gain.setTargetAtTime(Math.min(0.5, speed * 0.026), t, 0.1);
+    m.tyre.gain.setTargetAtTime(slip * slip * 0.9, t, 0.05);
+    if (p && this.song) { this.song = [p.x, p.y, p.z]; this.band?.at.copy(p); }
+  }
+  // ---- locks and papers
+  key(n: number) { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.tone(o, 0, 0.07, 0.32, 780 + n * 46, 780 + n * 46, 'square'); this.hiss(o, 0, 0.02, 0.4, 'highpass', 3000, 2400); } }
+  unlock() { if (this.ac) { const o = this.out(undefined, 1, 0.9); this.tone(o, 0, 0.09, 0.3, 1250, 1250, 'square'); this.tone(o, 0.12, 0.16, 0.3, 1680, 1680, 'square'); this.hiss(o, 0.34, 0.07, 1, 'bandpass', 1500, 700, 2); this.tone(o, 0.34, 0.16, 0.6, 150, 70); this.hiss(o, 0.55, 0.12, 0.7, 'bandpass', 700, 380, 2); this.tone(o, 0.55, 0.25, 0.5, 95, 55); } }
+  refuse() { if (this.ac) { const o = this.out(undefined, 1, 0.7); for (const t of [0, 0.2]) this.tone(o, t, 0.15, 0.4, 165, 150, 'sawtooth'); } }
+  siren(p: THREE.Vector3, k = 1) { if (this.ac) { const o = this.out(p, 14, 0.55 * k); for (let i = 0; i < 6; i++) this.tone(o, i * 0.4, 0.36, 0.5, i % 2 ? 920 : 1240, i % 2 ? 900 : 1260, 'square'); } }
+  pencil() { if (this.ac) { const o = this.out(undefined, 1, 0.35); for (let i = 0; i < 5; i++) this.hiss(o, i * 0.11 + Math.random() * 0.03, 0.08, 0.5, 'bandpass', 3600 + Math.random() * 900, 2900, 1.4); } }
+  horn(p: THREE.Vector3, big: boolean) { if (this.ac) { const o = this.out(p, big ? 16 : 9, big ? 1.5 : 1.1); for (const f of big ? [185, 233, 277] : [392, 494]) this.tone(o, 0, big ? 1.1 : 0.42, 0.34, f, f, 'square'); } }
+  moo(p: THREE.Vector3) { this.voiceOf('bois', p, 30); }
   /** Steel wheels over a joint. */
   clack(p: THREE.Vector3, g = 1) { if (!this.ac) return; const o = this.out(p, 14, g); for (const t of [0, 0.13]) { this.hiss(o, t, 0.05, 1.3, 'bandpass', 900, 500, 1.4); this.tone(o, t, 0.16, 0.55, 210, 150, 'triangle'); } this.hiss(o, 0, 0.5, 0.22, 'lowpass', 420, 260, 0.6); }
   zap(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 9, 1.6); for (let i = 0; i < 9; i++) this.hiss(o, i * 0.05 + Math.random() * 0.03, 0.04, 1.5, 'bandpass', 2600 + Math.random() * 3000, 1200, 2); this.tone(o, 0, 0.55, 0.7, 101, 96, 'sawtooth'); } }
@@ -342,20 +378,11 @@ export class Sound {
     if (!r) return 0;
     const [from, len] = r.at[key], a = this.ac;
     if (!a) return len;
-    const src = new AudioBufferSourceNode(a, { buffer: r.buf }), t = a.currentTime + (o.radio ? 0.09 : 0);
-    if (o.radio) {
-      const to = this.out(undefined, 1, (o.gain ?? 1) * 0.62), sh = new WaveShaperNode(a, { curve: this.crush.curve! });
-      src.connect(new BiquadFilterNode(a, { type: 'highpass', frequency: 480, Q: 0.9 })).connect(new BiquadFilterNode(a, { type: 'peaking', frequency: 1700, Q: 0.8, gain: 7 })).connect(new GainNode(a, { gain: 1.9 })).connect(sh).connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 2900, Q: 0.8 })).connect(to);
-      this.hiss(to, 0, 0.05, 0.55, 'bandpass', 2300, 2300, 2);
-      // the carrier hisses as long as the button is held
-      const n = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), g = new GainNode(a, { gain: 0.035 });
-      n.connect(new BiquadFilterNode(a, { type: 'bandpass', frequency: 1900, Q: 0.7 })).connect(g).connect(to);
-      n.start(t - 0.05, Math.random());
-      n.stop(t + len + 0.10);
-      this.hiss(to, 0.09 + len + 0.09, 0.09, 0.7, 'bandpass', 2700, 1900, 1.6);
-    } else src.connect(this.out(o.p, 3.2, (o.gain ?? 1) * 1.15, o.wall));
+    const src = new AudioBufferSourceNode(a, { buffer: r.buf }), t = a.currentTime;
+    // the recordings already sound like a radio: over the headset, or from where somebody stands
+    src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.85) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.2, o.wall));
     src.start(t, from, len);
-    return len + (o.radio ? 0.25 : 0);
+    return len;
   }
 
   /** Cloth, a boot scraping and no air. */
