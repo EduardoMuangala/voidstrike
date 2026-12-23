@@ -15,7 +15,7 @@ import { FAR, Lens, NEAR } from './lens';
 import { Level, MOVING } from './level';
 import { Menu, load, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
-import { CHATTER, CONTROL_LINES, MISSIONS, reel, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
+import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
@@ -384,15 +384,16 @@ const world: GuardWorld = {
   },
 };
 
-let barkT = 0;
 /** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
+/** What is said to the player can be heard. What they tell each other can only be read, and only when it matters. */
+const TO_PLAYER = new Set<Bark>(['who', 'leave', 'last', 'gone']), WORTH_READING = new Set<Bark>(['roll', 'door', 'body', 'dead', 'sack', 'power', 'frag']);
+let lastBark = '', lastAt = -99;
 function bark(g: Guard, kind: Bark, now = false) {
-  const list = CHATTER[kind], t = list[Math.floor(Math.random() * list.length)], d = g.pos.distanceTo(player.pos);
-  if (d > 60) return;
-  const play = () => snd.line(reel(g.voice, t), d < 14 ? { p: g.head, wall: !level.clear(player.eye, g.head) } : { radio: true, gain: 0.75 });
-  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Guarda') : 'Rádio deles', t, undefined, now, play);
-  else if (clock - barkT > 1.3) play();
-  barkT = clock;
+  const list = CHATTER[kind], t = list[Math.floor(Math.random() * list.length)], d = g.pos.distanceTo(player.pos), heard = TO_PLAYER.has(kind);
+  if (d > 60 || !(heard || WORTH_READING.has(kind)) || (!heard && kind === lastBark && clock - lastAt < 10)) return;
+  lastBark = kind;
+  lastAt = clock;
+  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Segurança') : 'Rádio deles', t, undefined, now, heard ? () => snd.line([g.name, g.voice], t, { p: g.head, wall: !level.clear(player.eye, g.head) }) : undefined);
 }
 
 function finish(r: Result) {
@@ -571,7 +572,16 @@ function step(dt: number) {
     // people do not walk through each other
     if (!g.alive || g.mood === 'held' || player.busy || sits) continue;
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
-    if (d < 0.52 && d > 1e-3) { player.pos.x += (x / d) * (0.52 - d); player.pos.z += (z / d) * (0.52 - d); }
+    if (d >= 0.52 || d <= 1e-3) continue;
+    // whoever has nothing against him steps out of his way, to the side he is standing on already
+    const v = player.speed, give = g.role === 'civil' && g.calm && !g.seat && v > 0.6 ? 0.75 : 0, nx = x / d, nz = z / d, over = 0.52 - d;
+    if (give) {
+      const px = -player.vel.z / v, pz = player.vel.x / v, side = Math.sign(-(px * nx + pz * nz)) || 1;
+      g.pos.x -= nx * over * give - px * side * dt * 1.3;
+      g.pos.z -= nz * over * give - pz * side * dt * 1.3;
+    }
+    player.pos.x += nx * over * (1 - give);
+    player.pos.z += nz * over * (1 - give);
   }
   if (play) life?.update(dt);
   if (ride) {
@@ -596,7 +606,7 @@ function step(dt: number) {
     if (player.hp <= 0) finish(lost());
     else if (!def && guards.every((g) => !g.alive)) {
       if (player.pos.z < 1.6 && Math.abs(player.pos.x) < 1.2) finish({ won: true, title: 'Piso limpo', stars: 0, rank: '', checks: [], time, text: [`Saíste em ${Math.floor(time / 60)} min ${Math.floor(time % 60)} s com ${Math.round(player.hp)}% de saúde.`] });
-      else if (!hud.speaking && Math.random() < dt * 0.2) hud.say('Controlo', CONTROL_LINES.empty, undefined, false, () => snd.line(reel('controlo', CONTROL_LINES.empty), { radio: true }));
+      else if (!hud.speaking && Math.random() < dt * 0.2) hud.say('Controlo', CONTROL_LINES.empty, undefined, false, () => snd.line(['controlo'], CONTROL_LINES.empty, { radio: true }));
     }
   } else {
     overT += dt;
@@ -745,17 +755,26 @@ function beat(t: number) { if (beat0) beats.push((t - beat0) / 1000); beat0 = t;
 requestAnimationFrame(beat);
 
 let arms_: GLTF[] = [];
-let voices: Record<string, Record<string, [number, number]>> = {};
+let voices: Record<string, Record<string, [number, number, number]>> = {};
+/** In which language the voices are; what has not been recorded in it is heard in Portuguese. */
+let tongue = '';
 /** Without the voices there is still a game, so a missing file does not stop it. */
-const recordings = (n: string) => snd.reel(n, `${BASE}voz/${n}.mp3`, voices[n] ?? {}).catch((e) => console.warn('voz', n, e));
+const recordings = (n: string) => (tongue && voices[n] ? snd.reel(n, `${BASE}voz/${tongue}/${n}.mp3`, voices[n]).catch((e) => console.warn('voz', n, e)) : Promise.resolve());
+async function speak(id: string) {
+  if (id === tongue) return;
+  tongue = id;
+  snd.hush();
+  voices = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
+  await Promise.all(['guia', 'seguranca', ...(def ? [def.id] : [])].map(recordings));
+}
 /** Everything that every place needs. */
 const common = (async () => {
   // embedded textures then load as plain images, which works under stricter page policies than fetch(blob:)
   Reflect.deleteProperty(window, 'createImageBitmap');
   const [arms, gun, mag] = await Promise.all([...['bracos', 'carbine', 'mag'].map(fetchModel), lods.load(BASE)]) as GLTF[];
   models = { arms, gun, mag };
-  voices = await fetch(BASE + 'voz/index.json').then((r) => r.json());
-  await Promise.all(['guardas', 'controlo'].map(recordings));
+  menu.tongues = await fetch(BASE + 'voz/linguas.json').then((r) => r.json()).catch(() => menu.tongues);
+  await speak(save.tongue && !(save.tongue in menu.tongues) ? 'pt' : save.tongue);
   arms_ = await Promise.all(['pistol', 'shotgun', 'marksman', 'smoke', 'flash', 'frag'].map((n) => fetchModel('guns/' + n)));
 })();
 let ready = false, job: Promise<void> = Promise.resolve(), wanted: MissionDef | null = MISSIONS[0];
@@ -1003,6 +1022,7 @@ function quit() {
   menu.open('campanha');
 }
 function options() {
+  void speak(save.tongue);
   taste();
   hud.subtitles = save.subs;
   snd.volume(save.vol);

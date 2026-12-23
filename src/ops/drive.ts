@@ -442,7 +442,7 @@ export class Drive {
     p.beam(p.torch ? { at: this.spot(V(0, 0.95, 2.35)), to: this.spot(V(0, -0.55, 16)) } : null);
 
     // ---- words on the way
-    def.lines.forEach((l, i) => { if (!this.said.has(i) && this.s > l.at && !hud.speaking) { this.said.add(i); hud.say(l.who, l.text, undefined, false, () => snd.line(`${l.who === 'Controlo' ? 'controlo' : l.who}|${l.text}`, { radio: true })); } });
+    def.lines.forEach((l, i) => { if (!this.said.has(i) && this.s > l.at && !hud.speaking) { this.said.add(i); hud.say(l.who, l.text, undefined, false, () => snd.line([l.who === 'Controlo' ? 'controlo' : l.who], l.text, { radio: true })); } });
   }
   /** How deep in the shade of the mountain, 1 to 0. */
   get deep() { return 1 - ease(-34, -3, this.p.pos.y); }

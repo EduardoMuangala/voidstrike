@@ -303,9 +303,9 @@ class Folk:
 MATO = [(.085, .080, .050), (.045, .058, .026), (.080, .050, .028), (.014, .014, .012)]
 AREIA = [(.17, .135, .085), (.10, .085, .050), (.075, .050, .032), (.030, .026, .020)]
 CAST = dict(
-    # Cabinda
-    guarda1=dict(top='farda', topc=(.08, .08, .05), camo=MATO, bottom='carga', bottomc=(.08, .08, .05), hat='boina', hatc=(.10, .010, .012), rig=True, vest=None, vestc=(.045, .048, .030), grip=True, hem=1.0, belt=2, sleevesup=True, skin=(.090, .043, .024), hair='rapado'),
-    guarda2=dict(top='farda', topc=(.08, .08, .05), camo=MATO, bottom='carga', bottomc=(.08, .08, .05), hat='bone', rig=True, vestc=(.050, .048, .034), grip=True, hem=1.0, belt=2, skin=(.130, .068, .040), beard=.5, nose=1.08, jaw=1.05),
+    # Maiombe
+    guarda1=dict(top='polo', topc=(.020, .022, .026), bottom='carga', bottomc=(.030, .031, .034), hat='bone', hatc=(.012, .012, .014), radio=True, earpiece=True, grip=True, hem=1.0, belt=2, skin=(.090, .043, .024), hair='rapado'),
+    guarda2=dict(top='manga', topc=(.018, .030, .055), bottom='carga', bottomc=(.040, .040, .042), hat='bone', hatc=(.015, .022, .040), radio=True, grip=True, hem=1.0, belt=2, skin=(.130, .068, .040), beard=.5, nose=1.08, jaw=1.05),
     operario=dict(top='tee', topc=(.30, .28, .24), bottom='jeans', shoe='bota', hat='capacete', hatc=(.52, .33, .02), vest='refletor', vestc=(.62, .17, .01), skin=(.080, .038, .021), moustache=1),
     operario2=dict(top='regata', topc=(.40, .39, .36), bottom='calcas', bottomc=(.090, .080, .060), shoe='chinelo', hair='curto', skin=(.115, .058, .033), nose=1.1, jaw=.96),
     cozinheira=dict(sex='f', top='tee', topc=(.36, .05, .04), bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='chinelo', hat='lenco', hatc=(.50, .27, .02), apron=(.44, .42, .37), skin=(.105, .050, .028), lips=1.15, hair=None),
@@ -326,12 +326,12 @@ CAST = dict(
     conferente=dict(sex='f', top='tee', topc=(.50, .49, .45), bottom='jeans', shoe='tenis', shoec=(.40, .06, .05), vest='refletor', vestc=(.62, .17, .01), hair='trancas', skin=(.110, .055, .032), lips=1.12),
     jardineiro=dict(top='manga', topc=(.20, .23, .16), bottom='calcas', bottomc=(.085, .070, .048), shoe='bota', hat='palha', hatc=(.40, .29, .15), hairc=(.09, .088, .085), moustache=1, age=1, skin=(.083, .040, .023)),
     empregada=dict(sex='f', top='tee', topc=(.10, .17, .26), bottom='pano', bottomc=(.10, .17, .26), shoe='chinelo', hat='lenco', hatc=(.55, .53, .48), apron=(.58, .57, .53), skin=(.098, .047, .027), lips=1.1, hair=None),
-    general=dict(top='farda', topc=(.50, .48, .43), bottom='fino', bottomc=(.48, .46, .41), shoe='fino', shoec=(.010, .009, .008), hat='boina', hatc=(.11, .010, .014), badge=True, moustache=1, hairc=(.16, .155, .15), age=1, fat=.016, hem=1.0, belt=2, skin=(.088, .042, .024), nose=1.12, jaw=1.08),
+    vip=dict(top='fato', topc=(.50, .46, .38), under=(.56, .55, .52), tie=(.10, .012, .016), bottom='fino', bottomc=(.48, .44, .36), shoe='fino', shoec=(.055, .028, .014), hair='curto', moustache=1, hairc=(.16, .155, .15), age=1, fat=.016, watch=True, skin=(.088, .042, .024), nose=1.12, jaw=1.08),
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),
 )
 
 # whoever the player looks at for long
-STARS = ('dario', 'baltazar', 'duarte', 'general', 'varela')
+STARS = ('dario', 'baltazar', 'duarte', 'vip', 'varela')
 
 class Bracos(Folk):
     """What the player sees of himself: rolled sleeves, bare forearms, a watch, hands around the gun."""

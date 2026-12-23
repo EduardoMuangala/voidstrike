@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
-type Reel = { buf: AudioBuffer; at: Record<string, [number, number]> };
-/** Everything but the voices is synthesised while playing. */
+interface Reel { data: ArrayBuffer; /** Where a line begins, how many bytes it has, and how many seconds. */ at: Record<string, [number, number, number]> }
 export class Sound {
   private ac: AudioContext | null = null;
   private dry!: GainNode;
@@ -388,26 +387,31 @@ export class Sound {
     for (let i = 0; i < n; i++) { const f = (hot ? 210 : 140) * (0.85 + Math.random() * 0.4); this.tone(o, 0.07 + i * 0.105, 0.09, 0.22, f, f * 0.82, 'sawtooth'); this.hiss(o, 0.07 + i * 0.105, 0.08, 0.35, 'bandpass', 700 + Math.random() * 1500, 900, 5); }
     this.hiss(o, 0.1 + n * 0.105, 0.09, 0.5, 'bandpass', 2600, 2000, 2);
   }
-  /** Loads one long recording with many lines in it. */
+  /** Loads a file with many lines in it, one packed after the other. Only what is said is ever unpacked. */
   async reel(name: string, url: string, at: Reel['at']) {
     if (this.reels.has(name)) return;
-    const data = await (await fetch(url)).arrayBuffer();
-    this.reels.set(name, { buf: await new OfflineAudioContext(1, 1, 24000).decodeAudioData(data), at });
+    this.reels.set(name, { data: await (await fetch(url)).arrayBuffer(), at });
   }
+  /** Forgets all recordings. */
+  hush() { this.reels.clear(); this.ready.clear(); }
+  /** Lines that were heard lately. */
+  private ready = new Map<string, AudioBuffer>();
   /**
-   * Plays a recorded line and returns how long it is, or 0 when there is none. In the room it comes from the
-   * speaker's mouth; over the radio it is thin, crushed and framed by the clicks of the button.
+   * Plays a recorded line and returns how long it is, or 0 when there is none. Whoever says it is looked for by name first,
+   * then by voice. In the room it comes from the speaker's mouth; over the headset it sits in the ear.
    */
-  line(key: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): number {
-    const r = [...this.reels.values()].find((x) => x.at[key]);
-    if (!r) return 0;
-    const [from, len] = r.at[key], a = this.ac;
-    if (!a) return len;
-    const src = new AudioBufferSourceNode(a, { buffer: r.buf }), t = a.currentTime;
-    // the recordings already sound like a radio: over the headset, or from where somebody stands
-    src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.85) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.2, o.wall));
-    src.start(t, from, len);
-    return len;
+  line(who: string[], text: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): number {
+    for (const r of this.reels.values()) for (const w of who) {
+      const key = `${w}|${text}`, q = r.at[key];
+      if (!q) continue;
+      const a = this.ac;
+      if (!a) return q[2];
+      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); src.start(); }, had = this.ready.get(key);
+      if (had) play(had);
+      else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
+      return q[2];
+    }
+    return 0;
   }
 
   /** Cloth, a boot scraping and no air. */

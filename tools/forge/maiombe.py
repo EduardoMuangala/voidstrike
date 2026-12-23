@@ -1,4 +1,4 @@
-"""Maiombe: a hidden timber camp in the rainforest of Cabinda, early in the morning.
+"""Maiombe: a film studio hidden in the rainforest, early in the morning.
 
 +z is north, +x is west. A river crosses the place; the camp lies on its north bank, the player lands in the south."""
 import numpy as np
@@ -105,6 +105,33 @@ VILLAGE = [('bar', 31.0, -70.2, 0), ('shop', 21.6, -69.6, 14), ('healer', 43.2, 
 def healer():
     """Bundles of leaves under the roof, roots in jars."""
     [tube(['leaves', 'moss', 'thatch'][i % 3], (-2.6 + i * .5, 2.05, -1.9 + .3 * (i % 2)), (-2.6 + i * .5, 1.6, -1.9 + .3 * (i % 2)), .07, 6) for i in range(9)]; [venda.bottles(-2.4, -.6, y, -2.35, 6) for y in (1.02,)]; box('oldwood', (-1.5, 1.0, -2.35), (1.1, .018, .16), solid=False)
+def lamp_stand(x, z, r, h=2.6):
+    """A film light on three legs, with its barn doors open."""
+    y = g(x, z)
+    with at(x, y, z, r):
+        [tube('steel', (0, .95, 0), (np.cos(a) * .62, 0, np.sin(a) * .62), .018, 6) for a in (.5, 2.6, 4.7)]; tube('steel', (0, .3, 0), (0, h, 0), .020, 7); box('dark', (0, h + .12, .05), (.24, .20, .15), solid=False); box('lampw', (0, h + .12, .206), (.20, .16, .004), solid=False); [box('dark', (s * .30, h + .12, .28), (.012, .20, .12), s * 24, solid=False) for s in (-1, 1)]; box('dark', (0, h + .36, .28), (.24, .012, .12), solid=False); rod(0, 1, 0, .12, 1, 'metal')
+def film_camera(x, z, r):
+    """Big enough for a film that is never finished: camera, matte box, two reels, tripod."""
+    y = g(x, z)
+    with at(x, y, z, r):
+        [tube('oldwood', (0, 1.25, 0), (np.cos(a) * .60, 0, np.sin(a) * .60), .026, 6) for a in (1.57, 3.67, 5.76)]; box('dark', (0, 1.34, 0), (.16, .05, .20), solid=False); box('dark', (0, 1.56, 0), (.13, .17, .26), solid=False); tube('dark', (0, 1.56, .26), (0, 1.56, .50), .075, 14, True); box('dark', (0, 1.56, .54), (.16, .13, .05), solid=False); [tube('metal', (-.05, 1.90, s * .17), (.05, 1.90, s * .17), .165, 18, True) for s in (-1, 1)]; rod(0, .8, 0, .20, .8, 'metal')
+def folding_chair(x, z, r, m='cblue'):
+    y = g(x, z)
+    with at(x, y, z, r): [tube('oldwood', (sx * .26, .02, -.2), (sx * .26, .48, .2), .015, 5) for sx in (-1, 1)]; [tube('oldwood', (sx * .26, .02, .2), (sx * .26, .48, -.2), .015, 5) for sx in (-1, 1)]; box(m, (0, .47, 0), (.25, .012, .20), solid=False); [tube('oldwood', (sx * .26, .45, -.2), (sx * .26, .92, -.24), .015, 5) for sx in (-1, 1)]; box(m, (0, .80, -.225), (.26, .10, .010), solid=False); solid(0, .3, 0, .28, .3, .24, 'wood')
+def flat(x, z, r, w, h, m):
+    """A wall that is only a wall from one side."""
+    y = g(x, z)
+    with at(x, y, z, r):
+        box(m, (0, h / 2, 0), (w, h / 2, .03), solid=False); [box('oldwood', (u, h / 2, -.06), (.04, h / 2, .03), solid=False) for u in np.linspace(-w + .05, w - .05, max(3, int(w * 2)))]; [box('oldwood', (0, yy, -.06), (w, .04, .03), solid=False) for yy in (.1, h * .5, h - .06)]; [tube('oldwood', (s * w * .7, h * .75, -.08), (s * w * .7, .02, -h * .42), .035, 6) for s in (-1, 1)]; solid(0, h / 2, 0, w, h / 2, .10, 'wood')
+def studio():
+    """What makes a camp in the forest a film: lights, a camera, chairs with names on them, and the front of a palace held up by sticks."""
+    # by the big tree, where the scene waits
+    film_camera(35.6, 52.2, 62); lamp_stand(33.0, 54.8, 74); lamp_stand(38.6, 49.6, 40, 3.0); folding_chair(33.2, 51.0, 60); folding_chair(32.4, 52.2, 66, 'cred')
+    [tube('oldwood', (44 + np.cos(a) * 2.5, g(44 + np.cos(a) * 2.5, 58 + np.sin(a) * 2.5) - .1, 58 + np.sin(a) * 2.5), (44 + np.cos(a) * .9, g(44, 58) + 3.4, 58 + np.sin(a) * .9), .06, 7) for a in (.9, 2.4, 5.4)]
+    # in the yard, between the canteen and the workshop: half a palace
+    flat(-5.6, 32.6, 190, 3.2, 3.4, 'cyellow'); flat(-10.4, 33.4, 170, 1.5, 2.9, 'cream')
+    with at(-5.6, g(-5.6, 32.6), 32.6, 190): [box('terracotta', (x_, 1.5, .05), (.16, 1.5, .05), solid=False) for x_ in (-2.6, -1.0, 1.0, 2.6)]; box('terracotta', (0, 3.18, .06), (3.2, .14, .08), solid=False); box('dark', (0, 1.05, .035), (.62, 1.05, .012), solid=False)
+    lamp_stand(-3.4, 28.2, 200); film_camera(-7.4, 27.6, 12); folding_chair(-9.2, 28.0, 14, 'cgreen')
 def camp():
     # ---- sawmill: open on every side, saw in the middle
     with at(-20, 1.45, 37, 0):
@@ -136,7 +163,7 @@ def camp():
         for y, x, r in ((1.72, -.62, .44), (1.70, .30, .46), (2.42, -.16, .42)): log((x, y, -3.9), (x, y, 2.0), r, hard=False)
         for z in (-3.0, .4): [tube('steel', (s * 1.12, 1.2, z), (s * 1.12, 2.7, z), .035, 6) for s in (-1, 1)]
         # one of them is hollow, and not empty
-        tube('dark', (.30, 1.70, -3.905), (.30, 1.70, -3.915), .30, 14, True); [prop('tusk', .22 + i * .14, 1.62 + i * .06, -3.95, 84 + i * 9, .8) for i in range(2)]; box('sand', (.30, 1.50, -3.93), (.20, .05, .03), solid=False)
+        tube('dark', (.30, 1.70, -3.905), (.30, 1.70, -3.915), .30, 14, True); prop('mascara', .30, 1.49, -3.84, 180, .85); box('sand', (.30, 1.45, -3.93), (.20, .05, .05), solid=False)
     # ---- canteen
     with at(4.5, 1.3, 14.5, 8):
         for x in (-3.4, 0, 3.4):
@@ -167,7 +194,7 @@ def camp():
             window_('z', 4.2, -.6, .8, 1.0, 1.8, 1); leaf(-.55, -2.6, 0, 1.1, 2.05, 'madeira', 1, name='casa'); leaf(3.3, 2.6, 180, 1.1, 2.05, 'madeira', 1, lock='chave', name='traseira')
             # office on one side, bed on the other
             wall('z', .9, .2, 2.55, m='timber', t=.035, h=2.5, foot=None); K.desk(-2.2, 1.5, 0, False); chair(-2.2, 2.15, 180); prop('radio', -2.75, .76, 1.55, 180); box('metal', (-3.85, .5, 1.0), (.28, .5, .32)); box('dark', (-3.565, .55, 1.0), (.005, .10, .03), solid=False); tube('brass', (-3.56, .62, 1.12), (-3.50, .62, 1.12), .045, 10, True); K.bookcase(-3.95, -1.2, 90, .75, 1.7, 4)
-            box('walnut', (2.6, .22, 1.7), (.75, .22, .85)); box('cream', (2.6, .50, 1.7), (.72, .10, .82)); box('white', (2.6, .63, 2.3), (.5, .06, .18), solid=False); box('rug', (-1.6, .055, -.6), (1.5, .006, 1.0), solid=False); K.picture(-1.9, 1.65, 2.52, .55, .38, 180, ['cgreen', 'dark', 'brass', 'wood']); bulb(-1.6, 2.1, 0); bulb(2.5, 2.1, 0); prop('tusk', 3.7, .05, -1.6, 30); prop('tusk', 3.55, .05, -1.9, 10)
+            box('walnut', (2.6, .22, 1.7), (.75, .22, .85)); box('cream', (2.6, .50, 1.7), (.72, .10, .82)); box('white', (2.6, .63, 2.3), (.5, .06, .18), solid=False); box('rug', (-1.6, .055, -.6), (1.5, .006, 1.0), solid=False); K.picture(-1.9, 1.65, 2.52, .55, .38, 180, ['cgreen', 'dark', 'brass', 'wood']); bulb(-1.6, 2.1, 0); bulb(2.5, 2.1, 0); prop('mascara', 3.7, .05, -1.6, 30); prop('mascara', 3.55, .05, -1.9, 10)
         # veranda
         for x in (-4.2, -1.35, 1.35, 4.2): box('oldwood', (x, f + 1.2, -3.4), (.05, 1.2, .05), solid=False)
         box('zinc', (0, f + 2.52, -2.62), (4.7, .02, 1.1), tilt=np.array([[1, 0, 0], [0, .985, .17], [0, -.17, .985]]), solid=False); box('oldwood', (0, f + 2.38, -3.4), (4.3, .05, .05), solid=False)
@@ -221,9 +248,9 @@ def camp():
         with at(-1.0, 0, 0, 0): box('concrete', (2.9, .5, 0), (.22, .5, .22)); box('concrete', (-2.7, .45, 0), (.14, .45, .14))
         with at(4.6, 0, -.6, 90):
             hut(1.3, 1.2, 2.2, gaps_n=[(-.9, .9, .95, 1.8)], gaps_w=[(-.5, .5, 0, 2.08)], rise=.45); chair(-.5, -.3, 40); table(.3, .75, 0, .6, .26); bulb(0, 1.9, 0)
-        for i in range(3):
-            for j in range(4 - i): box('canvas', (-4.3 + j * .52 + i * .26, .12 + i * .2, 1.4), (.25, .10, .16), R.uniform(-6, 6), solid=False)
-        solid(-3.5, .35, 1.4, 1.0, .35, .18, 'fabric')
+        for i, (x, w_) in enumerate(((-4.3, .42), (-3.3, .36), (-3.8, .30))): box('dark', (x, .22 + (.44 if i == 2 else 0), 1.4), (w_, .21, .26), 4 * i, solid=False); [box('steel', (x + s * w_ * .96, .22 + (.44 if i == 2 else 0), 1.4), (.015, .20, .27), 4 * i, solid=False) for s in (-1, 1)]
+        solid(-3.8, .35, 1.4, 1.0, .40, .28, 'metal')
+    studio()
     # ---- the village on the south bank: people were here long before the camp
     for kind, x, z, r in VILLAGE:
         with at(x, .66, z, r):

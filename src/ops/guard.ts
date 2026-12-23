@@ -137,7 +137,7 @@ export class Guard {
   private told = false;
   private calmT = 0;
   /** Part of the way into a seat. */
-  private seat = 0;
+  seat = 0;
   hp = 100;
   /** Suspicion, 1 = identified. */
   notice = 0;

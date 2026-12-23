@@ -1,0 +1,528 @@
+﻿codigo;parte;inicio;fim;inicio_no_video_completo;fim_no_video_completo;personagem;voz_sugerida;tom;texto
+GU-001;O guia;1.0;3.48;1.0;3.48;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Deram por ti. O alvo vai tentar fugir.
+GU-002;O guia;4.88;7.25;4.88;7.25;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ele vai sair! Corta-lhe o caminho!
+GU-003;O guia;8.65;11.42;8.65;11.42;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Piso limpo. Volta à porta de entrada.
+GU-004;O guia;12.82;16.26;12.82;16.26;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Era um trabalhador, Palanca. Não estamos aqui para isto.
+GU-005;O guia;17.81;21.14;17.81;21.14;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Cuidado. Com essa roupa, aí dentro reparam em ti.
+GU-006;O guia;22.64;25.68;22.64;25.68;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se entras aí, mandam-te sair. Pensa primeiro.
+GU-007;O guia;27.08;29.81;27.08;29.81;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Aí não. Se te virem, atacam logo.
+GU-008;O guia;31.21;33.7;31.21;33.7;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Pára. Nessa zona não fazem perguntas.
+GU-009;O guia;35.1;38.68;35.1;38.68;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;À frente revistam toda a gente. Com armas não passas.
+GU-010;O guia;40.29;43.62;40.29;43.62;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há uma câmara aí à frente. Passa quando ela virar.
+GU-011;O guia;45.12;48.08;45.12;48.08;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Estão a olhar para ti. Afasta-te devagar.
+GU-012;O guia;49.48;51.97;49.48;51.97;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Aquele homem reparou em ti. Não corras.
+GU-013;O guia;53.37;56.4;53.37;56.4;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Guarda a arma. Assim vê-te toda a gente.
+GU-014;O guia;57.8;60.4;57.8;60.4;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Esse corpo vê-se de longe. Esconde-o.
+GU-015;O guia;61.8;64.09;61.8;64.09;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Devagar. Estás a fazer barulho.
+GU-016;O guia;65.49;68.92;65.49;68.92;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já conhecem essa roupa. Muda, ou não te deixes ver.
+GU-017;O guia;70.46;73.52;70.46;73.52;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Estão a disparar. Põe uma parede entre ti e eles.
+GU-018;O guia;74.92;77.5;74.92;77.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já ninguém anda à tua procura. Respira.
+SE-001;Seguranças e pessoal;1.0;3.64;79.9;82.53;Segurança 1;homem, 35 anos, seco;natural, em conversa;Ó mano, tu aí! De que turno és?
+SE-002;Seguranças e pessoal;5.04;7.32;83.93;86.22;Segurança 1;homem, 35 anos, seco;natural, em conversa;Não te conheço. Chega cá.
+SE-003;Seguranças e pessoal;8.72;10.6;87.62;89.5;Segurança 1;homem, 35 anos, seco;natural, em conversa;Espera. Quem és tu?
+SE-004;Seguranças e pessoal;12.0;15.68;90.9;94.58;Segurança 1;homem, 35 anos, seco;natural, em conversa;Ei! Aqui não podes estar. Dá meia-volta.
+SE-005;Seguranças e pessoal;17.34;20.33;96.23;99.23;Segurança 1;homem, 35 anos, seco;natural, em conversa;Isto é zona reservada, mano. Sai daqui.
+SE-006;Seguranças e pessoal;21.73;24.4;100.63;103.29;Segurança 1;homem, 35 anos, seco;natural, em conversa;Estás perdido? A saída é para lá.
+SE-007;Seguranças e pessoal;25.8;28.11;104.69;107.01;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Última vez. Sai já daqui!
+SE-008;Seguranças e pessoal;29.51;31.6;108.41;110.49;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Não vou repetir. Anda!
+SE-009;Seguranças e pessoal;33.0;35.53;111.89;114.43;Segurança 1;homem, 35 anos, seco;natural, em conversa;Assim está bem. Não voltes.
+SE-010;Seguranças e pessoal;36.93;38.47;115.83;117.36;Segurança 1;homem, 35 anos, seco;natural, em conversa;Vai com calma, mano.
+SE-011;Seguranças e pessoal;39.87;42.83;118.76;121.73;Segurança 1;homem, 35 anos, seco;natural, em conversa;Alto. Revista. Fica quieto.
+SE-012;Seguranças e pessoal;44.23;46.63;123.13;125.53;Segurança 1;homem, 35 anos, seco;natural, em conversa;Está limpo. Podes passar.
+SE-013;Seguranças e pessoal;48.03;50.34;126.93;129.24;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Ele tem uma arma! Agarrem-no!
+SE-014;Seguranças e pessoal;51.74;52.98;130.64;131.87;Segurança 1;homem, 35 anos, seco;natural, em conversa;Quieto, já disse!
+SE-015;Seguranças e pessoal;54.38;57.38;133.27;136.27;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Ei! Volta aqui! Falta a revista!
+SE-016;Seguranças e pessoal;58.78;59.98;137.67;138.88;Segurança 1;homem, 35 anos, seco;natural, em conversa;Passa, colega.
+SE-017;Seguranças e pessoal;61.38;64.32;140.28;143.22;Segurança 1;homem, 35 anos, seco;natural, em conversa;Mostra lá esse papel. Está em ordem.
+SE-018;Seguranças e pessoal;65.72;68.41;144.62;147.31;Segurança 1;homem, 35 anos, seco;natural, em conversa;E o crachá? Sem crachá não passas.
+SE-019;Seguranças e pessoal;69.81;71.74;148.71;150.63;Segurança 1;homem, 35 anos, seco;natural, em conversa;Alto aí! A senha?
+SE-020;Seguranças e pessoal;73.14;77.19;152.03;156.09;Segurança 1;homem, 35 anos, seco;natural, em conversa;Luzes apagadas a esta hora? Encosta! A senha!
+SE-021;Seguranças e pessoal;79.02;81.59;157.91;160.49;Segurança 1;homem, 35 anos, seco;natural, em conversa;Está certo. Agora a revista.
+SE-022;Seguranças e pessoal;82.99;85.14;161.89;164.03;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Isso foi ontem! Quem és tu?
+SE-023;Seguranças e pessoal;86.54;90.08;165.43;168.98;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Não sabes? Então não passas. Agarrem-no!
+SE-024;Seguranças e pessoal;91.68;94.03;170.57;172.93;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Ó mano, tu aí! De que turno és?
+SE-025;Seguranças e pessoal;95.43;97.41;174.33;176.31;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Não te conheço. Chega cá.
+SE-026;Seguranças e pessoal;98.81;100.38;177.71;179.27;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Espera. Quem és tu?
+SE-027;Seguranças e pessoal;101.78;104.88;180.67;183.77;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Ei! Aqui não podes estar. Dá meia-volta.
+SE-028;Seguranças e pessoal;106.28;108.91;185.17;187.81;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Isto é zona reservada, mano. Sai daqui.
+SE-029;Seguranças e pessoal;110.31;112.6;189.21;191.5;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Estás perdido? A saída é para lá.
+SE-030;Seguranças e pessoal;114.0;115.92;192.9;194.81;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Última vez. Sai já daqui!
+SE-031;Seguranças e pessoal;117.32;119.1;196.21;198.0;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Não vou repetir. Anda!
+SE-032;Seguranças e pessoal;120.5;122.64;199.4;201.54;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Assim está bem. Não voltes.
+SE-033;Seguranças e pessoal;124.04;125.31;202.94;204.2;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Vai com calma, mano.
+SE-034;Seguranças e pessoal;126.71;129.21;205.6;208.11;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Alto. Revista. Fica quieto.
+SE-035;Seguranças e pessoal;130.61;132.43;209.51;211.32;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Está limpo. Podes passar.
+SE-036;Seguranças e pessoal;133.83;135.82;212.72;214.72;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Ele tem uma arma! Agarrem-no!
+SE-037;Seguranças e pessoal;137.22;138.26;216.12;217.16;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Quieto, já disse!
+SE-038;Seguranças e pessoal;139.66;142.24;218.56;221.14;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Ei! Volta aqui! Falta a revista!
+SE-039;Seguranças e pessoal;143.64;144.63;222.54;223.53;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Passa, colega.
+SE-040;Seguranças e pessoal;146.03;148.45;224.93;227.35;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Mostra lá esse papel. Está em ordem.
+SE-041;Seguranças e pessoal;149.85;152.28;228.75;231.18;Segurança 2;homem, 28 anos, rápido;natural, em conversa;E o crachá? Sem crachá não passas.
+SE-042;Seguranças e pessoal;153.68;155.28;232.58;234.17;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Alto aí! A senha?
+SE-043;Seguranças e pessoal;156.68;160.09;235.57;238.99;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Luzes apagadas a esta hora? Encosta! A senha!
+SE-044;Seguranças e pessoal;161.63;163.78;240.53;242.67;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Está certo. Agora a revista.
+SE-045;Seguranças e pessoal;165.18;166.93;244.07;245.82;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Isso foi ontem! Quem és tu?
+SE-046;Seguranças e pessoal;168.33;171.46;247.22;250.35;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Não sabes? Então não passas. Agarrem-no!
+SE-047;Seguranças e pessoal;172.87;175.33;251.76;254.23;Segurança 3;homem, 45 anos, grave;natural, em conversa;Ó mano, tu aí! De que turno és?
+SE-048;Seguranças e pessoal;176.73;178.86;255.63;257.76;Segurança 3;homem, 45 anos, grave;natural, em conversa;Não te conheço. Chega cá.
+SE-049;Seguranças e pessoal;180.26;181.92;259.16;260.81;Segurança 3;homem, 45 anos, grave;natural, em conversa;Espera. Quem és tu?
+SE-050;Seguranças e pessoal;183.32;186.57;262.21;265.47;Segurança 3;homem, 45 anos, grave;natural, em conversa;Ei! Aqui não podes estar. Dá meia-volta.
+SE-051;Seguranças e pessoal;188.04;190.82;266.94;269.71;Segurança 3;homem, 45 anos, grave;natural, em conversa;Isto é zona reservada, mano. Sai daqui.
+SE-052;Seguranças e pessoal;192.22;194.65;271.11;273.55;Segurança 3;homem, 45 anos, grave;natural, em conversa;Estás perdido? A saída é para lá.
+SE-053;Seguranças e pessoal;196.05;198.13;274.95;277.02;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Última vez. Sai já daqui!
+SE-054;Seguranças e pessoal;199.53;201.38;278.42;280.28;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Não vou repetir. Anda!
+SE-055;Seguranças e pessoal;202.78;205.04;281.68;283.94;Segurança 3;homem, 45 anos, grave;natural, em conversa;Assim está bem. Não voltes.
+SE-056;Seguranças e pessoal;206.44;207.77;285.34;286.66;Segurança 3;homem, 45 anos, grave;natural, em conversa;Vai com calma, mano.
+SE-057;Seguranças e pessoal;209.17;211.83;288.06;290.73;Segurança 3;homem, 45 anos, grave;natural, em conversa;Alto. Revista. Fica quieto.
+SE-058;Seguranças e pessoal;213.23;215.09;292.13;293.98;Segurança 3;homem, 45 anos, grave;natural, em conversa;Está limpo. Podes passar.
+SE-059;Seguranças e pessoal;216.49;218.59;295.38;297.48;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Ele tem uma arma! Agarrem-no!
+SE-060;Seguranças e pessoal;219.99;221.11;298.88;300.01;Segurança 3;homem, 45 anos, grave;natural, em conversa;Quieto, já disse!
+SE-061;Seguranças e pessoal;222.51;225.21;301.41;304.1;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Ei! Volta aqui! Falta a revista!
+SE-062;Seguranças e pessoal;226.61;227.67;305.5;306.56;Segurança 3;homem, 45 anos, grave;natural, em conversa;Passa, colega.
+SE-063;Seguranças e pessoal;229.07;231.63;307.96;310.52;Segurança 3;homem, 45 anos, grave;natural, em conversa;Mostra lá esse papel. Está em ordem.
+SE-064;Seguranças e pessoal;233.03;235.56;311.92;314.46;Segurança 3;homem, 45 anos, grave;natural, em conversa;E o crachá? Sem crachá não passas.
+SE-065;Seguranças e pessoal;236.96;238.63;315.86;317.53;Segurança 3;homem, 45 anos, grave;natural, em conversa;Alto aí! A senha?
+SE-066;Seguranças e pessoal;240.03;243.63;318.93;322.52;Segurança 3;homem, 45 anos, grave;natural, em conversa;Luzes apagadas a esta hora? Encosta! A senha!
+SE-067;Seguranças e pessoal;245.24;247.5;324.14;326.4;Segurança 3;homem, 45 anos, grave;natural, em conversa;Está certo. Agora a revista.
+SE-068;Seguranças e pessoal;248.9;250.7;327.8;329.59;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Isso foi ontem! Quem és tu?
+SE-069;Seguranças e pessoal;252.1;255.4;330.99;334.3;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Não sabes? Então não passas. Agarrem-no!
+SE-070;Seguranças e pessoal;256.89;259.41;335.78;338.3;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Ei, amigo! Aqui é só para o pessoal.
+SE-071;Seguranças e pessoal;260.81;262.43;339.7;341.33;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Vou chamar o segurança.
+SE-072;Seguranças e pessoal;263.83;266.35;342.73;345.24;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Ei, amigo! Aqui é só para o pessoal.
+SE-073;Seguranças e pessoal;267.75;269.34;346.64;348.23;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Vou chamar o segurança.
+SE-074;Seguranças e pessoal;270.74;272.88;349.63;351.77;Mulher 1;mulher, 50 anos;natural, em conversa;Meu filho, aqui não podes entrar.
+SE-075;Seguranças e pessoal;274.28;276.53;353.17;355.42;Mulher 1;mulher, 50 anos;natural, em conversa;Vou chamar o segurança, ouviste?
+SE-076;Seguranças e pessoal;277.93;279.85;356.82;358.75;Mulher 2;mulher, 40 anos;natural, em conversa;Meu filho, aqui não podes entrar.
+SE-077;Seguranças e pessoal;281.25;283.24;360.15;362.14;Mulher 2;mulher, 40 anos;natural, em conversa;Vou chamar o segurança, ouviste?
+SE-078;Seguranças e pessoal;284.64;286.7;363.54;365.6;Mulher 3;mulher, 28 anos;natural, em conversa;Meu filho, aqui não podes entrar.
+SE-079;Seguranças e pessoal;288.1;290.11;367.0;369.0;Mulher 3;mulher, 28 anos;natural, em conversa;Vou chamar o segurança, ouviste?
+LU-001;Luanda;1.0;5.14;371.4;375.54;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, chegaste à Ilha. Guarda a arma e entra como toda a gente.
+LU-002;Luanda;7.0;11.37;377.4;381.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O alvo é o de fato branco. O telemóvel é para mim, sem o abrires.
+LU-003;Luanda;13.34;18.1;383.74;388.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Dário só aparece quando a casa está cheia. Até lá, tens de ser da casa.
+LU-004;Luanda;20.24;24.65;390.65;395.05;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há duas portas. Numa revistam-te. Na outra só entra quem trabalha.
+LU-005;Luanda;26.63;30.18;397.04;400.59;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem vende café à meia-noite conhece os empregados todos da rua.
+LU-006;Luanda;31.78;36.28;402.18;406.68;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.
+LU-007;Luanda;38.3;41.88;408.71;412.28;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há uma montra cheia de camisas brancas que ninguém veio buscar.
+LU-008;Luanda;43.48;48.06;413.89;418.47;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um alfaiate sem tecido não cose. E o tecido dele está parado num táxi.
+LU-009;Luanda;50.13;54.89;420.53;425.3;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Nesta rua, a palavra de quem serve cafés vale mais do que um documento.
+LU-010;Luanda;57.04;59.86;427.44;430.26;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ninguém recomenda um homem que nunca viu trabalhar.
+LU-011;Luanda;61.26;65.75;431.66;436.15;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.
+LU-012;Luanda;67.77;70.65;438.18;441.06;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Também há quem deixe a roupa pendurada num vestiário.
+LU-013;Luanda;72.05;76.84;442.46;447.24;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Agora trabalha, sorri e ouve. Quero saber o que ele guarda no escritório.
+LU-014;Luanda;78.99;82.96;449.39;453.36;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Levas três escutas. Deixa-as onde ele costuma falar.
+LU-015;Luanda;84.74;89.52;455.15;459.92;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem acaba de chegar, carrega. E quem carrega passa por todas as portas.
+LU-016;Luanda;91.67;94.34;462.07;464.75;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ao balcão há sempre bandejas à espera de mãos.
+LU-017;Luanda;95.74;100.0;466.15;470.4;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;As mesas falam. Basta estar perto e parecer que não se ouve.
+LU-018;Luanda;101.91;105.21;472.32;475.62;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um homem com uma bandeja debruça-se sobre qualquer mesa.
+LU-019;Luanda;106.7;110.72;477.1;481.13;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Atrás de uma coluna de som ninguém ouve nada. Nem ninguém procura.
+LU-020;Luanda;112.54;117.35;482.94;487.75;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O balcão tem duas pontas. Numa bebe-se, na outra só se encostam segredos.
+LU-021;Luanda;119.51;123.4;489.91;493.8;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O que uma casa não quer esquecer, escreve-o na parede da cozinha.
+LU-022;Luanda;125.15;128.85;495.55;499.26;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O segurança do escritório fala sozinho. E fala demais.
+LU-023;Luanda;130.52;134.05;500.92;504.45;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O escritório está vazio até ele chegar. Aproveita.
+LU-024;Luanda;135.64;139.37;506.04;509.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E deixa-lhe uma surpresa. Ele repete sempre os mesmos sítios.
+LU-025;Luanda;141.05;145.72;511.45;516.12;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A cópia de uma chave fica sempre onde toda a gente passa e ninguém repara.
+LU-026;Luanda;147.82;151.09;518.22;521.49;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem tem má memória faz contas com o que vê todos os dias.
+LU-027;Luanda;152.56;157.01;522.96;527.41;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A casa faz anos, e a mesa dele tem número. O resto está na cozinha.
+LU-028;Luanda;159.01;160.74;529.42;531.14;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Lê a idade da casa num espelho.
+LU-029;Luanda;162.14;167.95;532.54;538.35;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um copo que ninguém troca. Um microfone que só ele usa. Um pontão onde não deixa ninguém chegar.
+LU-030;Luanda;170.57;174.73;540.97;545.13;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A cozinheira queixa-se do que guardam ao pé das grades. Com razão.
+LU-031;Luanda;176.6;179.83;547.01;550.23;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Pergunta a quem o vê todas as noites do outro lado da rua.
+LU-032;Luanda;181.28;185.18;551.68;555.58;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem tem má memória aponta tudo. Até as perguntas que lhe vão fazer.
+LU-033;Luanda;186.94;192.06;557.34;562.46;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;As escutas apanharam uma coisa. Vem aí uma lancha, com uma mala para o Dário.
+LU-034;Luanda;194.36;197.59;564.77;567.99;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O homem nunca viu a cara dele. Vai buscar essa mala.
+LU-035;Luanda;199.04;202.18;569.45;572.59;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um empregado só vai aonde o mandam. Há quem mande.
+LU-036;Luanda;203.6;207.99;574.0;578.4;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O guarda da areia anda sempre pelo mesmo caminho. E olha pouco para o mar.
+LU-037;Luanda;209.97;213.61;580.38;584.02;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ele vai perguntar uma coisa simples. A resposta não é.
+LU-038;Luanda;215.25;218.56;585.66;588.97;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A pergunta está na agenda. A resposta está a tocar.
+LU-039;Luanda;220.05;223.8;590.45;594.21;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem não acerta na resposta, ainda pode dar a volta por trás.
+LU-040;Luanda;225.49;229.93;595.89;600.33;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Uma casa cheia e sem dono dá má fama. Alguém tem o número dele.
+LU-041;Luanda;231.93;235.54;602.33;605.95;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Vem aí. Fato branco, e o Teixeira colado às costas.
+LU-042;Luanda;237.17;242.61;607.58;613.01;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.
+LU-043;Luanda;245.06;249.12;615.46;619.52;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Acabou-se a festa. Sai com calma, como quem vai apanhar ar.
+LU-044;Luanda;250.95;255.4;621.35;625.8;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Boa noite, meu bem. Café, gasosa, ou uma cerveja antes da festa?
+LU-045;Luanda;257.4;262.23;627.8;632.63;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Toma. Aqui custa quinhentos. Ali dentro, por quinhentos só te deixam cheirar.
+LU-046;Luanda;264.4;272.21;634.8;642.61;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;A Alda, que manda no pessoal, bebe aqui o café todos os dias. Ontem despediu dois. Hoje está ali à esquina, a ligar a meio mundo.
+LU-047;Luanda;275.72;283.75;646.12;654.16;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;De camisa branca, e se alguém de confiança falar por ti. Eu sou de confiança. Mas a ti, nunca te vi com uma bandeja na mão.
+LU-048;Luanda;287.37;294.71;657.77;665.11;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Sete pedidos, sete mil. Vês a mesa que chama, e não trocas as bebidas. Se correr bem, logo falamos da Alda.
+LU-049;Luanda;298.01;303.05;668.41;673.46;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;As bebidas estão no balcão, do lado da rua. E sorri, que a gente aqui vem para esquecer.
+LU-050;Luanda;305.32;310.54;675.72;680.94;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Nem um copo partido! Olha, leva este bilhete à Alda. Ela conhece a minha letra.
+LU-051;Luanda;312.89;321.63;683.29;692.03;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;O Dário? Dá gorjetas grandes e nunca olha para quem serve. Sempre a mesma mesa, sempre o mesmo copo. Um homem assim é fácil de adivinhar.
+LU-052;Luanda;325.57;330.13;695.97;700.53;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Então, já falaste com a Alda? Não a faças esperar, que ela não é como eu.
+LU-053;Luanda;332.18;332.97;702.58;703.38;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;Diz lá.
+LU-054;Luanda;334.37;337.42;704.78;707.82;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Já fechei há três horas. Mas a máquina não sabe.
+LU-055;Luanda;338.82;346.45;709.22;716.85;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Faço-lhes as camisas todas. Quinze por mês. E o Dário manda-me os fatos brancos de volta, sempre com uma nódoa de gin no punho direito.
+LU-056;Luanda;349.88;354.63;720.28;725.03;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Tenho uma, do teu tamanho. O empregado que a encomendou já lá não trabalha. Nove mil.
+LU-057;Luanda;356.76;364.83;727.17;735.23;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;O meu tecido veio no candongueiro vermelho, ali ao fundo do passeio, e as minhas costas já não são o que eram. Quatro rolos. Traz-mos, e a camisa é tua.
+LU-058;Luanda;368.46;372.74;738.86;743.14;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Os rolos estão ao pé do candongueiro, encostados ao passeio. Cuidado com o branco.
+LU-059;Luanda;374.66;379.75;745.06;750.16;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Quatro, e nem um sujo. Toma a camisa. Aperta o último botão, que lá dentro reparam nisso.
+LU-060;Luanda;382.05;385.84;752.45;756.25;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Fica-te bem. Aperta o último botão, que lá dentro reparam nisso.
+LU-061;Luanda;387.55;390.09;757.96;760.49;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Uma boa camisa abre mais portas do que uma chave.
+LU-062;Luanda;391.49;392.28;761.89;762.69;Mestre Joaquim;homem, 68 anos, alfaiate, cansado e irónico;natural, em conversa;Diz lá.
+LU-063;Luanda;393.68;397.35;764.09;767.75;Adão;homem, 40 anos, vendedor, esperto;natural, em conversa;Pilhas, rebuçados, cigarros. E conselhos, que são de graça.
+LU-064;Luanda;399.0;403.14;769.4;773.55;Adão;homem, 40 anos, vendedor, esperto;natural, em conversa;O Januário, que guarda o beco do clube, também fuma destes. Quando os tem.
+LU-065;Luanda;405.01;410.73;775.41;781.13;Adão;homem, 40 anos, vendedor, esperto;natural, em conversa;Isto não abre portas modernas. As do Dário são de cartão, e o cartão anda sempre perdido na cozinha.
+LU-066;Luanda;413.3;419.35;783.71;789.76;Adão;homem, 40 anos, vendedor, esperto;natural, em conversa;Quando a luz do clube falha, o Dário tranca-se no escritório até ela voltar. Tem medo do escuro, aquele tamanho todo.
+LU-067;Luanda;422.08;422.84;792.48;793.24;Adão;homem, 40 anos, vendedor, esperto;natural, em conversa;Diz lá.
+LU-068;Luanda;424.24;428.35;794.64;798.76;Dona Fátima;mulher, 50 anos, vende peixe na rua, alegre;natural, em conversa;Peixe fresco, meu filho! Leva um, que lá dentro cobram o dobro.
+LU-069;Luanda;430.2;434.54;800.61;804.95;Dona Fátima;mulher, 50 anos, vende peixe na rua, alegre;natural, em conversa;Eu vejo tudo, e ninguém me vê a mim. Um peixe solta a língua.
+LU-070;Luanda;436.5;446.79;806.9;817.2;Dona Fátima;mulher, 50 anos, vende peixe na rua, alegre;natural, em conversa;Ai, obrigada. Olha, o patrão daquela casa vai todas as noites à ponta do pontão, falar ao telefone. Sozinho. Nem o guarda-costas deixa chegar perto.
+LU-071;Luanda;451.43;457.71;821.83;828.12;Dona Fátima;mulher, 50 anos, vende peixe na rua, alegre;natural, em conversa;Pela frente entra quem paga. Pelo beco entra quem trabalha. E pela praia, quem não quer ser visto.
+LU-072;Luanda;460.54;461.37;830.94;831.78;Dona Fátima;mulher, 50 anos, vende peixe na rua, alegre;natural, em conversa;Diz lá.
+LU-073;Luanda;462.77;466.97;833.18;837.37;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Centro, praia, aeroporto! Ainda tem lugar! Vais ou ficas?
+LU-074;Luanda;468.86;477.03;839.26;847.43;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Levo os empregados para casa, às cinco da manhã. Contam-me tudo. O patrão deles vende uma coisa a cada convidado, e a todos diz que é a única.
+LU-075;Luanda;480.7;486.8;851.1;857.2;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Tecidos do Mestre Joaquim, no outro carro. E uns discos que me emprestaram. Neste carro nunca falta música.
+LU-076;Luanda;489.54;494.94;859.94;865.35;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;O disco do Fernando? É meu há dois anos! Bom. Mil kwanzas, pela saudade.
+LU-077;Luanda;497.37;500.51;867.78;870.91;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Trata-o bem. A terceira faixa faz chorar um homem.
+LU-078;Luanda;501.91;505.52;872.32;875.93;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Pronto, pronto. Leva-o. E diz-lhe que eu ia devolver.
+LU-079;Luanda;507.15;507.92;877.55;878.32;Nelo;homem, 32 anos, taxista, fala alto;natural, em conversa;Diz lá.
+LU-080;Luanda;509.32;517.35;879.72;887.76;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Estou ao telefone. Se vens pela vaga, preciso de alguém com camisa branca e com referências. Tu não tens nem uma coisa nem outra.
+LU-081;Luanda;520.97;524.77;891.37;895.17;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Se voltares com as duas, começas hoje. A casa está a encher.
+LU-082;Luanda;526.47;531.83;896.88;902.23;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Outra vez? Camisa branca, e alguém que fale por ti. Não é assim tão difícil.
+LU-083;Luanda;534.24;539.83;904.64;910.23;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Hoje até aceitava o diabo, se trouxesse bandeja. Entra pelo beco, e não me faças arrepender.
+LU-084;Luanda;542.34;550.77;912.75;921.17;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Letra da Guida, camisa do Joaquim. Chega-me. Entra pelo beco e vem ter comigo à cozinha. Lá dentro, não ouves, não vês, e não falas.
+LU-085;Luanda;554.55;562.34;924.96;932.74;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Já não era sem tempo. O gelo está no beco, a derreter. Quatro caixas para a arca, ao fundo da cozinha. Depois vais para a sala.
+LU-086;Luanda;565.84;570.34;936.24;940.74;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;O senhor Dário vem quando eu lhe disser que a casa está cheia. E o gelo não anda sozinho.
+LU-087;Luanda;572.36;576.91;942.76;947.31;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;As caixas estão à porta de serviço, no beco. A arca é a porta de ferro, ao fundo.
+LU-088;Luanda;578.95;582.23;949.36;952.64;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Agora não. O Abílio, ao balcão, diz-te o que há para levar.
+LU-089;Luanda;583.71;591.25;954.11;961.66;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Vem quando a casa estiver cheia e tudo no sítio. O gin dele, o copo dele, a mesa dele. Se faltar alguma coisa, sobra para mim.
+LU-090;Luanda;594.65;601.98;965.05;972.38;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Tu, chega cá. Vem um senhor ao pontão, de lancha. Leva-lhe um copo de água, e não lhe faças perguntas. Ele é que as faz.
+LU-091;Luanda;605.28;609.13;975.68;979.54;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;A casa está a rebentar, e ele nada. O que é que achas, ligo-lhe?
+LU-092;Luanda;610.87;618.44;981.27;988.85;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Senhor Dário? Está tudo cheio. Só falta o senhor. Pronto. Está cá em cinco minutos. Compõe essa camisa!
+LU-093;Luanda;621.85;625.76;992.25;996.17;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Ele já cá está, ou quase. Sorri, e não fales se ele não falar.
+LU-094;Luanda;627.52;628.28;997.93;998.68;Dona Alda;mulher, 48 anos, manda no pessoal, sem paciência;natural, em conversa;Diz lá.
+LU-095;Luanda;629.68;635.12;1000.08;1005.52;Abílio;homem, 38 anos, barman;natural, em conversa;És o novo? Fala primeiro com a Alda. Se ela te vê parado, despede-nos aos dois.
+LU-096;Luanda;637.56;643.95;1007.97;1014.36;Abílio;homem, 38 anos, barman;natural, em conversa;Até que enfim, um par de mãos. Oito pedidos para a sala e para a pista. O que te derem de gorjeta é teu.
+LU-097;Luanda;646.83;653.38;1017.23;1023.79;Abílio;homem, 38 anos, barman;natural, em conversa;Está sempre no VIP, à espera dele. Se alguém o lava com o detergente errado, há gritos. Não lhe toques.
+LU-098;Luanda;656.34;661.05;1026.74;1031.46;Abílio;homem, 38 anos, barman;natural, em conversa;As bebidas estão nesta ponta do balcão. Vai, que a sala já está a olhar para nós.
+LU-099;Luanda;663.18;667.06;1033.58;1037.46;Abílio;homem, 38 anos, barman;natural, em conversa;Bom trabalho. Se quiseres mais, há sempre copos para levar.
+LU-100;Luanda;668.81;676.14;1039.21;1046.54;Abílio;homem, 38 anos, barman;natural, em conversa;Papéis e um cofre. Mudou o código esta semana, e mandou escrever na cozinha uma coisa que só ele percebe. Ou ninguém.
+LU-101;Luanda;679.43;680.3;1049.84;1050.71;Abílio;homem, 38 anos, barman;natural, em conversa;Diz lá.
+LU-102;Luanda;681.7;685.63;1052.11;1056.03;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;Pedidos só à meia-noite. A não ser que tragas o disco do patrão.
+LU-103;Luanda;687.39;695.73;1057.79;1066.13;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;O dele. Quando toca a terceira faixa, ele larga tudo e vem ao microfone fazer discurso. Emprestei-o ao Nelo, do táxi. Há dois anos.
+LU-104;Luanda;699.48;704.26;1069.88;1074.66;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;Não acredito! Meu irmão, quando quiseres que ele suba a este palco, é só dizeres.
+LU-105;Luanda;706.41;712.41;1076.81;1082.81;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;A terceira? «Maré cheia». Toda a gente pensa que é sobre o mar. É sobre uma dívida.
+LU-106;Luanda;715.11;720.76;1085.51;1091.16;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;A terceira? «Lua nova». Ele chora sempre no refrão. Depois despede alguém.
+LU-107;Luanda;723.31;728.81;1093.71;1099.21;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;A terceira? «Vento sul». Foi o pai dele que a escreveu. Ou foi o que ele me disse.
+LU-108;Luanda;731.29;736.5;1101.69;1106.9;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;A terceira? «Areia quente». Dançou-a no casamento. Num dos três.
+LU-109;Luanda;738.85;741.5;1109.25;1111.9;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;O disco está no prato. É só dizeres.
+LU-110;Luanda;742.9;745.08;1113.3;1115.48;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;Senhoras e senhores, a faixa três!
+LU-111;Luanda;746.48;747.28;1116.88;1117.68;DJ Fernando;homem, 30 anos, DJ, entusiasmado;natural, em conversa;Diz lá.
+LU-112;Luanda;748.68;751.06;1119.08;1121.46;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Boa noite. Como é que está a maré?
+LU-113;Luanda;752.46;755.68;1122.86;1126.08;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Vou perguntar mais uma vez. Como é que está a maré?
+LU-114;Luanda;757.12;766.79;1127.53;1137.19;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Assim gosto. Pensei que era mais velho, senhor Dário. Aqui está. O Moreira manda dizer que para a próxima vai o dobro. E que o ouro desta vez não larga tinta.
+LU-115;Luanda;771.13;773.42;1141.54;1143.82;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Não era isso que eu estava à espera de ouvir.
+LU-116;Luanda;774.82;777.69;1145.22;1148.09;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Já cá não estou. E o senhor nunca me viu.
+LU-117;Luanda;779.09;779.89;1149.49;1150.29;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;natural, em conversa;Diz lá.
+LU-118;Luanda;781.29;785.24;1151.69;1155.65;Januário;homem, 35 anos, segurança com sono;natural, em conversa;Aqui no beco só pára quem fuma ou quem descarrega. Tu fazes o quê?
+LU-119;Luanda;787.02;793.17;1157.43;1163.58;Januário;homem, 35 anos, segurança com sono;natural, em conversa;És um amigo. Vou fumar ali para a praia, que aqui a Alda vê tudo. Se perguntarem, fui à casa de banho.
+LU-120;Luanda;795.94;799.7;1166.34;1170.1;Januário;homem, 35 anos, segurança com sono;natural, em conversa;O mar está bonito a esta hora, não está? Volto quando o dinheiro acabar.
+LU-121;Luanda;801.39;802.19;1171.8;1172.59;Januário;homem, 35 anos, segurança com sono;natural, em conversa;Diz lá.
+LU-122;Luanda;803.59;806.11;1173.99;1176.51;Segurança do VIP;homem, 35 anos, à porta de uma sala;natural, em conversa;Vens com ela? Então faz favor.
+LU-123;Luanda;807.51;810.58;1177.91;1180.98;Segurança do VIP;homem, 35 anos, à porta de uma sala;natural, em conversa;Não conheço ninguém com esse nome. Vai dançar.
+MA-001;Maiombe;1.0;5.44;1183.38;1187.82;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, estás no mato. O estúdio fica depois do rio, para norte.
+MA-002;Maiombe;7.44;10.78;1189.82;1193.16;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O caderno é para mim. Não percas tempo a ler.
+MA-003;Maiombe;12.28;16.31;1194.66;1198.69;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Moreira não está no estúdio. Vai e vem pelo rio, quando lhe convém.
+MA-004;Maiombe;18.12;23.3;1200.5;1205.68;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Antes do rio há uma aldeia. Sem crachá da equipa, a ponte está fechada para ti.
+MA-005;Maiombe;25.64;30.16;1208.02;1212.54;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Numa aldeia pequena, quem tem uma cantina sabe os nomes de toda a gente.
+MA-006;Maiombe;32.19;36.73;1214.57;1219.11;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há uma mulher que passa o dia à porta, de braços cruzados, a olhar para o rio.
+MA-007;Maiombe;38.77;42.31;1221.15;1224.69;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um crachá tem sempre um dono. Alguns já não voltam para o usar.
+MA-008;Maiombe;43.9;47.27;1226.28;1229.65;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem tem um filho doente não quer dinheiro. Quer outra coisa.
+MA-009;Maiombe;48.79;52.25;1231.17;1234.63;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O que se perde ao jogo aparece sempre à venda numa loja.
+MA-010;Maiombe;53.8;58.11;1236.18;1240.49;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Mãe Zefa sabe curar. Mas as pernas dela já não vão ao mato.
+MA-011;Maiombe;60.05;64.33;1242.43;1246.71;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Na ponte olham para o crachá e apalpam os bolsos. Não olham para as canoas.
+MA-012;Maiombe;66.25;70.73;1248.63;1253.11;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.
+MA-013;Maiombe;72.74;78.36;1255.12;1260.74;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Estás do lado de lá. Não olhes para as armas dos seguranças. Trabalha, como os outros.
+MA-014;Maiombe;80.89;85.55;1263.27;1267.93;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem anda com um papel na mão, no meio de quem anda com um martelo, é quem manda.
+MA-015;Maiombe;87.66;91.45;1270.04;1273.83;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Uma equipa só fala de boca cheia. Alguém lhes leva o almoço.
+MA-016;Maiombe;93.15;97.2;1275.53;1279.58;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Moreira não vem pelas pessoas. Vem pelo que se pode filmar uma vez só.
+MA-017;Maiombe;99.02;104.08;1281.4;1286.46;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há um homem sozinho, na clareira, ao pé de uma árvore que levou três meses a construir.
+MA-018;Maiombe;106.36;109.85;1288.74;1292.23;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há mais do que cenários naquele camião. Filma-o de perto.
+MA-019;Maiombe;111.42;115.76;1293.8;1298.14;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E na casa dele há um rádio. Serve para falar, e serve para chamar.
+MA-020;Maiombe;117.71;121.37;1300.09;1303.75;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um camião cheio de troncos que não verga as molas está a mentir.
+MA-021;Maiombe;123.02;128.68;1305.4;1311.06;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A porta da frente tem um guarda. A de trás tem uma cozinheira que lá vai todas as noites.
+MA-022;Maiombe;131.23;135.04;1313.61;1317.42;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Uma chave que cheira a cebola abre uma porta que cheira a charuto.
+MA-023;Maiombe;136.75;142.12;1319.13;1324.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.
+MA-024;Maiombe;144.54;148.39;1326.92;1330.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O último número canta quando amanhece. Mas dentro de uma jaula.
+MA-025;Maiombe;150.12;154.78;1332.5;1337.16;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O plano das filmagens, na cantina, foi escrito por alguém com má memória.
+MA-026;Maiombe;156.88;162.64;1339.26;1345.02;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Troncos presos por calços podres. Uma árvore presa por uma cunha. Um copo que ninguém lava.
+MA-027;Maiombe;165.23;169.2;1347.61;1351.58;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Os guardas da ronda avisam-se uns aos outros do perigo. Ouve-os.
+MA-028;Maiombe;170.98;175.57;1353.36;1357.95;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ele deixa tudo por uma cena que só se filma uma vez. Alguém que lho diga.
+MA-029;Maiombe;177.63;181.77;1360.01;1364.15;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já ouço o motor no rio. Chapéu de palha, e o Rocha atrás dele.
+MA-030;Maiombe;183.64;188.54;1366.02;1370.92;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Deixa-o fazer a volta do costume. Só tens de estar num dos sítios antes dele.
+MA-031;Maiombe;190.75;193.66;1373.13;1376.04;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Menos um. Sai daí antes que contem os homens.
+MA-032;Maiombe;195.06;198.71;1377.44;1381.09;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Entra, entra. Caras novas pagam o mesmo que as velhas.
+MA-033;Maiombe;200.36;204.2;1382.74;1386.58;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Fresquinha não está. Gerador, aqui, só do outro lado do rio.
+MA-034;Maiombe;205.93;214.74;1388.31;1397.12;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Para esses, só com crachá. O Firmino, naquela mesa, é quem os distribui. E a Joana guarda o do marido, que se zangou com o produtor e foi para a cidade.
+MA-035;Maiombe;218.71;225.38;1401.09;1407.76;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Trabalhou seis meses, e o produtor pagou-lhe com um autógrafo. Agora o miúdo está com febre, e ela não sai daquela porta.
+MA-036;Maiombe;228.38;233.84;1410.76;1416.22;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;A Mãe Zefa ajudava, se ainda pudesse ir ao mato buscar as raízes. Sozinha já não vai.
+MA-037;Maiombe;236.29;240.85;1418.67;1423.23;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Preciso sempre. Sete pedidos, seis mil, e o que os clientes deixarem é teu.
+MA-038;Maiombe;242.89;247.54;1425.27;1429.92;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Está tudo no balcão. Vê bem qual é a mesa, que o Firmino não gosta de esperar.
+MA-039;Maiombe;249.63;257.57;1432.01;1439.95;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Tens boas mãos. Se fores ao outro lado, cuidado com o que comes. A Lina cozinha bem, mas o produtor não come da panela dos outros.
+MA-040;Maiombe;261.14;269.04;1443.52;1451.42;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Vinho de palma, do meu. Vai um garrafão por semana. Senta-se na varanda e bebe sozinho, a ensaiar o discurso para quando ganhar um prémio.
+MA-041;Maiombe;272.6;273.36;1454.98;1455.74;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Diz lá.
+MA-042;Maiombe;274.76;279.47;1457.14;1461.85;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Eu é que escolho quem atravessa a ponte. Tu, assim de repente, não me lembras ninguém.
+MA-043;Maiombe;281.58;287.05;1463.96;1469.43;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Um crachá com número, e alguém que responda por ti. Ou doze mil, que respondem por toda a gente.
+MA-044;Maiombe;289.51;296.24;1471.89;1478.62;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Toma lá o crachá, primo. A roupa está aí nesse saco.
+MA-045;Maiombe;299.27;303.49;1481.65;1485.87;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Na ponte mostras o crachá e ficas calado. No cinema mudo é que se está bem.
+MA-046;Maiombe;305.39;306.17;1487.77;1488.55;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Diz lá.
+MA-047;Maiombe;307.57;312.32;1489.95;1494.7;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Se vens por causa do crachá do meu marido, já cá vieram dois. Não o vendo.
+MA-048;Maiombe;314.46;318.5;1496.84;1500.89;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Guarda o teu dinheiro. O produtor também me quis dar um autógrafo.
+MA-049;Maiombe;320.32;327.3;1502.7;1509.68;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;O meu filho está a arder em febre há três noites. A Mãe Zefa conhece a raiz que cura isto. Mas quem é que lha vai buscar?
+MA-050;Maiombe;330.44;333.91;1512.82;1516.29;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Ele ainda não acordou hoje. Falaste com a Mãe Zefa?
+MA-051;Maiombe;335.47;340.11;1517.85;1522.49;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;É isto? Deixa ver. Cheira ao que a minha avó fazia. Espera aqui.
+MA-052;Maiombe;342.2;351.48;1524.58;1533.86;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Já bebeu. Já abriu os olhos. Toma o crachá, e a roupa dele. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.
+MA-053;Maiombe;355.65;362.86;1538.03;1545.24;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;O Rui manda na equipa. No produtor, só manda o filme. Larga tudo quando lhe dizem que a cena grande está pronta.
+MA-054;Maiombe;366.1;371.13;1548.48;1553.51;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Ele pediu comida! Há três dias que não o ouvia pedir nada. Vai com cuidado.
+MA-055;Maiombe;373.4;374.16;1555.78;1556.54;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Diz lá.
+MA-056;Maiombe;375.56;379.51;1557.94;1561.89;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Não estás doente. Tens é pressa. Para isso não faço remédio.
+MA-057;Maiombe;381.29;388.63;1563.67;1571.01;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;O que cura, à direita. O que não cura, à esquerda. O produtor do outro lado do rio só me compra do lado esquerdo.
+MA-058;Maiombe;391.93;399.63;1574.31;1582.01;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Cinco raízes amargas. Crescem à beira dos trilhos, para os lados do rio, onde a terra foi remexida. Traz-mas inteiras.
+MA-059;Maiombe;403.1;407.39;1585.48;1589.77;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Segue os trilhos, meu filho. A raiz boa está sempre onde alguém já passou.
+MA-060;Maiombe;409.32;415.26;1591.7;1597.64;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;São estas. Água, fogo, e três palavras que não te digo. Pronto. Leva-lho quente.
+MA-061;Maiombe;417.93;421.68;1600.31;1604.06;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Quem ajuda esta aldeia nunca anda sozinho no mato. Lembra-te disso.
+MA-062;Maiombe;423.37;424.17;1605.75;1606.55;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Diz lá.
+MA-063;Maiombe;425.57;429.21;1607.95;1611.59;Senhor Arlindo;homem, 55 anos, comerciante;natural, em conversa;Compro, vendo e penhoro. Hoje há mais do que penhorei do que do que comprei.
+MA-064;Maiombe;430.85;433.45;1613.23;1615.83;Senhor Arlindo;homem, 55 anos, comerciante;natural, em conversa;Bom negócio. Mais alguma coisa?
+MA-065;Maiombe;434.85;439.99;1617.23;1622.37;Senhor Arlindo;homem, 55 anos, comerciante;natural, em conversa;Um rapaz perdeu o dele ao jogo. Catorze mil. É caro porque não faço perguntas.
+MA-066;Maiombe;442.3;448.11;1624.68;1630.49;Senhor Arlindo;homem, 55 anos, comerciante;natural, em conversa;E ofereço a roupa, que ficou aqui com ele. O número é o vinte e sete. Decora-o, que lá dentro perguntam.
+MA-067;Maiombe;450.73;451.57;1633.11;1633.95;Senhor Arlindo;homem, 55 anos, comerciante;natural, em conversa;Diz lá.
+MA-068;Maiombe;452.97;457.09;1635.35;1639.47;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Pesquei quarenta anos neste rio. Agora só se ouve gritar «corta».
+MA-069;Maiombe;458.94;467.1;1641.32;1649.48;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Uma gigante caiu em cima do rio, a direito daqui para norte. Os macacos passam por ela. E mais para poente, com a água pelo joelho, passa um homem.
+MA-070;Maiombe;470.77;479.4;1653.15;1661.78;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Aquele homem tem medo de uma coisa: de que alguém lhe ouça as conversas. Por isso telefona sempre sozinho, na ponta do pontão. Nem o Rocha pode ouvir.
+MA-071;Maiombe;483.29;489.54;1665.67;1671.92;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;A mim ninguém me revista, sou velho demais para ser perigoso. Quatro mil, ou uma garrafa de vinho, e a canoa leva-o.
+MA-072;Maiombe;492.35;497.03;1674.73;1679.41;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Fica ao cimo do pontão, atrás do mato. E eu, se alguém perguntar, fui aos peixes.
+MA-073;Maiombe;499.14;502.94;1681.52;1685.32;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Está feito. Quando ouvires os papagaios calarem-se, baixa-te.
+MA-074;Maiombe;504.65;505.48;1687.03;1687.86;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Diz lá.
+MA-075;Maiombe;506.88;507.62;1689.26;1690.0;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Número?
+MA-076;Maiombe;509.02;514.74;1691.4;1697.12;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Esqueceste-te. Lindo. Aqui todos se esquecem do número, menos no dia do pagamento.
+MA-077;Maiombe;517.32;522.99;1699.7;1705.37;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Vinte e sete? Esse não se tinha ido embora zangado? Bom. Mãos são mãos.
+MA-078;Maiombe;525.54;536.14;1707.92;1718.52;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;As latas de tinta dourada, do contentor azul para a oficina de cenários. Cinco. E passa longe daqueles troncos lá de cima. Os calços estão podres, e o seguro não cobre.
+MA-079;Maiombe;540.91;545.85;1723.29;1728.23;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;As latas estão ao lado do contentor azul. Deixa-as aqui, à entrada da oficina.
+MA-080;Maiombe;548.08;554.13;1730.46;1736.51;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Trabalhas melhor do que falas. Vai comer. A Lina precisa sempre de quem leve os pratos.
+MA-081;Maiombe;556.85;559.78;1739.23;1742.16;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Quando lhe apetece. Ou quando há espetáculo.
+MA-082;Maiombe;561.18;562.0;1743.56;1744.38;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Diz lá.
+MA-083;Maiombe;563.4;567.75;1745.78;1750.13;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Comida só para quem trabalhou. Já falaste com o Rui, da oficina?
+MA-084;Maiombe;569.71;577.4;1752.09;1759.78;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Mais uma boca! Olha, tu tens pernas. Leva-me estes pratos, que a equipa não vem cá abaixo enquanto houver luz para filmar.
+MA-085;Maiombe;580.86;586.05;1763.24;1768.43;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Funje para um, peixe para outro. Se trocares, comem na mesma, mas falam mal de mim.
+MA-086;Maiombe;588.39;592.48;1770.77;1774.86;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Obrigada, que o produtor nunca agradece. Senta-te, homem.
+MA-087;Maiombe;594.32;602.19;1776.7;1784.57;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.
+MA-088;Maiombe;605.73;615.31;1788.11;1797.69;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Um cofre. Fica a fazer contas às cenas, a falar sozinho. «Primeiro esta, depois a outra, no fim a mais comprida.» Homem rico é homem triste.
+MA-089;Maiombe;619.62;620.42;1802.0;1802.8;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Diz lá.
+MA-090;Maiombe;621.82;624.03;1804.2;1806.41;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Não fales alto. Ela ouve.
+MA-091;Maiombe;625.43;636.0;1807.81;1818.38;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Esta. Três meses de trabalho, duas toneladas de madeira oca e arame. Só falta tirar a cunha. Estou à espera que chamem o produtor pelo rádio, que ele não perde esta cena por nada.
+MA-092;Maiombe;640.76;645.54;1823.14;1827.92;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Mesmo à frente, para a fotografia. Já lhe disse que é perigoso. Ele riu-se.
+MA-093;Maiombe;647.69;651.85;1830.07;1834.23;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Quando a cunha sair, vai com tudo para aquele lado. Reza para não estares lá.
+MA-094;Maiombe;653.71;654.53;1836.09;1836.91;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Diz lá.
+MA-095;Maiombe;655.93;658.83;1838.31;1841.21;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;Fala alto, que a serra come-me os ouvidos há seis anos.
+MA-096;Maiombe;660.23;667.52;1842.61;1849.9;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.
+PO-001;Porto;1.0;4.99;1854.18;1858.17;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, estás no porto. Sem colete não passas da cancela.
+PO-002;Porto;6.78;9.94;1859.96;1863.12;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A lista é para queimar. Não percas tempo a ler.
+PO-003;Porto;11.36;16.3;1864.54;1869.49;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Pimenta não está no porto. Só vem quando a carga pára. Primeiro, tens de entrar.
+PO-004;Porto;18.53;23.1;1871.71;1876.28;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem vende à porta de uma casa sabe sempre quem lá entra. Começa por aí.
+PO-005;Porto;25.16;29.1;1878.34;1882.28;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há quem passe aquela cancela todos os dias com um cesto à cabeça.
+PO-006;Porto;30.87;36.84;1884.06;1890.02;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um bar, uma loja e uma oficina, mesmo em frente. Gente que está sempre no mesmo sítio vê tudo.
+PO-007;Porto;39.52;42.35;1892.7;1895.53;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Uns entram pelo que vestem, outros pelo que mostram.
+PO-008;Porto;43.75;47.47;1896.93;1900.65;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem não tem dinheiro, faz favores. Quem tem pressa, paga.
+PO-009;Porto;49.15;53.47;1902.33;1906.65;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Os miúdos também vão à bola do outro lado do muro. E não têm colete.
+PO-010;Porto;55.42;59.34;1908.6;1912.53;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Revistam os bolsos de quem passa. Não revistam o óleo do empilhador.
+PO-011;Porto;61.11;64.39;1914.3;1917.57;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O que não podes levar na mão, pode ir à tua frente.
+PO-012;Porto;65.86;70.29;1919.04;1923.47;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Estás dentro. Agora descobre o que é que tira o Pimenta da cidade.
+PO-013;Porto;72.29;77.51;1925.47;1930.7;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Alguém tem de lhe telefonar quando há problemas. Procura quem está sempre ao pé do telefone.
+PO-014;Porto;79.86;84.14;1933.05;1937.32;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um homem que não recebe há quatro meses fala com quem lhe perguntar pela vida.
+PO-015;Porto;86.06;88.93;1939.24;1942.11;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;No navio só sobe quem carrega ou quem navega.
+PO-016;Porto;90.33;93.87;1943.51;1947.06;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há uma mulher de prancheta a quem faltam braços. E caixas.
+PO-017;Porto;95.47;100.16;1948.65;1953.34;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Agora o navio. No porão há caixas que ninguém pesou. Quero-as filmadas.
+PO-018;Porto;102.26;105.82;1955.45;1959.0;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E faz parar aquela grua. Sem carga a subir, ele vem.
+PO-019;Porto;107.42;111.37;1960.61;1964.55;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O homem da escada olha primeiro para as mãos, depois para a camisa.
+PO-020;Porto;113.14;116.67;1966.33;1969.86;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O que se quer esconder nunca fica debaixo da escotilha aberta.
+PO-021;Porto;118.26;121.11;1971.45;1974.3;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem dorme no porão sabe o que lá puseram de noite.
+PO-022;Porto;122.51;126.67;1975.7;1979.86;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A grua não pára sozinha. Mas tudo o que se liga também se desliga.
+PO-023;Porto;128.55;131.91;1981.73;1985.09;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um homem que não fuma há três dias não pensa noutra coisa.
+PO-024;Porto;133.42;137.7;1986.6;1990.89;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O comandante escreve tudo o que ouve. E perdeu as chaves da cabine.
+PO-025;Porto;139.63;145.29;1992.82;1998.48;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Resultou. O Pimenta vem de carro, com o Valadas ao lado. Sai daí e escolhe bem o sítio.
+PO-026;Porto;147.84;152.83;2001.03;2006.01;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A lista de carga está no cofre do gabinete. É para queimar, não é para ler.
+PO-027;Porto;155.07;159.59;2008.25;2012.78;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ele escolheu um número que vê todos os dias da janela. Um que nunca sai do sítio.
+PO-028;Porto;161.63;166.2;2014.81;2019.38;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O quadro do armazém diz quais saem hoje. O que interessa é o que lá falta.
+PO-029;Porto;168.25;171.58;2021.44;2024.76;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um a menos. Só falta quem manda. Sai daí.
+PO-030;Porto;173.07;177.34;2026.25;2030.52;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Água fresca, manga, banana! O que é que vai ser, meu filho?
+PO-031;Porto;179.26;182.48;2032.44;2035.67;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Outra vez tu. Já resolveste a tua vida?
+PO-032;Porto;183.93;189.0;2037.12;2042.18;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Está geladinha. Com este calor, até os guardas da cancela me compram fiado.
+PO-033;Porto;191.28;199.56;2044.46;2052.75;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Manda o Pimenta, mas esse quase não aparece. Quem lá anda de prancheta é a Dulce, e quem telefona é o Vasco, na casa cor-de-rosa.
+PO-034;Porto;203.29;209.12;2056.48;2062.3;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Sem colete e sem passe, ninguém entra. Mas eu entro todos os dias, a vender o almoço.
+PO-035;Porto;211.74;218.58;2064.93;2071.77;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Com isto. Passe de fornecedora, carimbado pelo Pimenta. Nem me pedem colete, só me revistam o cesto.
+PO-036;Porto;221.66;225.36;2074.84;2078.54;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Quinze mil. E se te apanharem, roubaste-mo.
+PO-037;Porto;227.02;231.51;2080.2;2084.69;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Dez? Ai, meu filho. Doze mil, e não se fala mais nisso.
+PO-038;Porto;233.53;241.78;2086.71;2094.96;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Um favor? O Zeferino do camião deve-me dois mil há uma semana e foge de mim. Traz-me esse dinheiro, e o passe é teu por hoje.
+PO-039;Porto;245.49;251.49;2098.67;2104.67;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;E os meus dois mil? O Zeferino está ali, ao pé do camião azul. Não o deixes fugir.
+PO-040;Porto;254.19;259.64;2107.37;2112.83;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Ele pagou? Então ainda há milagres. Toma o passe, e não digas que fui eu.
+PO-041;Porto;262.1;268.6;2115.28;2121.78;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Assim gosto. Mostra-o na mão, não digas o meu nome, e não leves armas, que eles revistam até as mangas.
+PO-042;Porto;271.52;278.32;2124.7;2131.5;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;No canto direito do muro há uma chapa encostada. Os miúdos passam por baixo. Tu, só de gatas.
+PO-043;Porto;281.37;286.15;2134.56;2139.33;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Ai é assim? Toma lá. Mas olha que eu nunca me esqueço de uma cara.
+PO-044;Porto;288.3;292.39;2141.48;2145.57;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Não te quero ver aqui parado com o meu passe na mão. Vai, vai.
+PO-045;Porto;294.23;295.11;2147.41;2148.29;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;Diz lá.
+PO-046;Porto;296.51;301.52;2149.69;2154.71;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Estou aqui há três horas. Só descarrego quando alguém me ajudar, que o meu ajudante faltou.
+PO-047;Porto;303.78;308.71;2156.96;2161.9;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Seis caixas, daqui para a loja do Amílcar, do outro lado da rua. Seis mil na tua mão.
+PO-048;Porto;310.94;317.14;2164.12;2170.33;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Essa mulher não se esquece de nada! Não tenho trocado nenhum. Descarrega-me o camião, e eu pago o que devo.
+PO-049;Porto;319.94;324.82;2173.12;2178.0;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;É do meu ajudante. Por cinco mil é teu, colete e capacete. E eu não vi nada.
+PO-050;Porto;327.02;331.78;2180.2;2184.97;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;As caixas estão atrás do camião. A loja é aquela cor de laranja, ali em frente.
+PO-051;Porto;333.93;339.0;2187.11;2192.19;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Bom trabalho! Toma, e leva os dois mil da Rosa. Diz-lhe que eu não fujo de ninguém.
+PO-052;Porto;341.29;345.74;2194.47;2198.92;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Agora só espero que me deixem ir para casa. Este porto não anda nem desanda.
+PO-053;Porto;347.74;348.59;2200.93;2201.77;Zeferino;homem, 45 anos, camionista, queixoso;natural, em conversa;Diz lá.
+PO-054;Porto;349.99;355.21;2203.17;2208.39;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Bem-vindo ao Cais. Hoje falta-me gente para servir. Queres beber, ou queres trabalhar?
+PO-055;Porto;357.56;364.71;2210.74;2217.89;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Oito pedidos, oito mil, e as gorjetas são tuas. Vês a mesa que chama, levas a bebida certa. Não tem ciência.
+PO-056;Porto;367.93;371.38;2221.11;2224.56;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Aí tens. Bebe devagar, que a outra já custa mais.
+PO-057;Porto;372.93;378.47;2226.11;2231.65;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;O Pimenta só cá vem quando a carga pára. O resto do tempo está na cidade, agarrado ao telefone.
+PO-058;Porto;380.97;385.6;2234.15;2238.79;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Então? As mesas não se servem sozinhas. As bebidas estão ao balcão.
+PO-059;Porto;387.69;392.39;2240.88;2245.57;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Tens jeito. E ouviste as conversas, não ouviste? Quem serve à mesa sabe tudo.
+PO-060;Porto;394.5;401.73;2247.68;2254.91;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;No canto do muro, à direita, há uma chapa de zinco encostada. Os miúdos passam por baixo para ir à bola. Eu nunca te disse nada.
+PO-061;Porto;404.98;412.42;2258.16;2265.6;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Ficou aí na terça. Um senhor de casaco branco e botões dourados, muito importante, que bebeu demais. Ainda não deu por isso.
+PO-062;Porto;415.77;420.43;2268.95;2273.61;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Leva, que só me ocupam o balcão. E se ele perguntar, eu nem sabia que estavam aí.
+PO-063;Porto;422.52;428.05;2275.7;2281.23;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;O maquinista do Estrela do Sul está sem cigarros há três dias. Por um maço, esse homem vende a mãe.
+PO-064;Porto;430.53;431.27;2283.72;2284.45;Celeste;mulher, 36 anos, dona de um bar, viva;natural, em conversa;Diz lá.
+PO-065;Porto;432.67;435.62;2285.85;2288.8;Amílcar;homem, 50 anos, lojista;natural, em conversa;Tenho de tudo. Se não vês, é porque é mais caro.
+PO-066;Porto;437.02;439.5;2290.2;2292.68;Amílcar;homem, 50 anos, lojista;natural, em conversa;Aqui tens. Mais alguma coisa?
+PO-067;Porto;440.9;445.09;2294.08;2298.27;Amílcar;homem, 50 anos, lojista;natural, em conversa;Isto é para quem perdeu as chaves de casa. Não me contes qual é a casa.
+PO-068;Porto;446.97;452.03;2300.15;2305.22;Amílcar;homem, 50 anos, lojista;natural, em conversa;Deixaram-me uma roupa por pagar, camisa branca e tudo. Nove mil, e serve-te como uma luva.
+PO-069;Porto;454.31;455.08;2307.49;2308.27;Amílcar;homem, 50 anos, lojista;natural, em conversa;Diz lá.
+PO-070;Porto;456.48;460.31;2309.67;2313.49;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;Se está partido, eu arranjo. Se não está, espera aí que eu parto.
+PO-071;Porto;462.03;468.61;2315.21;2321.79;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;O empilhador do porto vem cá mudar o óleo. Cinco mil, e o teu saco aparece atrás do refeitório daqui a dois minutos.
+PO-072;Porto;471.56;475.85;2324.75;2329.03;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;Eu não sei o que lá está dentro, e tu não me disseste. Assim dormimos os dois.
+PO-073;Porto;477.77;483.05;2330.96;2336.23;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;Esse navio está preso por arames. Quem mexer no quadro certo, lá em baixo, pára os guinchos todos.
+PO-074;Porto;485.42;490.94;2338.61;2344.12;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;Pelo porão. Há uma escada de ferro no canto, e ao fundo uma porta amarela. Eu próprio a pintei.
+PO-075;Porto;493.42;497.94;2346.6;2351.13;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;O teu recado já seguiu. Agora põe-te a andar, que isto não é sala de espera.
+PO-076;Porto;499.98;500.84;2353.16;2354.03;Mestre Abel;homem, 60 anos, mecânico, sentido de humor seco;natural, em conversa;Diz lá.
+PO-077;Porto;502.24;506.18;2355.43;2359.36;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;O doutor não está. E não me pergunte quando vem, que eu só carimbo.
+PO-078;Porto;507.95;515.39;2361.13;2368.58;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;Problemas com a carga? Se os guinchos pararem, telefono ao doutor e ele está cá em cinco minutos. Enquanto andarem, não me incomode.
+PO-079;Porto;518.74;524.74;2371.93;2377.92;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;Bem? Há quatro meses que não vejo salário. Ele diz que é do banco. O banco diz que é dele.
+PO-080;Porto;527.43;537.62;2380.62;2390.8;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;O senhor é um homem sério. Se os guinchos do navio pararem, ele vem a correr. É a única coisa que o tira da cidade. E o cofre leva o número do contentor que nunca sai do pátio.
+PO-081;Porto;542.2;546.05;2395.38;2399.23;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;Já falámos. Se perguntarem, estávamos a tratar de um selo.
+PO-082;Porto;547.78;548.56;2400.96;2401.75;Senhor Vasco;homem, 48 anos, escriturário, nervoso;natural, em conversa;Diz lá.
+PO-083;Porto;549.96;554.63;2403.15;2407.81;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Se vens trabalhar, chegas tarde. Se vens ver, vai-te embora.
+PO-084;Porto;556.73;563.36;2409.91;2416.55;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Quatro caixas, daqui da porta do armazém até ao pé da escada do navio. Depois dou-te o cartão de estiva.
+PO-085;Porto;566.35;573.17;2419.53;2426.35;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;As caixas estão à porta, e a escada do navio é ali em frente, no cais. Passa entre as linhas do comboio.
+PO-086;Porto;576.23;582.86;2429.41;2436.05;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Rápido e calado, como eu gosto. Toma o cartão. Com isto sobes a bordo, mas não mexas em nada.
+PO-087;Porto;585.85;591.12;2439.03;2444.3;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Oito mil? Hoje toda a gente quer ir ver barcos. Toma, e eu não te conheço.
+PO-088;Porto;593.49;601.72;2446.68;2454.91;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Faltam-me quatro caixas. Foram direitas para o fundo do porão, sem passar na balança. Se alguém as filmasse, eu dormia melhor.
+PO-089;Porto;605.43;609.42;2458.61;2462.6;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Já tens o cartão. Do que é que estás à espera, de um beijo?
+PO-090;Porto;611.22;612.06;2464.4;2465.24;Dulce;mulher, 34 anos, conferente, prática;natural, em conversa;Diz lá.
+PO-091;Porto;613.46;617.2;2466.64;2470.38;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Senta-te, camarada. Aqui a bordo só se joga, come e espera.
+PO-092;Porto;618.89;628.5;2472.07;2481.68;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;És um santo! Olha, o maquinista sobe sempre que lhe dão cigarros. E o comandante anda a dormir no convés. Perdeu as chaves da cabine num bar, e tem vergonha de dizer.
+PO-093;Porto;632.82;638.07;2486.0;2491.26;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Lá em baixo, por trás do porão. Mas o Tomé não deixa lá entrar ninguém, nem o próprio comandante.
+PO-094;Porto;640.44;647.52;2493.62;2500.71;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Cenários de cinema. É o que diz o papel. Mas de noite trouxeram umas caixas, e quem as trouxe não disse boa noite.
+PO-095;Porto;650.71;654.73;2503.9;2507.91;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Isto é que é vinho! Se precisares de mim, estou aqui até ao ano que vem.
+PO-096;Porto;656.54;657.36;2509.72;2510.55;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Diz lá.
+PO-097;Porto;658.76;662.18;2511.95;2515.36;Tomé;homem, 55 anos, maquinista, rabugento;natural, em conversa;Quem és tu? Aqui em baixo só entra quem cheira a óleo.
+PO-098;Porto;663.72;669.96;2516.9;2523.14;Tomé;homem, 55 anos, maquinista, rabugento;natural, em conversa;Três dias, irmão! Três dias! Vou fumar lá acima. Não mexas no quadro, que pára tudo.
+PO-099;Porto;672.77;676.96;2525.95;2530.14;Tomé;homem, 55 anos, maquinista, rabugento;natural, em conversa;Por dez mil vou apanhar ar, sol, e o que for preciso. Dá-me dez minutos.
+PO-100;Porto;678.84;684.0;2532.03;2537.18;Tomé;homem, 55 anos, maquinista, rabugento;natural, em conversa;O comandante foi à cidade procurar umas chaves. Põe-te a andar, antes que eu chame alguém.
+PO-101;Porto;686.32;687.12;2539.5;2540.3;Tomé;homem, 55 anos, maquinista, rabugento;natural, em conversa;Diz lá.
+PO-102;Porto;688.52;693.67;2541.7;2546.85;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;Não chames ninguém! Tenho um concerto do outro lado do mar, e o bilhete ficou no outro casaco.
+PO-103;Porto;695.99;705.0;2549.17;2558.18;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;De noite trouxeram quatro caixas. Brilham às escuras. Estão ali, atrás dos sacos. E o homem das máquinas canta quando está sozinho. Desafina.
+PO-104;Porto;709.05;712.84;2562.24;2566.02;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;Obrigado pela comida. Se perguntarem, este porão está vazio.
+PO-105;Porto;714.54;715.34;2567.72;2568.53;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;Diz lá.
+SL-001;Serra da Leba;1.0;5.57;2570.93;2575.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Tens um jipe à beira da estrada. Sobe como quiseres, mas chega lá sem barulho.
+SL-002;Serra da Leba;7.63;13.7;2577.56;2583.62;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?
+SL-003;Serra da Leba;16.43;21.84;2586.35;2591.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.
+SL-004;Serra da Leba;24.28;30.77;2594.2;2600.7;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Revistam as pessoas e os carros. Com armas não passas. Deixa-as pelo caminho, ou arranja outro trilho.
+SL-005;Serra da Leba;33.69;39.19;2603.62;2609.11;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.
+SL-006;Serra da Leba;41.66;44.94;2611.58;2614.87;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Hoje vou estar com pouca rede. Faz isto depressa.
+SL-007;Serra da Leba;46.42;51.5;2616.34;2621.43;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;À tua direita há uma pedreira velha. É o último sítio onde cabe um jipe sem se ver.
+SL-008;Serra da Leba;53.79;57.61;2623.72;2627.53;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já ouvi o teu jipe. Deixa-o na estrada, antes do portão.
+SL-009;Serra da Leba;59.33;62.64;2629.25;2632.56;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Não me chames mais. Falamos quando estiver feito.
+SL-010;Serra da Leba;64.13;69.0;2634.05;2638.92;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O depósito está seco. Há uma aldeia mesmo à tua frente. Resolve isso.
+SL-011;Serra da Leba;71.19;75.7;2641.11;2645.62;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E hoje ninguém sobe à casa do VIP sem uma razão. Arranja uma.
+SL-012;Serra da Leba;77.72;82.07;2647.65;2651.99;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um bar à beira de uma estrada fechada está cheio de gente com tempo para falar.
+SL-013;Serra da Leba;84.02;87.17;2653.95;2657.09;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Alguém nesta aldeia já foi sócio do homem lá de cima.
+SL-014;Serra da Leba;88.58;91.84;2658.51;2661.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Onde há pneus velhos e mãos pretas, há um bidão guardado.
+SL-015;Serra da Leba;93.31;98.38;2663.23;2668.31;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um homem sozinho com um camião por descarregar troca muita coisa por um par de braços.
+SL-016;Serra da Leba;100.67;103.7;2670.6;2673.63;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um VIP também come. Alguém lhe manda a comida.
+SL-017;Serra da Leba;105.1;109.72;2675.03;2679.65;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O camionista passa naquele posto duas vezes por dia. Alguma coisa lhes diz.
+SL-018;Serra da Leba;111.8;116.37;2681.73;2686.29;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Sobe com calma. Eles ouvem os motores muito antes de verem os carros.
+SL-019;Serra da Leba;118.42;122.94;2688.35;2692.87;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem anda à noite com os faróis acesos anuncia-se. Quem anda sem eles, cai.
+SL-020;Serra da Leba;124.98;130.17;2694.9;2700.1;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.
+SL-021;Serra da Leba;132.51;134.44;2702.44;2704.36;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um cabreiro nunca anda pela estrada.
+SL-022;Serra da Leba;135.84;141.08;2705.76;2711.01;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem arranja a estrada passa por todo o lado. Tem até casa própria, na pedreira.
+SL-023;Serra da Leba;143.44;147.27;2713.37;2717.19;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O muro da quinta tem um portão. E tem um sítio onde acaba.
+SL-024;Serra da Leba;148.99;152.77;2718.92;2722.7;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ele ainda dorme. Entra, faz-te útil, e aprende a casa.
+SL-025;Serra da Leba;154.47;157.69;2724.4;2727.61;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Uma guia de entrega serve em mais do que uma porta.
+SL-026;Serra da Leba;159.14;162.32;2729.06;2732.25;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A roupa da casa seca ao vento, longe da casa.
+SL-027;Serra da Leba;163.76;166.49;2733.69;2736.42;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Numa casa com criadas há sempre um estendal.
+SL-028;Serra da Leba;167.89;171.01;2737.82;2740.93;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quem leva uma chávena na mão atravessa qualquer sala.
+SL-029;Serra da Leba;172.41;175.67;2742.33;2745.59;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um colecionador aponta tudo, até a hora do café.
+SL-030;Serra da Leba;177.13;182.79;2747.06;2752.71;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um corrimão molhado. Uma rosa bem tratada. Um miradouro com uma corda no lugar da grade.
+SL-031;Serra da Leba;185.33;189.85;2755.26;2759.78;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O jardineiro e os guardas da falésia sabem onde a casa é perigosa.
+SL-032;Serra da Leba;191.89;195.74;2761.81;2765.66;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há só uma pessoa nesta casa que lhe pode bater à porta do quarto.
+SL-033;Serra da Leba;197.47;202.12;2767.39;2772.05;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.
+SL-034;Serra da Leba;204.22;207.25;2774.14;2777.18;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um homem que pára um relógio não esquece aquela hora.
+SL-035;Serra da Leba;208.65;211.88;2778.58;2781.81;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Excelente trabalho. Vai para casa, Palanca.
+SL-036;Serra da Leba;213.33;217.23;2783.26;2787.16;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Senta-te. A estrada está fechada outra vez, por isso o bar está aberto.
+SL-037;Serra da Leba;218.98;226.08;2788.91;2796.01;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Forte, como deve ser. Este bule veio de uma feira de velharias. Andei nisso doze anos, com um sócio que hoje manda fechar estradas.
+SL-038;Serra da Leba;229.27;236.12;2799.2;2806.05;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Porque o VIP faz hoje um leilão. Só sobem convidados, e gente com a palavra do dia. A palavra muda todas as manhãs.
+SL-039;Serra da Leba;239.2;247.57;2809.13;2817.5;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;O Ivo? Fomos sócios numa banca de velharias. Um dia apareceu-nos uma máscara dentro de uma arca. Ele ficou com a arca. Eu fiquei com a banca.
+SL-040;Serra da Leba;251.34;259.88;2821.27;2829.8;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;De manhã faz tudo pela mesma ordem, como um relógio. Café, sozinho. Depois vai ver a serra, sozinho. Só depois é que deixa as pessoas aproximarem-se.
+SL-041;Serra da Leba;263.72;267.83;2833.64;2837.76;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Seis pedidos, seis mil. Os camionistas estão com pressa e não vão a lado nenhum.
+SL-042;Serra da Leba;269.69;274.15;2839.61;2844.07;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Está no balcão. A cerveja é para quem não conduz. Hoje não conduz ninguém.
+SL-043;Serra da Leba;276.16;285.08;2846.08;2855.01;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Trabalhas bem. Olha, leva isto. Ganhámo-la os dois, numa feira, quando ele ainda se lembrava dos amigos. O Reis, do portão, conhece-a: o pai também lá estava.
+SL-044;Serra da Leba;289.1;289.88;2859.02;2859.8;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Diz lá.
+SL-045;Serra da Leba;291.28;295.85;2861.2;2865.78;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Bom dia. Se é pão, ainda está quente. Se é fiado, ainda está cedo.
+SL-046;Serra da Leba;297.91;300.39;2867.83;2870.32;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Aí tens. Mais alguma coisa?
+SL-047;Serra da Leba;301.79;308.83;2871.72;2878.75;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Todos os sábados. Quatro caixas para a cozinha dele. Hoje o meu rapaz ficou de cama, e o camião não espera a manhã toda.
+SL-048;Serra da Leba;311.99;317.62;2881.92;2887.55;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Tu? Carrega-as primeiro. Do passeio para o camião do Armindo. Depois falamos da guia.
+SL-049;Serra da Leba;320.16;325.12;2890.08;2895.04;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Estão ali fora, à porta da loja. O camião é o grande, do outro lado da estrada.
+SL-050;Serra da Leba;327.35;335.37;2897.27;2905.29;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;As quatro, e direitas. Toma a guia. Na barreira mostras o papel, no portão falas com o Reis. E não provas nada pelo caminho.
+SL-051;Serra da Leba;338.97;345.06;2908.9;2914.99;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Dez mil por um papel. Então as caixas levo-as eu, com esse dinheiro contrato dois rapazes. Toma.
+SL-052;Serra da Leba;347.8;356.43;2917.73;2926.36;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Limpa, e triste. Na sala há um relógio parado. Eu disse-lhe que o meu primo arranja relógios. Ele olhou para mim de uma maneira que nunca mais falei nisso.
+SL-053;Serra da Leba;360.32;364.07;2930.24;2934.0;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Então, ainda aqui estás? O leite não sobe a serra sozinho.
+SL-054;Serra da Leba;365.76;366.54;2935.69;2936.46;Dona Marta;mulher, 45 anos, lojista, despachada;natural, em conversa;Diz lá.
+SL-055;Serra da Leba;367.94;371.39;2937.86;2941.32;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Aquele jipe é teu? Bonito. Pena não andar.
+SL-056;Serra da Leba;372.95;380.71;2942.87;2950.63;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Gasolina há pouca, e o homem lá de cima compra-a quase toda. Tenho um bidão. Nove mil. Ou ajudas-me com aquelas latas.
+SL-057;Serra da Leba;384.2;389.82;2954.13;2959.74;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Cinco latas de óleo, do camião do Armindo para aqui. As minhas costas agradecem, e o bidão é teu.
+SL-058;Serra da Leba;392.35;396.58;2962.27;2966.5;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;O camião está do outro lado da estrada. Deixa as latas aqui à entrada.
+SL-059;Serra da Leba;398.48;405.39;2968.41;2975.32;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Cinco. Certinho. Toma o bidão, e devolve-mo vazio. Se não voltares, também não faz mal, que é do VIP.
+SL-060;Serra da Leba;408.5;413.3;2978.43;2983.22;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Toma. Vinte litros. Dá para subir. Descer é de graça.
+SL-061;Serra da Leba;415.45;421.87;2985.38;2991.8;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Fui lá arranjar a bomba da piscina. Deixei um fio à vista e disse-lhes que era perigoso. Aposto que ainda lá está.
+SL-062;Serra da Leba;424.77;428.38;2994.69;2998.31;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Nas curvas, primeira e segunda. Os travões que rezem.
+SL-063;Serra da Leba;430.01;430.81;2999.93;3000.73;Mestre Zeca;homem, 50 anos, mecânico;natural, em conversa;Diz lá.
+SL-064;Serra da Leba;432.21;435.54;3002.13;3005.47;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Quatro horas parado. O leite dos outros é que paga.
+SL-065;Serra da Leba;437.04;442.4;3006.97;3012.32;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Duas por dia. Um deles conta os carros pelo barulho. Sabe quem vem antes de o ver.
+SL-066;Serra da Leba;444.81;447.82;3014.73;3017.74;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;A palavra. E isso não se diz a um estranho.
+SL-067;Serra da Leba;449.22;452.6;3019.14;3022.53;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Meu irmão, há quatro horas que não como. Senta-te aqui.
+SL-068;Serra da Leba;454.12;459.55;3024.05;3029.48;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Ontem foi um peixe. Hoje é uma árvore, daquelas que dão sombra e dão fruta, tudo ao mesmo tempo.
+SL-069;Serra da Leba;461.99;466.59;3031.92;3036.51;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Ontem foi uma árvore. Hoje é um pássaro, dos que voltam sempre à mesma casa.
+SL-070;Serra da Leba;468.65;473.27;3038.58;3043.19;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Ontem foi um pássaro. Hoje é uma flor, daquelas que passam o dia a olhar para o céu.
+SL-071;Serra da Leba;475.34;479.86;3045.27;3049.78;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Ontem foi uma flor. Hoje é um peixe, dos pequenos, que se comem às dúzias.
+SL-072;Serra da Leba;481.89;486.95;3051.81;3056.87;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Já te disse mais do que devia. Se te perguntarem, estivemos a falar de pneus.
+SL-073;Serra da Leba;489.22;490.12;3059.15;3060.05;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Diz lá.
+SL-074;Serra da Leba;491.52;496.38;3061.45;3066.31;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Leva água, meu filho. E buzina aos bois, que eles dormem no meio da estrada!
+SL-075;Serra da Leba;498.57;506.7;3068.5;3076.62;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.
+SL-076;Serra da Leba;510.36;514.35;3080.28;3084.28;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Há sempre outro caminho. Mas de garganta seca não me lembro.
+SL-077;Serra da Leba;516.15;521.87;3086.07;3091.79;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Os seguranças trocam de turno e trocam de números. São tão esquecidos que os puseram iguais.
+SL-078;Serra da Leba;524.44;525.29;3094.37;3095.21;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Diz lá.
+SL-079;Serra da Leba;526.69;529.96;3096.61;3099.89;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;De jipe até aqui? Os meus cabritos chegaram primeiro.
+SL-080;Serra da Leba;531.44;538.57;3101.36;3108.5;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;Por aqui, entre as pedras. Vão dar mesmo por baixo do muro da estrada de cima. Os seguranças olham para a estrada, nunca para o chão.
+SL-081;Serra da Leba;541.78;544.35;3111.7;3114.28;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Isto não é um miradouro. O que é que queres?
+SL-082;Serra da Leba;545.75;553.72;3115.68;3123.65;Reis;homem, 30 anos, segurança do portão;natural, em conversa;A guia da Marta. Até que enfim. As caixas já subiram, estão aí à entrada. Leva-as para a garagem, e não andes a passear pela casa.
+SL-083;Serra da Leba;557.31;564.72;3127.23;3134.65;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Onde é que arranjaste isso? O meu pai tem uma fotografia com essa medalha. Entra. Mas não te demores, e não digas a ninguém que fui eu.
+SL-084;Serra da Leba;568.06;571.99;3137.99;3141.92;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Eu não vi nada. Aliás, eu nunca vejo nada, é por isso que ainda cá estou.
+SL-085;Serra da Leba;573.76;574.51;3143.68;3144.44;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Diz lá.
+SL-086;Serra da Leba;575.91;580.27;3145.84;3150.19;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Hoje é dia de lençóis. E de visitas, que é a mesma coisa.
+SL-087;Serra da Leba;582.23;590.54;3152.15;3160.46;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Mandam-nos sempre sem nada. Tira a que está na ponta do estendal. Ainda está húmida, mas o senhor Sarmento também não abraça ninguém.
+SL-088;Serra da Leba;594.28;601.44;3164.2;3171.37;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Um senhor da cidade, de óculos. Chegou de noite e não disse o nome. Tem uma voz bonita, dessas da rádio.
+SL-089;Serra da Leba;604.67;605.48;3174.59;3175.41;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Diz lá.
+SL-090;Serra da Leba;606.88;610.16;3176.81;3180.08;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Não pises as roseiras. Custam mais do que eu.
+SL-091;Serra da Leba;611.63;618.01;3181.55;3187.94;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Um remédio que é veneno puro. Uma gota a mais, e morre a planta, o bicho e o jardineiro. Está na garagem, na bancada.
+SL-092;Serra da Leba;620.88;628.48;3190.81;3198.41;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;A senhora Amélia é que gostava. Foi-se embora há nove anos, a meio de uma manhã. Desde esse dia, há um relógio naquela casa que não anda.
+SL-093;Serra da Leba;631.9;632.74;3201.83;3202.67;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Diz lá.
+SL-094;Serra da Leba;634.14;641.13;3204.07;3211.06;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;És o novo? Chegas tarde. O secretário já tocou duas vezes, e os hóspedes estão na varanda sem nada na mão.
+SL-095;Serra da Leba;644.28;651.98;3214.21;3221.9;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Esse dorme até eu lhe bater à porta. Mais ninguém pode. E o café faz ele, com as mãos dele, que não confia nas nossas.
+SL-096;Serra da Leba;655.44;659.92;3225.36;3229.85;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Está tudo em cima da bancada. Não entornes, e não fiques a ouvir.
+SL-097;Serra da Leba;661.94;666.76;3231.86;3236.68;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Muito bem. Agora descansa um bocado, e não mexas na chávena dele.
+SL-098;Serra da Leba;668.92;673.86;3238.85;3243.78;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Na entrada, em cima do móvel. Até a hora de estar triste ele lá escreve.
+SL-099;Serra da Leba;676.08;680.03;3246.0;3249.95;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Está tudo pronto, e o sol já nasceu. Vou bater-lhe à porta?
+SL-100;Serra da Leba;681.8;685.86;3251.73;3255.79;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Senhor Sarmento? São horas. A visita está no escritório.
+SL-101;Serra da Leba;687.69;693.32;3257.61;3263.24;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Ele está de mau humor. Hoje tudo está de mau humor. Faz o teu trabalho e não olhes para ele.
+SL-102;Serra da Leba;695.85;696.65;3265.78;3266.58;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Diz lá.
+SL-103;Serra da Leba;698.05;702.23;3267.98;3272.15;Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;O teu homem calou-me o Dário, o Moreira e o Pimenta. Numa semana.
+SL-104;Serra da Leba;704.1;708.77;3274.03;3278.7;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;Calou-os por nós dois, senhor Sarmento. Sabiam demais sobre a máscara.
+SL-105;Serra da Leba;710.87;713.66;3280.8;3283.58;Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;E o Palanca? Também sabe demais.
+SL-106;Serra da Leba;715.06;718.26;3284.98;3288.18;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;O Palanca faz o que Controlo lhe diz. E Controlo sou eu.

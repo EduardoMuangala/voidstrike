@@ -17,9 +17,9 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | Missão | Lugar | O que fica onde |
 |---|---|---|
 | Luanda | `ilha.py` | clube Maré Alta, na Ilha: avenida, restaurante, cozinha, pista, VIP, escritório, praia e pontão |
-| Cabinda | `maiombe.py` | floresta do Maiombe: rio, serração, acampamento, jaulas e casa sobre estacas |
+| Maiombe | `maiombe.py` | um estúdio de cinema na floresta: rio, aldeia, oficina de cenários, aves do filme e casa do produtor sobre estacas |
 | Benguela | `porto.py` | porto comercial: portão, contentores, despacho, armazém, linha do comboio, cais e navio |
-| Huíla | `leba.py` | Serra da Leba: 1,2 km de estrada com ganchos, que se sobe de jipe (`src/ops/drive.ts`), e a casa do general lá em cima |
+| Huíla | `leba.py` | Serra da Leba: 1,2 km de estrada com ganchos, que se sobe de jipe (`src/ops/drive.ts`), uma aldeia onde começa, e a casa do VIP lá em cima |
 
 Preparar (Python 3.13):
 
@@ -35,9 +35,29 @@ As vozes são do Kokoro (82M, Apache 2.0) com os pesos que o logus2k treinou par
 (`model.onnx` e `config.json` de <https://huggingface.co/OpenVoiceOS-Model-Exports/styletts2-pt_pt_x_lisbon-tuga_kokoro-tugaphone>,
 Apache 2.0) e as vozes de <https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX> em `voices/`. Cada personagem tem a sua.
 Do `piper-tts` só se usa a transcrição fonética, que o script abre para a pronúncia de Angola: as vogais dizem-se todas e o r é enrolado.
-O rádio é feito a seguir: microfone saturado, banda estreita, altifalante pequeno, estática, tramas perdidas, o clique do botão e o ruído ao largar.
+Só tem voz o que é dito ao jogador: o Controlo no auricular, quem conversa com ele e quem o manda parar. O que os outros dizem
+entre si aparece só escrito. Quem está à frente dele soa a sala; o Controlo passa por um auricular (banda estreita, um pouco de chiado, o clique).
 Quem mudar uma fala tem de voltar a correr os dois scripts, senão essa fala aparece só escrita. Com a variável `VOICES=<pasta>`
-as gravações ficam guardadas e só se fazem as que faltam.
+as gravações ficam guardadas e só se fazem as que faltam. Cada língua tem a sua pasta em `public/ops/voz/`, e `linguas.json` diz quais aparecem no menu.
+
+Para gravar as vozes noutro sítio, `pack.py film` faz um vídeo com todas as falas (código, personagem, tom e texto) e o guião em CSV.
+O guião da última gravação está em `guiao.csv`. `pack.py cut` traz de volta o vídeo dobrado com a mesma duração, ou ficheiros soltos com o código no nome (`LU-034.mp3`):
+
+```bash
+node lines.mjs > lines.json
+```
+
+```bash
+python voices.py lines.json <pasta do modelo> ../../public/ops/voz/pt
+```
+
+```bash
+python pack.py film lines.json <pasta do modelo> <pasta de saída>
+```
+
+```bash
+python pack.py cut guiao.csv lines.json <vídeo, som ou pasta> ../../public/ops/voz/en
+```
 
 Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `level.py` também grava `raw.npz`
 (luz em bruto) na pasta de saída; não é preciso publicá-lo. Valores usados: 64 amostras e 1400 no edifício, 8 ou 9 amostras e 1400 a 1500 nos lugares grandes.

@@ -49,7 +49,7 @@ export class Wits {
     if (quiet && (this.doorT -= dt) <= 0) {
       this.doorT = 1.1;
       for (const o of s.things.doors) {
-        if (!o.data.lock || o.k < 0.4 || this.open.has(o)) continue;
+        if (!o.data.lock || !o.mine || o.k < 0.4 || this.open.has(o)) continue;
         const g = this.men.find((q) => q.alive && q.calm && !q.ward && flat(q.pos, o.mid) < 6.5 && Math.abs(q.pos.y - o.mid.y) < 2 && Math.cos(Math.atan2(o.mid.x - q.pos.x, o.mid.z - q.pos.z) - q.yaw) > 0.35 && level.clear(q.head, o.mid));
         if (!g) continue;
         this.open.add(o);

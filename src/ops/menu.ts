@@ -5,10 +5,10 @@ import type { Result } from './mission';
 import type { Keep } from './story';
 
 /** What the player keeps between visits. */
-export interface Save { q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; /** Where a mission was left, at the beginning of an act. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; /** Where a mission was left, at the beginning of an act. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
+  const s: Save = { tongue: 'pt', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   s.level = { recruta: 'facil', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
@@ -37,12 +37,14 @@ const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
   ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['G', 'atirar granada (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'escolher o que dizer numa conversa'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas'], ['M', 'mapa, com os sítios e os trilhos'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver o que falta fazer']]],
-  ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar'], ['V num homem tonto', 'agarrar de frente']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'escolher o que dizer numa conversa'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas, e o que levas no bolso'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver o que falta fazer']]],
+  ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
 
 export class Menu {
+  /** Languages in which the voices have been recorded, by folder. */
+  tongues: Record<string, string> = { pt: 'Português' };
   root = h('<div class="menu"><div class="side"><header>' + `<svg viewBox="0 0 120 120" aria-hidden="true">${SABLE}</svg>` + '<h1>Palanca<br>Negra</h1><p>Infiltração em Angola, vista pela câmara do teu peito.</p></header><nav aria-label="Menu"></nav><footer></footer></div><main tabindex="-1"></main></div>');
   save: Save;
   page: Page = 'campanha';
@@ -119,7 +121,7 @@ export class Menu {
     }
     two.querySelectorAll<SVGElement>('.pin').forEach((p) => { p.onclick = () => this.open('missao', { mission: MISSIONS.find((m) => m.id === p.dataset.id)! }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<h2>A Dívida</h2>'), h('<p class="lead">Uma rede vende Angola às peças e tu recebes quatro contratos. Cada alvo leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>'), two, h(`<p class="note">${total ? `Tens ${total} de ${MISSIONS.length * 5} estrelas.` : 'Joga por ordem para perceberes a história.'}</p>`)];
+    return [h('<h2>A Máscara da Palanca</h2>'), h('<p class="lead">Há uma máscara de ouro que toda a gente julga ter visto e ninguém sabe onde está. Quatro sócios enriquecem a vender cópias perfeitas dela. Cada contrato leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>'), two, h(`<p class="note">${total ? `Tens ${total} de ${MISSIONS.length * 5} estrelas.` : 'Joga por ordem para perceberes a história.'}</p>`)];
   }
 
   private pickLevel() {
@@ -169,7 +171,7 @@ export class Menu {
     this.mission = m;
     const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief file"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
     for (const p of m.brief) story.append(h(`<p>${p}</p>`));
-    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`), ...(m.acts ? [h('<h3>As partes da missão</h3>'), h(`<ol class="acts">${m.acts.map((a) => `<li><b>${a.title}</b><span>${a.about}</span></li>`).join('')}</ol>`)] : []), h('<h3>Quatro maneiras de acabar</h3>'), h(`<dl class="ways">${m.ways.map((w) => `<div><dt>${w.title}</dt><dd>${w.about}</dd></div>`).join('')}</dl>`));
+    story.append(h(`<h3>Objetivos</h3>`), h(`<ul class="goals-list"><li>Elimina ${T[0].name}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Sai sem dar nas vistas</li></ul>`), ...(m.acts ? [h(`<h3>${m.acts.length} partes, 30 a 40 minutos</h3>`), h(`<ol class="acts">${m.acts.map((a, i) => `<li><b>${a.title}</b><span>${i <= (this.save.run?.id === m.id ? this.save.run.act : 0) ? a.about : ''}</span></li>`).join('')}</ol>`)] : []), h('<h3>Quatro maneiras de acabar, para descobrires</h3>'), h(`<p class="ways">${m.ways.map((w) => `«${w.title}»`).join(', ')}.</p>`));
     for (const t of T) side.append(h(`<figure><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
     side.append(this.pickLevel(), this.pickGun());
     const back = h('<button type="button" class="link">Voltar ao mapa</button>');
@@ -202,9 +204,11 @@ export class Menu {
       <label class="check"><input name="invert" type="checkbox">Inverter o eixo vertical</label>
       <label class="check"><input name="raw" type="checkbox">Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></label>
       <h3>Som</h3><label>Volume<span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
+      <label>Vozes<select name="tongue">${Object.entries(this.tongues).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="">Sem vozes, só texto</option></select></label>
       <label class="check"><input name="subs" type="checkbox">Legendas</label><output></output></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
+    q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'pt' : '';
     const ranges = ['sens', 'soft', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'dot', 'invert', 'raw', 'subs'] as const;
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
@@ -213,6 +217,7 @@ export class Menu {
     f.onsubmit = (e) => e.preventDefault();
     f.oninput = () => {
 s.q = q<HTMLSelectElement>('q').value;
+      s.tongue = q<HTMLSelectElement>('tongue').value;
       for (const n of ranges) { s[n] = Number(q<HTMLInputElement>(n).value); label(n); }
       for (const n of checks) s[n] = q<HTMLInputElement>(n).checked;
       store(s);

@@ -1,0 +1,81 @@
+"""The film for whoever records the voices somewhere else, and the way back into the game.
+
+`python pack.py film <lines.json> <model folder> <outdir>` writes one film per set and one with everything. Each line has its place on
+the screen, with a code, who says it, how, and the words, and is spoken by the voice the game has now. Around it is enough silence for a
+language that takes longer. Beside the film lies guiao.csv with code, beginning, end, person, manner and words.
+
+`python pack.py cut <guiao.csv> <lines.json> <film, sound or folder> <outdir>` takes it back. A film or sound that kept its length is cut
+where the script says; files named after their code (LU-034.mp3) are taken as they are. Lines that are missing keep the old voice."""
+import csv, glob, json, os, subprocess, sys, textwrap
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+import voices as V
+FF = V.tool(); SR = V.SR
+SETS = dict(guia=('GU', 'O guia'), seguranca=('SE', 'Seguranças e pessoal'), luanda=('LU', 'Luanda'), maiombe=('MA', 'Maiombe'), benguela=('PO', 'Porto'), huila=('SL', 'Serra da Leba'))
+# who they are, for the choice of a voice: sex and age, and what is special about them
+CAST = {
+    'Controlo': 'homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular', 'A visita': 'homem, 45 anos. A mesma voz de Controlo, mas na sala', 'Sarmento': 'homem, 65 anos. O VIP. Voz grave, educada, segura de si',
+    'Segurança 1': 'homem, 35 anos, seco', 'Segurança 2': 'homem, 28 anos, rápido', 'Segurança 3': 'homem, 45 anos, grave', 'Segurança do VIP': 'homem, 35 anos, à porta de uma sala', 'Homem 1': 'homem, 50 anos, trabalhador', 'Homem 2': 'homem, 35 anos, trabalhador', 'Mulher 1': 'mulher, 50 anos', 'Mulher 2': 'mulher, 40 anos', 'Mulher 3': 'mulher, 28 anos',
+    'Tia Guida': 'mulher, 55 anos, calorosa, dona de um quiosque', 'Mestre Joaquim': 'homem, 68 anos, alfaiate, cansado e irónico', 'Adão': 'homem, 40 anos, vendedor, esperto', 'Dona Fátima': 'mulher, 50 anos, vende peixe na rua, alegre', 'Nelo': 'homem, 32 anos, taxista, fala alto', 'Dona Alda': 'mulher, 48 anos, manda no pessoal, sem paciência', 'Abílio': 'homem, 38 anos, barman', 'DJ Fernando': 'homem, 30 anos, DJ, entusiasmado', 'Homem da lancha': 'homem, 45 anos, desconfiado, fala baixo', 'Januário': 'homem, 35 anos, segurança com sono',
+    'Dona Bia': 'mulher, 50 anos, dona da cantina', 'Firmino': 'homem, 42 anos, espertalhão', 'Joana': 'mulher, 30 anos, magoada, orgulhosa', 'Mãe Zefa': 'mulher, 75 anos, curandeira, fala devagar', 'Senhor Arlindo': 'homem, 55 anos, comerciante', 'Velho Simão': 'homem, 72 anos, pescador, calmo', 'Mestre Rui': 'homem, 50 anos, chefe de equipa, seco', 'Dona Lina': 'mulher, 52 anos, cozinheira', 'Bernardo': 'homem, 40 anos, carpinteiro, fala em voz baixa', 'Paulino': 'homem, 45 anos, fala alto porque ouve mal',
+    'Dona Rosa': 'mulher, 58 anos, vende fruta, maternal e astuta', 'Zeferino': 'homem, 45 anos, camionista, queixoso', 'Celeste': 'mulher, 36 anos, dona de um bar, viva', 'Amílcar': 'homem, 50 anos, lojista', 'Mestre Abel': 'homem, 60 anos, mecânico, sentido de humor seco', 'Senhor Vasco': 'homem, 48 anos, escriturário, nervoso', 'Dulce': 'mulher, 34 anos, conferente, prática', 'Bento': 'homem, 50 anos, marinheiro, bem-disposto', 'Tomé': 'homem, 55 anos, maquinista, rabugento', 'Músico escondido': 'homem, 26 anos, assustado, simpático',
+    'Velho Lucas': 'homem, 66 anos, dono de um bar, nostálgico', 'Dona Marta': 'mulher, 45 anos, lojista, despachada', 'Mestre Zeca': 'homem, 50 anos, mecânico', 'Armindo': 'homem, 42 anos, camionista, cansado', 'Dona Rita': 'mulher, 55 anos, vende água na estrada', 'O cabreiro': 'homem, 60 anos, pastor, fala pouco', 'Reis': 'homem, 30 anos, segurança do portão', 'Dona Luzia': 'mulher, 60 anos, lavadeira, bisbilhoteira', 'Senhor Tiago': 'homem, 62 anos, jardineiro', 'Dona Glória': 'mulher, 50 anos, governanta',
+}
+MOOD = dict(calm='natural, em conversa', firm='baixo e claro, ao ouvido', loud='voz alta, em alerta', weak='sem forças')
+def font(size, bold=False):
+    for f in ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf',):
+        for d in ('/usr/share/fonts/truetype/dejavu/', ''):
+            try: return ImageFont.truetype(d + f, size)
+            except OSError: pass
+    return ImageFont.load_default(size)
+def card(path, code, place, line, n, total):
+    im = Image.new('RGB', (1280, 720), (14, 18, 22)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 1280, 8), (240, 177, 58)); d.text((64, 46), code, font=font(54, True), fill=(240, 177, 58)); d.text((1216, 58), f'{place}  {n}/{total}', font=font(26), fill=(150, 160, 165), anchor='ra')
+    name = line['name'] or line['voice']; d.text((64, 150), name, font=font(44, True), fill=(255, 255, 255)); d.text((64, 212), CAST.get(name, ''), font=font(24), fill=(160, 172, 178)); d.text((64, 246), MOOD[line['mood']], font=font(24), fill=(160, 172, 178))
+    size = 46 if len(line['text']) < 120 else 38 if len(line['text']) < 190 else 32; y = 330
+    for row in textwrap.wrap(line['text'], int(1150 / (size * .56))): d.text((64, y), row, font=font(size), fill=(255, 255, 255)); y += int(size * 1.36)
+    im.save(path)
+class Late:
+    """A speaker that is only called when there is something to say."""
+    def __init__(self, folder): self.folder, self.sp = folder, None
+    def say(self, *a): self.sp = self.sp or V.Speaker(self.folder); return self.sp.say(*a)
+def film(lines, model, out):
+    os.makedirs(out + '/tmp', exist_ok=True); sp = Late(model); rows = []; whole = [], []; t0 = 0.
+    for s, ls in lines.items():
+        if s not in SETS: continue
+        pre, place = SETS[s]; t = 1.0; snd = [np.zeros(SR)]; cards = []
+        for i, l in enumerate(ls):
+            code = f'{pre}-{i + 1:03}'; x = V.kept(sp, l, 'perto'); gap = max(1.4, .45 * len(x) / SR); end = t + len(x) / SR; rows.append([code, place, round(t, 2), round(end, 2), round(t0 + t, 2), round(t0 + end, 2), l['name'] or l['voice'], CAST.get(l['name'], ''), MOOD[l['mood']], l['text']])
+            p = f'{out}/tmp/{code}.png'; card(p, code, place, l, i + 1, len(ls)); snd += [x, np.zeros(int(gap * SR))]; cards.append((p, len(x) / SR + gap + (1.0 if i == 0 else 0))); t = end + gap
+        a = np.concatenate(snd); mux(cards, a, f'{out}/{pre}_{s}.mp4'); whole[0].extend(cards); whole[1].append(a); t0 += len(a) / SR; print(s, len(ls), 'falas', round(len(a) / SR / 60, 1), 'min', flush=True)
+    mux(whole[0], np.concatenate(whole[1]), out + '/todas_as_vozes.mp4')
+    with open(out + '/guiao.csv', 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f, delimiter=';'); w.writerow(['codigo', 'parte', 'inicio', 'fim', 'inicio_no_video_completo', 'fim_no_video_completo', 'personagem', 'voz_sugerida', 'tom', 'texto']); w.writerows(rows)
+    print('tudo', len(rows), 'falas', round(t0 / 60, 1), 'min')
+def mux(cards, x, path):
+    lst = path + '.txt'; open(lst, 'w').write(''.join(f"file '{os.path.abspath(p)}'\nduration {d:.3f}\n" for p, d in cards) + f"file '{os.path.abspath(cards[-1][0])}'\n"); wav = path + '.raw'; (np.clip(x, -1, 1) * 32767).astype(np.int16).tofile(wav)
+    subprocess.run([FF, '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', wav, '-vf', 'fps=5,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '30', '-g', '50', '-c:a', 'aac', '-b:a', '96k', '-ar', '44100', '-movflags', '+faststart', '-t', f'{len(x) / SR:.3f}', path], check=True); os.remove(lst); os.remove(wav)
+def sound(path): return np.frombuffer(subprocess.run([FF, '-loglevel', 'error', '-i', path, '-vn', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, 'f4').astype(float)
+def tidy(x):
+    """Without the silence at both ends, and as loud as all the others."""
+    x = V.trim(x) if len(x) > 2000 else x; return x / (np.percentile(np.abs(x), 99.7) + 1e-9) * .62 if len(x) else x
+def cut(script, lines, source, out):
+    rows = {r['codigo']: r for r in csv.DictReader(open(script, encoding='utf-8-sig'), delimiter=';')}; os.makedirs(out, exist_ok=True); index = {}; files = {os.path.splitext(os.path.basename(f))[0].upper(): f for f in glob.glob(source + '/**/*.*', recursive=True)} if os.path.isdir(source) else {}
+    whole = None if files or os.path.isdir(source) else sound(source); parts = {}
+    for s, ls in lines.items():
+        if s not in SETS: continue
+        pre, place = SETS[s]; got = []; keep = []
+        # a film for each part, or one for all of them
+        own = next((files[k] for k in files if k.startswith(pre + '_') or k == pre), None); film_ = sound(own) if own else whole; a, b = ('inicio', 'fim') if own else ('inicio_no_video_completo', 'fim_no_video_completo')
+        for i, l in enumerate(ls):
+            code = f'{pre}-{i + 1:03}'; r = rows.get(code)
+            if not r or r['texto'] != l['text']: continue
+            if code in files: x = sound(files[code])
+            elif film_ is not None: nxt = rows.get(f'{pre}-{i + 2:03}'); e = float(nxt[a]) if nxt else float(r[b]) + 1.4; x = film_[max(0, int((float(r[a]) - .25) * SR)):int((e - .15) * SR)]
+            else: continue
+            if len(x) < SR * .2 or np.abs(x).max() < .01: continue
+            x = tidy(x); got.append(V.handset(x, np.random.default_rng(i)) if V.kind(l) == 'ouvido' else x); keep.append(l)
+        if keep: V.bind(out, s, keep, got, FF, index)
+        print(place, len(keep), 'de', len(ls))
+    json.dump(index, open(out + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+if __name__ == '__main__':
+    if sys.argv[1] == 'film': film(json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4])
+    else: cut(sys.argv[2], json.load(open(sys.argv[3])), sys.argv[4], sys.argv[5])

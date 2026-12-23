@@ -3,7 +3,7 @@ import type { Person, Tale } from '../missions';
 import { board, solve } from '../riddle';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
-const E = -Math.PI / 2, S = Math.PI, N = 0;
+const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
 /** Somebody on a stool by a table. */
 const guest = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, o: Partial<Person> = {}): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, safe: [-1.2, -58.8], stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })], ...o });
 /** Somebody on the way along the avenue, to and fro. */
@@ -16,10 +16,11 @@ const aboard = (m: Mission) => m.where.z > 41.8 && m.where.x > -31 && m.where.x 
 export const PORTO: Tale = {
   money: 3000,
   brief: [
-    'Duarte Pimenta é despachante no Porto. Tudo o que a rede vende sai daqui com um carimbo dele: a madeira do Maiombe, o marfim escondido nas caixas, e os papéis em ordem.',
+    'Duarte Pimenta é transportador no Porto. As cópias da máscara viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'Ele não está lá. Trabalha da cidade, ao telefone, e só aparece quando a carga pára. O navio Estrela do Sul larga hoje: arranja maneira de o prender ao cais, e o Pimenta vem a correr.',
     'Na cancela pedem colete ou passe, e revistam quem entra: as armas ficam cá fora. Na avenida há um bar, uma loja e uma oficina, e gente que sabe muito e ganha pouco. Fala com eles.',
   ],
+  sway: { box: [-32, 34.5, 41.6, 56], y: 2.4 },
   cellars: [[-19, 8.45, 43.2, 53.6, -2.6, 0.6], [8.4, 19.55, 44.2, 52.6, -2.6, 0.6]],
   climbs: [{ at: [-2.05, 51.72], top: [-2.05, 3.0, 52.75], foot: [-2.05, -2.6, 50.9], down: 'Descer ao porão', up: 'Subir ao convés' }],
   life: {
@@ -33,7 +34,7 @@ export const PORTO: Tale = {
     bars: [{ at: [1.2, -34.4], to: [-5.8, -34.4] }],
     ride: { model: 'jipe', path: [[92, -48.2], [20, -48.2], [4.6, -47.2], [-1.2, -41.6], [-2.2, -30], [-2.6, -14], [-9, -11.2], [-17.4, -10.6]], out: [-19.6, -11.8] },
   },
-  misses: [{ tag: 'papeis', item: 'manifesto', say: 'O manifesto! Quem é que mexeu no cofre?' }],
+  misses: [{ tag: 'papeis', item: 'manifesto', say: 'A lista! Quem é que mexeu no cofre?' }],
   zones: [{ name: 'Casa das máquinas', low: true, box: [8.4, 19.6, 44, 53], suits: ['marinheiro'] }, { name: 'Porão do navio', low: true, box: [-19.2, 8.5, 43, 54], suits: ['marinheiro', 'estivador'] }, { name: 'Bar O Cais', box: [-8.8, 1.6, -60, -53] }, { name: 'Loja do Amílcar', box: [1.6, 9.2, -60, -53] }, { name: 'Oficina do Abel', box: [-18, -8.8, -60, -53] }],
   people: [
     { id: 'celeste', role: 'civil', model: 'empregada', suit: 'bar', voice: 'f2', name: 'Celeste', size: 0.95, safe: [-1.6, -59], stops: [f(-5.4, -59.0, { face: N, act: 'work', wait: 22 }), f(-3.2, -59.0, { face: N, act: 'work', wait: 14 })] },
@@ -43,8 +44,10 @@ export const PORTO: Tale = {
     guest('mesa2', 'operario2', 't2', T[1][0] + 0.57, T[1][1] + 0.24, T[1][0], T[1][1]), guest('mesa3', 'marinheiro', 't1', T[2][0] - 0.50, T[2][1] + 0.37, T[2][0], T[2][1]),
     passer('passa1', 'convidada', 'f1', -38.6, -50, 46, { size: 0.94 }), passer('passa2', 'convidado', 't1', -51.3, 44, -48), passer('passa3', 'cozinheira', 'f1', -51.0, -40, 30, { size: 0.93 }), passer('passa4', 'operario', 't2', -39.4, 40, -20),
     { id: 'maquinista', role: 'civil', model: 'operario', suit: 'maquinista', voice: 't2', name: 'Tomé', y: -2.6, stops: [f(15.2, 50.9, { face: N, act: 'back', wait: 999 })] },
-    { id: 'clandestino', role: 'civil', model: 'estivador', suit: 'cliente', voice: 't1', name: 'Rapaz escondido', size: 0.93, y: -2.6, stops: [f(-16.9, 51.2, { face: 1.9, act: 'cross', wait: 999 })] },
+    { id: 'clandestino', role: 'civil', model: 'estivador', suit: 'cliente', voice: 't1', name: 'Músico escondido', size: 0.93, y: -2.6, stops: [f(-16.9, 51.2, { face: 1.9, act: 'cross', wait: 999 })] },
     { id: 'empilha', role: 'civil', model: 'estivador2', suit: 'estivador', voice: 't2', safe: [20, 2], stops: [f(20.0, 8.2, { face: E, act: 'read', wait: 12 }), f(1.8, 12.0, { face: N, act: 'back', wait: 5 }), f(1.8, 26.4, { face: N, act: 'talk', wait: 9 }), f(-1.0, 12.0, { wait: 0.1 })] },
+    { id: 'limpeza', role: 'civil', model: 'empregada', suit: 'escritorio', voice: 'f3', size: 0.94, safe: [-40.4, 2.0], stops: [f(-39.6, 1.2, { face: W, act: 'work', wait: 16 }), f(-32.2, 4.6, { face: N, act: 'work', wait: 14, say: 'Limpo este chão todos os dias. O lixo a sério, esse, está nas gavetas.' }), f(-30.6, -4.6, { face: S, act: 'work', wait: 12 })] },
+    { id: 'recados', role: 'civil', model: 'convidado', suit: 'escritorio', voice: 't1', safe: [-38.6, -3.6], stops: [f(-33.0, -3.0, { face: E, act: 'read', wait: 10 }), f(-32.7, -10.2, { wait: 0.4 }), f(-14.6, -8.6, { face: 0.4, act: 'talk', wait: 12 }), f(6.4, 7.4, { face: E, act: 'read', wait: 14 }), f(-32.7, -10.4, { wait: 0.4 })] },
     { id: 'pinta', role: 'civil', model: 'marinheiro', suit: 'marinheiro', voice: 't1', safe: [26, 50], stops: [f(-24.2, 53.2, { face: N, act: 'work', wait: 26 }), f(-14.0, 43.6, { face: S, act: 'work', wait: 20 }), f(10.6, 53.6, { face: N, act: 'work', wait: 18 })] },
   ],
   edit(d) {
@@ -66,8 +69,8 @@ export const PORTO: Tale = {
     d.secrets = (r) => ({ ...draw(r), vez: String(Math.floor(r() * 4)), maquinas: board(r, 4, 0b0111, 0b0100).join() });
     d.uses.push(
       { id: 'diario', at: [26.2, 44.7], y: 3.85, reach: 1.7, label: 'Ler o diário de bordo', hold: 0.4, plain: true, mark: 'Diário de bordo', run: (m) => { const q = solve(m.s.secret.maquinas.split(',').map(Number), 0b0111, 0b0100); m.read('Diário de bordo', `«O Tomé jura que não mexeu em nada. Mas eu ouvi três cliques: ${q.join(', ')}. E depois um silêncio que nunca tinha ouvido neste navio.»`); } },
-      { id: 'marfim2', at: [-15.2, 49.6], y: -1.5, reach: 1.9, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Marfim, em caixas de madeira de obra. Ficou gravado, com o carimbo do Pimenta.') },
-      { id: 'descansa', at: [-17.6, 52.0], y: -2.3, reach: 1.3, label: 'Deixar comida ao rapaz', hold: 0.6, plain: true, once: true, when: (m) => m.has.has('comida'), run: (m) => m.note('Ele não diz nada, mas guarda metade para depois.') },
+      { id: 'mascaras2', at: [-15.2, 49.6], y: -1.5, reach: 1.9, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Máscaras iguais, todas de ouro falso, deitadas em palha. Ficou gravado, com o carimbo do Pimenta.') },
+      { id: 'descansa', at: [-17.6, 52.0], y: -2.3, reach: 1.3, label: 'Deixar comida ao músico', hold: 0.6, plain: true, once: true, when: (m) => m.has.has('comida'), run: (m) => m.note('Ele não diz nada, mas guarda metade para depois.') },
     );
   },
   acts: [
@@ -90,14 +93,14 @@ export const PORTO: Tale = {
       open: [{ who: 'Controlo', text: 'Agora o navio. No porão há caixas que ninguém pesou. Quero-as filmadas.', s: 5 }, { who: 'Controlo', text: 'E faz parar aquela grua. Sem carga a subir, ele vem.', s: 4 }],
       tasks: [
         { id: 'sobe', text: 'Sobe a bordo', at: [-9.6, 38.6], done: (m) => m.done.has('abordo') || aboard(m), hints: ['O homem da escada olha primeiro para as mãos, depois para a camisa.'] },
-        { id: 'porao', text: 'Filma o que esconderam no porão', at: 'marfim2', done: (m) => m.done.has('marfim2'), hints: ['O que se quer esconder nunca fica debaixo da escotilha aberta.', 'Quem dorme no porão sabe o que lá puseram de noite.'] },
+        { id: 'porao', text: 'Filma o que esconderam no porão', at: 'mascaras2', done: (m) => m.done.has('mascaras2'), hints: ['O que se quer esconder nunca fica debaixo da escotilha aberta.', 'Quem dorme no porão sabe o que lá puseram de noite.'] },
         { id: 'para', text: 'Faz parar a carga do navio', at: 'maquinas', done: (m) => m.done.has('maquinas'), hints: ['A grua não pára sozinha. Mas tudo o que se liga também se desliga.', 'Um homem que não fuma há três dias não pensa noutra coisa.', 'O comandante escreve tudo o que ouve. E perdeu as chaves da cabine.'] },
         { id: 'comandante', text: 'Descobre o que o comandante guarda na cabine', extra: true, when: (m) => m.has.has('chaves') || m.done.has('sabe:cabine'), at: 'diario', done: (m) => m.done.has('diario') },
         { id: 'rapaz', text: 'Há alguém escondido no porão', extra: true, when: (m) => m.where.y < 0, at: 'clandestino', done: (m) => m.story.spoke('clandestino') },
       ] },
     { title: 'O Pimenta', about: 'A carga parou e o Pimenta vem a caminho com o guarda-costas. Quando chegar, há quatro maneiras de acabar isto.',
       set: (m, again) => m.comes(['pimenta', 'valadas'], again),
-      open: [{ who: 'Controlo', text: 'Resultou. O Pimenta vem de carro, com o Valadas ao lado. Sai daí e escolhe bem o sítio.', s: 5 }, { who: 'Controlo', text: 'O manifesto está no cofre do gabinete. É para queimar, não é para ler.', s: 4.5 }],
+      open: [{ who: 'Controlo', text: 'Resultou. O Pimenta vem de carro, com o Valadas ao lado. Sai daí e escolhe bem o sítio.', s: 5 }, { who: 'Controlo', text: 'A lista de carga está no cofre do gabinete. É para queimar, não é para ler.', s: 4.5 }],
       tasks: [
         { id: 'chega', text: 'Espera que o Pimenta chegue', done: (m) => m.done.has('chegou') },
         { id: 'codigo', text: 'Descobre o número do cofre', extra: true, at: [-34, -25], done: (m) => m.done.has('cofre'), hints: ['Ele escolheu um número que vê todos os dias da janela. Um que nunca sai do sítio.', 'O quadro do armazém diz quais saem hoje. O que interessa é o que lá falta.'] },
@@ -141,7 +144,7 @@ export const PORTO: Tale = {
         anda: { text: 'Então? As mesas não se servem sozinhas. As bebidas estão ao balcão.' },
         depois: { text: 'Tens jeito. E ouviste as conversas, não ouviste? Quem serve à mesa sabe tudo.', ask: [{ text: 'Como é que alguém entra no porto sem ser visto?', go: 'muro', once: true }, { text: 'Fala-me do navio.', go: 'navio', once: true }, { text: 'E aquele aro com chaves, ao pé das garrafas?', go: 'aro', once: true, when: (m) => !m.has.has('chaves') }, { text: 'Quero servir mais umas mesas.', when: (m) => !m.story.job, run: (m) => m.story.hire('bar') }, { text: 'Até logo, Celeste.' }] },
         muro: { text: 'No canto do muro, à direita, há uma chapa de zinco encostada. Os miúdos passam por baixo para ir à bola. Eu nunca te disse nada.', clue: 'A Celeste, sobre o buraco no muro', run: (m) => m.flag('buraco'), ask: [{ text: 'E o navio?', go: 'navio', once: true }, { text: 'Não ouvi nada.' }] },
-        aro: { text: 'Ficou aí na terça. Um senhor de farda branca, muito importante, que bebeu demais. Ainda não deu por isso.', clue: 'A Celeste, sobre o aro com chaves', ask: [{ text: 'E se eu lhas levar?', go: 'leva' }, { text: 'Coitado.' }] },
+        aro: { text: 'Ficou aí na terça. Um senhor de casaco branco e botões dourados, muito importante, que bebeu demais. Ainda não deu por isso.', clue: 'A Celeste, sobre o aro com chaves', ask: [{ text: 'E se eu lhas levar?', go: 'leva' }, { text: 'Coitado.' }] },
         leva: { text: 'Leva, que só me ocupam o balcão. E se ele perguntar, eu nem sabia que estavam aí.' },
         navio: { text: 'O maquinista do Estrela do Sul está sem cigarros há três dias. Por um maço, esse homem vende a mãe.', clue: 'A Celeste, sobre o maquinista', ask: [{ text: 'Bom saber.' }] },
       } },
@@ -150,7 +153,7 @@ export const PORTO: Tale = {
         ola: { text: 'Tenho de tudo. Se não vês, é porque é mais caro.', ask: [{ text: 'Um maço de cigarros.', pay: 1500, go: 'levas', when: (m) => !m.has.has('cigarros'), run: (m) => m.give('cigarros') }, { text: 'Uma garrafa de vinho.', pay: 2500, go: 'levas', when: (m) => !m.has.has('vinho'), run: (m) => m.give('vinho') }, { text: 'Pão e peixe seco.', pay: 800, go: 'levas', when: (m) => !m.has.has('comida'), run: (m) => m.give('comida') }, { text: 'Uma gazua, daquelas que abrem portas.', pay: 6000, go: 'gazua', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Tens roupa de marinheiro?', go: 'marinheiro', when: (m) => !m.done.has('roupa:mar') }, { text: 'Só estou a ver.' }] },
         levas: { text: 'Aqui tens. Mais alguma coisa?', ask: [{ text: 'Mostra lá o que tens.', go: 'ola' }, { text: 'É tudo.' }] },
         gazua: { text: 'Isto é para quem perdeu as chaves de casa. Não me contes qual é a casa.', ask: [{ text: 'Mostra lá o que tens.', go: 'ola' }, { text: 'É tudo.' }] },
-        marinheiro: { text: 'Deixaram-me uma farda por pagar, camisa branca e tudo. Nove mil, e serve-te como uma luva.', ask: [{ text: 'Levo.', pay: 9000, run: (m) => { m.flag('roupa:mar'); m.wear('marinheiro'); } }, { text: 'É muito dinheiro.' }] },
+        marinheiro: { text: 'Deixaram-me uma roupa por pagar, camisa branca e tudo. Nove mil, e serve-te como uma luva.', ask: [{ text: 'Levo.', pay: 9000, run: (m) => { m.flag('roupa:mar'); m.wear('marinheiro'); } }, { text: 'É muito dinheiro.' }] },
       } },
     { who: 'abel', start: (m) => (m.done.has('saco:enviado') ? 'fim' : 'ola'),
       nodes: {
@@ -184,7 +187,7 @@ export const PORTO: Tale = {
         ola: { text: 'Senta-te, camarada. Aqui a bordo só se joga, come e espera.', ask: [{ text: 'Trouxe vinho.', when: (m) => m.has.has('vinho'), go: 'vinho' }, { text: 'Onde fica a casa das máquinas?', go: 'maquinas', once: true }, { text: 'O que é que levam no porão?', go: 'porao', once: true }, { text: 'Fica para a próxima.' }] },
         vinho: { text: 'És um santo! Olha, o maquinista sobe sempre que lhe dão cigarros. E o comandante anda a dormir no convés. Perdeu as chaves da cabine num bar, e tem vergonha de dizer.', clue: 'O Bento, sobre a tripulação', run: (m) => { m.has.delete('vinho'); m.flag('bento:vinho'); m.flag('sabe:cabine'); }, ask: [{ text: 'À tua saúde.' }] },
         maquinas: { text: 'Lá em baixo, por trás do porão. Mas o Tomé não deixa lá entrar ninguém, nem o próprio comandante.', clue: 'O Bento, sobre a casa das máquinas', ask: [{ text: 'E o que é que levam no porão?', go: 'porao', once: true }, { text: 'Obrigado.' }] },
-        porao: { text: 'Madeira. É o que diz o papel. Mas de noite trouxeram umas caixas, e quem as trouxe não disse boa noite.', ask: [{ text: 'E a casa das máquinas?', go: 'maquinas', once: true }, { text: 'Interessante.' }] },
+        porao: { text: 'Cenários de cinema. É o que diz o papel. Mas de noite trouxeram umas caixas, e quem as trouxe não disse boa noite.', ask: [{ text: 'E a casa das máquinas?', go: 'maquinas', once: true }, { text: 'Interessante.' }] },
         fim: { text: 'Isto é que é vinho! Se precisares de mim, estou aqui até ao ano que vem.' },
       } },
     { who: 'maquinista', start: 'ola', when: (m) => !m.done.has('maquinas'),
@@ -196,8 +199,8 @@ export const PORTO: Tale = {
       } },
     { who: 'clandestino', start: (m) => (m.done.has('descansa') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Não chames ninguém! Eu só quero ir com o navio.', ask: [{ text: 'Não te vi. O que é que sabes deste porão?', go: 'sabe' }, { text: 'Fica descansado.' }] },
-        sabe: { text: 'De noite trouxeram quatro caixas. Cheiram a osso. Estão ali, atrás dos sacos. E o homem das máquinas canta quando está sozinho.', clue: 'O rapaz do porão, sobre as caixas', ask: [{ text: 'Boa sorte, rapaz.' }] },
+        ola: { text: 'Não chames ninguém! Tenho um concerto do outro lado do mar, e o bilhete ficou no outro casaco.', ask: [{ text: 'Não te vi. O que é que sabes deste porão?', go: 'sabe' }, { text: 'Fica descansado.' }] },
+        sabe: { text: 'De noite trouxeram quatro caixas. Brilham às escuras. Estão ali, atrás dos sacos. E o homem das máquinas canta quando está sozinho. Desafina.', clue: 'O músico do porão, sobre as caixas', ask: [{ text: 'Boa sorte com o concerto.' }] },
         fim: { text: 'Obrigado pela comida. Se perguntarem, este porão está vazio.' },
       } },
   ],

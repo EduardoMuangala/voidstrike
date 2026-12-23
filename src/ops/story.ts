@@ -62,10 +62,10 @@ export interface Keep { id: string; level: string; act: number; money: number; h
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 export const kz = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ')} Kz`;
-/** Guests whose drink is wrong, late or right. Recorded in every voice that sits in a bar. */
+/** Guests whose drink is wrong, or late. */
 /** Said by whoever is asked for one thing more. */
 export const MORE = 'Diz lá.';
-export const GUESTS = { wrong: ['Não foi isto que eu pedi.'], late: ['Já perdi a sede. Esquece.'], fine: ['Obrigado, meu irmão.', 'Assim é que é servir.'] };
+export const GUESTS = { wrong: ['Não foi isto que eu pedi.'], late: ['Já perdi a sede. Esquece.'] };
 
 /** Leads through the acts of a mission: talks, jobs, money, what is to be done next and help for whoever is stuck. */
 export class Story {
@@ -154,7 +154,7 @@ export class Story {
     const text = more ? MORE : typeof n.text === 'string' ? n.text : n.text[Number(s.secret.vez ?? 0) % n.text.length];
     if (g.chat === null || aloud) g.chat = Math.atan2(s.player.pos.x - g.pos.x, s.player.pos.z - g.pos.z);
     this.now = { t, key };
-    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true); if (!more) n.run?.(m); if (n.clue && !more) m.jot({ title: n.clue, text: `«${text}»` }, true); }
+    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) n.run?.(m); if (n.clue && !more) m.jot({ title: n.clue, text: `«${text}»` }, true); }
     const id = (r: Reply) => `${t.who}/${key}/${r.text}`;
     const open = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
     const list = open(n, key);
@@ -251,9 +251,8 @@ export class Story {
     j.orders.splice(j.orders.indexOf(o), 1);
     j.n++;
     j.tips += Math.round((o.t / (d.wait ?? 45)) * 4) * 100;
-    if (g && j.n % 3 === 1) this.m.aloud(g, GUESTS.fine[(j.n / 3 | 0) % 2], true);
     const h = d.hear?.[j.heard];
-    if (h && j.n >= h.after) { j.heard++; const text = typeof h.text === 'string' ? h.text : h.text[Number(this.s.secret.vez ?? 0) % h.text.length]; this.m.overhear(h.who, h.voice, text, V(d.seats[o.seat].at[0], this.s.level.ground(...d.seats[o.seat].at) + 1.2, d.seats[o.seat].at[1])); this.m.jot({ title: h.clue, text: `«${text}»` }); }
+    if (h && j.n >= h.after) { j.heard++; const text = typeof h.text === 'string' ? h.text : h.text[Number(this.s.secret.vez ?? 0) % h.text.length]; this.m.overhear(h.who, text); this.m.jot({ title: h.clue, text: `«${text}»` }); }
     if (j.n >= d.n) this.finish(); else this.m.goals();
   }
 

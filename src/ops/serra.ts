@@ -7,8 +7,8 @@ import { POST } from './post';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** The place on the road that the general has closed. */
-const ZONE = 'Posto de controlo';
+/** The place on the road that is closed for the auction. */
+const ZONE = 'Barreira do leilão';
 
 /** The rules of the mountain road: who gets through the barrier, what is seen from up there, and what a jeep left behind gives away. */
 export class Serra implements Local {
@@ -47,7 +47,7 @@ export class Serra implements Local {
   private get dry() { const t = this.m.def.tank; return !!t && !this.m.done.has(t); }
   private get post() { return this.who('posto1') ?? this.who('posto2') ?? this.who('posto3'); }
   private get calm() { return this.m.hot <= 0 && !this.m.shady; }
-  private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now); }
+  private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now, text !== POST.found); }
   private get through() { return this.m.checks.passed('posto'); }
   get moving() { return this.car.state === 'in' && Math.abs(this.car.v) > 0.5; }
   asks(g: Guard) { this.say(g, this.car.state === 'in' && !this.car.lights ? POST.dark : POST.ask); }
@@ -95,8 +95,7 @@ export class Serra implements Local {
     if (lights && up && !this.known && car.state === 'in' && post) {
       if ((this.lit += dt) > 6) {
         this.known = true;
-        const g = this.who('posto3') ?? post;
-        this.s.hud.say('Rádio deles', POST.car, undefined, false, () => this.s.snd.line(`${g.voice}|${POST.car}`, { radio: true, gain: 0.8 }));
+        this.s.hud.say('Rádio deles', POST.car);
         const w = this.who('posto3');
         if (w && w.calm) { w.stops = [{ x: this.at.x + 2.6, z: this.at.z - 3.0, face: Math.PI / 2, act: 'back', wait: 60 }]; w.leg = -1; w.next(this.s.level); }
       }

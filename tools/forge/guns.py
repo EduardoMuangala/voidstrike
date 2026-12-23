@@ -64,7 +64,7 @@ class Marksman(Carbine):
         return pick(D)
 
 class Ak(Carbine):
-    """The rifle every armed man of the region carries: wood, stamped steel and a curved magazine."""
+    """What the hired security carries: black furniture, stamped steel and a curved magazine."""
     size = ((-.045, -.215, -.32), (.045, .118, .60), .0015, 15000, 2048)
     def sdf(self, P):
         x, y, z = P.T; M = P.copy(); M[:, 0] = np.abs(x); ax = M[:, 0]; D = []; add = lambda d, p: D.append((d, p))
@@ -77,7 +77,7 @@ class Ak(Carbine):
         s0, s1 = v(0, .024, -.075), v(0, -.022, -.285); d = s1 - s0; L = float(np.linalg.norm(d)); u = d / L; t = np.clip((P - s0) @ u, 0, L); n = np.array([0, -u[2], u[1]]); h = np.abs((P - s0) @ n - .002) - (.0165 + .028 * (t / L) ** 1.5); st = smax(np.maximum(h, ax - .0170), np.abs((P - s0) @ u - L / 2) - L / 2, .006); add(st, FDE); e = np.maximum(np.maximum(np.abs((P - s0) @ n - .002) - .0450, ax - .0165), np.abs((P - s0) @ u - L - .002) - .0030); add(e, METAL); add(np.maximum(np.abs(np.abs(x) * 0 + np.hypot(ax - .017, 0) - .001), 9), STEEL)
         return pick(D)
     def paint(self, P, n, part, ao):
-        c, r, m = super().paint(P, n, part, ao); k = part == FDE; q = P[k]; g = np.sin((q[:, 0] * 5 + q[:, 1] * 9 + .25 * noise(q * v(20, 20, 5))) * 60) * .5 + .5; w = v(.215, .082, .030) * (.65 + .5 * g)[:, None] * (.6 + .5 * ao[k, None]) * (1 + .25 * noise(q * v(200, 200, 14)))[:, None]; c[k] = np.clip(w, .01, 1); r[k] = .48 + .1 * g; b = k & (fbm(P * 30, 3) > .30); c[b] *= .45; return c, r, m
+        c, r, m = super().paint(P, n, part, ao); k = part == FDE; q = P[k]; g = np.sin((q[:, 0] * 5 + q[:, 1] * 9 + .25 * noise(q * v(20, 20, 5))) * 60) * .5 + .5; w = v(.022, .022, .024) * (.85 + .2 * g)[:, None] * (.6 + .5 * ao[k, None]) * (1 + .25 * noise(q * v(200, 200, 14)))[:, None]; c[k] = np.clip(w, .01, 1); r[k] = .48 + .1 * g; b = k & (fbm(P * 30, 3) > .30); c[b] *= .45; return c, r, m
 
 class Can(Carbine):
     """Thrown things: a fragmentation grenade, a smoke canister and a stun grenade."""

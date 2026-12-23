@@ -45,6 +45,8 @@ class Herd {
       q.setIndex(ix);
       ['aUp', 'aMid', 'aLow'].forEach((k) => q.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)));
       const o = new THREE.InstancedMesh(q, this.mat, n);
+      // until somebody is far enough away for this version there is nothing to draw, least of all in the middle of the map
+      o.count = 0;
       o.receiveShadow = true;
       o.renderOrder = 0;
       o.frustumCulled = false;
@@ -102,6 +104,8 @@ class Herd {
 export class Door {
   root = new THREE.Group();
   data: DoorData;
+  /** Left open by the player, not by someone who has the key. */
+  mine = false;
   locked: boolean;
   /** 0 closed, 1 wide open. */
   k = 0;

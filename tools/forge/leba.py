@@ -1,4 +1,4 @@
-"""Serra da Leba, ten to six in the morning: the general's house on the edge of the plateau.
+"""Serra da Leba, ten to six in the morning: the house of the VIP on the edge of the plateau.
 
 +z is north, +x the west, where the ground ends and the road goes down in loops. The sun comes up on the other side,
 behind the gate, so the house and the acacias throw their shadows towards the drop."""
@@ -40,7 +40,7 @@ def valley(x, z):
     """The gorge: the side with the road, the stream bed, and the mountain across."""
     u = x - 60; y = _side(np.clip(z + 7 * value(x / 74, 0 * z, 35) * sm(20, 60, np.abs(z + 58) - 50), -420, 400)) - .045 * u + 20 * np.exp(-((u - 130) / 80) ** 2) * (sm(-122, -165, z) + sm(130, 175, z)); k = sm(-150, -120, z) * sm(150, 110, z)
     y = y + k * (5.5 * value(x / 15, z / 70, 32) + 2.6 * value(x / 6.5, z / 24, 33)) + 1.3 * value(x / 8, z / 8, 34) + (1 - k) * 8 * value(x / 30, z / 44, 38); return y + (-237 + 3 * value(x / 50, z / 50, 34) - y) * sm(330, 575, x + 14 * value(z / 40, 0 * z, 39))
-# level ground beside the road: where the climb begins, an old quarry near the top, and the booth of the general's men
+# level ground beside the road: where the climb begins, an old quarry near the top, and the booth of his security
 PADS = [(275, 5.5, -109.75, 9.5), (206, -127, -19.95, 11.5), (104, -119.6, -9.15, 4.4)]
 # the village where everybody stops before the climb: terraces on both sides of the road, as x, z, height, radius and how far they take to give way
 TERRACES = [(299, 7.5, -111.6, 11.5, 13), (284.5, 39.5, -110.95, 9.5, 14), (296.5, 42.5, -111.4, 9.5, 14), (308, 45.5, -112.0, 8.5, 14)]
@@ -171,7 +171,7 @@ def house():
     tube('steel', (-14, 1.0, 34), (14, 1.0, 34), .022, 8); solid(-7.8, .5, 34, 6.2, .5, .05, 'metal'); solid(8.6, .5, 34, 5.4, .5, .05, 'metal')
 
 def garden():
-    """Gate, drive and fountain; garage, the house of the staff, kitchen garden, the general's viewpoint over the drop."""
+    """Gate, drive and fountain; garage, the house of the staff, kitchen garden, the owner's viewpoint over the drop."""
     # wall and gate
     st = dict(m='pedra_', h=1.7, foot=None, t=.22); [wall('x', -44, a, b, **st) for a, b in ((-42, -2.7), (2.7, 38.4))]; wall('z', -42, -44, 24.4, **st); wall('z', -42, 27.4, 50, **st); wall('x', 50, -42, 45.5, **st); [box('stucco', (s * 3.0, 1.35, -44), (.38, 1.35, .38)) for s in (-1, 1)]; [box('stone', (s * 3.0, 2.75, -44), (.46, .06, .46), solid=False) for s in (-1, 1)]; [tube('lantern', (s * 3.0, 2.81, -44), (s * 3.0, 3.05, -44), .10, 10, True) for s in (-1, 1)]
     # gate leaves folded open against the drive
@@ -199,7 +199,7 @@ def garden():
         for i in range(14): a = i * np.pi / 7; box('cgrey', (np.cos(a) * .78, 9.4 + np.sin(a) * .78, -.35), (.46, .13, .012), solid=False, tilt=np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]))
         box('cred', (0, 9.4, 1.3), (.012, .42, .5), solid=False); tube('steel', (0, 9.4, -.4), (0, 9.4, 1.0), .04, 6)
     tube('dirty', (-35.8, 0, 44.6), (-35.8, 1.5, 44.6), 1.5, 22, True); rod(-35.8, .7, 44.6, 1.5, .8, 'stone')
-    # the general's viewpoint: a deck over the drop. One stretch of its rail is only a rope
+    # the owner's viewpoint: a deck over the drop. One stretch of its rail is only a rope
     with at(41.4, 0, 14, 0):
         deck(1.8, 0, 5.4, 3.3, .10); box('timber', (1.8, .05, 0), (5.4, .045, 3.3)); [tube('timber', (x, -14, z), (x - 1.0, 0, z), .13, 8) for x in (5.6, 2.6) for z in (-2.9, 0, 2.9)]
         for a, b, ax, q in ((-3.4, 7.1, 'x', -3.25), (-3.4, 7.1, 'x', 3.25), (-3.25, -1.1, 'z', 7.1), (1.1, 3.25, 'z', 7.1)):
@@ -272,7 +272,7 @@ def climb():
         if w > .55 and before < .12 and (i == 20 or i - climb.last > 60):
             climb.last = i; c = P[i] + S[i] * 4.9 * (1 if side[i, 1] > -1.3 else -1); r = np.degrees(turn_(i)); tube('steel', c - up * .3, c + up * 2.0, .035, 6)
             with at(c[0], c[1] + 2.25, c[2], r):
-                for m, z_, h_ in (('red', -.020, .46), ('white', -.034, .33)): v3 = np.array([(-h_, -h_ * .62, z_), (h_, -h_ * .62, z_), (0, h_ * 1.02, z_)]); quad(m, np.array([v3[1], v3[0], v3[2], v3[2]]), np.array([0, 0, -1.]), np.zeros((4, 2)))
+                for m, z_, h_ in (('red', -.020, .46), ('white', -.034, .33)): v3 = np.array([(-h_, -h_ * .62, z_), (h_, -h_ * .62, z_), (0, h_ * 1.02, z_)]); quad(m, np.array([v3[1], v3[0], v3[2], v3[2]]), np.array([0, 0, -1.]), np.zeros((4, 2))); m == 'red' and quad('steel', np.array([v3[0], v3[1], v3[2], v3[2]]) + np.array([0, 0, .004]), np.array([0, 0, 1.]), np.zeros((4, 2)))
                 box('black', (.03, .02, -.040), (.035, .15, .004), tilt=np.array([[.9, -.43, 0], [.43, .9, 0], [0, 0, 1]]), solid=False)
     c = P[int(np.argmin(np.abs(X - 262) + 99 * (P[:, 1] > -100)))] + np.array([0, 0, -6.6]); r = 258
     with at(c[0], float(ground(c[0], c[2])), c[2], r): [tube('steel', (x, -.4, 0), (x, 2.9, 0), .06, 7) for x in (-1.9, 1.9)]; box('cgreen', (0, 2.35, -.07), (2.45, .62, .03), solid=False); box('white', (0, 2.35, -.06), (2.52, .69, .025), solid=False); __import__('porto').letters('SERRA DA LEBA', 0, 2.12, -.115, .46, 'white', 0, .15)
@@ -307,7 +307,7 @@ def village():
 WELL = (291.4, 38.0 - 1.0)
 
 def outpost():
-    """What the general keeps along the upper leg: the booth and its barrier, the old quarry with the house of the road menders, and what is hidden in the gorge."""
+    """What the owner of the house keeps along the upper leg: the booth and its barrier, the old quarry with the house of the road menders, and what is hidden in the gorge."""
     # ---- the booth
     x0, z0, y0, _ = PADS[2]; ry = lambda x: float(lane(x)[1]); rz = lambda x: float(lane(x)[2])
     with at(x0, y0, z0 - .2, 0):
@@ -315,10 +315,12 @@ def outpost():
     z1, z2 = rz(104) - 5.3, rz(104) + 5.2
     for z in (z1, z2): tube('yellow', (108, ry(108) - .3, z), (108, ry(108) + 1.12, z), .09, 10, True); rod(108, ry(108) + .5, z, .12, .62, 'metal')
     box('concrete', (108, ry(108) + .35, z1 - .75), (.28, .42, .28))
-    for cx, cz, a in ((112.5, z1 + .3, 90), (112.8, z2 - .4, 90), (101, z2 - .3, 90)):  # bags of sand, two rows and a half
+    for cx, cz, a in ((112.5, z1 + .3, 90), (112.8, z2 - .4, 90), (101, z2 - .3, 90)):  # railings, as before a concert
         with at(cx, ry(cx), cz, a):
-            for j in range(3): [box('canvas', (-.95 + i * .48 + .24 * (j % 2), .15 + j * .24, .04 * (-1) ** i), (.25, .125, .17), R.uniform(-6, 6), solid=False) for i in range(5 - j % 2)]
-            solid(0, .42, 0, 1.22, .42, .20, 'earth')
+            for s in (-.62, .62):
+                [tube('steel', (s - .58, y, 0), (s + .58, y, 0), .020, 6) for y in (.16, 1.02)]; [tube('steel', (s - .58 + k * .145, .16, 0), (s - .58 + k * .145, 1.02, 0), .009, 5) for k in range(9)]; [box('steel', (s + e, .02, 0), (.03, .02, .22), solid=False) for e in (-.42, .42)]
+            solid(0, .52, 0, 1.24, .52, .05, 'metal')
+    for cx, cz in ((114.6, z1 + .2), (114.8, z2 - .3)): __import__('porto').pot(cx, cz, 1.3) if 0 else (cone('terracotta', (cx, ry(cx), cz), (cx, ry(cx) + .46, cz), .20, .28, 12), cone('leaves', (cx, ry(cx) + .42, cz), (cx, ry(cx) + 1.5, cz), .34, .04, 9), rod(cx, ry(cx) + .4, cz, .28, .4, 'stone'))
     # the big lamp looks down the road
     tube('steel', (99.4, ry(99.4) - .5, z1 - .9), (99.4, ry(99.4) + 5.4, z1 - .9), .08, 8); rod(99.4, ry(99.4) + 1, z1 - .9, .12, 1.2, 'metal')
     for dz in (-.45, .05, .55): box('dark', (99.45, ry(99.4) + 5.35, z1 - .9 + dz), (.13, .17, .20), solid=False); box('farol', (99.60, ry(99.4) + 5.33, z1 - .9 + dz), (.012, .13, .16), solid=False)

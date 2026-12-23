@@ -141,9 +141,9 @@ def warehouse():
         for j in range(4):
             for i in range(5): box('timber', (x - 1.1 + i * .55, .18 + j * .30, z), (.24, .12, 1.45), R.uniform(-1, 1), solid=False)
         solid(x, .65, z, 1.45, .66, 1.5, 'wood')
-    # the crates nobody is meant to open: tusks in the sawdust
+    # the crates nobody is meant to open: masks in the sawdust
     crate(38.6, .02, -14.6, (.85, .5, .62), 0, 'planks'); crate(40.8, .02, -13.2, (.7, .55, .6), 12, 'planks'); crate(40.9, .02, -15.4, (.7, .5, .6), -8, 'planks'); crate(40.85, 1.04, -15.3, (.55, .4, .5), 6, 'planks'); crate(36.2, .02, -12.4, (.6, .45, .6), 24, 'planks')
-    box('sand', (38.6, 1.025, -14.6), (.78, .012, .55), solid=False); [prop('tusk', 38.3 + i * .24, 1.05, -14.75 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (37.35, .55, -15.35), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
+    box('sand', (38.6, 1.025, -14.6), (.78, .012, .55), solid=False); [prop('mascara', 38.3 + i * .24, 1.05, -14.75 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (37.35, .55, -15.35), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
     prop('empilhador', 22.6, .02, -12.2, 62); solid(22.7, .9, -12.1, .62, .9, 1.35, 'metal', np.radians(62)); [crate(x, .02, z, s, r, 'planks') for x, z, s, r in ((12.6, -18.0, (.6, .55, .6), 6), (12.7, -19.6, (.5, .45, .5), -12), (30.6, 3.4, (.7, .55, .6), 5), (18.2, 3.2, (.6, .5, .6), -8))]; [prop('tambor', x, .02, z, 0) for x, z in ((41.8, 3.6), (41.2, 4.0), (41.9, 2.9))]; [rod(x, .46, z, .29, .44, 'metal') for x, z in ((41.8, 3.6), (41.2, 4.0), (41.9, 2.9))]
     # storeman's corner
     with at(39.6, .02, -25.4, 0):
@@ -259,7 +259,7 @@ def below(zc, hx0, hx1):
         # cargo: timber under the open hatch, crates and sacks further in
         solid(2.9, .75, -.2, 4.4, .75, 1.5, 'wood')
         for x, z, a, b, c, r in ((-6.2, -3.6, .8, .6, .7, 4), (-7.9, -3.7, .7, .55, .65, -6), (-6.9, -3.5, .6, .45, .55, 9), (-10.4, -3.8, .85, .6, .7, 0), (-5.4, 3.9, .8, .6, .7, 3), (-8.4, 3.8, .75, .65, .7, -4), (-11.6, 3.7, .8, .6, .75, 6)): crate(x, 1.2 if (x, z) == (-6.9, -3.5) else 0, z, (a, b, c), r, 'planks')
-        crate(*MARFIM[:1], 0, MARFIM[1], (.85, .5, .62), 0, 'planks'); box('sand', (MARFIM[0], 1.005, MARFIM[1]), (.78, .012, .55), solid=False); [prop('tusk', MARFIM[0] - .3 + i * .24, 1.03, MARFIM[1] - .15 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (MARFIM[0] + 1.25, .5, MARFIM[1] + .5), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
+        crate(*MASCARAS[:1], 0, MASCARAS[1], (.85, .5, .62), 0, 'planks'); box('sand', (MASCARAS[0], 1.005, MASCARAS[1]), (.78, .012, .55), solid=False); [prop('mascara', MASCARAS[0] - .3 + i * .24, 1.03, MASCARAS[1] - .15 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (MASCARAS[0] + 1.25, .5, MASCARAS[1] + .5), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
         for i in range(14): x, z = -14.2 + (i % 5) * .62, -3.7 + .5 * (i // 5 % 2); box('canvas', (x, .14 + .26 * (i // 5), z), (.33, .14, .24), R.uniform(-8, 8), solid=False)
         solid(-13.0, .4, -3.5, 1.7, .42, .55, 'wood')
         # somebody has been sleeping here
@@ -278,8 +278,8 @@ def below(zc, hx0, hx1):
         [bulb_(x, 3.4, z) for x, z in ((-3.4, -1.9), (3.6, 2.2), (0, -2.4))]
     # nobody sees through the deck
     solid(-10.8, DECK - .10, zc, 8.2, .05, 5.2, 'metal'); solid(14.05, DECK - .10, zc, 5.65, .05, 5.2, 'metal'); [solid((hx0 + hx1) / 2, DECK - .10, zc + s * 4.3, 5.5, .05, .85, 'metal') for s in (-1, 1)]
-# the ladder of the hold, the crates with the tusks and the switchboard, as the missions know them
-LADDER = (-2.05, 51.7); MARFIM = (-15.2, 1.2); PANEL = (16.4, 3.98)
+# the ladder of the hold, the crates with the masks and the switchboard, as the missions know them
+LADDER = (-2.05, 51.7); MASCARAS = (-15.2, 1.2); PANEL = (16.4, 3.98)
 def ship():
     """MV Estrela do Sul, seventy metres, tied up with her bow to the east."""
     zc = QUAY + 8.4; half = 6.6; x0, x1 = -38., 34.  # bow, stern

@@ -94,6 +94,8 @@ export class Player {
   private kick = 0;
   private kickV = 0;
   private roll = 0;
+  /** On something that floats, 0..1. */
+  sea = 0;
   private reloadT = 0;
   private wall = 0;
   private hurtT = 9;
@@ -319,7 +321,7 @@ export class Player {
     if (seat) this.eye.copy(seat.eye).add(V(rat(83, 1) * 0.006, br * 0.002 + rat(97, 2) * 0.007 - fall * 0.25, 0));
     else this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);
-    const cr = (seat?.roll ?? 0) + this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
+    const cr = (seat?.roll ?? 0) + this.sea * (Math.sin(this.t * 0.83) * 0.011 + Math.sin(this.t * 0.37 + 1) * 0.008) + this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
     const cq = new THREE.Quaternion().setFromEuler(E(
       (this.pitch + this.jolt) * (1 - fall) + (seat?.pitch ?? 0) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
       this.yaw + Math.cos(ph) * 0.007 * mv * q + jit(0.9, 5) * 0.0028 * q + rat(79, 3) * 0.0085, cr));

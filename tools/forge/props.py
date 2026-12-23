@@ -211,12 +211,16 @@ class Armchair(Thing):
         c, r, m = super().paint(P, n, part, ao); k = part == CLOTH_; q = P[k] * 16; a = np.sin(q[:, 0] * 1.7) * np.sin(q[:, 2] * 1.7); c[k & False] = 0; w = c[k]; w[a > .35] = (.50, .34, .04); w[np.abs(a) < .10] = (.02, .02, .03); c[k] = w * (.6 + .5 * ao[k, None]); return c, r, m
     size = ((-.37, -.005, -.40), (.37, 1.08, .34), .0070, 5200)
 
-class Tusk(Thing):
-    """Elephant ivory."""
-    coat = (.60, .52, .38); scale = 1.; dirt = .15; soil = (.14, .09, .05); ROUGH = {**Thing.ROUGH, PAINT: .34}
+class Mask(Thing):
+    """The mask everybody has seen a copy of: a long face of gold with the two curved horns of a sable. It lies on its back, chin towards +z."""
+    coat = (.78, .50, .13); scale = .2; dirt = .10; soil = (.20, .12, .04); METAL = {**Thing.METAL, PAINT: .92}; ROUGH = {**Thing.ROUGH, PAINT: .30}
     def sdf(self, P):
-        x, y, z = P.T; t = np.linspace(-1, 1, 9); C = [v(0, .055 + .26 * (1 - u * u) * 0 + .30 * max(u, 0) ** 2, u * .62) for u in t]; d = np.min([cap(P, a, b, .058 - .0055 * i, .058 - .0055 * (i + 1)) for i, (a, b) in enumerate(zip(C[:-1], C[1:]))], 0); d = np.maximum(d, -cap(P, (0, .055, -.70), (0, .055, -.46), .046, .010)); return layers([(d - .001 * noise(P * v(60, 60, 8)), PAINT)])
-    size = ((-.07, -.006, -.69), (.07, .40, .66), .0062, 1600)
+        x, y, z = P.T; m = P.copy(); m[:, 0] = np.abs(x); q = P.copy(); q[:, 0] = x / (1 - .28 * np.clip((z - .06) / .15, 0, 1)); f = ell(q, (0, .010, .060), (.094, .062, .152)); f = smin(f, cap(m, (0, .060, -.002), (.066, .048, .006), .0125, .0095), .016); f = smin(f, cap(P, (0, .062, .012), (0, .080, .088), .0085, .0150), .012)
+        f = smin(f, ell(m, (.047, .050, .082), (.026, .016, .030)), .020); f = smin(f, np.abs(ell(P, (0, .058, .142), (.034, .020, .017))) - .0035, .006); f = smax(f, -ell(m, (.041, .066, .036), (.027, .026, .0075)), .003); f = smax(f, -ell(P, (0, .066, .142), (.024, .022, .0060)), .003)
+        f = f - .0016 * np.maximum(np.cos(z * 260), 0) ** 4 * (np.abs(m[:, 0] - .062) < .020) * (z > .055) * (z < .125) - .0022 * (np.abs(np.hypot(x, (z + .050) * 1.1) - .022) < .0045) * (y > .03); f = np.maximum(f, .004 - y)
+        t = np.linspace(0, 1, 15); C = [v(.040 + .105 * np.sin(u * 2.5) * (1 - .35 * u), .040 + .085 * u ** 1.6, -.066 - .440 * u) for u in t]; h = np.min([cap(m, a, b, .0215 - .0155 * k / 14, .0215 - .0155 * (k + 1) / 14) for k, (a, b) in enumerate(zip(C[:-1], C[1:]))], 0); h = h - .0016 * np.sin(z * 330) * (z > -.40)
+        return layers([(smin(f, h, .014), PAINT)])
+    size = ((-.175, .002, -.535), (.175, .165, .225), .0040, 2600)
 
 class Padlock(Thing):
     coat = (.42, .27, .09); scale = .1; dirt = .1; METAL = {**Thing.METAL, PAINT: .8}
@@ -518,7 +522,7 @@ class Door(Thing):
     size = ((-.03, -.004, -.075), (1.01, 2.055, .075), .0062, 3600)
 DOORS = dict(porta_tabua=('tabua', (.2, .2, .2), .5), porta_madeira=('madeira', (.2, .2, .2), .1), porta_ferro=('ferro', (.13, .16, .15), .4), porta_vidro=('vidro', (.2, .2, .2), .15), porta_branca=('branca', (.60, .58, .54), .15))
 
-ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, tusk=Tusk, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
 SIZE = dict(load=1024, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):

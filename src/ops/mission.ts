@@ -4,12 +4,13 @@ import type { Fate, Guard, GuardWorld, Stop } from './guard';
 import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
 import type { Goal, Hud, Mark, Prompt } from './hud';
 import type { Level } from './level';
-import { CONTROL_LINES, CRIES, ENDINGS, SCOLDS, TARGET_LINES, TRADE, VOICES, reel, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
+import { CONTROL_LINES, ENDINGS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
 import { Story, type Keep } from './story';
 import type { Door, Things } from './things';
+import { Guide } from './guide';
 import { Wits } from './wits';
 
 /** What a mission needs from the game around it. */
@@ -71,10 +72,10 @@ export const GOODS: Record<string, Goods> = {
   bilhete: { name: 'Bilhete da Tia Guida', look: '«Alda, este não parte copos. G.»' },
   raizes: { name: 'Raízes amargas', look: 'Cheiram a terra e a hospital.' },
   remedio: { name: 'Remédio da Mãe Zefa', look: 'Um frasco quente, tapado com uma folha.' },
-  ficha: { name: 'Chapa de trabalhador', look: 'Latão, número 27. Alguém riscou por baixo: «volta para casa».' },
+  ficha: { name: 'Crachá da equipa', look: 'Número 27. Por baixo, a caneta: «o produtor deve-me seis meses».' },
   gasolina: { name: 'Um bidão de gasolina', look: 'Vinte litros. Pesa mais do que o caminho todo.' },
-  guia: { name: 'Guia de entrega', look: '«Quatro caixas para a cozinha do general. Entregar em mão.»' },
-  medalha: { name: 'Medalha de um regimento', look: 'No verso, dois nomes: Sarmento e Lucas. Um deles ficou rico.' },
+  guia: { name: 'Guia de entrega', look: '«Quatro caixas para a cozinha do senhor Sarmento. Entregar em mão.»' },
+  medalha: { name: 'Medalha de uma feira de velharias', look: 'No verso, dois nomes: Sarmento e Lucas. Um deles ficou rico.' },
 };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -103,6 +104,8 @@ export class Mission {
   checks: Checks;
   /** What the other side notices. */
   private wits: Wits;
+  /** Who speaks up in time. */
+  guide: Guide;
   /** Acts, talks, jobs and money. */
   story: Story;
   /** Guns that were left somewhere. */
@@ -115,7 +118,7 @@ export class Mission {
   over = false;
   zone: Zone;
   s: Stage;
-  private grab: { g: Guard; t: number; len: number; how: Fate; /** Held down until it is over. */ key?: 'V' | 'X'; slack: number } | null = null;
+  private grab: { g: Guard; t: number; len: number; how: Fate; /** Held down until it is over. */ key?: 'V' | 'X'; slack: number; age: number } | null = null;
   private carried: Guard | null = null;
   private poison = false;
   private sip = 0;
@@ -129,6 +132,7 @@ export class Mission {
   private fixT = 0;
   private hides: number[];
   private said = new Set<string>();
+  private murmur = -99;
   private confirmed = false;
   private confirmT = 0;
   private talkT = -1;
@@ -159,6 +163,7 @@ export class Mission {
     P.cup.position.set(...def.cup.at);
     this.checks = new Checks(def.checks ?? [], this, s);
     this.wits = new Wits(this, s);
+    this.guide = new Guide(this, s);
     this.story = new Story(this, s);
   }
   /** Everybody is in place and the player is there: the clock starts. Or it goes on from where an act began. */
@@ -181,7 +186,7 @@ export class Mission {
       this.story.recall(k);
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (level.ways && !k) s.hud.say('', 'M abre o mapa com os sítios. T pede uma dica. N abre o caderno.', 6);
+    if (!k) s.hud.say('', level.scan ? 'M abre o mapa. T pede uma pista. N abre o caderno e o bolso.' : 'M abre o mapa. N abre o caderno e o bolso.', 6);
     this.goals(true);
   }
 
@@ -190,16 +195,17 @@ export class Mission {
   tellMe(l: Line, now = false) { this.radio(l, now); }
   /** How this person is called on the screen. */
   called(g: Guard) { return g.name || (TRADE[g.suit] ?? 'Guarda'); }
-  /** Somebody says something that was not meant for the player. */
-  overhear(who: string, voice: string, text: string, at: THREE.Vector3) { this.s.hud.say(who, text, undefined, true, () => this.s.snd.line(reel(voice, text), { p: at })); }
-  private radio(l: Line, now = false) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line(reel(VOICES[l.who], l.text), { radio: true })); }
+  /** Somebody says something that was not meant for the player: it can be read, not heard. */
+  overhear(who: string, text: string) { this.s.hud.say(who, text, undefined, true); }
+  private radio(l: Line, now = false) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true })); }
   private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Controlo', text: CONTROL_LINES[k] }, now); }
-  aloud(g: Guard, text: string, now = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Guarda', text, undefined, now, () => this.s.snd.line(reel(g.voice, text), { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
+  /** Words in the subtitles. They are heard as well when they are said to the player. */
+  aloud(g: Guard, text: string, now = false, heard = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Segurança', text, undefined, now, !heard ? undefined : () => this.s.snd.line([g.name, g.voice], text, { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
   get where() { return this.s.player.pos; }
   get world() { return this.s.world; }
   /** Someone in particular, if he is on his feet, at ease and close by. */
   near(id: string, r: number) { const g = this.s.guards.find((q) => q.id === id); return g?.alive && g.calm && flat(g.pos, this.s.player.pos) < r ? g : null; }
-  tellAs(id: string, text: string) { const g = this.near(id, 12); if (g) this.aloud(g, text, true); }
+  tellAs(id: string, text: string) { const g = this.near(id, 12); if (g) this.aloud(g, text, true, true); }
   /** Counts a mistake. */
   slip(id: string) { const n = (this.slips.get(id) ?? 0) + 1; this.slips.set(id, n); return n; }
   get powered() { return this.s.level.powered; }
@@ -279,7 +285,12 @@ export class Mission {
   }
 
   // ---- what others see of the player
-  private zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3]) ?? this.def.zones.at(-1)!; }
+  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3]) ?? this.def.zones.at(-1)!; }
+  /** Does someone dressed like this belong there? */
+  fits(z: Zone) { return !z.suits || z.suits.includes(this.suit) || this.free.has(z.name); }
+  get carrying() { return !!this.carried; }
+  /** Is there a gun to be seen that should not be? */
+  get showing() { return this.gun; }
   /** Does someone dressed like this belong here? */
   get welcome() { return !this.zone.suits || this.zone.suits.includes(this.suit) || this.free.has(this.zone.name); }
   /** Would a search find anything? */
@@ -315,10 +326,9 @@ export class Mission {
 
   call(g: Guard, kind: Bark) {
     const { hud, player } = this.s;
-    if (kind === 'help') { const l = CRIES[g.voice[0] === 'f' ? 'f' : 'm']; if (flat(g.pos, player.pos) < 38) this.aloud(g, l[Math.floor(Math.random() * l.length)], true); return; }
-    if (g.role === 'civil') { const l = SCOLDS[g.voice[0] === 'f' ? 'f' : 'm']; this.aloud(g, l[kind === 'last' ? 1 : 0], true); return; }
+    if (kind === 'help') return;
+    if (g.role === 'civil') { const l = SCOLDS[g.voice[0] === 'f' ? 'f' : 'm']; this.aloud(g, l[kind === 'last' ? 1 : 0], true, true); return; }
     if (g.role !== 'target') this.s.bark(g, kind, kind === 'contact' || kind === 'leave' || kind === 'last');
-    else if (kind === 'contact' && flat(g.pos, player.pos) < 24) this.aloud(g, TARGET_LINES.contact, true);
     if (kind !== 'contact') return;
     if (g.role !== 'target') {
       this.stats.seen++;
@@ -361,6 +371,9 @@ export class Mission {
     const say = typeof s.say === 'string' ? s.say : s.say?.[Number(this.s.secret.vez ?? 0) % s.say.length];
     if (!say || this.said.has(say)) return;
     if (flat(g.pos, player.pos) > (g.role === 'target' ? 16 : 12) || this.hot > 0) return;
+    // the town talks all the time; only now and then is it worth a line
+    if (!s.clue && this.time - this.murmur < 16) return;
+    this.murmur = this.time;
     this.said.add(say);
     this.aloud(g, say);
     if (s.clue) this.jot({ title: s.clue, text: `«${say}»` });
@@ -370,7 +383,7 @@ export class Mission {
     const { snd, targets } = this.s, at = g.pos.clone();
     if (fate !== 'drowned') setTimeout(() => snd.thud(at), 480);
     if (g.role !== 'target') {
-      if (fate === 'ko') this.stats.ko++; else { this.stats.kills++; if (g.role === 'civil') { this.stats.civil++; this.control('civil'); } }
+      if (fate === 'ko') this.stats.ko++; else { this.stats.kills++; if (g.role === 'civil') { this.stats.civil++; if (this.stats.civil === 1) this.control('civil'); } }
       return;
     }
     this.leaving = -1;
@@ -423,7 +436,7 @@ export class Mission {
     riddle.show(p, this.notes, (ok) => {
       if (ok) {
         this.done.add(l.id);
-        if (l.opens) for (const d of things.doors) if (d.data.lock === l.opens) { d.locked = false; if (!d.want) things.toggle(d); }
+        if (l.opens) for (const d of things.doors) if (d.data.lock === l.opens) { d.locked = false; d.mine = true; if (!d.want) things.toggle(d); }
         l.run?.(this, true);
         this.goals(true);
         return;
@@ -497,7 +510,7 @@ export class Mission {
     for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), plain: l.plain, run: () => this.work(l.id) });
     out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
     for (const o of things.doors) if (o.k === o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o));
-    if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) out.push({ key: 'V', label: x.label, at: V(x.at[0], 0, x.at[1]), reach: 1.9, hold: 1, plain: true, run: () => this.leave() });
+    if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) out.push({ key: 'V', label: x.label, at: V(x.at[0], 0, x.at[1]), reach: 1.9, hold: 1, plain: true, run: () => (this.barred(x) ? this.note(x.watched!, 5) : this.leave()) });
     return out;
   }
   private door(o: Door): Action {
@@ -506,17 +519,17 @@ export class Mission {
     const l = o.locked && this.def.locks?.find((q) => q.opens === o.data.lock);
     if (l) return { key: 'V', label: l.label, at: o.mid, reach: l.reach ?? 1.6, plain: l.plain, run: () => this.work(l.id) };
     if (o.locked) return key
-      ? { key: 'V', label: 'Abrir com a chave', at: o.mid, reach: 1.6, hold: 0.6, plain: true, run: () => { o.locked = false; things.toggle(o); } }
-      : { key: 'V', label: this.has.has('gazua') ? 'Abrir com a gazua' : 'Forçar a fechadura', at: o.mid, reach: 1.6, hold: this.has.has('gazua') ? 1.3 : 5, run: () => { o.locked = false; snd.locker(); things.toggle(o); } };
-    return { key: 'V', label: o.want ? 'Fechar a porta' : 'Abrir a porta', at: o.mid, reach: 1.6, plain: true, run: () => things.toggle(o) };
+      ? { key: 'V', label: 'Abrir com a chave', at: o.mid, reach: 1.6, hold: 0.6, plain: true, run: () => { o.locked = false; o.mine = true; things.toggle(o); } }
+      : { key: 'V', label: this.has.has('gazua') ? 'Abrir com a gazua' : 'Forçar a fechadura', at: o.mid, reach: 1.6, hold: this.has.has('gazua') ? 1.3 : 5, run: () => { o.locked = false; o.mine = true; snd.locker(); things.toggle(o); } };
+    return { key: 'V', label: o.want ? 'Fechar a porta' : 'Abrir a porta', at: o.mid, reach: 1.6, plain: true, run: () => { o.mine = !o.want; things.toggle(o); } };
   }
 
   private take(g: Guard, how: Fate, len: number, key?: 'V' | 'X') {
     g.seize();
-    this.grab = { g, t: 0, len, how, key, slack: 0 };
+    this.grab = { g, t: 0, len, how, key, slack: 0, age: 0 };
     const p = this.s.player;
     p.free = p.busy = true;
-    if (how === 'drowned' || how === 'fell') { this.s.snd.rustle(); this.aloud(g, TARGET_LINES.shove, true); } else this.s.snd.choke();
+    if (how === 'drowned' || how === 'fell') this.s.snd.rustle(); else this.s.snd.choke();
   }
   private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = p.load = false; p.reach = null; }
 
@@ -538,7 +551,7 @@ export class Mission {
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
-    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais dicas para isto. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui ninguém te ajuda. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais pistas para isto. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
     this.scanT = this.level.marks ? 25 : 9;
@@ -547,6 +560,8 @@ export class Mission {
     this.goals(true);
   }
 
+  /** Nobody waves a stranger through while the whole place is looking for him. */
+  private barred(x: { watched?: string }) { return !!x.watched && (this.hot > 0 || this.shady); }
   leave() {
     const T = this.s.targets;
     if (!this.def.talk) return this.end(true, this.def.title, this.def.won);
@@ -632,8 +647,10 @@ export class Mission {
     }
     if (!held) this.hold = { id: '', t: 0, plain: false };
     player.busy = !!this.grab || this.hold.t > 0 || this.s.riddle.open;
-    if (!this.over) { this.checks.update(dt); this.story.update(dt); this.wits.update(dt); }
+    if (!this.over) { this.checks.update(dt); this.story.update(dt); this.wits.update(dt); this.guide.update(dt); }
     this.local?.update(dt);
+    // on board nothing is ever quite level
+    { const w = d.sway, q = player.pos, on = !!w && q.x > w.box[0] && q.x < w.box[1] && q.z > w.box[2] && q.z < w.box[3] && (q.y > w.y || q.y < -1); player.sea += ((on ? 1 : 0) - player.sea) * Math.min(1, dt * 1.5); }
     if (this.sack && !this.sack.safe && (this.sack.t += dt) > 0.5) {
       this.sack.t = 0;
       const at = this.sack.at, g = guards.find((q) => q.alive && q.role !== 'civil' && q.role !== 'target' && q.mood !== 'combat' && flat(q.pos, at) < 6.5 && Math.abs(q.pos.y - at.y) < 2 && Math.cos(Math.atan2(at.x - q.pos.x, at.z - q.pos.z) - q.yaw) > 0.3 && level.clear(q.head, at.clone().setY(at.y + 0.35)));
@@ -651,9 +668,9 @@ export class Mission {
 
     // ---- an arm around the neck
     if (this.grab) {
-      const { g, how, len, key } = this.grab, f = V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), left = V(f.z, 0, -f.x), tight = !key || keys[key] || this.grab.t < 0.35;
+      const { g, how, len, key } = this.grab, f = V(Math.sin(g.yaw), 0, Math.cos(g.yaw)), left = V(f.z, 0, -f.x), tight = !key || keys[key] || (this.grab.age += dt) < 0.35;
       this.grab.slack = tight ? 0 : this.grab.slack + dt;
-      const t = (this.grab.t += tight ? dt : -dt * 0.8);
+      const t = (this.grab.t = Math.max(0, this.grab.t + (tight ? dt : -dt * 0.8)));
       // whoever lets go has a man in front of him who knows everything
       if (key && this.grab.slack > (this.level.id === 'facil' ? 1.6 : 0.7)) {
         this.grab = null;
@@ -706,7 +723,7 @@ export class Mission {
       if (this.sip > 0.6) cup.position.copy(h).addScaledVector(f, 0.06).add(V(0, -0.02, 0));
       if (this.dosed && this.sip > 7) { T.sick = 0; this.dosed = false; this.drunk = true; }
     } else if (this.sip > 0) { this.sip = 0; cup.position.set(...d.cup.at); }
-    if (T.sick > 3 && !this.said.has('tosse')) { this.said.add('tosse'); snd.cough(T.head); if (flat(T.pos, player.pos) < 16) this.aloud(T, TARGET_LINES.poison, true); }
+    if (T.sick > 3 && !this.said.has('tosse')) { this.said.add('tosse'); snd.cough(T.head); }
 
     // ---- a trap that waits for him at one of his places
     const trap = d.trap;
@@ -747,7 +764,7 @@ export class Mission {
       }
     }
     if (this.leaving > 0 && T.alive && (this.leaving -= dt) <= 0) { this.leaving = 0; for (const t of targets) if (t.alive) { t.warn(t.pos, world); t.fleeing = true; } this.control('running', true); }
-    if (!this.over && T.escaped && T.alive) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro. Amanhã está noutro país e sabe que alguém o procura.`, 'Se fores visto, corta-lhe o caminho antes que o tempo acabe.']);
+    if (!this.over && T.escaped && T.alive) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro. Amanhã está longe, e sabe que alguém o procura.`, 'Se fores visto, corta-lhe o caminho antes que o tempo acabe.']);
 
     // ---- two people talking, if somebody listens
     const talk = d.talk;
@@ -757,7 +774,7 @@ export class Mission {
         const l = talk.lines[this.talked++];
         this.talkT = 0.4;
         const who = l.who === 'A visita' ? B : T;
-        hud.say(l.who, l.text, l.s, false, () => snd.line(reel(l.who === 'A visita' ? 'controlo' : T.voice, l.text), { p: who.head, gain: 1.25, wall: !level.clear(player.eye, who.head) }));
+        hud.say(l.who, l.text, l.s, false, () => snd.line([l.who === 'A visita' ? 'controlo' : T.voice], l.text, { p: who.head, gain: 1.25, wall: !level.clear(player.eye, who.head) }));
         if (this.talked === talk.lines.length) { this.has.add(talk.proof!); this.goals(true); hud.say('', 'Ficou gravado. T. V. é Tomás Varela, e Tomás Varela é Controlo.', 6); }
       }
     }
@@ -775,11 +792,6 @@ export class Mission {
     hud.status(this.over ? '' : st, this.hot > 0 || warned);
     const bad = this.burnt.has(this.suit) || this.crime || this.gun, calm = this.welcome;
     hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Conhecem esta roupa' : this.crime ? 'Se te virem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Podes estar aqui' : this.zone.grave ? 'Proibido: atacam à vista' : 'Zona reservada' });
-    // said once each, to whoever wants help
-    const learn = (id: string, text: string) => { if (this.level.ways && !this.over && !this.said.has(id) && !hud.speaking) { this.said.add(id); hud.say('', text, 5); } };
-    if (!calm && !this.zone.grave) learn('reservado', 'Com esta roupa não podes estar aqui. Se te virem, mandam-te sair.');
-    if (!calm && this.zone.grave) learn('proibido', 'Aqui atacam à vista. Muda de roupa, ou não te deixes ver.');
-    if (this.gun && calm && this.time > 4) learn('arma', 'Tens a arma à vista. Guarda-a com Z.');
     const way = this.level.ways && this.way >= 0 && T.alive ? d.ways[this.way] : null, step = way?.steps.find((s) => !s.done(this));
     const tip = way && step && this.scanT > -30 ? `${way.title}: ${this.level.steps ? step.text : way.about}` : '';
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }
@@ -787,7 +799,7 @@ export class Mission {
     if (!this.over && (this.level.marks || this.scanT > 0)) {
       targets.forEach((t, i) => { if (t.alive && !t.away && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : 'Alvo', kind: 'target' }); });
       if (!d.acts || this.story.last) for (const i of this.needs) { const q = this.spot(i.id); if (q) m.push({ ...q, kind: 'thing' }); }
-      if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) m.push({ p: V(x.at[0], level.ground(...x.at) + 1.4, x.at[1]), text: 'Saída', kind: 'exit' });
+      if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) m.push({ p: V(x.at[0], level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : 'Saída', kind: 'exit' });
       if (this.carried) d.hides.forEach((h) => { if (flat({ x: h.at[0], z: h.at[1] }, player.pos) < 30) m.push({ p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); });
       if (this.sack) m.push({ p: this.sack.at.clone().setY(this.sack.at.y + 0.6), text: 'As tuas armas', kind: 'thing' });
       const q = step?.at && this.level.steps ? this.spot(step.at) : null;

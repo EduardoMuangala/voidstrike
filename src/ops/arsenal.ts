@@ -59,7 +59,7 @@ export const ARSENAL: Record<GunId, Weapon> = {
     climb: 1.9, kick: 2.3, shock: 0.55, noise: 5, flash: 6, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: { p: V(0.006, -0.056, 0.004), f: V(-0.90, -0.30, 0.10).normalize(), t: V(0.05, 0.30, 0.95).normalize() }, feed: V(0.0, -0.09, -0.02),
   },
   ak: {
-    id: 'ak', name: 'AK', about: 'A arma dos guardas. Bate forte e ouve-se longe.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,
+    id: 'ak', name: 'Carabina curva', about: 'A arma dos seguranças. Bate forte e ouve-se longe.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,
     climb: 2.4, kick: 2.9, shock: 1.2, noise: 44, flash: 44, zoom: [1.25], scope: false, sight: V(0, 0.0925, 0.130), muzzle: V(0, 0.045, 0.61), port: V(-0.03, 0.045, 0.06), relief: 0.30, hip: V(0, 0.004, 0), left: { p: V(0, 0.030, 0.275), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.005, -0.150, -0.172),
   },
 };

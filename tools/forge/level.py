@@ -560,6 +560,10 @@ def main():
         lo_ = float(Y.min()); unit_ = max(.002, (float(Y.max()) - lo_) / 65000); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=unit_, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / unit_).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))
         if CFG.get('flora'):
             fk = list(CFG['flora']); fx = CFG.get('floraextent', CFG['extent'][:4]); qn = lambda v, a, b: np.clip(np.round((v - a) / (b - a) * 65535), 0, 65535); A = np.concatenate([np.stack([np.full(len(a), i), qn(a[:, 0], fx[0], fx[1]), qn(a[:, 1], fx[2], fx[3]), qn(a[:, 2] % (2 * np.pi), 0, 2 * np.pi), qn(a[:, 3], 0, 4), qn(a[:, 4], 0, 1)], 1) for i, a in enumerate(CFG['flora'].values())]).astype(np.uint16)
+            # nothing low grows through a wooden floor
+            px, pz = A[:, 1] / 65535 * (fx[1] - fx[0]) + fx[0], A[:, 2] / 65535 * (fx[3] - fx[2]) + fx[2]; py = Y[np.clip(np.round((pz - gz0) / gs).astype(int), 0, nz - 1), np.clip(np.round((px - gx0) / gs).astype(int), 0, nx - 1)]; low_ = np.isin(np.array(fk)[A[:, 0]], ['capim', 'erva', 'moita', 'arbusto']); under = np.zeros(len(A), bool)
+            for x_, z_, hx, hz, t_, y0, y1 in decks: dx, dz = px - x_, pz - z_; under |= low_ & (np.abs(dx * np.cos(t_) - dz * np.sin(t_)) < hx + .1) & (np.abs(dx * np.sin(t_) + dz * np.cos(t_)) < hz + .1) & (np.abs(max(y0, y1) - py - .17) < .58)
+            A = A[~under]
             data['flora'] = dict(kinds=fk, box=list(fx), n=len(A), data=base64.b64encode(A.tobytes()).decode()); print('plants', {k: len(a) for k, a in CFG['flora'].items()})
     json.dump(data, open(f'{out}/level.json', 'w'), separators=(',', ':'))
     # ---- mesh

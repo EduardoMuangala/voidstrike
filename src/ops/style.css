@@ -37,7 +37,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .mark.target i { background: var(--hot); } .mark.exit i { background: #58d07c; } .mark.task i { background: #ffd23f; width: 12px; height: 12px; left: -6px; top: -6px; } .mark.task span { color: #ffe58a; font-weight: 600; } .mark.thing i { background: var(--sun); }
 
 .plan { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #050807a8; font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; }
-.plan canvas { max-width: 88vw; max-height: 76vh; border: 1px solid var(--line); background: #0b100e; }
+.plan canvas { max-width: 90vw; max-height: 82vh; border: 1px solid var(--line); background: #0b100e; }
 .plan b { font-size: 17px; font-weight: 600; max-width: 70ch; text-align: center; } .planning > :is(.goals, .tip, .msg, .keys, .marks, .dot, .stamp) { visibility: hidden; }
 .plan p { display: flex; align-items: center; gap: 8px 22px; font-size: 14px; } .plan span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; background: var(--c); } .plan .me { --c: #fff; } .plan .ok { --c: #58d07c; } .plan .warn { --c: var(--sun); } .plan .bad { --c: var(--hot); } .plan kbd { font: 600 13px/1 var(--mono); padding: 5px 8px; margin-right: -14px; background: var(--paper); color: var(--ink); }
 

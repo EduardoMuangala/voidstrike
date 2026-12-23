@@ -17,8 +17,8 @@ const ready = (m: Mission) => m.has.has('veneno') || m.dosed || m.done.has('cabo
 export const LUANDA: Tale = {
   money: 2000,
   brief: [
-    'Chamam-lhe a Dívida. É uma rede que vende Angola às peças: madeira, marfim, armas, terra. Quem lhe deve dinheiro desaparece.',
-    'Dário Fontes lava as contas da rede no clube dele, na Ilha. Esta noite há festa, mas ele só aparece quando a casa está cheia. Tens até lá para seres da casa.',
+    'Há uma máscara de ouro com dois chifres compridos: a Máscara da Palanca. Toda a gente julga que já a viu. Quase todos viram uma cópia.',
+    'Dário Fontes vende essas cópias no clube dele, na Ilha, a convidados ricos que pagam para guardar segredo. Esta noite há festa, mas ele só aparece quando a casa está cheia. Tens até lá para seres da casa.',
     'À porta revistam toda a gente. Pelo beco entra o pessoal, e hoje faltam empregados. Fala com quem trabalha na avenida: o quiosque, o alfaiate, o táxi. O telemóvel das contas está no cofre do escritório.',
   ],
   life: {
@@ -76,7 +76,7 @@ export const LUANDA: Tale = {
         { id: 'fala', text: 'Fala com quem trabalha na avenida à noite', at: 'guida', done: (m) => ['guida', 'quim', 'adao', 'zungueira', 'motorista'].filter((w) => m.story.spoke(w)).length >= 2 || staff(m), hints: ['Quem vende café à meia-noite conhece os empregados todos da rua.', 'Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
         { id: 'camisa', text: 'Arranja roupa de quem lá trabalha', at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['Há uma montra cheia de camisas brancas que ninguém veio buscar.', 'Um alfaiate sem tecido não cose. E o tecido dele está parado num táxi.'] },
         { id: 'bilhete', text: 'Arranja quem fale bem de ti', at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Nesta rua, a palavra de quem serve cafés vale mais do que um documento.', 'Ninguém recomenda um homem que nunca viu trabalhar.'] },
-        { id: 'emprego', text: 'Entra para o pessoal do clube', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.', 'Também há quem deixe a farda pendurada num vestiário.'] },
+        { id: 'emprego', text: 'Entra para o pessoal do clube', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.', 'Também há quem deixe a roupa pendurada num vestiário.'] },
       ] },
     { title: 'Pessoal da casa', about: 'Trabalha como os outros, ouve tudo e descobre como se entra no escritório.',
       set: (m, again) => { if (!again) m.give('escutas', 'Tens três escutas no bolso, do tamanho de um botão.'); m.moves('alda', [f(-11.6, -16.2, { face: 2.4, act: 'read', wait: 40 }), f(-20.6, -17.0, { face: S, act: 'cross', wait: 16 }), f(-15.8, -10.8, { face: N, act: 'back', wait: 12 })]); },
@@ -154,7 +154,7 @@ export const LUANDA: Tale = {
     { who: 'motorista', start: (m) => (m.done.has('sabe:disco') && !m.has.has('disco') && !m.done.has('musica') ? 'disco' : 'ola'),
       nodes: {
         ola: { text: 'Centro, praia, aeroporto! Ainda tem lugar! Vais ou ficas?', ask: [{ text: 'Fico. Levas muita gente do clube?', go: 'gente', once: true }, { text: 'O que é que trazes aí atrás?', go: 'carga', once: true }, { text: 'Hoje não.' }] },
-        gente: { text: 'Levo os empregados para casa, às cinco da manhã. Contam-me tudo. O patrão deles paga em dinheiro vivo, e conta-o numa sala sem janelas para a rua.', clue: 'O Nelo, sobre o Dário', ask: [{ text: 'O que é que trazes aí atrás?', go: 'carga', once: true }, { text: 'Boa viagem.' }] },
+        gente: { text: 'Levo os empregados para casa, às cinco da manhã. Contam-me tudo. O patrão deles vende uma coisa a cada convidado, e a todos diz que é a única.', clue: 'O Nelo, sobre o Dário', ask: [{ text: 'O que é que trazes aí atrás?', go: 'carga', once: true }, { text: 'Boa viagem.' }] },
         carga: { text: 'Tecidos do Mestre Joaquim, no outro carro. E uns discos que me emprestaram. Neste carro nunca falta música.', ask: [{ text: 'Boa viagem.' }] },
         disco: { text: 'O disco do Fernando? É meu há dois anos! Bom. Mil kwanzas, pela saudade.', ask: [{ text: 'Mil. Toma.', pay: 1000, go: 'leva' }, { text: 'O Fernando está à espera dele, e tu sabes.', go: 'vergonha' }, { text: 'Já volto.' }] },
         leva: { text: 'Trata-o bem. A terceira faixa faz chorar um homem.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
@@ -206,7 +206,7 @@ export const LUANDA: Tale = {
       nodes: {
         ola: { text: 'Boa noite. Como é que está a maré?', ask: FAIXAS.map((t) => ({ text: `${t}.`, go: (m: Mission) => (song(m) === t ? 'certo' : 'errado') })) },
         outra: { text: 'Vou perguntar mais uma vez. Como é que está a maré?', ask: FAIXAS.map((t) => ({ text: `${t}.`, go: (m: Mission) => (song(m) === t ? 'certo' : 'errado') })) },
-        certo: { text: 'Assim gosto. Pensei que era mais velho, senhor Dário. Aqui está. O Moreira manda dizer que para a próxima vai o dobro.', clue: 'O homem da lancha, sobre o Moreira', run: (m) => m.give('mala', 'Tens a mala do homem da lancha.'), ask: [{ text: 'Diga-lhe que está entregue.' }] },
+        certo: { text: 'Assim gosto. Pensei que era mais velho, senhor Dário. Aqui está. O Moreira manda dizer que para a próxima vai o dobro. E que o ouro desta vez não larga tinta.', clue: 'O homem da lancha, sobre o Moreira', run: (m) => m.give('mala', 'Tens a mala do homem da lancha.'), ask: [{ text: 'Diga-lhe que está entregue.' }] },
         errado: { text: 'Não era isso que eu estava à espera de ouvir.', run: (m) => { if (m.done.has('lancha:erro')) { m.flag('lancha:zangado'); m.note('Já não te diz mais nada. A mala está atrás dele.', 5); } else m.flag('lancha:erro'); }, ask: [{ text: 'Deixe-me pensar melhor.' }] },
         fim: { text: 'Já cá não estou. E o senhor nunca me viu.' },
       } },

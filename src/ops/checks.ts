@@ -36,9 +36,9 @@ export const SEARCH = {
   gun: 'Ele tem uma arma! Agarrem-no!',
   still: 'Quieto, já disse!',
   back: 'Ei! Volta aqui! Falta a revista!',
-  known: 'Passa, camarada.',
+  known: 'Passa, colega.',
   pass: 'Mostra lá esse papel. Está em ordem.',
-  card: 'E a chapa? Sem chapa não passas.',
+  card: 'E o crachá? Sem crachá não passas.',
 };
 interface Post { d: CheckDef; state: 'idle' | 'ask' | 'search' | 'done'; t: number; patience: number; told: boolean; rest: number; face?: number }
 
@@ -77,7 +77,7 @@ export class Checks {
     if (!p || !g) return;
     if (ok) this.search(p, g); else this.caught(p, g, null);
   }
-  private say(g: Guard, text: string) { this.m.aloud(g, text, true); }
+  private say(g: Guard, text: string) { this.m.aloud(g, text, true, true); }
   private search(p: Post, g: Guard) { p.state = 'search'; p.t = 0; p.patience = 9; this.say(g, SEARCH.search); }
   private caught(p: Post, g: Guard, line: string | null) { p.state = 'idle'; p.rest = 1e9; if (line) this.say(g, line); this.m.boom(this.s.player.pos); g.alert(this.s.world); }
   private pass(p: Post, g: Guard | undefined, line: string | null) { p.state = 'done'; for (const z of p.d.opens) this.m.free.add(z); if (g && line) this.say(g, line); this.onPass?.(p.d.id); }
@@ -89,7 +89,7 @@ export class Checks {
       if (p.state === 'done') continue;
       const g = this.man(p), calm = m.hot <= 0 && !m.shady;
       // a warning in good time, for whoever has something to hide; sooner for those who come by car
-      if (!p.told && off < d.r + (player.seat ? 95 : 26) && rise < 11 && side > 0 && calm) { p.told = true; m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
+      if (!p.told && off < d.r + (player.seat ? 95 : 26) && rise < 11 && side > 0 && calm) { p.told = true; m.guide.tell('check'); m.note(d.warn, 7); m.jot({ title: 'Revista à frente', text: d.warn }, true); }
       if ((p.rest -= dt) > 0 || rise > 1.3) continue;
       if (!calm || !g) { p.state = 'idle'; continue; }
       const face = Math.atan2(player.pos.x - g.pos.x, player.pos.z - g.pos.z);

@@ -208,13 +208,14 @@ export class Chart {
     // what is to be done now, on every level of difficulty: a pin that cannot be missed
     const goals = m.story.marks();
     goals.forEach((q) => {
-      const x = Math.min(W - 16, Math.max(16, X(q.p.x))), y = Math.min(H - 8, Math.max(34, Y(q.p.z)));
+      const x = Math.min(W - 16, Math.max(16, X(q.p.x))), y = Math.min(H - 8, Math.max(64, Y(q.p.z)));
       g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4, y - 9, x - 13, y - 13, x - 13, y - 22); g.arc(x, y - 22, 13, Math.PI, 0); g.bezierCurveTo(x + 13, y - 13, x + 4, y - 9, x, y); g.closePath();
       g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
       g.beginPath(); g.arc(x, y - 22, 5, 0, 7); g.fillStyle = '#050807'; g.fill();
-      g.font = '700 16px system-ui, sans-serif'; g.textBaseline = 'middle';
-      const w = g.measureText(q.text).width, right = x + 20 + w < W;
-      g.textAlign = right ? 'left' : 'right'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#050807e0'; g.strokeText(q.text, x + (right ? 18 : -18), y - 22); g.fillStyle = '#ffe58a'; g.fillText(q.text, x + (right ? 18 : -18), y - 22);
+      // its name stands above it, on a field of its own, so that it hides no other name
+      g.font = '700 16px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+      const w = g.measureText(q.text).width + 14, cx = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x)), cy = y - 49;
+      g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 5); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#050807'; g.stroke(); g.fillStyle = '#16130a'; g.fillText(q.text, cx, cy + 1);
     });
     // a place of one's own choosing, and the way there as the crow flies
     const way = m.waypoint;
