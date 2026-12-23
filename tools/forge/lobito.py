@@ -159,7 +159,7 @@ def office():
     for x in (-43.7, -38.2, -32.5, -26.8, -21.3): box('white', (x, 1.5, 10.0), (.11, 1.42, .11)); box('white', (x, 2.86, 10.0), (.17, .07, .17), solid=False)
     box('white', (-32.5, 2.98, 10.0), (11.5, .08, .12), solid=False); box('telha', (-32.5, 3.28, 8.5), (11.9, .025, 2.05), solid=False, tilt=np.array([[1, 0, 0], [0, .985, .174], [0, -.174, .985]]))
     for a, b in ((-43.6, -39.6), (-37.2, -27.0), (-23.9, -21.4)): box('white', ((a + b) / 2, .95, 10.0), ((b - a) / 2, .035, .05), solid=False); [box('white', (u, .52, 10.0), (.022, .42, .022), solid=False) for u in np.arange(a + .2, b, .26)]; solid((a + b) / 2, .5, 10.0, (b - a) / 2, .5, .05, 'wood')
-    prop('cadeirao', -28.6, .10, 8.0, 0); K.table(-29.8, 8.1, 0, .35, .35, .60 + .1); [box('stone', (x, .04, 10.55), (.8, .05, .22), solid=False) for x in (-38.4, -25.4)]; box('stone', (-32.6, .04, -7.95), (1.4, .05, .35), solid=False); letters('CHIMUCO', -32.6, 2.78, z0 - .165, .42, 'white', 0, .16)
+    prop('cadeirao', -28.6, .10, 8.0, 0); K.table(-29.8, 8.1, 0, .35, .35, .70); prop('termo', -29.98, .72, 8.28, 40); [box('stone', (x, .04, 10.55), (.8, .05, .22), solid=False) for x in (-38.4, -25.4)]; box('stone', (-32.6, .04, -7.95), (1.4, .05, .35), solid=False); letters('CHIMUCO', -32.6, 2.78, z0 - .165, .42, 'white', 0, .16)
 
 def chair_(x, z, r, m='walnut'):
     with at(x, 0, z, r): box(m, (0, .45, 0), (.21, .02, .21), solid=False); box(m, (0, .74, -.20), (.20, .18, .015), solid=False); [box(m, (i * .18, .22 if j > 0 else .46, j * .18), (.016, .22 if j > 0 else .46, .016), solid=False) for i in (-1, 1) for j in (-1, 1)]; solid(0, .3, 0, .18, .3, .18, 'wood')

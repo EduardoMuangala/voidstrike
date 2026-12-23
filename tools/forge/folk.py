@@ -20,13 +20,33 @@ def palm(q, curl):
     d = smin(d, cap(q, t[0], t[1], .0132, .0115), .012); d = smin(d, cap(q, t[1], t[2], .0115, .0095), .004); kn = np.min([np.hypot(q[:, 0] - .088, q[:, 1] - y) for y in ys], 0); return d - .0012 * np.exp(-(kn / .006) ** 2) * (q[:, 2] > 0) + .0004 * noise(q * 240)
 
 class Folk:
-    def __init__(self, skin=(.105, .052, .029), sex='m', fat=0., age=0., top='tee', topc=(.35, .33, .30), under=(.42, .41, .39), bottom='jeans', bottomc=(.045, .060, .095), shoe='bota', shoec=(.050, .032, .020), hair='curto', hairc=(.010, .009, .008), beard=0, moustache=0, hat=None, hatc=(.05, .06, .03), vest=None, vestc=(.60, .20, .02), apron=None, tie=None, glasses=False, chain=False, radio=False, earpiece=False, rig=False, camo=None, print_=None, hem=.92, sleeve=.17, grip=False, nose=1., lips=1., jaw=1., rough=.92, belt=True, watch=False, sleevesup=False, badge=False):
+    def __init__(self, skin=(.105, .052, .029), sex='m', fat=0., age=0., top='tee', topc=(.35, .33, .30), under=(.42, .41, .39), bottom='jeans', bottomc=(.045, .060, .095), shoe='bota', shoec=(.050, .032, .020), hair='curto', hairc=(.010, .009, .008), beard=0, moustache=0, hat=None, hatc=(.05, .06, .03), vest=None, vestc=(.60, .20, .02), apron=None, tie=None, glasses=False, chain=False, radio=False, earpiece=False, rig=False, camo=None, print_=None, hem=.92, sleeve=.17, grip=False, nose=1., lips=1., jaw=1., rough=.92, belt=True, watch=False, sleevesup=False, badge=False, mag=1.55):
         self.__dict__.update({k: v_ for k, v_ in locals().items() if k != 'self'}); self.fem = sex == 'f'
         self.skin = np.array(skin, F); self.hairc = np.array(hairc, F)
         self.COL = {SKIN: skin, HAIR: hairc, EYE: (.40, .36, .33), TOP: topc, UNDER: under, BOTTOM: bottomc, SHOE: shoec, SOLE: (.020, .018, .016), OVER: vestc if vest or rig else apron or (.3, .3, .3), STRAP: (.030, .024, .018), METAL: (.42, .30, .12), PLASTIC: (.014, .014, .015), HAT: hatc, BAND: (.62, .62, .58), TIE: tie or (.2, .02, .02), GLASS: (.010, .011, .013), LINING: (.02, .02, .02)}
         self.ROUGH = {SKIN: .58, HAIR: .86, EYE: .10, TOP: rough, UNDER: .90, BOTTOM: .93, SHOE: .55 if shoe != 'fino' else .28, SOLE: .85, OVER: .85, STRAP: .60, METAL: .32, PLASTIC: .45, HAT: .9 if hat not in ('capacete',) else .38, BAND: .35, TIE: .7, GLASS: .07, LINING: .9}
 
-    settle = 1
+    settle = 1; meshing = False
+    # the head and collar are sculpted larger than life: `mag` times
+    _y = np.linspace(-.2, 2.1, 4601)
+    @property
+    def _Y(self): k = 1 + (self.mag - 1) * sm(1.40, 1.52, self._y); return np.concatenate([[0], np.cumsum((k[1:] + k[:-1]) / 2 * np.diff(self._y))]) - .2
+    def stretch(self, P): return (1 + (self.mag - 1) * sm(1.40, 1.52, P[:, 1])).astype(F)
+    def warp(self, P): k = self.stretch(P); return np.stack([P[:, 0] * k, np.interp(P[:, 1], self._y, self._Y), P[:, 2] * k], 1)
+    def unwarp(self, Q): y = np.interp(Q[:, 1], self._Y, self._y); k = 1 + (self.mag - 1) * sm(1.40, 1.52, y); return np.stack([Q[:, 0] / k, y, Q[:, 2] / k], 1)
+    def room(self, lo, hi): t = self.mag if lo[1] > 1.3 else 1; y = np.interp([lo[1], hi[1]], self._y, self._Y); e = .23 * self.mag; return v(lo[0] * t, y[0], -e), v(hi[0] * t, y[1], e)
+    def extra(self):
+        """Glasses: two lenses, their rims, the bridge and the arms."""
+        if not self.glasses: return []
+        out = []; zl = lambda x: .1040 - 6.0 * x * x
+        for s in (-1, 1):
+            a = np.linspace(0, 2 * np.pi, 33)[:-1]; c, w = np.cos(a), np.sin(a); X = s * (.0325 + .0215 * np.sign(c) * np.abs(c) ** .55); Y = 1.6945 + .0148 * np.sign(w) * np.abs(w) ** .62 - .0012 * (w < 0) * np.abs(c); ring = np.stack([X, Y, zl(X)], 1); out.append(pipe(ring, .00125, 6, True))
+            for e in (-.0006, .0006):
+                n = len(ring); R = [ring * [1, 1, 1] + [0, 0, e]]; mid = np.array([s * .0325, 1.6945, 0]); inn = mid + (ring - mid) * [.5, .5, 1]; inn[:, 2] = zl(inn[:, 0]) + e; V = np.concatenate([R[0], inn, [[s * .0325, 1.6945, zl(.0325) + e]]]); T = []
+                for i in range(n): j = (i + 1) % n; T += [(i, j, n + j), (i, n + j, n + i), (n + i, n + j, 2 * n)]
+                T = np.array(T); T = T if (s > 0) == (e > 0) else T[:, ::-1]; out.append((V, T))
+            out.append(pipe([(s * .0538, 1.6990, .0868), (s * .0650, 1.6995, .0700), (s * .0755, 1.7000, .0350), (s * .0795, 1.7000, .0020), (s * .0800, 1.6960, -.0130), (s * .0790, 1.6850, -.0230)], .00135, 6))
+        t = np.linspace(-1, 1, 7); out.append(pipe(np.stack([t * .0112, 1.6985 + .0022 * (1 - t * t), .1040 + .0012 * (1 - t * t)], 1), .0013, 6)); return out
     def focus(self, V):
         """The head gets more than twice the texture of the rest."""
         k = 1 + 1.35 * sm(1.52, 1.60, V[:, 1]); q = V.copy(); q[:, 0] *= k; q[:, 2] *= k; q[:, 1] = V[:, 1] + 1.35 * np.maximum(V[:, 1] - 1.56, 0); return q
@@ -73,8 +93,8 @@ class Folk:
         if self.beard > .6:
             be = np.maximum(np.maximum(self.cheek(mX, Y), 1.580 - Y), np.maximum(np.maximum(-.004 - Z, (mX - .0725) * 1.5), -np.minimum(ell(p, (0, 1.6310, .100), (.0275, .0118, .022)), ell(p, (0, 1.660, .11), (.03, .012, .03))))); o = np.full(len(P), 9., F); o[near] = smax(h - .0008 - .0034 * self.beard * sm(.002, -.018, be) - .0013 * noise(p * v(210, 150, 210)), be, .007); add(o, HAIR)
         if self.moustache: o = np.full(len(P), 9., F); o[near] = ell(m, (.0130, 1.6452, .0975), (.0165, .0042, .0066), rot(z=-11)) - .0010 * noise(p * v(300, 120, 200)); add(o, HAIR)
-        if self.glasses:
-            q = np.maximum(np.maximum(np.abs(mx - .0325) - .0215, np.abs(y - 1.6945) - .0150), np.abs(z - .1035 + 6.0 * mx * mx) - .0022); add(q, GLASS); add(np.minimum(cap(M, (0, 1.6990, .1080), (.013, 1.6985, .1055), .0022), cap(M, (.0520, 1.6990, .0880), (.0790, 1.7000, -.0050), .0024)), METAL)
+        if self.glasses and not self.meshing:
+            zl = .1040 - 6.0 * mx * mx; e = np.maximum(np.abs(mx - .0325) - .0205, np.abs(y - 1.6945) - .0140); add(np.maximum(e, np.abs(z - zl) - .0012), GLASS); add(np.minimum(np.maximum(np.abs(e - .0008) - .0014, np.abs(z - zl) - .0020), np.minimum(cap(M, (0, 1.7005, .1050), (.013, 1.6985, .1035), .0018), np.minimum(cap(M, (.0530, 1.6990, .0880), (.0755, 1.7000, .0350), .0020), cap(M, (.0755, 1.7000, .0350), (.0800, 1.6960, -.0130), .0020)))), METAL)
         self.hats(P, M, add)
 
     def cheek(self, mX, Y):
@@ -154,16 +174,16 @@ class Folk:
             elif self.sleevesup: fl = (M - EL) @ FORE; d = smax(d, fl - .045 + np.minimum(al - .2, 0) * -0, .005); q = np.linalg.norm(M - EL - fl[:, None] * FORE, axis=1); d = smin(d, np.maximum(np.abs(q - .052) - .006, np.abs(fl - .030) - .020), .004)
             else: fl = (M - WR) @ FORE; q = np.linalg.norm(M - WR - fl[:, None] * FORE, axis=1); d = smax(d, fl + .022, .004); d = smin(d, np.maximum(np.abs(q - .0375) - .0035, np.abs(fl + .036) - .016), .006)
             op = .022 * sm(1.42, 1.54, y) if k == 'camisa' and not self.tie else 0 * y; d = smax(d, -np.maximum(np.maximum(mx - op, -z), 1.42 - y), .003); d += .0022 * ((np.abs(np.abs(x) - .017) < .0014) & (z > 0) & (y < 1.50)); add(smax(d, -(neck - .062), .004), TOP)
-            add(np.maximum(np.maximum(np.abs(neck - .0665 - .42 * np.maximum(1.552 - y, 0)) - .0036, np.abs(y - 1.538 + .24 * np.clip(z, 0, .2)) - .022), np.where(z > .03, .004 + op * .8 - np.abs(x), -9)), TOP)
+            add(smax(smax(np.abs(neck - .0670 - .42 * np.maximum(1.552 - y, 0)) - .0044, np.abs(y - 1.538 + .24 * np.clip(z, 0, .2)) - .022, .004), np.where(z > .03, .004 + op * .8 - np.abs(x), -.03), .004), TOP)
             for b in (1.46, 1.38, 1.30, 1.22, 1.14, 1.06, .98): add(np.maximum(np.maximum(np.hypot(x - .004, y - b) - .0055, d - .0030), -z), PLASTIC if k != 'farda' else METAL)
             if k == 'farda' or self.badge:
                 pk = np.maximum(np.maximum(np.abs(mx - .078) - .046, np.abs(y - 1.345) - .052), np.maximum(d - .0045, -z)); pk = np.maximum(pk, -np.maximum(np.abs(y - 1.375) - .0016, np.abs(mx - .078) - .05) + 0); add(pk, TOP); add(box(M, (.150, 1.5075, -.012), (.050, .006, .022), .004, rot(z=-22)), TOP)
                 if self.badge: rb = np.maximum(np.maximum(np.abs(x - .078) - .034, np.abs(y - 1.415) - .011), np.maximum(d - .0055, -z)); add(rb, BAND)
         elif k == 'fato':  # jacket over a shirt
-            s = body(.006, 1.0); s = smax(s, hole(.05), .01); add(s, UNDER); add(np.maximum(np.maximum(np.abs(neck - .0640 - .34 * np.maximum(1.548 - y, 0)) - .0036, np.abs(y - 1.540 + .20 * np.clip(z, 0, .2)) - .021), np.where(z > .03, .003 + (.018 if not self.tie else 0) * sm(1.45, 1.54, y) - np.abs(x), -9)), UNDER)
+            s = body(.006, 1.0); s = smax(s, hole(.05), .01); add(s, UNDER); add(smax(smax(np.abs(neck - .0645 - .34 * np.maximum(1.548 - y, 0)) - .0042, np.abs(y - 1.540 + .20 * np.clip(z, 0, .2)) - .021, .004), np.where(z > .03, .003 + (.018 if not self.tie else 0) * sm(1.45, 1.54, y) - np.abs(x), -.03), .004), UNDER)
             if self.tie: add(np.maximum(np.maximum(s - .0070, mx - .012 - np.clip((1.505 - y) * .080, 0, .024)), np.maximum(y - 1.530, -z)), TIE)
             d = body(.021 + f_ * .2, .815); d = smin(d, smin(cap(M, SH, EL, .064, .055), cap(M, EL, WR - FORE * .030, .055, .043), .03), .030); d = self.cloth(P, d, .0010, 17, (((.40, 1.22, 0), .08, .0042), ((.14, 1.10, .08), .09, .0022)))
-            fl = (M - WR) @ FORE; d = smax(d, fl + .026, .004); w = np.clip((y - 1.175) * .44, 0, .092); d = smax(d, -np.maximum(np.maximum(mx - w, -z + .01), 1.175 - y), .004); d = smax(d, -np.maximum(np.maximum(mx - .55 * np.clip(1.09 - y, 0, 1) - .001, -z), y - 1.09), .008); d = smax(d, -(neck - .073), .004); lap = (mx > w - .002) & (mx < w + .050 - .30 * np.abs(y - 1.405) + .010 * (np.abs(y - 1.435) < .01)) & (y > 1.185) & (y < 1.52) & (z > .015); d = d - .0060 * lap; add(d, TOP); add(np.maximum(np.maximum(np.abs(neck - .0790 - .45 * np.maximum(1.545 - y, 0)) - .0045, np.abs(y - 1.532 + .26 * np.clip(z, 0, .2)) - .021), z - .062), TOP)
+            fl = (M - WR) @ FORE; d = smax(d, fl + .026, .004); w = np.clip((y - 1.175) * .44, 0, .092); d = smax(d, -np.maximum(np.maximum(mx - w, -z + .01), 1.175 - y), .004); d = smax(d, -np.maximum(np.maximum(mx - .55 * np.clip(1.09 - y, 0, 1) - .001, -z), y - 1.09), .008); d = smax(d, -(neck - .073), .004); rim = w + .050 - .30 * np.abs(y - 1.405) - .016 * np.exp(-((y - 1.452) / .007) ** 2); lap = sm(rim + .003, rim - .003, mx) * sm(1.180, 1.200, y) * sm(1.535, 1.515, y) * sm(.010, .024, z); d = d - .0062 * lap; add(d, TOP); add(smax(smax(np.abs(neck - .0795 - .45 * np.maximum(1.545 - y, 0)) - .0056, np.abs(y - 1.530 + .26 * np.clip(z, 0, .2)) - .021, .005), z - .050, .005), TOP)
             for b in (1.135, 1.065): add(np.maximum(np.maximum(np.hypot(x - .012, y - b) - .0095, d - .0035), -z), PLASTIC)
             add(np.maximum(np.maximum(np.abs(x - .105) - .028, np.abs(y - 1.375 - .10 * (x - .105)) - .0060), np.maximum(d - .0030, -z)), UNDER)
             fl2 = np.linalg.norm(M - WR - fl[:, None] * FORE, axis=1); add(np.maximum(np.abs(fl2 - .0345) - .0025, np.abs(fl + .022) - .010), UNDER)
@@ -328,7 +348,8 @@ class Bracos(Folk):
 
 if __name__ == '__main__':
     kind, out = sys.argv[1:3]; q = float(sys.argv[3]) if len(sys.argv) > 3 else 1
+    for k in STARS: CAST[k]['mag'] = 2.
     if kind.startswith('cabeca:'): o = Folk(**CAST[kind[7:]]); build(o, (-.24, 1.40, -.24), (.24, 1.90, .24), .0026 * q, 16000, 1024, out)
     elif kind.startswith('corpo:'): build(Folk(**CAST[kind[6:]]), (-.75, -.01, -.27), (.75, 1.90, .27), .0034 * q, 25000, 1024, out)
     elif kind == 'bracos': build(Bracos(top='farda', topc=(.115, .125, .105), skin=(.100, .049, .028), watch=True), (-.75, .85, -.14), (.75, 1.52, .18), .0026 * q, 14000, int(2048 / q), out, BONES)
-    else: o = Folk(**CAST[kind]); build(o, (-.75, -.01, -.27), (.75, 1.90, .27), .0034 * q, 25000, int((1536 if kind in STARS else 1024) / max(1, q * .75)), out, BONES)
+    else: o = Folk(**CAST[kind]); build(o, (-.75, -.01, -.27), (.75, 1.90, .27), .0034 * q, 32000 if kind in STARS else 26000, int((1536 if kind in STARS else 1024) / max(1, q * .75)), out, BONES)

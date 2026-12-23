@@ -1,4 +1,4 @@
-"""Small things people pick up or drink from. `python props.py cup|flask|vial|ledger|folder|load <out.glb>`"""
+"""Things: what people pick up, drink from, drive and open. `python props.py <name> <out.glb>`, names at the end."""
 import sys
 from sdfkit import *
 
@@ -26,15 +26,6 @@ class Cup(Prop):
     def wear(self, P, part, col, rough):
         band = (part == 0) & (np.abs(P[:, 1] - .060) < .010) & (np.hypot(P[:, 0], P[:, 2]) > .037); col[band] = self.COL[2]; return col, rough
     size = ((-.045, -.002, -.045), (.075, .096, .045), .0011, 1600)
-
-class Flask(Prop):
-    """Hip flask with a leather sleeve."""
-    COL = {0: (.40, .40, .39), 1: (.075, .032, .014)}; ROUGH = {0: .22, 1: .62}; METAL = {0: 1}
-    def sdf(self, P):
-        x, y, z = P.T; zz = z - x * x * 3.2; q = np.stack([x, y, zz], 1); d = box(q, (0, .072, 0), (.046, .070, .012), .011); d = smin(d, cap(q, (0, .14, 0), (0, .150, 0), .010), .006)
-        c = cyl(q, (0, .149, 0), (0, .168, 0), .0115) + .0006 * np.cos(np.arctan2(x, zz) * 22); arm = np.maximum(np.abs(np.hypot(y - .150, x - .012) - .011) - .0018, np.abs(zz) - .003); s = box(q, (0, .052, 0), (.0478, .046, .0138), .012) - .0004 * noise(P * 260)
-        return layers([(np.minimum(np.minimum(d, c), arm), 0), (s, 1)])
-    size = ((-.054, -.002, -.018), (.054, .172, .026), .0013, 1800)
 
 class Vial(Prop):
     """Brown bottle with a worn label."""
@@ -462,7 +453,7 @@ class Door(Thing):
     size = ((-.03, -.004, -.075), (1.01, 2.055, .075), .0062, 3600)
 DOORS = dict(porta_tabua=('tabua', (.2, .2, .2), .5), porta_madeira=('madeira', (.2, .2, .2), .1), porta_ferro=('ferro', (.13, .16, .15), .4), porta_vidro=('vidro', (.2, .2, .2), .15), porta_branca=('branca', (.60, .58, .54), .15))
 
-ALL = dict(cup=Cup, flask=Flask, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, tusk=Tusk, cadeado=Padlock, toro=LogProp, chave=Key, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, tusk=Tusk, cadeado=Padlock, toro=LogProp, chave=Key, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
 SIZE = dict(load=1024, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):

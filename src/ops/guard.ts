@@ -17,6 +17,8 @@ export interface Skill {
   react: number; spread: number; hide: number;
   /** 0 stands and shoots, 1 uses cover and goes round, 2 does it fast and together. */
   tactics: number;
+  /** How many of them fire at the same time. */
+  turns: number;
   frags: number;
   run: number;
 }
@@ -29,9 +31,21 @@ export class Squad {
   flankers = new Set<Guard>();
   fragT = 6;
   talkT = 0;
+  private t = 0;
+  /** Who may fire until when; after that the others get their chance. */
+  private firing = new Map<Guard, number>();
+  private rest = new Map<Guard, number>();
   private was = new THREE.Vector3();
-  reset() { this.spotT = 99; this.still = 0; this.fragT = 6; this.flankers.clear(); }
+  reset() { this.spotT = 99; this.still = 0; this.fragT = 6; this.flankers.clear(); this.firing.clear(); this.rest.clear(); }
+  mayFire(g: Guard, n: number) {
+    if ((this.firing.get(g) ?? 0) > this.t) return true;
+    for (const [k, until] of this.firing) if (until <= this.t || !k.alive || k.mood !== 'combat') { this.firing.delete(k); this.rest.set(k, this.t + 0.7 + Math.random() * 0.6); }
+    if (this.firing.size >= n || (this.rest.get(g) ?? 0) > this.t) return false;
+    this.firing.set(g, this.t + 1.3 + Math.random() * 1.6);
+    return true;
+  }
   update(dt: number, eye: THREE.Vector3) {
+    this.t += dt;
     this.spotT += dt;
     this.fragT -= dt;
     this.talkT -= dt;
@@ -481,7 +495,7 @@ export class Guard {
     const s = this.st;
     if (this.react > 0 || s.reload > 0 || this.cd > 0) return;
     if (this.burst <= 0) this.burst = blindly ? 2 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3) + (dist < 6 ? 3 : 0);
-    if (Math.abs(turn(this.yaw, face)) > 0.14 || s.aim < 0.93) return;
+    if (Math.abs(turn(this.yaw, face)) > 0.14 || s.aim < 0.93 || !w.squad.mayFire(this, w.skill.turns)) return;
     this.fire(w, dist, blindly);
     this.burst--;
     this.cd = this.burst > 0 ? (this.small ? 0.24 : 0.095) : (0.42 + Math.random() * 0.6) * [2.1, 1, 0.8][w.skill.tactics];

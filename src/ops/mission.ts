@@ -85,7 +85,7 @@ export class Mission {
     for (const i of def.items) { P[i.id].position.set(i.at[0], i.y ?? s.level.ground(...i.at), i.at[1]); P[i.id].rotation.y = i.turn ?? 0; P[i.id].visible = true; }
     P.cup.position.set(...def.cup.at);
     for (const l of def.open) this.radio(l);
-    if (level.ways) s.hud.say('', 'Carrega em T para veres uma forma de lá chegar, e em Tab para os objetivos.', 6);
+    if (level.ways) s.hud.say('', 'T mostra uma maneira de lá chegar. M abre a planta do sítio.', 6);
     this.goals(true);
   }
 
@@ -482,6 +482,11 @@ export class Mission {
     hud.status(this.over ? '' : st, this.hot > 0 || warned);
     const bad = this.burnt.has(this.suit) || this.crime || this.gun, calm = this.welcome;
     hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Conhecem esta roupa' : this.crime ? 'Se te virem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Podes estar aqui' : this.zone.grave ? 'Proibido: atacam à vista' : 'Zona reservada' });
+    // said once each, to whoever wants help
+    const learn = (id: string, text: string) => { if (this.level.ways && !this.over && !this.said.has(id) && !hud.speaking) { this.said.add(id); hud.say('', text, 5); } };
+    if (!calm && !this.zone.grave) learn('reservado', 'Com esta roupa não podes estar aqui. Se te virem, mandam-te sair.');
+    if (!calm && this.zone.grave) learn('proibido', 'Aqui atacam à vista. Muda de roupa, ou não te deixes ver.');
+    if (this.gun && calm && this.time > 4) learn('arma', 'Tens a arma à vista. Guarda-a com Z.');
     const way = this.level.ways && this.way >= 0 && T.alive ? d.ways[this.way] : null, step = way?.steps.find((s) => !s.done(this));
     const tip = way && step && this.scanT > -30 ? `${way.title}: ${step.text}` : '';
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }

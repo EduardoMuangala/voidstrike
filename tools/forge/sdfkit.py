@@ -95,6 +95,14 @@ def fbm(P, o=3):
         s += a * noise(P * 2.03 ** k + 17.3 * k); a *= 0.5
     return s
 
+def pipe(P, r, n=6, closed=False):
+    """Thin tube along points, as a mesh."""
+    P = np.asarray(P, float); m = len(P); d = np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); a = np.cross(d, [0, 1., .02]); a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9; b = np.cross(d, a); t = np.arange(n) / n * 2 * np.pi
+    V = (P[:, None] + r * (np.cos(t)[None, :, None] * a[:, None] + np.sin(t)[None, :, None] * b[:, None])).reshape(-1, 3); T = []
+    for i in range(m if closed else m - 1):
+        for j in range(n): p, q, u, w = i * n + j, i * n + (j + 1) % n, ((i + 1) % m) * n + (j + 1) % n, ((i + 1) % m) * n + j; T += [(p, u, q), (p, w, u)]
+    return V, np.array(T)
+
 # ------------------------------------------------------------------ meshing
 _model = None
 
@@ -106,7 +114,8 @@ def _pool(model):
 def _sdf(P): return _model.sdf(P)[0]
 def _blk(a):
     P, = a
-    return _sdf(P)
+    if not hasattr(_model, 'warp'): return _sdf(P)
+    P = _model.unwarp(P).astype(F); _model.meshing = True; d = _sdf(P) * _model.stretch(P); _model.meshing = False; return d
 
 def _normals(P):
     e = 0.0006
@@ -133,6 +142,7 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
     from skimage.measure import marching_cubes
     import fast_simplification, xatlas
     lo, hi = v(*lo), v(*hi)
+    if hasattr(model, 'warp'): lo, hi = model.room(lo, hi)  # the head is worked on under a magnifying glass
     dim = np.ceil((hi - lo) / voxel).astype(int) + 1
     B = 24
     vol = np.full(dim, 1.0, F)
@@ -164,9 +174,12 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
         T = T[big[lab[T[:, 0]]]]
         V, T = fast_simplification.simplify(V, T, target_count=tris, agg=3)
         V = V.astype(F); T = T.astype(np.uint32)
+        if hasattr(model, 'warp'): V = model.unwarp(V).astype(F)
         # outward winding
         q = (V - V.mean(0)).astype(float)
         if np.einsum('ij,ij->', q[T[:, 0]], np.cross(q[T[:, 1]], q[T[:, 2]])) < 0: T = T[:, ::-1].copy()
+        if hasattr(model, 'extra'):  # parts too thin to sculpt come as plain meshes
+            for Ve, Te in model.extra(): T = np.concatenate([T, (Te + len(V)).astype(np.uint32)]); V = np.concatenate([V, Ve.astype(F)])
         N = _par(pool, _wrapn, V)
         # a model can ask for more texture where people look
         atlas = xatlas.Atlas(); atlas.add_mesh(model.focus(V).astype(F) if hasattr(model, 'focus') else V, T, N)
