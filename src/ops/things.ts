@@ -21,6 +21,9 @@ class Herd {
   /** One mesh for each version, best first. */
   readonly meshes: THREE.InstancedMesh[];
   readonly mat: THREE.MeshStandardMaterial;
+  name = '';
+  /** Not there at all, for the time being. */
+  off = false;
   private at: THREE.Matrix4[];
   private p: THREE.Vector3[];
   private r: number[];
@@ -78,7 +81,7 @@ class Herd {
     const { p, r, lod, was, now } = this, k = 1 / sight.near;
     let fresh = 0;
     for (let i = 0; i < p.length; i++) {
-      const c = p[i], need = sight.need(c.x, c.y, c.z, r[i], r[i] * GONE);
+      const c = p[i], need = this.off ? 0 : sight.need(c.x, c.y, c.z, r[i], r[i] * GONE);
       let l = lod[i];
       if (need) {
         const d = (sight.away(c.x, c.y, c.z) * k) / r[i], old = l;
@@ -191,7 +194,7 @@ export class Things {
     const D = this.level.data, props = D.props ?? [], doors = D.doors ?? [], names = [...new Set(props.map((p) => p.m))], kinds = [...new Set(doors.map((d) => d.kind))];
     const [a, b] = await Promise.all([Promise.all(names.map((n) => fetchModel('props/' + n))), Promise.all(kinds.map((k) => fetchModel('props/porta_' + k)))]);
     return () => {
-      names.forEach((n, i) => this.herds.push(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first)));
+      names.forEach((n, i) => this.herds.push(Object.assign(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first), { name: n })));
       const cuts = kinds.map((k, i) => { const g = meshOf(b[i]).geometry; return [g, ...lighter('props/porta_' + k).map((ix) => { const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(ix); return q; })]; });
       for (const d of doors) this.doors.push(new Door(d, b[kinds.indexOf(d.kind)], this.level, this.group, cuts[kinds.indexOf(d.kind)]));
       still(this.group);
@@ -204,6 +207,8 @@ export class Things {
     for (const d of this.doors) ((d.root.children[0] as Mesh).material).envMap = l.env[l.reflects(d.mid.x, d.mid.z)];
   }
   reset() { for (const d of this.doors) d.reset(); }
+  /** Leaves out what did not exist yet when a story happened. */
+  veil(names: string[] | null) { for (const h of this.herds) h.off = !!names?.includes(h.name); }
   update(dt: number) {
     let moved = false;
     for (const d of this.doors) if (d.update(dt)) moved = true;

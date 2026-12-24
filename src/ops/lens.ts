@@ -12,6 +12,19 @@ const AT = `uniform vec4 A, B; uniform vec3 C;
   vec2 at( vec2 q, float n ) { vec2 e = abs( q - .5 ); return max( e.x, e.y ) < C.x + n ? q * A.xy + A.zw : clamp( q, C.yz, 1. - C.yz ) * B.xy + B.zw; }`;
 const LINEAR = `float linear( float z ) { return 2. * ${NEAR} * ${FAR}. / ( ${FAR + NEAR} - ( z * 2. - 1. ) * ${FAR - NEAR} ); }`;
 
+/** How a picture of a story is taken. */
+export interface Cinema {
+  /** Metres to what is sharp, and how far out of focus the horizon is, in lines of a picture with 1080 of them. */
+  focus: number; blur: number;
+  /** Colour of the filter before the lens. */
+  tone: THREE.Vector3;
+  /** Colour in which everything is bathed, and how much. */
+  wash: THREE.Vector4;
+  /** Brightness aimed at, and strength of the colours. Those of the place when missing. */
+  key?: number; sat?: number;
+  /** 0 black, 1 the whole picture. */
+  open: number;
+}
 /** The body-worn camera: sun shafts, bloom, automatic exposure and a cheap wide lens. */
 export class Lens {
   damage = 0;
@@ -20,6 +33,8 @@ export class Lens {
   shock = 0;
   blind = 0;
   scope = 0;
+  /** For the stories the small camera on the chest makes way for a real one: no bent edges and no housing, but a plane that is sharp, and colours of its own. */
+  cinema: Cinema | null = null;
   /** Pixels shaded per frame, in millions. */
   shaded = 0;
   private quad = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.PlaneGeometry(2, 2));
@@ -106,13 +121,15 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat; uniform vec4 fog; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
         for ( int i = 0; i < 4; i++ ) { ivec2 o = ivec2( i & 1, i >> 1 ); vec4 k = texelFetch( v, clamp( b + o, ivec2( 0 ), n - 1 ), 0 ); vec2 w = mix( 1. - f, f, vec2( o ) ); s += vec4( k.rgb, 1. ) * ( w.x * w.y + .001 ) / ( .02 + abs( k.a - z ) / z ); }
         return s.rgb / s.a; }
       float h( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      // circle of confusion of a thin lens, in pixels
+      float coc( float z ) { return min( abs( 1. - focus.x / z ), 1.5 ) * focus.y; }
       void main(){
         vec2 c = c0, e = uv0 - .5; float r2 = dot( e, e );
         if ( dead > 0. ) c.x += dead * step( .82, h( vec2( floor( uv0.y * 34. ), floor( time * 13. ) ) ) ) * ( h( vec2( floor( time * 21. ), floor( uv0.y * 34. ) ) ) - .5 ) * .16;
@@ -120,7 +137,14 @@ export class Lens {
         float n = ( n0.z - .5 ) * ${BAND}, z = textureLod( d, at( c, n ), 0. ).r;
         // fringes belong to the border of a cheap lens and sharpness to its middle, so no pixel pays for both
         vec2 mv = mv0 * ( z < .93 ? .12 : 1. ), ca = e * max( r2 - .08, 0. ) * .0147, mp = mv * res; float m2 = dot( mp, mp ); vec3 s;
-        if ( rich < .5 ) s = textureLod( t, at( c, n ), 0. ).rgb;
+        float own = film > .5 && rich > .5 ? coc( linear( z ) ) : 0.;
+        if ( own > .7 ) {
+          // what is out of focus becomes discs; what is sharp in front of it does not bleed into them
+          float a = n0.w * 6.2832, w = 1., lz = linear( z ); s = textureLod( t, at( c, n ), 0. ).rgb;
+          for ( int i = 0; i < 18; i++ ) { float r = sqrt( ( float( i ) + .5 ) / 18. ) * own, g = a + float( i ) * 2.39996; vec2 q = c + vec2( cos( g ), sin( g ) ) * r / res; float zi = linear( textureLod( d, at( q, n ), 0. ).r ), k = zi > lz * .97 ? 1. : smoothstep( r - 1., r + 1., coc( zi ) ); s += min( textureLod( t, at( q, n ), 0. ).rgb, 24. ) * k; w += k; }
+          s /= w;
+        }
+        else if ( rich < .5 || film > .5 && m2 <= 2.2 ) s = textureLod( t, at( c, n ), 0. ).rgb;
         else if ( m2 > 2.2 ) {
           // blur along the camera's own movement
           s = vec3( 0. );
@@ -136,12 +160,12 @@ export class Lens {
           }
         }
         float lz = linear( z ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
-        if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
-        s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
+        if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
+        if ( film > .5 ) s *= tone * ( 1. - smoothstep( .10, .62, r2 ) * .55 ); else s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
-        s = mix( vec3( y ), s, sat ); s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
+        s = mix( vec3( y ), s, sat ); if ( film > .5 ) s = mix( s, ( .12 + .88 * y ) * wash.rgb, wash.w ); else s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
         // noise grows with gain
-        s += ( ( n0.x + n0.y - 1. ) + ( n1.rgb - .5 ) * .7 ) * ( .018 + .030 * smoothstep( .3, 3., ex ) ) * ( 1.15 - y );
+        s += ( ( n0.x + n0.y - 1. ) + ( n1.rgb - .5 ) * .7 ) * ( .018 + .030 * smoothstep( .3, 3., ex ) * ( 1. - .7 * film ) ) * ( 1.15 - y );
         if ( hurt > 0. ) s = mix( s, vec3( y * .55, y * .10, y * .07 ), min( hurt * ( .25 + smoothstep( .10, .5, r2 ) * 1.1 ), .9 ) );
         if ( dead > 0. ) { s *= 1. - dead * .45; s = mix( s, vec3( dot( s, vec3( .33 ) ) ), dead * .7 ); }
         if ( blind > 0. ) { float w = smoothstep( 0., .55, blind ); s = mix( s, vec3( 1., .99, .96 ), w ); s = mix( s, 1. - s, ( 1. - w ) * smoothstep( 0., .3, blind ) * .22 ); }
@@ -152,12 +176,12 @@ export class Lens {
           float m = step( abs( mod( k.y + .0175, .035 ) - .0175 ), t * .8 ) * step( a.x, .009 ) * step( k.y, -.01 ) + step( abs( mod( k.x + .0175, .035 ) - .0175 ), t * .8 ) * step( a.y, .006 ) * step( .01, a.x );
           s *= 1. - .92 * clamp( max( l, m ), 0., 1. ) * step( r, .44 ); s = mix( s, vec3( .95, .12, .06 ), smoothstep( t * 2.4, t * 1.2, r ) ); }
         // rounded housing
-        vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= 1. - smoothstep( 1., 1.36, q.x + q.y );
+        vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= film > .5 ? focus.z : 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
-      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
+      `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat, film; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
-      vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ); return p * ( tan( r * .98 ) / tan( .98 ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
+      vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ), w = film > .5 ? .04 : .98; return p * ( tan( r * w ) / tan( w ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
       void main(){ uv0 = uv; c0 = lens( uv );
         // a small sensor reads its lines one after another, so a hard knock bends the picture
         c0 += shock * vec2( sin( uv.y * 11. + beat * 97. ) + .5 * sin( uv.y * 23. - beat * 61. ), .6 * sin( uv.y * 15. + beat * 83. ) ) * .0022; vec4 w = cur * vec4( vec3( c0, .9999 ) * 2. - 1., 1. ), o = old * vec4( w.xyz / w.w, 1. );
@@ -194,6 +218,8 @@ export class Lens {
     this.density(1);
   }
 
+  /** Lines of the picture. */
+  get height() { return this.H; }
   private fit(k: number) { return [this.W * MID * k, this.H * MID * k, this.W * RIM * k, this.H * RIM * k].map(Math.round); }
   /** Shades only part s of the pixels. No buffer changes, so it costs nothing while playing. */
   density(s: number) {
@@ -225,16 +251,18 @@ export class Lens {
     this.out.uniforms.far.value = reach - 0.1;
     this.out.uniforms.dir.value.copy(sun.position).sub(sun.target.position).normalize();
     this.shaft.uniforms.far.value = reach;
-    this.out.uniforms.key.value = key;
+    this.key = key;
+    this.sat = sat;
     this.out.uniforms.gain.value = gain;
-    this.out.uniforms.sat.value = sat;
     this.shaft.uniforms.air.value.set(air, beams);
     this.cut();
   }
 
+  private key = 0.66;
+  private sat = 0.8;
   private plain = [0.6, 0, 0, 0, 0];
   /** 1 deep down in the shade of a mountain before sunrise, 0 up in the light: less exposure, and mist that does not glow. */
-  shade(k: number) { const u = this.out.uniforms, [key, r, g, b, d] = this.plain; u.key.value = key * (1 - 0.40 * k); u.fog.value.set(r * (1 - 0.62 * k), g * (1 - 0.56 * k), b * (1 - 0.46 * k), d * (1 - 0.42 * k)); }
+  shade(k: number) { const u = this.out.uniforms, [key, r, g, b, d] = this.plain; this.key = key * (1 - 0.40 * k); u.fog.value.set(r * (1 - 0.62 * k), g * (1 - 0.56 * k), b * (1 - 0.46 * k), d * (1 - 0.42 * k)); }
 
   /** Forget the last frame, so a jump to another place is not smeared. */
   cut() { this.fresh = true; }
@@ -312,6 +340,11 @@ export class Lens {
     o.beat.value = time % 50;
     o.blind.value = this.blind < 0.01 ? 0 : this.blind;
     o.scope.value = this.scope;
+    const f = this.cinema;
+    o.film.value = f ? 1 : 0;
+    if (f) { o.focus.value.set(f.focus, f.blur * this.H / 1080, f.open); o.tone.value.copy(f.tone); o.wash.value.copy(f.wash); }
+    o.key.value = f?.key ?? this.key;
+    o.sat.value = f?.sat ?? this.sat;
     this.pass(this.out, null);
     this.prev.copy(this.vp);
   }

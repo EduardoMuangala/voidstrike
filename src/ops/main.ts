@@ -4,7 +4,10 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
+import type { Studio } from './cinema';
+import { Film } from './film';
 import { Fx } from './fx';
+import { NEEDS, SHOTS } from './takes';
 import { fingers } from './hands';
 import { kit } from './kit';
 import { Ghost } from './ghost';
@@ -54,7 +57,7 @@ const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('l
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const save = load(), hud = new Hud(), chart = new Chart(hud.root);
-const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
+const menu = new Menu(save, BASE, { prepare, enter, story: (m) => void prepare(m).then(() => tell(m, () => menu.open('missao', { mission: m }))), resume, restart, quit, options, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
 THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, all);
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
@@ -84,7 +87,9 @@ const fresh = new Set<string>(), brief = new Set<string>();
 let level: Level, things: Things, solid = 0, place = '';
 let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [], targets: Guard[] = [];
 let models: { arms: GLTF; gun: GLTF; mag: GLTF };
-let state: 'menu' | 'play' | 'over' = 'menu';
+let state: 'menu' | 'film' | 'play' | 'over' = 'menu';
+/** The story that is being told. */
+let film: Film | null = null;
 let mission: Mission | null = null, def: MissionDef | null = null, result: Result | null = null;
 /** The road up to a place, for the missions that begin on one. */
 let ride: Drive | null = null;
@@ -121,7 +126,7 @@ let held: ThrowId = 'capsula', wind = -1, letgo = -1, cooked = 0;
 /** People and things that belong to one contract, loaded once. */
 const cache = new Map<string, Promise<GLTF>>();
 /** What the place at hand has asked for; everything else can go once it is open. */
-let asked = new Set<string>(), always: Set<string> | null = null;
+let asked = new Set<string>(), always: Set<string> | null = null, kept = new Set<string>();
 const fetchModel = (path: string) => {
   asked.add(path);
   let p = cache.get(path);
@@ -599,11 +604,25 @@ function release_() {
   snd.rustle();
 }
 
-function step(dt: number) {
+/** `real`: how long it was in truth, when the computer could not keep up. A story goes by that, or its voice would run ahead of it. */
+function step(dt: number, real = dt) {
   clock += dt;
-  Body.beat = snd.beat ?? clock;
+  Body.beat = (film ? film.beat : snd.beat) ?? clock;
   level.beat.value = Body.beat * (100 / 60);
   beams.update(level.powered ? Body.beat : -1);
+  if (film) {
+    const { live } = film;
+    actors.visible = things_.visible = yard.visible = live;
+    world.alive = false;
+    world.eye.set(0, -50, 0);
+    fx.update(dt, cam.position);
+    if (live) { for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); } life?.update(dt); }
+    things.update(dt);
+    if ((ambT -= dt) < 0) { ambT = 0.3; if (live) lightThings(); }
+    film.update(real);
+    film?.tick(real);
+    return;
+  }
   if (state === 'menu') {
     world.alive = false;
     wander(dt);
@@ -717,19 +736,20 @@ let shown_ = 0;
 function draw(dt: number) {
   sight.set(cam);
   // the building's shadows never change, so only people in the sun cost anything
-  let on = state !== 'menu' && level.sunny(player.pos);
-  if (state !== 'menu') for (const g of guards) on ||= !g.hidden && g.pos.distanceToSquared(player.pos) < 300 && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
+  const who = film?.stage?.middle ?? player.pos;
+  let on = state !== 'menu' && level.sunny(who);
+  if (state !== 'menu' && !film) for (const g of guards) on ||= !g.hidden && g.pos.distanceToSquared(player.pos) < 300 && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
   const s = level.movers.shadow;
   // on modest machines every other picture keeps the shadows of the last one
   s.needsUpdate = on && (pacer.look > 2 || shown_ % 2 === 0 || !s.intensity);
   s.intensity = on ? 1 : 0;
-  if (on) level.follow(player.pos);
-  ghost?.show(player, dt, on);
+  if (on) level.follow(who);
+  ghost?.show(player, dt, on && !film);
   level.tick(clock, cam);
   things.show(cam.position);
   singles.show();
   shown_++;
-  for (const g of guards) g.show(cam.position, on, shown_, world);
+  if (!film || film.live) for (const g of guards) g.show(cam.position, on, shown_, world);
   lens.render(scene, cam, clock, dt);
 }
 
@@ -829,13 +849,13 @@ function loop(t: number) {
   // nobody looks at a room behind a picture, least of all a small computer
   if (menu.covers) { stale = true; return; }
   const paused = menu.visible && state === 'play';
-  if (paused && !stale) return;
+  if ((paused || film?.halted) && !stale) return;
   stale = false;
   const dt = Math.min(pacer.snap(raw), 0.05);
   // the hand first, so that the picture shows where it is now
   const turn = mouse.take(t, raw * 1000);
   if (playing() && (turn.x || turn.y)) { if (chart.open) chart.point(turn.x, turn.y); else player.look(turn.x, turn.y); }
-  if (!paused) { step(dt); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
+  if (!paused && !film?.halted) { step(dt, Math.min(raw, 0.25)); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
   watch.begin();
   draw(dt);
   watch.end();
@@ -988,7 +1008,10 @@ async function visit(m: MissionDef | null) {
     addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
     requestAnimationFrame(loop);
   }
+  kept = new Set(asked);
   if (next) tidy(asked);
+  // who has not heard the story yet will hear it now
+  if (m && SHOTS[m.id] && !save.films.includes(m.id)) await cutting(m.id);
   press.rest();
   lens.cut();
   ready = true;
@@ -1128,15 +1151,88 @@ function trail(id = '', steps: number, over = false) {
   save.trails[id] = { s: Math.max(steps, t?.s ?? 0), r: t?.r ?? 0, ...(over ? { over } : {}) };
   if (k.length > 24) delete save.trails[k[0]];
 }
-/** Starts the round. */
-function enter(m: MissionDef | null, from?: Keep) {
+// ---- the stories
+/** What had been drawn by lot when the story was told stays as it was, since the story may have shown some of it. */
+let told: Secret | null = null;
+/** What only a story needs, by mission. It is let go again when the story is over. */
+const extras = new Map<string, Promise<void>>();
+const roll = new Map<string, GLTF>();
+let videos: Record<string, string> | null = null;
+/** Fetches the people and things of a story that the mission itself does not have. */
+function cutting(id: string) {
+  let p = extras.get(id);
+  if (!p) extras.set(id, (p = Promise.all([...new Set(NEEDS[id] ?? [])].map(async (path) => { roll.set(path, await fetchModel(path)); })).then(async () => { videos ??= await fetch(`${BASE}filmes/filmes.json`).then((r) => r.json()).catch(() => ({})); })));
+  return p;
+}
+function studio(): Studio {
+  const model = (path: string) => { const g = roll.get(path); if (!g) throw new Error(`the story did not ask for ${path}`); return g; };
+  return {
+    scene, cam, lens, level, fx, snd, lamp: player.spot, base: BASE,
+    person: (n, probe, face) => { const src = model('people/' + n), man = dress(clone(src.scene), material(src, probe, { weave: true, lift: false, face })), far = lods.attach(man, n); caster(man); return { man, far }; },
+    thing: (n, probe) => { const src = model('props/' + n), o = dress(src.scene.clone(), material(src, probe, { metal: true })), far = lighter(o, n); caster(o); return { o, far }; },
+    veil: (names) => things.veil(names), door: (a, b) => things.pass(a, b), secret: { ...secret }, road: (level.data.road as [number, number, number][] | undefined) ?? [],
+  };
+}
+/** Tells the story of a mission, and then goes on. The first time it has to be heard to its end. */
+async function tell(m: MissionDef, then: (left: boolean) => void) {
+  if (film) return;
+  snd.start();
+  snd.volume(save.vol);
+  capture();
+  const veil = document.createElement('div');
+  veil.className = 'film wait';
+  document.body.append(veil);
+  menu.close();
+  hud.root.hidden = true;
+  await cutting(m.id);
+  const { spot, gun, rig } = player, home = [spot.color.getHex(), spot.penumbra] as const;
+  scene.add(spot, spot.target);
+  gun.visible = rig.root.visible = false;
+  const over = (left: boolean) => {
+    film = null;
+    f.dispose();
+    gun.add(spot, spot.target);
+    spot.color.setHex(home[0]);
+    spot.penumbra = home[1];
+    fx.light.color.setHex(0xffb066);
+    fx.light.distance = 14;
+    fx.light.intensity = 0;
+    cam.up.set(0, 1, 0);
+    state = 'menu';
+    snd.sources(level.data.sources ?? [], level.big && !!level.flora && level.data.green === undefined && m.map === 'maiombe');
+    snd.music(level.data.music ?? null);
+    things.veil(null);
+    actors.visible = things_.visible = yard.visible = true;
+    if (!left && !save.films.includes(m.id)) { save.films.push(m.id); store(save); }
+    extras.delete(m.id);
+    for (const path of NEEDS[m.id] ?? []) roll.delete(path);
+    tidy(new Set([...cache.keys()].filter((k) => !(NEEDS[m.id] ?? []).includes(k) || kept.has(k))));
+    lens.cut();
+    told = { ...secret };
+    then(left);
+    told = null;
+  };
+  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
+  f.resumed = () => { if (!locked()) capture(); };
+  // every shader before the first picture, so that no cut has to wait
+  for (const s of f.stages) s.group.visible = true;
+  await lens.compile(scene, cam);
+  for (const s of f.stages) s.group.visible = false;
+  film = f;
+  state = 'film';
+  f.start();
+  veil.remove();
+}
+/** Starts the round. `story`: tell what led to it first. */
+function enter(m: MissionDef | null, from?: Keep, story = false) {
   if (!ready || def !== m) return;
+  if (story && m && SHOTS[m.id]) return void tell(m, (left) => { if (left) quit(); else enter(m); });
   snd.start();
   snd.volume(save.vol);
   reset();
   hud.base = null;
   if (def) {
-    stage(from?.secret);
+    stage(from?.secret ?? told ?? undefined);
     if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
     if (from?.local) mission!.local?.load?.(from.local);
     safeAt = from?.time ?? 0;
@@ -1222,7 +1318,7 @@ function pause() {
   stale = true;
 }
 document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
-document.addEventListener('pointerlockchange', () => { if (locked()) { drag = false; lockedAt = performance.now(); } else if (!drag) pause(); });
+document.addEventListener('pointerlockchange', () => { if (locked()) { drag = false; lockedAt = performance.now(); if (film?.halted) film.halt(false); } else if (film) film.halt(true); else if (!drag) pause(); });
 let lockedAt = -1e9, turned = 0, quick = 0, movedAt = 0, byPointer = -1e9;
 function moved(e: MouseEvent) {
   if (!(locked() || drag) || !playing() || e.timeStamp - lockedAt < 40) return;
@@ -1245,9 +1341,9 @@ addEventListener('mousedown', (e) => { if (menu.visible) return; if (chart.open 
 addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
 addEventListener('wheel', (e) => { if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (drag) pause(); });
+addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (film) film.halt(true); else if (drag) pause(); });
 addEventListener('keydown', (e) => {
-  if (menu.visible) return;
+  if (menu.visible || film) return;
   if (e.code === 'Escape' && drag) return pause();
   if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH', 'Backspace'].includes(e.code)) e.preventDefault();
   if (riddle.open) { if (!e.repeat || e.code === 'Backspace') riddle.key(e.code); return; }
@@ -1276,4 +1372,4 @@ addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); els
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

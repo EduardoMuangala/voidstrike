@@ -307,6 +307,9 @@ export class Sound {
       else if (d.kind === 'vento') { const w = loop(g, 'bandpass', 420, 0.7, 0.34), l = osc(w.g.gain as unknown as AudioNode, 'sine', 0.13, 0.20), h = loop(g, 'bandpass', 1500, 1.6, 0.07), k = osc(h.b.frequency as unknown as AudioNode, 'sine', 0.21, 420); run.push(w.s, l.s, h.s, k.s); }
       else if (d.kind === 'agua') run.push(loop(g, 'bandpass', 2600, 0.6, 0.20).s, loop(g, 'bandpass', 820, 0.8, 0.16).s);
       else if (d.kind === 'grilos') { const n = osc(g, 'sine', 4300, 0.05), m = osc(n.g.gain as unknown as AudioNode, 'square', 19, 0.045); run.push(n.s, m.s); }
+      else if (d.kind === 'gente') { const w = loop(g, 'bandpass', 520, 1.1, 0.34), l = osc(w.g.gain as unknown as AudioNode, 'sine', 0.37, 0.14), q = loop(g, 'bandpass', 1350, 1.6, 0.10), m = osc(q.g.gain as unknown as AudioNode, 'sine', 0.83, 0.07); run.push(w.s, l.s, q.s, m.s); }
+      else if (d.kind === 'projetor') { const w = loop(g, 'bandpass', 2300, 1.1, 0.10), l = osc(w.g.gain as unknown as AudioNode, 'square', 24, 0.10); run.push(w.s, l.s, osc(g, 'triangle', 48, 0.05).s); }
+      else if (d.kind === 'chuva') run.push(loop(g, 'bandpass', 2100, 0.35, 0.40).s);
       else if (d.kind === 'fogo') run.push(loop(g, 'lowpass', 340, 0.5, 0.30).s, loop(g, 'highpass', 4200, 0.5, 0.03).s);
       this.around.push({ kind: d.kind, at: new THREE.Vector3(...d.at), r: d.r, g, lp, pan, on: true, stop: () => { for (const s of run) try { s.stop(); } catch { /* never started */ } g.disconnect(); } });
     }
@@ -323,6 +326,7 @@ export class Sound {
     if (kind === 'galo') { const o = this.out(at, r * 0.7, 0.55); for (const [t, l, a, b] of [[0, 0.13, 620, 760], [0.20, 0.13, 760, 820], [0.38, 0.62, 860, 640], [1.02, 0.34, 640, 470]]) { this.tone(o, t, l, 0.5, a, b, 'sawtooth'); this.hiss(o, t, l, 0.16, 'bandpass', a * 2.6, b * 2.4, 5); } }
     else if (kind === 'bois') { const o = this.out(at, r * 0.6, 0.7), f = 104 + Math.random() * 30; this.tone(o, 0, 1.5, 0.6, f * 0.86, f, 'sawtooth'); this.hiss(o, 0, 1.4, 0.24, 'lowpass', 420, 300, 2); }
     else if (kind === 'gaivotas') { const o = this.out(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 40, 12, (Math.random() - 0.5) * 20)), r * 0.7, 0.4); for (let i = 0; i < 4 + Math.random() * 4; i++) this.tone(o, i * 0.24, 0.17, 0.4, 1350, 880, 'sawtooth'); }
+    else if (kind === 'relogio') { const o = this.out(at, r * 0.7, 0.5); this.click_(o, 0, 2300); this.tone(o, 0, 0.05, 0.10, 900, 700, 'triangle'); }
     else if (kind === 'navio') { const o = this.out(at, r, 0.8); for (const f of [98, 147.5, 196]) this.tone(o, 0, 2.6, 0.34, f, f * 0.995, 'sawtooth'); this.hiss(o, 0, 2.6, 0.12, 'lowpass', 500, 380); }
   }
   /** Stops or starts one kind, such as the saw when the power goes. */
@@ -339,7 +343,7 @@ export class Sound {
       const d = s.at.clone().sub(this.ear), l = d.length(), k = s.on ? Math.max(0, 1 - l / s.r) : 0;
       s.g.gain.setTargetAtTime(k * k * 0.75, t, 0.12);
       if (k > 0) { s.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, d.dot(this.right) / (l + 1.5))), t, 0.08); s.lp.frequency.setTargetAtTime((wall(s.at) ? 700 : 9000) * (0.35 + 0.65 * k), t, 0.15); }
-      if (k > 0.05 && (s.next = (s.next ?? 2 + Math.random() * 9) - dt) < 0) { s.next = 14 + Math.random() * 26; this.voiceOf(s.kind, s.at, s.r); }
+      if (k > 0.05 && (s.next = (s.next ?? (s.kind === 'relogio' ? 0.4 : 2 + Math.random() * 9)) - dt) < 0) { s.next = s.kind === 'relogio' ? 1 : 14 + Math.random() * 26; this.voiceOf(s.kind, s.at, s.r); }
       if (s.kind === 'fogo' && k > 0.2 && Math.random() < dt * 7) this.hiss(s.g, 0, 0.02, 1.4, 'bandpass', 1500 + Math.random() * 3000, 900, 2);
     }
     if (!this.wild.on || (this.wild.t -= dt) > 0) return;
@@ -411,6 +415,13 @@ export class Sound {
   async reel(name: string, url: string, at: Reel['at']) {
     if (this.reels.has(name)) return;
     this.reels.set(name, { data: await (await fetch(url)).arrayBuffer(), at });
+  }
+  /** For the stories: the way out past the small microphone. */
+  get desk() { return this.ac ? { ac: this.ac, out: this.master } : null; }
+  /** A recorded line as it lies in the file. */
+  clip(who: string, text: string) {
+    for (const r of this.reels.values()) { const q = r.at[`${who}|${text}`]; if (q?.[1]) return { data: r.data.slice(q[0], q[0] + q[1]), secs: q[2], words: q[3] ?? '' }; }
+    return null;
   }
   /** Forgets all recordings. */
   hush() { this.reels.clear(); this.ready.clear(); }

@@ -4,7 +4,7 @@
                 Case of Angolan Kuduro" (Humboldt-Universitaet zu Berlin, 2021): the sparse Zaire pattern that opens a song, and the Soca pattern
                 with its five-stroke drum melody that people dance to. The words are those of the taxi driver of the first mission.
   semba         a semba for two guitars, bass, congas and a dikanza that never stops
-  mukixi        the dance of the mask: two thumb pianos, a marimba, drums, a bell and hands. `calma` and `festa` are its two halves, for the stories
+  mukixi        the dance of the mask: two thumb pianos, a marimba, drums, a bell and hands. `calma` and `festa` are its two halves, for the stories, and `tensao` is what is left when nobody dances
 Every sound is made here from sines, noise and plucked delay lines."""
 import json, os, subprocess, sys
 import numpy as np
@@ -96,6 +96,7 @@ def master(x, out, n, name, rate, loud=-14., head=.02, tail=2.5):
     x, d = balance(filt(x[:, :n + SR], 'high', 34)); x = x[:, :n]; x = x * 10 ** ((loud - loudness(x)) / 20)
     for _ in range(2): x = limit(x); x = x * 10 ** (np.clip(loud - loudness(x), -3, 3) / 20)
     x = np.clip(limit(x), -.89, .89); a, b = int(head * SR), int(tail * SR)
+    if not a and not b: x = np.concatenate([x, x[:, :int(.4 * SR)]], 1)  # a little more than a round, so that it can be cut where no player adds silence
     if a: x[:, :a] *= np.linspace(0, 1, a)
     if b: x[:, -b:] *= np.linspace(1, 0, b) ** 1.5
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-ar', '44100', os.path.join(out, name + '.mp3')], stdin=subprocess.PIPE); p.communicate(x.T.astype('f4').tobytes()); print(name, round(n / SR, 1), 's', os.path.getsize(os.path.join(out, name + '.mp3')) // 1024, 'KB  LUFS', round(float(loudness(x)), 1), ' pico', round(float(np.abs(x).max()), 2), ' EQ', d.tolist()); return x
@@ -212,7 +213,7 @@ def mukixi(out, part='tudo'):
     low = [[(1, 57), (3, 64), (4, 60), (6, 67), (7, 57), (9, 64), (10, 62), (11, 60), (12, 55)], [(1, 55), (3, 62), (4, 59), (6, 67), (7, 55), (9, 62), (10, 60), (11, 59), (12, 55)], [(1, 53), (3, 60), (4, 57), (6, 64), (7, 53), (9, 60), (10, 62), (11, 60), (12, 57)], [(1, 57), (3, 64), (4, 60), (6, 67), (7, 57), (9, 64), (10, 69), (11, 67), (12, 64)]]
     high = [[(2, 72), (5, 76), (8, 74), (11, 72)], [(2, 71), (5, 74), (8, 74), (11, 71)], [(2, 72), (5, 69), (8, 72), (11, 74)], [(2, 76), (5, 79), (8, 76), (11, 74)]]
     song = [[(1, 76), (4, 79), (6, 76), (7, 74), (10, 72)], [(1, 74), (4, 71), (7, 67)], [(1, 72), (4, 74), (6, 72), (7, 69), (10, 65)], [(1, 69), (4, 72), (7, 76)]]
-    calm, feast = part in ('tudo', 'calma'), part in ('tudo', 'festa')
+    calm, feast, tense = part in ('tudo', 'calma'), part in ('tudo', 'festa'), part == 'tensao'
     for b in range(bars):
         k = b % 4; late = loop or b >= 4; dance = (loop or 8 <= b < 32); end = not loop and b >= 32
         if calm:
@@ -227,11 +228,18 @@ def mukixi(out, part='tudo'):
             if loop or b >= 16: [D.put('pal', clap(.22, 1150), at(b, s) + rng.normal(0, .006), .26, p) for s in (1, 4, 7, 10) for p in (-.5, .45)]
             if (loop and b % 4 in (1, 3)) or (not loop and b >= 16 and k in (1, 3)): D.put('voz', people((57, 64) if k == 1 else (60, 64, 69), q * 5.4), at(b, 1), .55); D.put('voz', people((55, 62) if k == 1 else (57, 64), q * 4.6), at(b, 7), .5)
             if loop or b >= 8: [D.put('fer', shaker(.09, .03, 5200), at(b, s), .26, .5) for s in range(1, 13) if s % 3 != 2]
+        if tense:
+            # a drum like a heart, a low string that swells, and now and then a tongue of iron
+            for s, v in ((1, .95), (3, .55), (7, .80), (9, .46)): D.put('ton', drum(58, .8, .22, True, .03), at(b, s), v)
+            D.put('pad', pad((33, 40, 45) if k != 2 else (32, 39, 44), bar * 1.2), at(b, 1), .62)
+            for s in (1, 4, 7, 10): D.put('fer', shaker(.06, .02, 7000) if s != 7 else rim(), at(b, s), .16, .4)
+            for s, m in {0: ((7, 69),), 1: ((4, 76), (6, 75)), 2: ((10, 68),), 3: ((1, 69), (8, 64))}[k]: D.put('kis', kissange(m, 2.2, .8, .22), at(b, s), .34, -.3 if s < 7 else .3)
+            if k == 3: D.put('kis', kissange(81, 2.4, .5, .3), at(b, 11), .22, .1)
     g = D.bus; z = np.zeros((2, D.n + SR * 4), 'f4'); b = lambda n: g.get(n, z); H = room(2.6, 4600, 180); mix = b('kis') + b('mar') + b('pad') + b('ton') * .9 + b('fer') + b('pal') + b('voz') * .9; mix = mix + verb(b('kis') * .55 + b('mar') * .7 + b('ton') * .30 + b('fer') * .35 + b('pal') * .6 + b('voz') * 1.1, H) * .62
     if loop: mix[:, :SR * 4] += mix[:, D.n:D.n + SR * 4]  # what rings on at the end belongs to the beginning
-    return master(mix, out, D.n, 'mukixi' if not loop else part, '112k' if not loop else '80k', {'tudo': -15., 'calma': -18., 'festa': -15.}[part], 0 if loop else .5, 0 if loop else 5.)
+    return master(mix, out, D.n, 'mukixi' if not loop else part, '112k' if not loop else '80k', {'tudo': -15., 'calma': -18., 'festa': -15., 'tensao': -18.}[part], 0 if loop else .5, 0 if loop else 5.)
 
-SONGS = dict(candongueiro=candongueiro, semba=semba, mukixi=mukixi, calma=lambda o: mukixi(o, 'calma'), festa=lambda o: mukixi(o, 'festa'))
+SONGS = dict(candongueiro=candongueiro, semba=semba, mukixi=mukixi, calma=lambda o: mukixi(o, 'calma'), festa=lambda o: mukixi(o, 'festa'), tensao=lambda o: mukixi(o, 'tensao'))
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
     for n in sys.argv[2:] or SONGS: SONGS[n](sys.argv[1])

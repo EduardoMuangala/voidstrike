@@ -171,6 +171,8 @@ export class Body {
   kit: Partial<Record<Thing, THREE.Object3D>> = {};
   /** Is anybody close enough to see his hands? */
   close = false;
+  /** Hands that somebody else puts somewhere: a point in the space of the rig, how much of the way there, and which way the elbow goes. */
+  reach: Partial<Record<Side, { at: THREE.Vector3; k: number; pole?: THREE.Vector3; hold?: Hold }>> = {};
   constructor(rig: Rig) { this.rig = rig; this.digits = new Digits(rig.root); }
 
   /** Time passes and feet move on, seen or not. */
@@ -275,6 +277,8 @@ export class Body {
       }
       if (jab > 0.01 && h) { to(1, sg * 0.10, -0.10, 0.24, hr, H, sg * 0.7, -0.9, -0.1); if (sd === 'R') to(jab, -0.02, -0.02, 0.56, hr, H, -0.7, -0.6, 0); }
       to(s.held, sg * 0.05, -0.085 + tr, 0.13, hr, H, sg * 0.8, -0.7, 0.3);
+      const led = this.reach[sd];
+      if (led && led.k > 0) { at.lerp(led.at, led.k); if (led.pole) pole.lerp(led.pole, led.k); if (led.k > 0.5) { grasp = null; hold = led.hold ?? HOLDS.easy; } }
       r.limb('arm' + sd, 'fore' + sd, 'hand' + sd, at, pole);
       r.rot['hand' + sd].copy(r.rot['fore' + sd]);
       const G = grasp as { q: THREE.Quaternion; e: number; o: THREE.Object3D; g: Clasp; oq: THREE.Quaternion } | null;
@@ -285,7 +289,7 @@ export class Body {
         G.o.quaternion.copy(hq).multiply(R().copy(G.q).invert()).multiply(G.oq);
         G.o.position.copy(r.at['hand' + sd]).add(T().addScaledVector(F.f, c[0]).addScaledVector(F.t, c[1]).addScaledVector(F.b, c[2]).applyQuaternion(hq)).sub(T().copy(G.g.p).applyQuaternion(G.o.quaternion));
       }
-      if (this.close && this.digits.any) this.digits.set(sd, G ? hold : h ? (h.up > 0.4 ? HOLDS.open : h.throat > 0.4 || h.carry > 0.4 ? HOLDS.hook : h.work > 0.4 ? HOLDS.glass : jab > 0.05 ? HOLDS.fist : h.talk > 0.4 ? (Math.sin(this.t * 2.1 + this.own * 9 + sg) > 0 ? HOLDS.open : HOLDS.easy) : HOLDS.easy) : HOLDS.fist, 0.25);
+      if (this.close && this.digits.any) this.digits.set(sd, G || (led && led.k > 0.5) ? hold : h ? (h.up > 0.4 ? HOLDS.open : h.throat > 0.4 || h.carry > 0.4 ? HOLDS.hook : h.work > 0.4 ? HOLDS.glass : jab > 0.05 ? HOLDS.fist : h.talk > 0.4 ? (Math.sin(this.t * 2.1 + this.own * 9 + sg) > 0 ? HOLDS.open : HOLDS.easy) : HOLDS.easy) : HOLDS.fist, 0.25);
     }
     for (const k in this.kit) { const o = this.kit[k as Thing]!; o.visible = this.close && !!h && h[k as Thing] > 0.3; }
 

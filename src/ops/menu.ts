@@ -15,10 +15,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; level: string; climbed: boolean; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, level: 'medio', climbed: false, run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, level: 'medio', climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -53,7 +53,9 @@ export type Page = 'inicio' | 'missoes' | 'ranking' | 'conta' | 'missao' | 'aber
 export interface Calls {
   /** Loads the place of a mission (or the training floor) and says when it is ready. */
   prepare(m: MissionDef | null): Promise<void>;
-  enter(m: MissionDef | null, from?: Keep): void;
+  enter(m: MissionDef | null, from?: Keep, story?: boolean): void;
+  /** Tells the story of a mission once more. */
+  story(m: MissionDef): void;
   resume(): void;
   restart(): void;
   quit(): void;
@@ -297,7 +299,7 @@ export class Menu {
     this.from = [...this.files];
     this.part = 0;
     this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; say(text); b.focus({ preventScroll: true }); }, (e) => { console.error(e); if (t === this.ticket) say('Não deu para carregar'); });
-    b.onclick = () => this.calls.enter(m, from);
+    b.onclick = () => this.calls.enter(m, from, !from);
     return b;
   }
 
