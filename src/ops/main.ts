@@ -78,7 +78,8 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(86, 1, NEAR, FAR);
 const snd = new Sound();
 /** Half of all computers have no memory to spare, and what the graphics take is missing everywhere else. */
-const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, press = new Press(renderer);
+const pocket = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const memory = pocket ? 4 : (navigator as { deviceMemory?: number }).deviceMemory ?? 8, press = new Press(renderer);
 press.fine = memory > 4;
 // drawing without a card takes long to pack them, and most checks do not look at that
 if (import.meta.env.DEV && location.search.includes('cru')) press.ok = false;

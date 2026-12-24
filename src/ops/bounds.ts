@@ -33,7 +33,7 @@ export const BOUNDS: Record<string, Bounds> = {
     say: ['Para esse lado não se passa. O porto acaba aí.', 'Daí para a frente não há nada para ti. Volta para trás.'],
   },
   maiombe: {
-    areas: [box(14, 50, -77, -46), way(7, [8.5, -75], [8.5, -44]), way(7.5, [8.5, -54], [-10, -53], [-30, -37], [-35, -30]), way(6, [-35, -34], [-35, -1]), way(7.5, [-35, -34], [-53, -50], [-53, -75]), box(-62.5, -43.5, -66, -47.5), box(-46.5, 34, -1, 54.5), box(-19, -5, -6, 2), box(10, 53, 45, 68), box(28, 51, 14, 46), box(14, 36, -12.5, 3), way(6, [45, 10], [28, 14])],
+    areas: [box(14, 50, -77, -46), way(7, [8.5, -75], [8.5, -44]), way(7.5, [8.5, -54], [-10, -53], [-30, -37], [-35, -30]), way(6, [-35, -34], [-35, -1]), way(7.5, [-35, -34], [-53, -50], [-53, -75]), box(-62.5, -43.5, -66, -47.5), box(-46.5, 34, -1, 54.5), box(-19, -5, -6, 2), box(10, 53, 45, 68), box(28, 51, 14, 46), box(14, 36, -12.5, 3), box(23, 46, -40, -9), way(6, [45, 10], [28, 14])],
     trails: 5, edge: (_x, z) => (z > -27 && z < -2 ? 'nada' : 'mato'),
     say: ['Para aí é mato cerrado. Nem os da equipa lá entram.', 'Sem trilho, na mata, ninguém volta. Procura outro caminho.'],
   },

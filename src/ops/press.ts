@@ -2,10 +2,11 @@ import * as THREE from 'three';
 
 /**
  * Presses pictures while they load, so that they take a quarter of the memory on the graphics card, or less. The files stay
- * small and common; the card itself packs every square of 4x4 pixels into 16 bytes (BC7, mode 6): two colours and, for each
- * pixel, one of sixteen steps between them. Computers whose graphics share the memory with everything else need this most.
+ * small and common; the card itself packs every square of 4x4 pixels into 16 bytes: two colours and, for each pixel, one of some
+ * steps between them. Cards of computers read this as BC7 (mode 6, sixteen steps), those of telephones and tablets as ASTC (eight steps, or four
+ * where the picture has holes). Whatever shares its memory with everything else needs this most.
  */
-const SRGB = 0x8e8d, PLAIN = 0x8e8c;
+interface Kind { need: string; srgb: number; plain: number; tail: string }
 const VS = '#version 300 es\nvoid main(){ gl_Position = vec4( vec2( gl_VertexID & 1, gl_VertexID >> 1 ) * 4. - 1., 0., 1. ); }';
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -16,6 +17,7 @@ void ends( vec4 e, out vec4 q, out float p ) {
   p = dot( da * da, k ) < dot( db * db, k ) ? 0. : 1.; q = p < .5 ? a : b;
 }
 void main() {
+  bool holes = clear > .5; float STEPS = LEVELS;
   vec4 c[ 16 ], m = vec4( 0. ), lo = vec4( 255. ), hi = vec4( 0. ); vec2 at = floor( gl_FragCoord.xy ) * 4. + .5;
   for ( int i = 0; i < 16; i++ ) {
     vec4 v = textureLod( t, min( ( at + vec2( i & 3, i >> 2 ) ) * px, 1. - px * .5 ), lod );
@@ -34,10 +36,13 @@ void main() {
   // which step each pixel takes, and then the two colours that suit these steps best
   for ( int k = 0; k < 2; k++ ) {
     vec4 d = e1 - e0, X = vec4( 0. ), Y = vec4( 0. ); float dd = dot( d, d ), A = 0., B = 0., D = 0.; if ( dd < 1. ) break;
-    for ( int i = 0; i < 16; i++ ) { float w = floor( clamp( dot( c[ i ] - e0, d ) / dd, 0., 1. ) * 15. + .5 ) / 15., v = 1. - w; A += v * v; B += v * w; D += w * w; X += c[ i ] * v; Y += c[ i ] * w; }
+    for ( int i = 0; i < 16; i++ ) { float w = floor( clamp( dot( c[ i ] - e0, d ) / dd, 0., 1. ) * STEPS + .5 ) / STEPS, v = 1. - w; A += v * v; B += v * w; D += w * w; X += c[ i ] * v; Y += c[ i ] * w; }
     float det = A * D - B * B; if ( det < .001 ) break;
     e0 = clamp( ( X * D - Y * B ) / det, 0., 255. ); e1 = clamp( ( Y * A - X * B ) / det, 0., 255. );
   }
+  PACK
+}`;
+const BC7: Kind = { need: 'EXT_texture_compression_bptc', srgb: 0x8e8d, plain: 0x8e8c, tail: `
   vec4 q0, q1; float p0, p1; ends( e0, q0, p0 ); ends( e1, q1, p1 );
   vec4 r0 = q0 * 2. + p0, d = q1 * 2. + p1 - r0; float dd = max( dot( d, d ), 1e-6 ), flip = 0.; uint n[ 16 ];
   for ( int i = 0; i < 16; i++ ) {
@@ -49,8 +54,20 @@ void main() {
   uvec4 a0 = uvec4( flip > .5 ? q1 : q0 ), a1 = uvec4( flip > .5 ? q0 : q1 ); uint b0 = uint( flip > .5 ? p1 : p0 ), b1 = uint( flip > .5 ? p0 : p1 );
   o = uvec4( 64u | a0.r << 7 | a1.r << 14 | a0.g << 21 | a1.g << 28, a1.g >> 4 | a0.b << 3 | a1.b << 10 | a0.a << 17 | a1.a << 24 | b0 << 31,
     b1 | n[ 0 ] << 1 | n[ 1 ] << 4 | n[ 2 ] << 8 | n[ 3 ] << 12 | n[ 4 ] << 16 | n[ 5 ] << 20 | n[ 6 ] << 24 | n[ 7 ] << 28,
-    n[ 8 ] | n[ 9 ] << 4 | n[ 10 ] << 8 | n[ 11 ] << 12 | n[ 12 ] << 16 | n[ 13 ] << 20 | n[ 14 ] << 24 | n[ 15 ] << 28 );
-}`;
+    n[ 8 ] | n[ 9 ] << 4 | n[ 10 ] << 8 | n[ 11 ] << 12 | n[ 12 ] << 16 | n[ 13 ] << 20 | n[ 14 ] << 24 | n[ 15 ] << 28 );` };
+const ASTC: Kind = { need: 'WEBGL_compressed_texture_astc', srgb: 0x93d0, plain: 0x93b0, tail: `
+  vec4 q0 = clamp( floor( e0 + .5 ), 0., 255. ), q1 = clamp( floor( e1 + .5 ), 0., 255. );
+  // the darker colour comes first, or the card would read the two in another way
+  if ( q0.r + q0.g + q0.b > q1.r + q1.g + q1.b ) { vec4 x = q0; q0 = q1; q1 = x; }
+  if ( ! holes ) q0.a = q1.a = 255.;
+  uvec4 u = uvec4( q0 ), v = uvec4( q1 ); vec4 d = q1 - q0; float dd = max( dot( d, d ), 1e-6 ); int B = holes ? 2 : 3; uint w3 = 0u, w2 = 0u;
+  // the steps stand at the end of the sixteen bytes and are written backwards
+  for ( int i = 0; i < 16; i++ ) {
+    uint k = uint( floor( clamp( dot( ( c[ i ] - q0 ) * vec4( 1., 1., 1., holes ? 1. : 0. ), d ) / dd, 0., 1. ) * STEPS + .5 ) );
+    for ( int b = 0; b < B; b++ ) if ( ( ( k >> b ) & 1u ) == 1u ) { int s = B * i + b; if ( s < 32 ) w3 |= 1u << ( 31 - s ); else w2 |= 1u << ( 63 - s ); }
+  }
+  uint E = u.r | v.r << 8 | u.g << 16 | v.g << 24, F = u.b | v.b << 8; if ( holes ) F |= u.a << 16 | v.a << 24;
+  o = uvec4( ( holes ? 66u | 12u << 13 : 83u | 8u << 13 ) | E << 17, E >> 15 | F << 17, F >> 15 | w2, w3 );` };
 type Image = TexImageSource & { width: number; height: number };
 const levels = (w: number, h: number) => Math.floor(Math.log2(Math.max(w, h))) + 1;
 
@@ -62,6 +79,8 @@ export class Press {
   fine = true;
   /** Can this card do it, and does what comes out look like what went in? */
   ok = false;
+  /** The name of what they are packed as. */
+  get form() { return !this.ok ? 'nenhuma' : this.kind === BC7 ? 'BC7' : 'ASTC'; }
   /** Bytes that the pictures take now, and that they would have taken. */
   bytes = 0;
   raw = 0;
@@ -73,18 +92,21 @@ export class Press {
   private out: WebGLTexture | null = null;
   private pbo: WebGLBuffer | null = null;
   private vao: WebGLVertexArrayObject | null = null;
+  /** Which of the two ways of packing this card can read. */
+  private kind: Kind | null = null;
   constructor(r: THREE.WebGLRenderer) {
     this.r = r;
     this.gl = r.getContext() as WebGL2RenderingContext;
-    try { this.ok = this.build() && this.check(); } catch { this.ok = false; }
+    for (const k of [BC7, ASTC]) { if (this.ok) break; try { this.kind = k; this.ok = this.build(k) && this.check(); } catch { this.ok = false; } }
     r.resetState();
   }
 
-  private build() {
+  private build(kind: Kind) {
     const gl = this.gl;
-    if (!gl.getExtension('EXT_texture_compression_bptc')) return false;
+    if (!gl.getExtension(kind.need)) return false;
+    const text = FS.replace('LEVELS', kind === BC7 ? '15.' : 'holes ? 3. : 7.').replace('PACK', kind.tail);
     const p = (this.prog = gl.createProgram()!);
-    for (const [k, t] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) { const s = gl.createShader(k)!; gl.shaderSource(s, t); gl.compileShader(s); gl.attachShader(p, s); gl.deleteShader(s); }
+    for (const [k, t] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, text]] as const) { const s = gl.createShader(k)!; gl.shaderSource(s, t); gl.compileShader(s); gl.attachShader(p, s); gl.deleteShader(s); }
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
     for (const n of ['t', 'px', 'lod', 'gamma', 'clear']) this.at[n] = gl.getUniformLocation(p, n);
@@ -123,7 +145,7 @@ export class Press {
     const src = this.upload(n, n, 1, false, () => gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, d));
     const t = gl.createTexture(), fb = gl.createFramebuffer(), plain = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, PLAIN, n, n);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, this.kind!.plain, n, n);
     this.squeeze(src, n, n, 0, false, false, t!, gl.TEXTURE_2D, 0, 0);
     // drawn once more, by the simplest means there are
     const p = gl.createProgram()!;
@@ -168,7 +190,7 @@ export class Press {
 
   /** Packs one size of `src` into one size (and layer) of `to`. */
   private squeeze(src: WebGLTexture, w: number, h: number, lod: number, srgb: boolean, clear: boolean, to: WebGLTexture, kind: number, level: number, layer: number) {
-    const gl = this.gl, bw = Math.ceil(w / 4), bh = Math.ceil(h / 4), f = srgb ? SRGB : PLAIN, n = bw * bh * 16;
+    const gl = this.gl, bw = Math.ceil(w / 4), bh = Math.ceil(h / 4), f = srgb ? this.kind!.srgb : this.kind!.plain, n = bw * bh * 16;
     this.table(Math.max(bw, bh));
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);
     gl.useProgram(this.prog);
@@ -230,7 +252,7 @@ export class Press {
 
   /** The room for it, with the way in which it is read. */
   private room(kind: number, n: number, srgb: boolean, w: number, h: number, d: number, t: THREE.Texture) {
-    const gl = this.gl, to = gl.createTexture()!, f = this.ok ? (srgb ? SRGB : PLAIN) : srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, wrap = (k: number) => (k === THREE.RepeatWrapping ? gl.REPEAT : k === THREE.MirroredRepeatWrapping ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
+    const gl = this.gl, to = gl.createTexture()!, f = this.ok ? (srgb ? this.kind!.srgb : this.kind!.plain) : srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, wrap = (k: number) => (k === THREE.RepeatWrapping ? gl.REPEAT : k === THREE.MirroredRepeatWrapping ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(kind, to);
     if (kind === gl.TEXTURE_2D) gl.texStorage2D(kind, n, f, w, h); else gl.texStorage3D(kind, n, f, w, h, d);
