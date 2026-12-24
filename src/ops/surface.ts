@@ -210,6 +210,8 @@ export const FACE = `
       transformed.yz -= vec2( .0085, .0032 ) * d; vGap = vec2( low, inn );
     }
   }`;
+/** Brown skin keeps its warmth under a pale sky. */
+const WARM = 'diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( .30, .59, .11 ) ) ), diffuseColor.rgb, 1. + .24 * smoothstep( 1.5, 2.6, diffuseColor.r / ( diffuseColor.b + 1e-3 ) ) );';
 /** Between the lips it is dark, and the upper teeth show when the mouth is wide open. */
 export const MOUTH = `
   if ( uFace.y > .02 && vGap.y > .01 ) {
@@ -233,11 +235,12 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     s.fragmentShader = s.fragmentShader
       // the sensor lifts dark kit out of the murk
       .replace('#include <map_fragment>', `vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>\n${o.tint ? 'diffuseColor.rgb *= orm.b > .75 ? uTint[ 0 ] : orm.b > .25 ? uTint[ 1 ] : vec3( 1. );' : ''}
-        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}${o.face ? MOUTH : ''}`)
+        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}${o.face ? WARM + MOUTH : ''}`)
       .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment))
       // cloth uses the metal channel to say which parts take the uniform's colour
       .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
-      .replace('#include <aomap_fragment>', orm(CH.aomap_fragment))
+      // skin and cloth give back little of the sky, or a dark face turns to ash. The eyes keep a glint, but not so much that they look blind
+      .replace('#include <aomap_fragment>', orm(CH.aomap_fragment) + (o.face ? '\nreflectedLight.indirectSpecular *= .38;' : ''))
       .replace(RE_PROBE, `${RE_PROBE}
           { vec3 wn = inverseTransformDirection( normal, viewMatrix ), w2 = wn * wn;
             irradiance += 1.7 * ( w2.x * ( wn.x > 0. ? uProbe[ 0 ] : uProbe[ 1 ] ) + w2.y * ( wn.y > 0. ? uProbe[ 2 ] : uProbe[ 3 ] ) + w2.z * ( wn.z > 0. ? uProbe[ 4 ] : uProbe[ 5 ] ) ); }`);

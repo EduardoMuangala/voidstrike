@@ -7,11 +7,11 @@ const out = process.env.PASTA ?? new URL('../../public/ops/people/', import.meta
 const at = process.env.LUGAR ?? 'http://localhost:5173/';
 // yaw of the body, turn and tilt of the head, where the key light stands, the place
 const POSE = {
-  dario: { yaw: 24, turn: -10, tilt: 2, nod: -2, key: [1.5, 1.1, 1.6], map: 'ilha', warm: 0xffd2a0, rim: 0xff8f5a, y: 1.645, at: .3 },
-  duarte: { yaw: -22, turn: 12, tilt: -1, nod: 1, key: [-1.4, 1.2, 1.6], map: 'porto', at: .35, power: 28, warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.645 },
-  vip: { yaw: 26, turn: -14, tilt: 0, nod: 0, key: [1.5, 1.3, 1.5], map: 'leba', at: .62, power: 30, warm: 0xffe2bd, rim: 0xffc98a, y: 1.645 },
-  varela: { yaw: -26, turn: 12, tilt: 1, nod: 2, key: [-1.6, 1.0, 1.5], map: 'leba', warm: 0xfff4e6, rim: 0x9cc8ff, y: 1.645, at: .2, power: 36 },
-  baltazar: { yaw: 22, turn: -8, tilt: -2, nod: 0, key: [1.4, 0.7, 1.7], map: 'maiombe', warm: 0xfff2d8, rim: 0xf0f4dc, y: 1.665, at: .5, power: 40 },
+  dario: { yaw: 24, turn: -10, tilt: 2, nod: -2, key: [1.5, 1.1, 1.6], map: 'ilha', warm: 0xffd2a0, rim: 0xff8f5a, y: 1.668, at: .3 },
+  duarte: { yaw: -22, turn: 12, tilt: -1, nod: 1, key: [-1.4, 1.2, 1.6], map: 'porto', at: .35, power: 28, warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.668 },
+  vip: { yaw: 26, turn: -14, tilt: 0, nod: 0, key: [1.5, 1.3, 1.5], map: 'leba', at: .62, power: 30, warm: 0xffe2bd, rim: 0xffc98a, y: 1.668 },
+  varela: { yaw: -26, turn: 12, tilt: 1, nod: 2, key: [-1.6, 1.0, 1.5], map: 'leba', warm: 0xfff4e6, rim: 0x9cc8ff, y: 1.668, at: .2, power: 36 },
+  baltazar: { yaw: 22, turn: -8, tilt: -2, nod: 0, key: [1.4, 0.7, 1.7], map: 'maiombe', warm: 0xfff2d8, rim: 0xf0f4dc, y: 1.690, at: .5, power: 40 },
 };
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(POSE), W = 720, H = 900;
 const page = (n) => { const q = POSE[n] ?? { yaw: 20, turn: -8, tilt: 0, nod: 0, key: [1.4, 1.1, 1.6], map: 'porto', warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.60 }; return `<!doctype html><body style="margin:0;background:#222"><canvas id="c" width="${W}" height="${H}" style="display:block"></canvas>
@@ -37,7 +37,7 @@ for (const [a, z] of [['armL', -1], ['armR', 1]]) if (B(a)) { B(a).rotation.z = 
 if (B('neck')) B('neck').rotation.set(q.nod * 0.5 * D, q.turn * 0.45 * D, q.tilt * 0.5 * D); if (B('head')) B('head').rotation.set(q.nod * 0.5 * D, q.turn * 0.55 * D, q.tilt * 0.5 * D);
 const L = (c, i, p, sh) => { const l = new T.SpotLight(c, i, 0, 0.5, 0.9, 2); l.position.set(p[0], 1.62 + p[1], p[2]); l.target.position.set(0, 1.6, 0); s.add(l, l.target); if (sh) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0002; l.shadow.normalBias = 0.0012; l.shadow.radius = 5; l.shadow.camera.near = 0.5; l.shadow.camera.far = 5; } };
 L(q.warm, q.power ?? 34, q.key, true); L(0xcfe0ff, 7, [-q.key[0] * 1.1, 0.2, 1.8]); L(q.rim, 40, [-q.key[0] * 1.1, 0.9, -1.5]); L(0xffffff, 12, [q.key[0], 1.1, -1.6]);
-const c = new T.PerspectiveCamera(15.6, ${W / H}, 0.05, 20); c.position.set(0, q.y + 0.03, 1.62); c.lookAt(q.dx ?? 0, q.y, 0);
+const c = new T.PerspectiveCamera(12.4, ${W / H}, 0.05, 20); c.position.set(0, q.y + 0.03, 1.62); c.lookAt(q.dx ?? 0, q.y, 0);
 o.updateMatrixWorld(true); r.render(s, c); window.pronto = r.domElement.toDataURL('image/webp', 0.86);
 </script></body>`; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
