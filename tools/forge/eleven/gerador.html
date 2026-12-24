@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palanca Negra: gerador de vozes</title>
+<style>
+:root { --bg: #0d1211; --card: #141c1a; --well: #0f1615; --line: #2a3733; --txt: #eef2ee; --dim: #a7b4ad; --amber: #f0b13a; --ok: #74d39c; --bad: #ff9484; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.5 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+main, header { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 34px; }
+h1 { font-size: 30px; line-height: 1.15; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 20px; margin: 0 0 6px; }
+p { margin: 0 0 12px; max-width: 70ch; }
+.dim { color: var(--dim); }
+small, .small { font-size: 14px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 18px 0; }
+section[inert] { opacity: .45; }
+a { color: var(--amber); }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+label.inline { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 10px 0 0; }
+input[type=password], select { background: var(--well); color: var(--txt); border: 1px solid var(--line); border-radius: 7px; font: inherit; padding: 9px 11px; min-height: 42px; }
+select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--amber); margin: 3px 0 0; flex: none; }
+button { font: inherit; font-weight: 600; min-height: 42px; padding: 8px 16px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--txt); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--amber); }
+button.main { background: var(--amber); border-color: var(--amber); color: #17120a; }
+button.main:hover:not(:disabled) { filter: brightness(1.08); }
+button:disabled { opacity: .45; cursor: default; }
+button.tiny { min-height: 34px; padding: 4px 11px; font-size: 14px; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row > * { max-width: 100%; }
+.row > input[type=password] { flex: 1 1 320px; }
+.say { margin: 12px 0 0; } .say:empty { display: none; }
+.good { color: var(--ok); } .bad { color: var(--bad); }
+.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.langs button { text-align: left; padding: 12px 14px; font-weight: 400; }
+.langs button b { display: block; font-size: 17px; }
+.langs button[aria-pressed=true] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+.voice { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(260px, 1.15fr); gap: 6px 22px; padding: 14px 0; border-top: 1px solid var(--line); }
+.voice:first-child { border-top: 0; }
+.voice b { font-size: 17px; }
+.voice select { width: 100%; }
+.voice .row { margin-top: 8px; gap: 8px; }
+.bar { height: 10px; border-radius: 5px; background: var(--well); border: 1px solid var(--line); overflow: hidden; margin: 14px 0 8px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--amber); transition: width .25s; }
+.scroll { max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child td { border-top: 0; }
+td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dim); }
+td:last-child { white-space: nowrap; text-align: right; }
+td .who { color: var(--dim); display: block; }
+@media (max-width: 720px) { .voice { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 25px; } main, header { padding: 0 12px; } section { padding: 14px; } .row > input[type=password] { flex-basis: 100%; } td { padding: 7px 6px; } td:nth-child(3) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Palanca Negra: gerador de vozes</h1>
+  <p class="dim">Gera as 527 falas do jogo na tua conta da ElevenLabs e devolve um zip com os nomes certos. Usa o Chrome ou o Edge.</p>
+</header>
+<main>
+  <section id="s1">
+    <h2>1. Liga a tua conta</h2>
+    <p>Cria uma chave em <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noreferrer">elevenlabs.io, API Keys</a> e cola-a aqui. A chave vai só para a ElevenLabs e desaparece quando fechas esta página.</p>
+    <form class="row" id="login"><input id="key" type="password" autocomplete="off" spellcheck="false" aria-label="Chave da ElevenLabs" placeholder="Chave da ElevenLabs"><button class="main">Ligar</button></form>
+    <p class="say" id="account" role="status"></p>
+  </section>
+
+  <section id="s2" inert>
+    <h2>2. Escolhe a língua</h2>
+    <p class="dim">Podes fazer uma de cada vez. O que já está feito fica guardado neste navegador.</p>
+    <div class="langs" id="langs"></div>
+  </section>
+
+  <section id="s3" inert>
+    <h2>3. Escolhe as vozes</h2>
+    <p id="advice"></p>
+    <div class="row"><label for="accent" style="margin:0">Sotaque</label><select id="accent"></select><button id="auto" class="main">Escolher por mim</button><button id="test">Testar uma fala de cada voz</button></div>
+    <p class="say" id="casting" role="status"></p>
+    <div id="voices"></div>
+  </section>
+
+  <section id="s4" inert>
+    <h2>4. Gera as falas</h2>
+    <div class="row"><label for="model" style="margin:0">Modelo</label><select id="model"><option value="eleven_v4">Eleven v4, o mais natural</option><option value="eleven_v3">Eleven v3</option><option value="eleven_flash_v2_5">Flash v2.5, metade dos créditos e menos emoção</option></select></div>
+    <label class="inline" id="saidRow"><input type="checkbox" id="said"><span>Escrever as gírias como se dizem<br><span class="small dim">Por exemplo, «kumbu» vai como «cumbu». Ajuda na pronúncia, e só a ElevenLabs o vê.</span></span></label>
+    <p class="say" id="cost"></p>
+    <div class="row" style="margin-top:12px"><button id="go" class="main">Gerar tudo</button><button id="stop" disabled>Parar</button></div>
+    <div class="bar" role="progressbar" aria-label="Falas feitas" aria-valuemin="0" aria-valuemax="527" id="bar"><i></i></div>
+    <p id="progress" role="status" aria-live="polite"></p>
+    <div class="row"><label for="show" style="margin:0">Mostrar</label><select id="show"><option value="">Todas as falas</option><option value="odd">Só as que convém ouvir</option><option value="todo">Só as que faltam</option></select></div>
+    <div class="scroll"><table><tbody id="lines"></tbody></table></div>
+  </section>
+
+  <section id="s5" inert>
+    <h2>5. Leva o zip</h2>
+    <p>Junta o zip à conversa e diz qual é a língua. Se faltarem falas, essas ficam com a voz de agora.</p>
+    <button id="save" class="main">Descarregar o zip</button>
+    <p class="say" id="saved" role="status"></p>
+  </section>
+</main>
+<script>
+'use strict';
+const D = /*DADOS*/null;
+const API = 'https://api.elevenlabs.io', FORMAT = 'mp3_44100_64';
+const $ = (q) => document.querySelector(q);
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n) n[k] = v; else n.setAttribute(k, v); } n.append(...kids); return n; };
+const num = (n) => Math.round(n).toLocaleString('pt-PT');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------- what is remembered: choices in one place, sounds in another, the key nowhere
+const P = { lang: 'pt-AO', model: 'eleven_v4', said: true, accent: {}, pick: {} };
+try { Object.assign(P, JSON.parse(localStorage.getItem('palanca.vozes') || '{}')); } catch { /* a private window */ }
+const remember = () => { try { localStorage.setItem('palanca.vozes', JSON.stringify(P)); } catch { /* it still works without */ } };
+const store = { db: null, mem: new Map(),
+  open() { return new Promise((ok) => { try { const r = indexedDB.open('palanca-vozes', 1); r.onupgradeneeded = () => r.result.createObjectStore('audio'); r.onsuccess = () => { this.db = r.result; ok(true); }; r.onerror = () => ok(false); } catch { ok(false); } }); },
+  tx(mode, f) { return new Promise((ok, no) => { const q = f(this.db.transaction('audio', mode).objectStore('audio')); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
+  async get(id) { return this.db ? this.tx('readonly', (s) => s.get(id)) : this.mem.get(id); },
+  async put(id, v) { if (this.db) { try { await this.tx('readwrite', (s) => s.put(v, id)); return; } catch { this.db = null; } } this.mem.set(id, v); },
+  async all() { if (!this.db) return []; const [k, v] = [await this.tx('readonly', (s) => s.getAllKeys()), await this.tx('readonly', (s) => s.getAll())]; return k.map((x, i) => [x, v[i]]); } };
+/** What there is of each line: voice, words, model, seconds; the sound itself stays in the store. */
+const got = new Map();
+const S = { key: '', plan: '', left: null, mine: [], lib: {}, same: {}, plain: false, busy: false, stop: false, hold: Promise.resolve(), note: '' };
+
+// ---------------------------------------------------------------- ElevenLabs
+async function call(path, { method = 'GET', body, raw = false } = {}) {
+  const r = await fetch(API + path, { method, headers: { 'xi-api-key': S.key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (r.ok) return raw ? r : r.json();
+  let d = {};
+  try { d = (await r.json()).detail ?? {}; } catch { /* no words with it */ }
+  if (Array.isArray(d)) d = { code: 'validation', message: d.map((x) => x.msg).join('; ') };
+  const e = new Error(typeof d === 'string' ? d : d.message || r.statusText || `erro ${r.status}`);
+  e.http = r.status; e.code = String(d.code || d.status || ''); e.type = String(d.type || '');
+  throw e;
+}
+const broke = (e) => e.http === 402 || /quota|credit|payment/i.test(e.code + e.type);
+const again = (e) => e.http === 429 || e.http >= 500 || e.name === 'TypeError' || e.empty;
+function why(e) {
+  if (e.empty) return 'O som veio vazio.';
+  if (e.name === 'TypeError') return 'Não consegui falar com a ElevenLabs. Vê a internet e tenta outra vez.';
+  if (broke(e)) return 'Acabaram os créditos da tua conta. O que já está feito ficou guardado.';
+  if (/permission/i.test(e.code + e.type) || (e.http === 403 && !/voice/i.test(e.code))) return 'A chave não tem permissão para isto. Cria uma sem restrições, ou dá-lhe acesso a Text to Speech, Voices e User.';
+  if (e.http === 401) return 'A chave não foi aceite. Copia-a outra vez, inteira.';
+  if (/free|library/i.test(e.message)) return 'As vozes da biblioteca só funcionam aqui com um plano pago, a partir do Starter.';
+  if (/voice/i.test(e.code)) return 'Esta voz já não está disponível. Escolhe outra.';
+  return `A ElevenLabs respondeu: ${e.message}`;
+}
+const L = () => D.langs.find((l) => l.id === P.lang);
+const tagged = () => P.model !== 'eleven_flash_v2_5';
+/** The words as they are sent: straight quotes, and slang the way it sounds. */
+function words(l) {
+  const t = l.t[P.lang].replace(/«/g, '“').replace(/»/g, '”');
+  if (P.lang !== 'pt-AO' || !P.said) return t;
+  return t.replace(/\p{L}+/gu, (w) => { const a = D.alias[w.toLowerCase()]; return a ? (w[0] !== w[0].toLowerCase() ? a[0].toUpperCase() + a.slice(1) : a) : w; });
+}
+const full = (l) => (l.h && tagged() ? `[${l.h}] ` : '') + words(l);
+const chosen = (l) => P.pick[P.lang]?.[l.v];
+const key = (l) => `${P.lang}/${l.c}`;
+const done = (l) => { const g = got.get(key(l)), v = chosen(l); return !!g && !!v && g.voice === v.id && g.text === full(l) && g.model === P.model; };
+const have = (l) => got.has(key(l));
+
+async function speak(text, v) {
+  const ask = (voice) => (tagged() && !S.plain
+    ? call(`/v1/text-to-dialogue?output_format=${FORMAT}`, { raw: true, method: 'POST', body: { inputs: [{ text, voice_id: voice }], model_id: P.model, language_code: L().iso, settings: { stability: 0.5, similarity: 0.8 } } })
+    : call(`/v1/text-to-speech/${voice}?output_format=${FORMAT}`, { raw: true, method: 'POST', body: { text, model_id: P.model, language_code: L().iso, voice_settings: { stability: 0.5, similarity_boost: 0.8 } } }));
+  try { return await (await ask(S.same[v.id] ?? v.id)).blob(); } catch (e) {
+    // a voice of the library that has to be saved to the account first
+    if (/voice/i.test(e.code) && v.owner && !S.same[v.id]) { S.same[v.id] = (await call(`/v1/voices/add/${v.owner}/${v.id}`, { method: 'POST', body: { new_name: v.name.slice(0, 60) } })).voice_id; return (await ask(S.same[v.id])).blob(); }
+    // the older way in, should the newer one not take the model
+    if (tagged() && !S.plain && [400, 404, 405, 422].includes(e.http) && !/voice/i.test(e.code)) { S.plain = true; try { return await (await ask(S.same[v.id] ?? v.id)).blob(); } catch { S.plain = false; } }
+    throw e;
+  }
+}
+const ear = new OfflineAudioContext(1, 8, 44100);
+async function seconds(blob) { try { return (await ear.decodeAudioData(await blob.arrayBuffer())).duration; } catch { return 0; } }
+/** Makes one line and keeps it. Waits and tries again when the service is busy. */
+async function make(l) {
+  const v = chosen(l), text = full(l), id = key(l), model = P.model, size = words(l).length;
+  if (!v) { const e = new Error('Falta escolher a voz.'); e.code = 'pick'; throw e; }
+  for (let k = 0, ms = 1500; ; k++) {
+    await S.hold;
+    if (S.stop) return false;
+    try {
+      const blob = await speak(text, v), s = await seconds(blob);
+      if (s < 0.12) { const e = new Error('vazio'); e.empty = true; throw e; }
+      const usual = Math.max(0.7, size / 14), meta = { voice: v.id, name: v.name, text, model, s, odd: s > usual * 2.3 + 1.6 || s < usual * 0.36 };
+      await store.put(id, { ...meta, blob });
+      got.set(id, meta);
+      return true;
+    } catch (e) {
+      if (broke(e) || !again(e) || k >= 6 || (e.empty && k >= 2)) throw e;
+      if (!e.empty) { S.hold = wait(ms); S.note = e.name === 'TypeError' ? 'A internet falhou. Tento outra vez.' : 'A ElevenLabs pediu calma. Continuo já.'; }
+      ms = Math.min(ms * 1.9, 20000);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- voices
+const AGES = { young: 'jovem', middle_aged: 'adulto', 'middle aged': 'adulto', 'middle-aged': 'adulto', old: 'mais velho' }, age = (a) => (/mid/.test(a || '') ? 'middle_aged' : a || '');
+const accent = () => P.accent[P.lang] ?? L().accents[0];
+const tidy = (v, own) => ({ id: v.voice_id, name: v.name, owner: own ? '' : v.public_owner_id || '', url: v.preview_url || '', g: v.gender ?? v.labels?.gender ?? '', age: age(v.age ?? v.labels?.age), accent: v.accent ?? v.labels?.accent ?? '' });
+async function library(a) {
+  const k = `${L().iso}/${a}`;
+  if (!S.lib[k]) S.lib[k] = (await Promise.all(['male', 'female'].map((g) => call('/v1/shared-voices?' + new URLSearchParams({ page_size: 100, language: L().iso, accent: a, gender: g, sort: 'usage_character_count_1y', include_custom_rates: false, include_live_moderated: false }))))).flatMap((r) => r.voices.map((v) => tidy(v, false)));
+  return S.lib[k];
+}
+const shelf = () => S.lib[`${L().iso}/${accent()}`] ?? [];
+/** Where each part is heard, and how much it says. The guide and the guards are everywhere. */
+const MAPS = ['LU', 'MA', 'PO', 'SL'], places = Object.fromEntries(D.voices.map((v) => [v.id, new Set(D.lines.filter((l) => l.v === v.id).flatMap((l) => (MAPS.includes(l.c.slice(0, 2)) ? [l.c.slice(0, 2)] : MAPS)))])), lot = Object.fromEntries(D.voices.map((v) => [v.id, D.lines.filter((l) => l.v === v.id).length]));
+/** A voice for everyone. Whoever says most chooses first; age counts, the accent counts more, and two who meet on a map only share a voice when there is no other way. */
+async function cast() {
+  const say = $('#casting');
+  say.className = 'say'; say.textContent = 'A procurar na biblioteca…';
+  try {
+    let pool = [...(await library(accent()))];
+    const enough = (g) => pool.filter((v) => v.g === g).length >= D.voices.filter((v) => v.g === g).length;
+    for (const a of L().accents) if (a !== accent() && !(enough('male') && enough('female'))) pool.push(...(await library(a)));
+    const pick = {}, used = new Map(), meets = (id, v) => (used.get(id) ?? []).some((o) => [...places[o]].some((q) => places[v].has(q)));
+    for (const v of [...D.voices].sort((a, b) => lot[b.id] - lot[a.id])) {
+      const c = pool.map((x, i) => ({ x, n: (used.get(x.id)?.length ?? 0) * 30 + (meets(x.id, v.id) ? 60 : 0) + (x.accent && x.accent !== accent() ? 45 : 0) + (x.age === v.age ? 0 : 9) + i / 60 })).filter((q) => q.x.g === v.g).sort((a, b) => a.n - b.n)[0]?.x;
+      if (c) { pick[v.id] = c; used.set(c.id, [...(used.get(c.id) ?? []), v.id]); }
+    }
+    P.pick[P.lang] = { ...P.pick[P.lang], ...pick };
+    remember();
+    const other = Object.values(pick).filter((v) => v.accent && v.accent !== accent()).length, twice = [...used.values()].filter((u) => u.length > 1).length, n = Object.keys(pick).length;
+    say.className = n < D.voices.length ? 'say bad' : 'say good';
+    say.textContent = n < D.voices.length ? `Só encontrei ${n} de ${D.voices.length} vozes com este sotaque. Escolhe as outras à mão.` : `Vozes escolhidas. ${twice ? `${twice} ${twice > 1 ? 'fazem' : 'faz'} mais do que um papel, porque há poucas com este sotaque. ` : ''}${other ? `${other} ${other > 1 ? 'têm' : 'tem'} outro sotaque. ` : ''}Ouve-as e troca as que não gostares.`;
+  } catch (e) { say.className = 'say bad'; say.textContent = why(e); }
+  drawVoices(); drawWork();
+}
+let playing = null;
+function play(url, button) {
+  if (playing) { playing.a.pause(); playing.b.textContent = playing.t; if (playing.b === button) { playing = null; return; } }
+  const a = new Audio(url), t = button.textContent, end = () => { button.textContent = t; if (playing?.a === a) playing = null; };
+  playing = { a, b: button, t };
+  button.textContent = '■ Parar';
+  a.onended = a.onerror = end;
+  a.play().catch(end);
+}
+async function hear(l, button) { const r = await store.get(key(l)); if (r) play(URL.createObjectURL(r.blob), button); }
+/** A line that shows a voice well: not too short, not too long. */
+const sample = (v) => { const own = D.lines.filter((l) => l.v === v.id); return own.find((l) => l.t[P.lang].length > 45 && l.t[P.lang].length < 100) ?? own[0]; };
+
+function drawVoices() {
+  const lib = shelf(), pick = P.pick[P.lang] ?? {}, box = $('#voices');
+  box.replaceChildren(...D.voices.map((v) => {
+    const now = pick[v.id], opt = (x) => el('option', { value: x.id, selected: now?.id === x.id }, `${x.name}${AGES[x.age] ? `, ${AGES[x.age]}` : ''}`), group = (label, list) => (list.length ? [el('optgroup', { label }, ...list.map(opt))] : []);
+    const from = lib.filter((x) => x.g === v.g).sort((a, b) => (b.age === v.age) - (a.age === v.age)), all = [...S.mine, ...from], lost = now && !all.some((x) => x.id === now.id) ? [now] : [];
+    const s = el('select', { 'aria-label': `Voz para ${v.nome}`, onchange: () => { const x = [...lost, ...all].find((q) => q.id === s.value); P.pick[P.lang] = { ...P.pick[P.lang] }; if (x) P.pick[P.lang][v.id] = x; else delete P.pick[P.lang][v.id]; remember(); drawVoices(); drawWork(); } }, el('option', { value: '' }, 'Escolhe uma voz'), ...group('Escolhida', lost), ...group('As minhas vozes', S.mine), ...group(`Biblioteca, sotaque ${D.sotaque[accent()] ?? accent()}`, from));
+    const l = sample(v), b = el('button', { class: 'tiny', disabled: !now?.url, onclick: () => play(now.url, b) }, '▶ Amostra'), t = el('button', { class: 'tiny', disabled: !have(l), onclick: () => hear(l, t) }, '▶ Fala do jogo'), c = el('button', { class: 'tiny', onclick: async () => { try { await navigator.clipboard.writeText(`${L().design} ${v.en}`); c.textContent = 'Copiada'; } catch { prompt('Copia a descrição:', `${L().design} ${v.en}`); } setTimeout(() => { c.textContent = 'Copiar descrição'; }, 1600); } }, 'Copiar descrição');
+    return el('div', { class: 'voice' }, el('div', {}, el('b', {}, v.nome), ` ${v.idade}`, el('div', { class: 'small' }, v.jeito), el('div', { class: 'small dim' }, v.quem.join(', '))), el('div', {}, s, el('div', { class: 'row' }, b, t, c)));
+  }));
+}
+
+// ---------------------------------------------------------------- the work
+const per = () => (tagged() ? 1 : 0.5), price = (list) => list.reduce((n, l) => n + full(l).length, 0) * per();
+function drawLangs() {
+  $('#langs').replaceChildren(...D.langs.map((g) => {
+    const n = D.lines.filter((l) => got.has(`${g.id}/${l.c}`)).length;
+    return el('button', { 'aria-pressed': String(P.lang === g.id), onclick: () => { if (S.busy) return; P.lang = g.id; remember(); refresh(); } }, el('b', {}, g.nome), el('span', { class: 'small dim' }, n ? `${n} de ${D.lines.length} feitas` : 'Por fazer'));
+  }));
+}
+const rows = new Map();
+function drawLine(l) {
+  const r = rows.get(l.c);
+  if (!r) return;
+  const g = got.get(key(l)), ok = done(l);
+  const p = el('button', { class: 'tiny', disabled: !g, 'aria-label': `Ouvir ${l.c}`, onclick: () => hear(l, p) }, '▶'), a = el('button', { class: 'tiny', disabled: S.busy || !chosen(l), 'aria-label': `Refazer ${l.c}`, onclick: () => run([l], true) }, '↻');
+  r.replaceChildren(el('td', {}, l.c), el('td', {}, el('span', { class: 'who small' }, l.w), l.t[P.lang]), el('td', { class: 'small ' + (ok ? (g.odd ? 'bad' : 'good') : 'dim') }, ok ? (g.odd ? 'Convém ouvir' : 'Feita') : g ? 'Mudou' : 'Falta'), el('td', {}, p, ' ', a));
+  const f = $('#show').value;
+  r.hidden = (f === 'odd' && !(ok && g.odd)) || (f === 'todo' && ok);
+}
+function drawLines() { rows.clear(); const b = $('#lines'); b.replaceChildren(...D.lines.map((l) => { const r = el('tr'); rows.set(l.c, r); return r; })); D.lines.forEach(drawLine); }
+function drawWork() {
+  const n = D.lines.filter(done).length, todo = D.lines.filter((l) => !done(l)), missing = D.voices.filter((v) => !P.pick[P.lang]?.[v.id]), c = price(todo), odd = D.lines.filter((l) => done(l) && got.get(key(l)).odd).length;
+  $('#bar').setAttribute('aria-valuenow', n); $('#bar i').style.width = `${(n / D.lines.length) * 100}%`;
+  if (!S.busy) $('#progress').textContent = `${n} de ${D.lines.length} feitas.${odd ? ` ${odd} têm uma duração estranha: ouve-as e refaz se for preciso.` : ''}${S.note ? ` ${S.note}` : ''}`;
+  const cost = $('#cost'), enough = S.left === null || S.left >= c;
+  cost.className = enough ? 'say' : 'say bad';
+  cost.textContent = !todo.length ? 'Está tudo feito nesta língua.' : missing.length ? `Falta escolher ${missing.length} ${missing.length > 1 ? 'vozes' : 'voz'} no passo 3.` : `O que falta custa cerca de ${num(c)} créditos.${S.left === null ? '' : enough ? ` Tens ${num(S.left)}.` : ` Só tens ${num(S.left)}, por isso vai parar a meio. O que fizer fica guardado.`}`;
+  $('#go').disabled = S.busy || !todo.length || missing.length > 0;
+  $('#go').textContent = n && todo.length ? 'Gerar o que falta' : 'Gerar tudo';
+  $('#stop').disabled = !S.busy;
+  $('#test').disabled = S.busy || missing.length > 0; $('#auto').disabled = S.busy; $('#accent').disabled = S.busy; $('#model').disabled = S.busy; $('#said').disabled = S.busy;
+  $('#save').disabled = !D.lines.some(have);
+}
+const HANDS = { free: 1, starter: 2, creator: 4, pro: 7, scale: 10, business: 10 };
+async function run(list, force = false) {
+  if (S.busy) return;
+  const todo = force ? list : list.filter((l) => !done(l)), failed = [], t0 = Date.now();
+  if (!todo.length) return;
+  Object.assign(S, { busy: true, stop: false, note: '', hold: Promise.resolve() });
+  let i = 0, ready = 0, fatal = '';
+  const show = () => { const per1 = (Date.now() - t0) / Math.max(1, ready), min = Math.ceil((per1 * (todo.length - ready)) / 60000); $('#progress').textContent = `${ready} de ${todo.length}${ready > 5 && ready < todo.length ? `, faltam cerca de ${min} min` : ''}.${S.note ? ` ${S.note}` : ''}`; const n = D.lines.filter(done).length; $('#bar i').style.width = `${(n / D.lines.length) * 100}%`; $('#bar').setAttribute('aria-valuenow', n); };
+  drawWork(); show();
+  const hand = async () => {
+    while (i < todo.length && !S.stop) {
+      const l = todo[i++];
+      try { if (await make(l)) { ready++; S.note = ''; if (S.left !== null) S.left -= full(l).length * per(); } } catch (e) {
+        failed.push(l);
+        // nothing else will work either
+        if (broke(e) || e.http === 401 || e.http === 403 || e.name === 'TypeError' || /free|library/i.test(e.message)) { S.stop = true; fatal = why(e); } else S.note = `${l.c}: ${why(e)}`;
+      }
+      drawLine(l); show();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(HANDS[S.plan] ?? 2, todo.length) }, hand));
+  const stopped = S.stop && !fatal;
+  S.busy = false;
+  S.note = fatal || (stopped ? 'Parado. Podes continuar quando quiseres.' : failed.length ? `${failed.length} falharam. Carrega outra vez em «Gerar o que falta».` : '');
+  await credits();
+  drawLangs(); drawVoices(); drawLines(); drawWork();
+}
+async function credits() {
+  try { const s = await call('/v1/user/subscription'); S.plan = String(s.tier || '').toLowerCase().replace(/_.*/, ''); S.left = Math.max(0, s.character_limit - s.character_count); return true; } catch (e) { if (e.http === 401 && !/permission/i.test(e.code + e.message)) throw e; return false; }
+}
+
+// ---------------------------------------------------------------- one file with everything, not packed any tighter: sound does not shrink
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) {
+  const T = new TextEncoder(), out = [], dir = [], d = new Date(), stamp = [(d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()];
+  let at = 0;
+  for (const f of files) {
+    const name = T.encode(f.name), c = crc(f.data), n = f.data.length, head = (central) => { const h = new DataView(new ArrayBuffer(central ? 46 : 30)); let o = 0; const w = (v, s) => { s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true); o += s; }; w(central ? 0x02014b50 : 0x04034b50, 4); if (central) w(20, 2); w(20, 2); w(0x0800, 2); w(0, 2); w(stamp[0], 2); w(stamp[1], 2); w(c, 4); w(n, 4); w(n, 4); w(name.length, 2); w(0, 2); if (central) { w(0, 2); w(0, 2); w(0, 2); w(0, 4); w(at, 4); } return new Uint8Array(h.buffer); };
+    dir.push(head(true), name);
+    out.push(head(false), name, f.data);
+    at += 30 + name.length + n;
+  }
+  const size = dir.reduce((n, b) => n + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...out, ...dir, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+async function save() {
+  const files = [], less = [], T = new TextEncoder();
+  $('#save').disabled = true; $('#saved').className = 'say'; $('#saved').textContent = 'A juntar os ficheiros…';
+  for (const l of D.lines) { const r = await store.get(key(l)); if (r) files.push({ name: `${P.lang}/${l.c}.mp3`, data: new Uint8Array(await r.blob.arrayBuffer()) }); else less.push(l.c); }
+  const pick = P.pick[P.lang] ?? {};
+  files.push({ name: `${P.lang}/info.json`, data: T.encode(JSON.stringify({ lingua: P.lang, modelo: P.model, falas: files.length, faltam: less, vozes: Object.fromEntries(D.voices.map((v) => [v.id, pick[v.id] ? { papel: v.nome, nome: pick[v.id].name, id: pick[v.id].id } : null])) }, null, 1)) });
+  const blob = zip(files), a = el('a', { href: URL.createObjectURL(blob), download: `vozes_${P.lang}.zip` });
+  document.body.append(a); a.click(); a.remove();
+  $('#saved').className = 'say good';
+  $('#saved').textContent = `vozes_${P.lang}.zip, ${num(blob.size / 1e6)} MB, ${files.length - 1} falas.${less.length ? ` Faltam ${less.length}.` : ''}`;
+  $('#save').disabled = false;
+}
+
+// ---------------------------------------------------------------- putting it together
+function refresh() {
+  $('#accent').replaceChildren(...L().accents.map((a) => el('option', { value: a, selected: a === accent() }, D.sotaque[a] ?? a)));
+  $('#advice').textContent = P.lang === 'pt-AO' ? 'O sotaque vem da voz, não do texto. Usa vozes de sotaque africano ou, melhor ainda, clona a voz de amigos angolanos, com autorização deles. As clonadas aparecem em «As minhas vozes».' : 'Dezoito vozes chegam para as cinquenta personagens. Escolhe-as tu, ou deixa que a página escolha por idade e sotaque.';
+  $('#model').value = P.model; $('#said').checked = P.said; $('#saidRow').hidden = P.lang !== 'pt-AO';
+  S.note = ''; $('#casting').textContent = '';
+  drawLangs(); drawVoices(); drawLines(); drawWork();
+  library(accent()).then(drawVoices).catch((e) => { $('#casting').className = 'say bad'; $('#casting').textContent = why(e); });
+}
+$('#login').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const a = $('#account'), b = $('#login button');
+  S.key = $('#key').value.trim();
+  if (!S.key) { a.className = 'say bad'; a.textContent = 'Cola primeiro a chave.'; return; }
+  b.disabled = true; a.className = 'say'; a.textContent = 'A ligar…';
+  try {
+    const known = await credits();
+    S.mine = (await call('/v2/voices?page_size=100')).voices.map((v) => tidy(v, true));
+    a.className = 'say good';
+    a.textContent = `Ligado.${known ? ` Plano ${S.plan ? S.plan[0].toUpperCase() + S.plan.slice(1) : 'desconhecido'}, ${num(S.left)} créditos livres.` : ''}`;
+    if (S.plan === 'free') { a.className = 'say bad'; a.textContent += ' No plano grátis só podes usar aqui as tuas vozes: as da biblioteca pedem o Starter ou acima.'; }
+    for (const id of ['#s2', '#s3', '#s4', '#s5']) $(id).inert = false;
+    refresh();
+  } catch (e) { a.className = 'say bad'; a.textContent = why(e); }
+  b.disabled = false;
+};
+$('#auto').onclick = cast;
+$('#test').onclick = () => run(D.voices.map(sample));
+$('#go').onclick = () => run(D.lines);
+$('#stop').onclick = () => { S.stop = true; $('#stop').disabled = true; };
+$('#save').onclick = save;
+$('#show').onchange = () => D.lines.forEach(drawLine);
+$('#accent').onchange = () => { P.accent[P.lang] = $('#accent').value; remember(); refresh(); };
+$('#model').onchange = () => { P.model = $('#model').value; remember(); drawLines(); drawWork(); };
+$('#said').onchange = () => { P.said = $('#said').checked; remember(); drawLines(); drawWork(); };
+addEventListener('beforeunload', (e) => { if (S.busy) e.preventDefault(); });
+(async () => {
+  const kept = await store.open();
+  for (const [k, v] of await store.all()) { const { blob, ...m } = v; got.set(k, m); }
+  if (!kept) $('header').append(el('p', { class: 'bad' }, 'Este navegador não guarda o progresso. Não feches a página antes de descarregares o zip.'));
+  drawLangs(); drawVoices(); drawLines(); drawWork();
+})();
+</script>
+</body>
+</html>

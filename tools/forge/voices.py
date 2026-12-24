@@ -8,6 +8,7 @@ People who stand before the player sound as they would across a table. The guide
 band, a trace of hiss and the click of the button. One file per set, in which every line is an MP3 of its own, one after the other,
 plus index.json with where each begins, how many bytes it has and how many seconds. That way only the line that is needed is ever unpacked.
 Lines recorded elsewhere are brought in by pack.py."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, re, subprocess, sys, warnings
 import numpy as np
 from scipy.signal import butter, lfilter, resample_poly, sosfilt, sosfiltfilt
@@ -100,7 +101,8 @@ def mp3(x, ff):
 def bind(out, name, lines, sounds, ff, index):
     """All lines of a set in one file, and where each of them is."""
     at, blob = {}, b''
-    for l, x in zip(lines, sounds): b = mp3(x, ff); at[f"{who(l)}|{l['text']}"] = [len(blob), len(b), round(len(x) / SR, 2)]; blob += b
+    with ThreadPoolExecutor(os.cpu_count()) as pool: packed = list(pool.map(lambda x: mp3(x, ff), sounds))
+    for l, x, b in zip(lines, sounds, packed): at[f"{who(l)}|{l['text']}"] = [len(blob), len(b), round(len(x) / SR, 2)]; blob += b
     open(f'{out}/{name}.mp3', 'wb').write(blob); index[name] = at; print(name, len(lines), 'falas', round(sum(v[2] for v in at.values())), 's', len(blob) // 1024, 'KB', flush=True)
 
 def main():

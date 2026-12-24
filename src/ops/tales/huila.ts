@@ -58,7 +58,7 @@ export const HUILA: Tale = {
       open: [{ who: 'Controlo', text: 'O depósito está seco. Há uma aldeia mesmo à tua frente. Resolve isso.', s: 5 }, { who: 'Controlo', text: 'E hoje ninguém sobe à casa do VIP sem uma razão. Arranja uma.', s: 4.5 }],
       tasks: [
         { id: 'fala', text: 'Fala com as pessoas da aldeia', at: 'lucas', done: (m) => ['lucas', 'marta', 'zeca', 'camionista', 'vendedora'].filter((w) => m.story.spoke(w)).length >= 2, hints: ['Um bar à beira de uma estrada fechada está cheio de gente com tempo para falar.', 'Alguém nesta aldeia já foi sócio do homem lá de cima.'] },
-        { id: 'gasolina', text: 'Arranja gasolina', at: 'zeca', done: (m) => m.has.has('gasolina') || m.done.has('atestado'), hints: ['Onde há pneus velhos e mãos pretas, há um bidão guardado.', 'Um homem sozinho com um camião por descarregar troca muita coisa por um par de braços.'] },
+        { id: 'gasolina', text: 'Arranja gasolina', at: 'zeca', done: (m) => m.has.has('gasolina') || m.done.has('atestado'), hints: ['Onde há pneus velhos e mãos sujas de óleo, há um bidão guardado.', 'Um homem sozinho com um camião por descarregar troca muita coisa por um par de braços.'] },
         { id: 'razao', text: 'Arranja uma razão para subir', at: 'marta', done: (m) => m.has.has('guia') || m.done.has('sabe:senha') || past(m), hints: ['Um VIP também come. Alguém lhe manda a comida.', 'O camionista passa naquele posto duas vezes por dia. Alguma coisa lhes diz.'] },
         { id: 'atesta', text: 'Atesta o jipe', at: 'jipe', when: (m) => m.has.has('gasolina') || m.done.has('atestado'), done: (m) => m.done.has('atestado') },
         { id: 'bar', text: 'Ganha dinheiro e ouve o que se diz no bar', extra: true, at: 'lucas', done: (m) => m.done.has('trabalho:bar') },
@@ -74,7 +74,7 @@ export const HUILA: Tale = {
       open: [{ who: 'Controlo', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
       tasks: [
         { id: 'entra', text: 'Entra na quinta sem dar nas vistas', at: 'portao1', done: (m) => farm(m) && (m.suit !== 'campo' || m.free.has('Quinta da Serra')), hints: ['Uma guia de entrega serve em mais do que uma porta.', 'A roupa da casa seca ao vento, longe da casa.'] },
-        { id: 'farda', text: 'Arranja roupa da casa', at: 'farda', done: (m) => m.suit !== 'campo', hints: ['Numa casa com criadas há sempre um estendal.'] },
+        { id: 'farda', text: 'Arranja roupa da casa', at: 'farda', done: (m) => m.suit !== 'campo', hints: ['Numa casa com empregados há sempre um estendal.'] },
         { id: 'mesa', text: 'Ajuda a servir o pequeno-almoço', at: 'empregada', when: (m) => m.suit === 'pessoal' || m.story.job?.d.id === 'mesa', done: (m) => m.done.has('trabalho:mesa'), hints: ['Quem leva uma chávena na mão atravessa qualquer sala.'] },
         { id: 'habitos', text: 'Descobre os hábitos do VIP', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['Um colecionador aponta tudo, até a hora do café.'] },
         { id: 'plano', text: 'Deixa alguma coisa preparada para ele', at: [2, 30], done: ready, hints: ['Um corrimão molhado. Uma rosa bem tratada. Um miradouro com uma corda no lugar da grade.', 'O jardineiro e os guardas da falésia sabem onde a casa é perigosa.'] },

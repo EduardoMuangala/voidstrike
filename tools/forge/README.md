@@ -59,6 +59,14 @@ python pack.py film lines.json <pasta do modelo> <pasta de saída>
 python pack.py cut guiao.csv lines.json <vídeo, som ou pasta> ../../public/ops/voz/en
 ```
 
+As falas em angolano, brasileiro e inglês estão em `falas/`, por código, ao lado do guião em português de Portugal. `eleven/` faz com elas o
+pacote para a ElevenLabs: uma página que gera tudo com a chave de quem a abre (`gerador.html`), a folha com todas as línguas e os textos voz a voz.
+A chave nunca fica guardada. O zip que a página devolve entra no jogo com `pack.py cut`, e a língua junta-se a `linguas.json`.
+
+```bash
+python -m eleven.pacote <pasta de saída>
+```
+
 Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `level.py` também grava `raw.npz`
 (luz em bruto) na pasta de saída; não é preciso publicá-lo. Valores usados: 64 amostras e 1400 no edifício, 8 ou 9 amostras e 1400 a 1500 nos lugares grandes.
 

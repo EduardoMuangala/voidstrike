@@ -184,7 +184,7 @@ export const PORTO: Tale = {
       } },
     { who: 'marujo1', start: (m) => (m.done.has('bento:vinho') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Senta-te, camarada. Aqui a bordo só se joga, come e espera.', ask: [{ text: 'Trouxe vinho.', when: (m) => m.has.has('vinho'), go: 'vinho' }, { text: 'Onde fica a casa das máquinas?', go: 'maquinas', once: true }, { text: 'O que é que levam no porão?', go: 'porao', once: true }, { text: 'Fica para a próxima.' }] },
+        ola: { text: 'Senta-te, marujo. Aqui a bordo só se joga, come e espera.', ask: [{ text: 'Trouxe vinho.', when: (m) => m.has.has('vinho'), go: 'vinho' }, { text: 'Onde fica a casa das máquinas?', go: 'maquinas', once: true }, { text: 'O que é que levam no porão?', go: 'porao', once: true }, { text: 'Fica para a próxima.' }] },
         vinho: { text: 'És um santo! Olha, o maquinista sobe sempre que lhe dão cigarros. E o comandante anda a dormir no convés. Perdeu as chaves da cabine num bar, e tem vergonha de dizer.', clue: 'O Bento, sobre a tripulação', run: (m) => { m.has.delete('vinho'); m.flag('bento:vinho'); m.flag('sabe:cabine'); }, ask: [{ text: 'À tua saúde.' }] },
         maquinas: { text: 'Lá em baixo, por trás do porão. Mas o Tomé não deixa lá entrar ninguém, nem o próprio comandante.', clue: 'O Bento, sobre a casa das máquinas', ask: [{ text: 'E o que é que levam no porão?', go: 'porao', once: true }, { text: 'Obrigado.' }] },
         porao: { text: 'Cenários de cinema. É o que diz o papel. Mas de noite trouxeram umas caixas, e quem as trouxe não disse boa noite.', ask: [{ text: 'E a casa das máquinas?', go: 'maquinas', once: true }, { text: 'Interessante.' }] },

@@ -7,6 +7,7 @@ language that takes longer. Beside the film lies guiao.csv with code, beginning,
 `python pack.py cut <guiao.csv> <lines.json> <film, sound or folder> <outdir>` takes it back. A film or sound that kept its length is cut
 where the script says; files named after their code (LU-034.mp3) are taken as they are. Lines that are missing keep the old voice."""
 import csv, glob, json, os, subprocess, sys, textwrap
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import voices as V
@@ -62,17 +63,19 @@ def cut(script, lines, source, out):
     whole = None if files or os.path.isdir(source) else sound(source); parts = {}
     for s, ls in lines.items():
         if s not in SETS: continue
-        pre, place = SETS[s]; got = []; keep = []
+        pre, place = SETS[s]
         # a film for each part, or one for all of them
         own = next((files[k] for k in files if k.startswith(pre + '_') or k == pre), None); film_ = sound(own) if own else whole; a, b = ('inicio', 'fim') if own else ('inicio_no_video_completo', 'fim_no_video_completo')
-        for i, l in enumerate(ls):
-            code = f'{pre}-{i + 1:03}'; r = rows.get(code)
-            if not r or r['texto'] != l['text']: continue
+        def one(q):
+            i, l = q; code = f'{pre}-{i + 1:03}'; r = rows.get(code)
+            if not r or r['texto'] != l['text']: return None
             if code in files: x = sound(files[code])
             elif film_ is not None: nxt = rows.get(f'{pre}-{i + 2:03}'); e = float(nxt[a]) if nxt else float(r[b]) + 1.4; x = film_[max(0, int((float(r[a]) - .25) * SR)):int((e - .15) * SR)]
-            else: continue
-            if len(x) < SR * .2 or np.abs(x).max() < .01: continue
-            x = tidy(x); got.append(V.handset(x, np.random.default_rng(i)) if V.kind(l) == 'ouvido' else x); keep.append(l)
+            else: return None
+            if len(x) < SR * .2 or np.abs(x).max() < .01: return None
+            x = tidy(x); return l, V.handset(x, np.random.default_rng(i)) if V.kind(l) == 'ouvido' else x
+        with ThreadPoolExecutor(os.cpu_count()) as pool: done = [q for q in pool.map(one, enumerate(ls)) if q]
+        keep, got = [q[0] for q in done], [q[1] for q in done]
         if keep: V.bind(out, s, keep, got, FF, index)
         print(place, len(keep), 'de', len(ls))
     json.dump(index, open(out + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
