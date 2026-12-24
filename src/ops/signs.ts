@@ -26,6 +26,8 @@ export interface Sign {
   /** The ground of a painted board, and the picture at both ends of it, see ICONS in chart.ts. */
   paper?: string;
   icon?: string;
+  /** Dots along its longer side, for a mark that needs few. */
+  px?: number;
   /** Leans back, in radians. */
   tilt?: number;
 }
@@ -36,7 +38,7 @@ const HAND = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", c
 export const nameBoard = (at: Sign['at'], turn: number, w: number, text: string[], paper: string, ink: string, icon: string): Sign => ({ at, turn: (turn * Math.PI) / 180, size: [w, 0.5], look: 'letreiro', text, paper, ink, icon });
 
 function paint(s: Sign, lines: string[]) {
-  const c = document.createElement('canvas'), k = (s.look === 'letreiro' ? 1000 : 520) / Math.max(...s.size), W = (c.width = Math.round(s.size[0] * k)), H = (c.height = Math.round(s.size[1] * k)), g = c.getContext('2d')!;
+  const c = document.createElement('canvas'), k = (s.px ?? (s.look === 'letreiro' ? 1000 : 520)) / Math.max(...s.size), W = (c.width = Math.round(s.size[0] * k)), H = (c.height = Math.round(s.size[1] * k)), g = c.getContext('2d')!;
   let seed = lines.join().length * 7 + 3;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const text = (font: string, ink: string, top: number, big: number, small: number, left = 0) => {

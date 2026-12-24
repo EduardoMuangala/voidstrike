@@ -142,3 +142,39 @@ export const maianga: Case = {
       say: (s) => `Acaba em 7. Nesta rua só há dois assim: ${and([spoke(s), spoke(s, 1)].sort())}.` },
   ],
 };
+
+/** What the goldsmith of São Paulo likes best of all he has made, and how much gold there is in it. */
+export const PECA: [string, string][] = [['a aliança dos pais', 'Dezoito quilates'], ['o cordão da avó', 'Ouro português, dezanove quilates e dois'], ['a medalha do padrinho', 'Catorze quilates'], ['o anel que fez aos doze anos', 'Nove quilates']];
+export const LEI = ['750', '800', '585', '375'];
+export const saopaulo: Case = {
+  title: 'A gaveta do Mestre',
+  facts: [
+    { id: 'regra', ask: 'O que é que o Mestre usa como número?', told: ['O Nando, sobre a gaveta'], think: 'Não é uma data, nem um telefone. É um ourives: conta em ouro.', where: 'O Nando é que o viu abrir aquela gaveta.', say: () => 'É a lei da peça de que ele mais gosta: quanto ouro tem, em mil partes. São três algarismos.' },
+    { id: 'peca', ask: 'De que peça é que ele mais gosta?', after: ['regra'], told: ['Fotografia na oficina do Mestre', 'O Tobias, sobre a peça do Mestre'], at: [-32.0, 1.6], think: 'Um homem orgulhoso pendura o orgulho na parede. E conta-o aos vizinhos.', where: 'Há uma fotografia na oficina dele. E o Tobias ouviu a história cem vezes.', say: (s) => `É ${PECA[Number(s.vez)][0]}. ${PECA[Number(s.vez)][1]}.` },
+    { id: 'lei', ask: 'Que lei tem um ouro desses?', after: ['regra'], told: ['Tabela do ouro, na galeria'], at: [-28.2, 9.8], think: 'Quilates é o que se diz ao cliente. A lei é o que se grava na peça, e quem vende ouro tem de a mostrar.', where: 'Há uma tabela na parede da galeria, para o lado das chaves.', say: () => '9 quilates são 375. 14 são 585. 18 são 750. E o ouro português, 19,2, são 800.' },
+  ],
+};
+
+/** The nine poles of Rangel: where each stands, whether its street runs north, and what hangs on it. */
+export const POLES: Record<string, { at: [number, number]; side: boolean; has: [number, string, number][] }> = {
+  A1: { at: [-6.6, 6.0], side: true, has: [[3, 'casas', 12]] }, A2: { at: [-6.6, 15.0], side: true, has: [[2, 'casas', 8], [1, 'igreja', 8]] }, A3: { at: [-6.6, 24.6], side: true, has: [[4, 'casas', 16]] },
+  B1: { at: [-10.6, -4.5], side: false, has: [[1, 'posto médico', 12], [1, 'casa', 4]] }, B2: { at: [-21.0, -4.5], side: false, has: [[3, 'casas', 12]] }, B3: { at: [-31.4, -4.5], side: false, has: [[2, 'casas', 8], [1, 'bomba do fontanário', 6]] },
+  C1: { at: [12.6, 3.5], side: false, has: [[1, 'padaria', 16]] }, C2: { at: [15.4, 12.4], side: true, has: [[3, 'casas', 12]] }, C3: { at: [15.4, 23.6], side: true, has: [[2, 'casas', 8]] },
+};
+export const TAPS = ['A2', 'B2', 'C1', 'A3'];
+const own = (id: string) => POLES[id].has.reduce((n, h) => n + h[2], 0);
+/** What the clamp shows at a pole: all that hangs on it and on those behind it, paid for or not. */
+export const flow = (id: string, tap: string) => [1, 2, 3].filter((k) => k >= Number(id[1])).reduce((n, k) => n + own(id[0] + k) + (id[0] + k === tap ? 46 : 0), 0);
+export const count = (id: string) => and(POLES[id].has.map(([n, w]) => (n > 1 ? `${COUNT[n].replace('uma', 'uma')} ${w}` : w === 'casa' ? 'uma casa' : w === 'igreja' ? 'a igreja' : w === 'padaria' ? 'a padaria' : w === 'posto médico' ? 'o posto médico' : 'a ' + w)));
+const read = (m: Mission, id: string) => noted(m, `Medida no poste ${id}`);
+export const rangel: Case = {
+  title: 'A conta que não dá',
+  facts: [
+    { id: 'regra', ask: 'Como é que uma conta mostra uma puxada?', told: ['O Bento, sobre a conta'], think: 'Um cabo pintado não se vê. Mas o que passa por ele tem de sair de algum lado.', where: 'O Bento passou a vida a fazer essa conta.', say: () => 'O que entra num poste, menos o que segue para o seguinte, tem de ser o que as casas dele gastam. No último, o que entra é só o que lá está.' },
+    { id: 'gasto', ask: 'Quanto gasta cada casa, e o resto?', after: ['regra'], told: ['Tabela do Bento'], at: [9.0, 18.0], think: 'Sem saber o que é normal, não se vê o que é demais.', where: 'Está na parede do Bento, por cima da bancada.', say: () => 'Casa 4, padaria 16, posto médico 12, igreja 8, bomba do fontanário 6.' },
+    { id: 'linha', ask: 'Em qual das três linhas é que passa corrente a mais?', after: ['regra'], known: (m) => ['A1', 'B1', 'C1'].every((k) => read(m, k)) || read(m, TAPS[Number(m.s.secret.vez)][0] + '1'), think: (m) => { const n = ['A1', 'B1', 'C1'].filter((k) => read(m, k)); return n.length ? `Já mediste ${and(n)}. Os primeiros postes mostram a linha inteira.` : 'No primeiro poste de cada linha passa tudo o que a linha gasta. São três medidas.'; }, where: 'Mede o A1, o B1 e o C1.',
+      say: (s) => { const l = TAPS[Number(s.vez)][0], n = [1, 2, 3].reduce((q, k) => q + own(l + k), 0); return `Na linha ${l} deviam passar ${n}. Passam ${n + 46}.`; } },
+    { id: 'poste', ask: 'Em que poste dessa linha é que a conta falha?', after: ['linha', 'gasto'], known: (m) => { const t = TAPS[Number(m.s.secret.vez)], k = Number(t[1]); return read(m, t) && (k === 3 || read(m, t[0] + (k + 1))); }, think: 'Agora é poste a poste: o que marca este, menos o que marca o seguinte, e comparar com a chapa.', where: 'Mede os outros dois postes da mesma linha.',
+      say: (s) => { const t = TAPS[Number(s.vez)], k = Number(t[1]), a = flow(t, t), b = k < 3 ? flow(t[0] + (k + 1), t) : 0; return k < 3 ? `No ${t} entram ${a} e seguem ${b}: ficam lá ${a - b}. As ligações do ${t} só gastam ${own(t)}. Sobram 46.` : `No ${t}, que é o último, entram ${a}. As ligações dele só gastam ${own(t)}. Sobram 46.`; } },
+  ],
+};

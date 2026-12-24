@@ -137,6 +137,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.y;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; normal = normalize( vTan * b.x + vBit * b.y + normal * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
       .replace('#include <emissivemap_fragment>', `if ( abs( vM.w - 2. ) < .5 ) totalEmissiveRadiance = vC.rgb * uPower;
+        else if ( vM.w > 6.5 ) totalEmissiveRadiance = vC.rgb; // a candle does not mind when the mains fail
         else if ( vM.w > 5.5 ) { // tiles that light up with the music
           vec2 p = vG * 10.24 / .6, i = floor( p ), e = abs( fract( p ) - .5 ); float b = floor( uBeat ), f = fract( uBeat ), h = cellHash( i + b * 1.7 ), ring = fract( length( i + vec2( 8.3, -5. ) ) * .16 - uBeat * .25 ); float k = mix( smoothstep( .35, .9, h ), smoothstep( .75, 1., ring ), step( .5, fract( uBeat / 32. ) ) );
           vec3 c = h < .5 ? vec3( 2.6, .25, 1.7 ) : h < .75 ? vec3( .2, 1.5, 2.4 ) : vec3( 2.6, 1., .15 ); totalEmissiveRadiance = ( c * k * ( 1.15 - .75 * f ) + vec3( .05, .02, .08 ) ) * uPower * step( max( e.x, e.y ), .455 ) * .75; }`)

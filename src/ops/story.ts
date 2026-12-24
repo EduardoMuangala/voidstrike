@@ -363,7 +363,7 @@ export class Story {
     // ---- whoever has something to say stops when the player walks up
     else if (m.hot <= 0 && !p.seat && !this.laden) for (const t of m.def.talks ?? []) {
       const g = this.guard(t.who);
-      if (!g || !g.calm) continue;
+      if (!g || !g.calm || m.done.has('anda:' + t.who)) continue; // whoever has to be off does not stop for a look
       const x = g.pos.x - p.pos.x, z = g.pos.z - p.pos.z, l = Math.hypot(x, z);
       if (l < 3.4 && Math.abs(g.pos.y - p.pos.y) < 1.6 && (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (l || 1) > 0.8) g.heed = 0.5;
     }

@@ -19,6 +19,21 @@ export const FILMS: Record<string, Film> = {
       { id: 'H1-12', say: 'Esta manhã, alguém enfiou um bilhete por baixo da porta. Tenho menos de uma hora para chegar primeiro do que eles.' },
     ],
   },
+  saopaulo: {
+    title: 'O homem que disse não',
+    told: [
+      { id: 'H2-01', say: 'O Mestre Firmino tem uma regra: ao ouro só se mente uma vez. Depois disso, ele nunca mais acredita em ti.' },
+      { id: 'H2-02', say: 'Há quarenta anos que marca cada peça com dois chifres. É a assinatura dele. Quem a vê, nem pergunta se é verdadeira.' },
+      { id: 'H2-03', say: 'Há três semanas, bateram-lhe à porta. Queriam um molde. Uma máscara, com dois chifres compridos. Ele disse que não.' },
+      { id: 'H2-04', say: 'Voltaram no dia seguinte, com mais dinheiro. Ele voltou a dizer que não. E foi a pé para casa, como todos os dias.' },
+      { id: 'H2-05', say: 'Nessa noite faltou a luz no Rangel. Quando voltou, a cama do Mestre ainda estava quente.' },
+      { id: 'H2-06', say: 'O Nando, o aprendiz, viu tudo por uma frincha. Tem dezanove anos. Correu para o único sítio onde sabe viver.' },
+      { id: 'H2-07', say: 'O mercado do São Paulo tem duzentas bancas e mil esconderijos. É um bom sítio para alguém se perder de propósito.' },
+      { id: 'H2-08', say: 'Mas ele quer ser encontrado. Risca a marca do Mestre nos pilares, para quem a souber ler.' },
+      { id: 'H2-09', say: 'Quatro homens andam de banca em banca, com a fotografia dele. Até agora, ninguém o viu. Neste mercado, ninguém ter visto é uma maneira de dizer.' },
+      { id: 'H2-10', say: 'Às nove abrem os portões todos. Trago no bolso a única coisa em que ele pode acreditar.' },
+    ],
+  },
   luanda: {
     title: 'A noite em que a música parou',
     told: [

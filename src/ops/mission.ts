@@ -607,7 +607,7 @@ export class Mission {
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
     }
     for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), plain: l.plain, run: () => this.work(l.id) });
-    out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
+    if (d.power.label) out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
     for (const o of things.doors) if (o.k === o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o));
     if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) out.push({ key: 'V', label: x.label, at: V(x.at[0], 0, x.at[1]), reach: 1.9, hold: 1, plain: true, run: () => (this.barred(x) ? this.note(x.watched!, 5) : this.leave()) });
     return out;
@@ -896,7 +896,7 @@ export class Mission {
     // ---- some things do not go on without light
     if (level.powered) this.darkT = 0; else if (d.dark && this.flick <= 0 && (this.darkT += dt) > d.dark.after) { this.darkT = -1e9; d.dark.run(this); }
     // ---- someone goes to see about the lights
-    if (!level.powered && this.flick <= 0) {
+    if (!level.powered && this.flick <= 0 && !d.power.left) {
       const at = V(this.breaker[0], 0, this.breaker[1]);
       if ((this.fixT -= dt) <= 0) {
         if (!this.fixer?.alive) {

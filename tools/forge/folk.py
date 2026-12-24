@@ -445,6 +445,17 @@ CAST = dict(
     constanca=dict(sex='f', top='vestido', topc=(.03, .16, .17), print_=('circulos', (.030, .16, .17), (.58, .42, .10), (.012, .05, .06)), bottom='nada', shoe='salto', shoec=(.30, .20, .07), hair='afro', hairc=(.42, .41, .39), hem=.36, chain=True, glasses=True, watch=True, age=1, skin=(.105, .053, .031)),
     tecnico=dict(top='polo', topc=(.50, .20, .02), bottom='carga', bottomc=(.040, .045, .060), shoe='bota', hat='bone', hatc=(.50, .20, .02), belt=2, hem=1.0, skin=(.092, .045, .026)),
     pescador=dict(top='regata', topc=(.30, .32, .30), bottom='calcoes', bottomc=(.060, .085, .11), shoe='descalco', hat='palha', hatc=(.40, .29, .15), beard=.6, hairc=(.12, .118, .11), age=.8, skin=(.066, .031, .018)),
+    relojoeiro=dict(top='manga', topc=(.40, .42, .44), sleevesup=True, bottom='fino', bottomc=(.050, .042, .036), shoe='fino', shoec=(.055, .028, .014), vest='colete', vestc=(.055, .040, .028), glasses=True, hair='careca', hairc=(.36, .35, .33), moustache=1, age=1, skin=(.120, .062, .036)),
+    peixeira=dict(sex='f', top='tee', topc=(.05, .22, .34), bottom='pano', bottomc=(.05, .18, .26), print_=('samakaka', (.04, .16, .30), (.56, .42, .06), (.012, .012, .014), (.58, .57, .53)), shoe='chinelo', hat='lenco', hatc=(.60, .42, .03), apron=(.50, .50, .47), fat=.012, hair=None, skin=(.082, .039, .022), lips=1.15),
+    engraxador=dict(top='tee', topc=(.42, .10, .04), bottom='calcoes', bottomc=(.075, .070, .062), shoe='chinelo', hat='bone', hatc=(.045, .10, .20), skin=(.090, .043, .025)),
+    candimba=dict(top='camisa', topc=(.07, .11, .05), print_=('camisa', (.055, .085, .045), (.40, .34, .10), (.012, .014, .012)), bottom='calcas', bottomc=(.030, .028, .026), shoe='bota', shoec=(.030, .016, .010), hair='curto', beard=.25, chain=True, watch=True, fat=.010, skin=(.075, .036, .020), jaw=1.08),
+    carregador=dict(top='regata', topc=(.30, .26, .20), bottom='jeans', shoe='bota', vest='refletor', vestc=(.10, .24, .42), hair='rapado', skin=(.070, .033, .019), jaw=1.04),
+    doutora=dict(sex='f', top='manga', topc=(.60, .60, .58), bottom='calcas', bottomc=(.090, .11, .14), shoe='tenis', shoec=(.56, .55, .52), hair='afro', hairc=(.030, .028, .027), glasses=True, watch=True, age=.5, skin=(.115, .058, .034), lips=1.05),
+    eletricista=dict(top='manga', topc=(.06, .10, .17), sleevesup=True, bottom='carga', bottomc=(.06, .10, .17), shoe='bota', hat='capacete', hatc=(.62, .40, .02), radio=True, belt=2, hem=1.0, moustache=1, skin=(.100, .049, .028)),
+    capitao=dict(top='manga', topc=(.095, .10, .105), bottom='calcas', bottomc=(.045, .048, .055), shoe='bota', shoec=(.020, .018, .016), vest='cacador', vestc=(.035, .045, .055), hat='bone', hatc=(.016, .020, .030), beard=1.1, hairc=(.085, .083, .080), age=.8, fat=.014, radio=True, belt=2, skin=(.080, .038, .022), jaw=1.08),
+    porteiro=dict(top='camisa', topc=(.30, .33, .36), bottom='fino', bottomc=(.022, .024, .032), shoe='fino', shoec=(.012, .011, .010), tie=(.030, .034, .050), hair='curto', hairc=(.13, .128, .12), age=.7, belt=2, hem=1.0, skin=(.094, .046, .027)),
+    limpeza=dict(sex='f', top='tee', topc=(.09, .22, .15), bottom='calcas', bottomc=(.09, .22, .15), shoe='tenis', shoec=(.05, .05, .055), hat='lenco', hatc=(.50, .49, .45), apron=(.44, .45, .42), hair=None, age=.5, skin=(.088, .042, .024)),
+    mordomo=dict(top='fato', topc=(.014, .014, .016), under=(.56, .55, .52), tie=(.014, .014, .016), bottom='fino', bottomc=(.030, .030, .034), shoe='fino', shoec=(.009, .008, .008), hair='curto', hairc=(.24, .235, .23), moustache=1, age=.9, skin=(.110, .056, .033)),
     # the stories: the grandfather, the boy with the lantern, and the older one with the glasses. Boys are made in full size and made small in the game
     avo=dict(top='nu', bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='descalco', hair='curto', hairc=(.40, .39, .37), beard=1., moustache=1, age=1, skin=(.080, .038, .021)),
     menino=dict(top='tee', topc=(.33, .185, .040), bottom='calcoes', bottomc=(.040, .044, .052), shoe='descalco', hair='curto', skin=(.098, .047, .027), belt=False),
@@ -499,6 +510,18 @@ who('rececao', face=.95, open_=1.05, eye=1.03, slant=1.0, nose=.96, lips=1.15, b
 who('constanca', face=.98, open_=.94, slant=.4, nose=1.02, bridge=1.1, lips=1.02, brow=.8, thick=.8, bone=1.3, age=1, smile=.4)
 who('tecnico', face=1.0, jaw=1.03, open_=.94, nose=1.08, lips=1.08, thick=1.0, brow=.1, bone=1.1, smile=.1)
 who('pescador', face=.96, open_=.85, slant=-.5, nose=1.2, lips=1.05, thick=1.15, brow=.3, bone=1.35, age=.8, smile=.5)
+
+who('relojoeiro', face=.95, open_=.86, slant=-.4, nose=1.06, bridge=1.2, lips=.95, thick=1.25, brow=.7, bone=1.2, age=1, smile=.2)
+who('peixeira', face=1.06, fat=.012, open_=1.0, slant=.3, nose=1.14, lips=1.15, brow=.4, age=.4, bone=1.15, smile=.6)
+who('engraxador', face=.95, jaw=.95, open_=1.06, eye=1.04, nose=1.06, lips=1.14, brow=1.0, thick=.9, bone=1.1, chin=.9, smile=.6)
+who('candimba', face=1.02, jaw=1.08, open_=.84, slant=.7, nose=1.16, lips=1.0, thick=1.15, brow=-.8, frown=.6, bone=1.1, age=.4, smile=-.1, chin=1.1, tuft=.006)
+who('carregador', face=1.0, jaw=1.08, open_=.94, nose=1.16, lips=1.15, thick=1.05, bone=1.2, brow=.3, smile=.3)
+who('doutora', face=.96, open_=1.0, slant=.5, nose=1.0, lips=1.05, brow=.4, thick=.85, bone=1.2, age=.5, smile=.15)
+who('eletricista', face=.98, open_=.96, nose=1.1, lips=1.05, thick=1.05, bone=1.1, brow=.4, age=.3, smile=.3)
+who('capitao', face=1.05, jaw=1.12, open_=.82, slant=-.3, nose=1.2, lips=.98, thick=1.35, brow=-.6, frown=.7, age=.8, bone=1.05, chin=1.1, fat=.012)
+who('porteiro', face=.98, open_=.92, slant=-.3, nose=1.1, lips=1.0, thick=1.05, brow=.5, bone=1.1, age=.7, smile=.35, tuft=.009)
+who('limpeza', face=1.0, open_=.98, nose=1.08, lips=1.1, brow=.6, age=.5, bone=1.2, smile=.35)
+who('mordomo', face=.94, jaw=.98, open_=.88, nose=1.02, bridge=1.3, lips=.9, thick=1.0, brow=.3, bone=1.2, age=.9, smile=0, chin=1.05, tuft=.008)
 
 # whoever the player looks at for long
 STARS = ('dario', 'baltazar', 'duarte', 'vip', 'varela')

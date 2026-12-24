@@ -32,6 +32,16 @@ export const BOUNDS: Record<string, Bounds> = {
     edge: (_x, z) => (z > -17 || (z > -31.2 && z < -22.8) ? 'nada' : 'grades'),
     say: ['Para esse lado já não é a Maianga. O que tu procuras está neste largo.', 'Daí para a frente não há nada para ti. Volta para trás.'],
   },
+  rangel: {
+    areas: [box(-35.3, 35.4, -33.2, 29.6)],
+    edge: (_x, z) => (z > -20.4 || (z > -30.6 && z < -23.2) ? 'nada' : 'grades'),
+    say: ['Por aí sai-se do Rangel, e a luz que falta é aqui.', 'Daí para a frente não há nada para ti. Volta para trás.'],
+  },
+  saopaulo: {
+    areas: [box(-36.3, 36.2, -33.2, 32), box(14, 36, 31, 39)],
+    edge: (x, z) => (z > 31.6 ? (z > 33.2 && z < 38.8 ? 'nada' : 'grades') : z > -21 || (z > -30.2 && z < -21.4) || Math.abs(x) < 35 ? 'nada' : 'grades'),
+    say: ['O Nando não saiu daqui. Procura dentro do mercado.', 'Daí para a frente não há nada para ti. Volta para trás.'],
+  },
   porto: {
     areas: [box(-62.6, 63.4, -53.4, 41.5), box(-18.2, 11, -61.5, -50), box(-32.5, 36, 38, 56.5), box(-63.4, -56.5, -44, 47)],
     edge: (_x, z) => (z > 36 || (z > -50 && z < -40.5) ? 'nada' : z < -36 ? 'grades' : 'chapa'),

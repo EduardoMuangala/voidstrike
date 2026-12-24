@@ -28,6 +28,8 @@ MAT['balastro'] = T((.155, .125, .10), 'balastro', 1.7); MAT['telha'] = T((.28, 
 MAT['pedra_'] = tinted('stone', (.72, .66, .58)); MAT['caiado'] = tinted('stucco', (1.0, .97, .90)); MAT['serra'] = T((.095, .118, .036), 'grass', 1., tint=(.100, .124, .034), kind=5); MAT['mata'] = T((.110, .115, .050), 'capim', 1., tint=(.62, .86, .66)); MAT['mata_'] = T((.050, .070, .026), 'leaves', 2.2, tint=(1.5, 1.35, 1.2)); MAT['rocha'] = T((.205, .150, .095), 'stone', 1., tint=(.62, .46, .32)); MAT['glassy'] = T((.05, .06, .065), rough=.04); MAT['farol'] = T((.5, .5, .5), rough=.4, kind=2, emit=(40., 23., 9.), boost=5.); MAT['tar'] = T((.070, .068, .066), 'concrete', 5., tint=(.30, .29, .28)); MAT['cream_'] = T((.52, .36, .05), rough=.7)
 MAT['steel'] = tinted('metal', (2.6, 2.5, 2.4)); MAT['yellow'] = T((.45, .26, .02), rough=.5); MAT['hull'] = tinted('ribs', (.10, .035, .03), per=6.0); MAT['navy'] = T((.012, .018, .035), rough=.6)
 MAT['cream'] = tinted('fabric', (7.0, 5.9, 4.6)); MAT['rug'] = tinted('fabric', (3.4, .75, .55)); MAT['walnut'] = tinted('wood', (.55, .50, .48)); MAT['dirty'] = tinted('stucco', (.62, .60, .54)); MAT['earth'] = T((.045, .030, .018), rough=.95)
+# what burns without the mains: candles, a furnace, a lamp with a generator of its own
+for k, e, bo in (('vela', (14., 7.4, 2.6), 4.), ('forja', (34., 9.5, 1.5), 3.), ('propria', (13., 12., 10.), 2.2)): MAT[k] = T((.5, .5, .5), rough=.5, kind=7, emit=e, boost=bo)
 # the colours of the walls of Luanda
 for k, c in dict(ocre=(1.02, .74, .36), rosa=(1.0, .62, .54), agua=(.56, .80, .74), anil=(.46, .62, .86), barro=(.74, .50, .36), salmao=(1.0, .72, .56)).items(): MAT[k] = tinted('stucco', c)
 MATS = list(MAT)
@@ -511,9 +513,9 @@ def main():
         o, im = o or ob, im or img
         for q in bpy.data.objects: q.select_set(q == o)
         bpy.context.view_layer.objects.active = o; w, h = im.size; bpy.ops.object.bake(type='DIFFUSE', pass_filter=f, margin=0, use_clear=True); a = np.empty(w * h * 4, F); im.pixels.foreach_get(a); return a.reshape(h, w, 4).copy()
-    glow = [(bpy.data.materials[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], max(MAT[k]['emit']) * MAT[k]['boost']) for k in MATS if MAT[k]['emit']]
-    def power(on):
-        for s, e in glow: s.default_value = e if on else 0
+    glow = [(bpy.data.materials[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], max(MAT[k]['emit']) * MAT[k]['boost'], MAT[k]['kind'] == 7) for k in MATS if MAT[k]['emit']]
+    def power(on):  # what burns by itself belongs to the light that is always there
+        for s, e, own in glow: s.default_value = e if on != own else 0
     R = {}
     def soak(tag, sky, sun, lamps, spp_=None):
         """Everything that bounces, and what arrives straight from the sky and the lamps. The game adds the sun's direct light itself."""

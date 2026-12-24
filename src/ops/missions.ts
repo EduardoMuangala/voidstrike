@@ -11,6 +11,8 @@ import { LUANDA } from './tales/luanda';
 import { MAIANGA } from './tales/maianga';
 import { MAIOMBE } from './tales/maiombe';
 import { PORTO } from './tales/porto';
+import { RANGEL } from './tales/rangel';
+import { SAOPAULO } from './tales/saopaulo';
 import type { Sign } from './signs';
 import type { LifeDef } from './life';
 import type { Act, Job, Place, Talk } from './story';
@@ -127,7 +129,7 @@ export interface MissionDef {
   tank?: string;
   flee: [number, number];
   hides: Spot[];
-  power: Spot & { on: string; off: string };
+  power: Spot & { on: string; off: string; /** Nobody of the other side goes to put it right. */ left?: boolean };
   /** What comes of it when the light has been off for so many seconds. */
   dark?: { after: number; run: (m: Mission) => void };
   items: Item[];
@@ -699,7 +701,7 @@ const maiombe: MissionDef = {
 
 /** What the place is called where there is room for one word. */
 export const spot = (m: MissionDef) => m.bairro ?? m.province;
-export const MISSIONS: MissionDef[] = [MAIANGA, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
+export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {
