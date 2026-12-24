@@ -3,6 +3,7 @@ import * as cloud from './cloud';
 import * as rank from './rank';
 import type { Counts } from './skills';
 import { WORD } from './logo';
+import { Music } from './music';
 import { ANGOLA, PINS } from './atlas';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
@@ -14,10 +15,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; climbed: boolean; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; level: string; climbed: boolean; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, level: 'medio', climbed: false, run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -108,7 +109,9 @@ const ring = (k: number, text: string | number, small = '') => `<i class="ring" 
 export class Menu {
   /** Languages in which the voices have been recorded, by folder. */
   tongues: Record<string, string> = { ao: 'Português de Angola' };
-  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Mukixi, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><span class="warn"></span><span class="by"></span></footer></div>`);
+  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Mukixi, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><div class="song" role="group" aria-label="Música"><button type="button" class="hush"><i></i><i></i><i></i><i></i></button><span><b></b><small></small></span><button type="button" class="skip" aria-label="Outra música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.600c0-1 1.100-1.600 2-1.100l9 5.900V5.500a1.500 1.500 0 0 1 3 0v13a1.500 1.500 0 0 1-3 0v-4.900l-9 5.900c-.9.500-2-.100-2-1.100z"/></svg></button></div><span class="warn"></span><span class="by"></span></footer></div>`);
+  /** What is heard in the hall. */
+  music: Music;
   save: Save;
   page: Page = 'inicio';
   private calls: Calls;
@@ -138,6 +141,19 @@ export class Menu {
     this.main = this.root.querySelector('main')!;
     this.who = this.root.querySelector('.who')!;
     this.who.onclick = () => this.open('perfil');
+    this.music = new Music(base, save, () => store(save));
+    const song = this.root.querySelector<HTMLElement>('.song')!, hush = song.querySelector<HTMLButtonElement>('.hush')!;
+    this.music.changed = () => {
+      const { song: s, playing } = this.music;
+      song.classList.toggle('on', playing);
+      song.querySelector('b')!.textContent = s.name;
+      song.querySelector('small')!.textContent = s.kind;
+      hush.setAttribute('aria-label', playing ? 'Parar a música' : 'Tocar a música');
+      hush.title = hush.getAttribute('aria-label')!;
+    };
+    this.music.changed();
+    hush.onclick = () => this.music.toggle();
+    song.querySelector<HTMLButtonElement>('.skip')!.onclick = () => this.music.next();
     this.root.querySelector<HTMLButtonElement>('.logo')!.onclick = () => { if (!this.inGame) this.open('inicio'); };
     document.body.append(this.root);
     glass(this.root);
@@ -148,7 +164,7 @@ export class Menu {
   /** Does a picture of its own cover the whole screen? Then nothing has to be drawn behind it. */
   get covers() { return this.visible && !this.inGame && this.page !== 'erro'; }
   get level(): Difficulty { return LEVELS.find((l) => l.id === this.save.level)!; }
-  close() { this.root.hidden = true; }
+  close() { this.root.hidden = true; this.music.show(false); }
   /** One line about the machine. It stands in the settings, and at the foot of every page when something is wrong. */
   machine(t: string, bad = false) { this.info = t; this.root.querySelector('.warn')!.textContent = bad ? t : ''; const o = this.main.querySelector('output'); if (o) o.textContent = t; }
 
@@ -172,6 +188,7 @@ export class Menu {
     if (page === 'inicio' || page === 'resultado') this.inGame = false;
     this.root.dataset.page = page;
     this.root.classList.toggle('playing', this.inGame);
+    this.music.show(this.covers);
     const items: [string, string][] = this.inGame
       ? [['pausa', 'Pausa'], ['guardados', 'Guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']]
       : [['inicio', 'Início'], ['missoes', 'Missões'], ['ranking', 'Ranking'], ['guardados', 'Guardados'], ['treino', 'Treino'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
@@ -385,7 +402,8 @@ export class Menu {
       <div><section class="panel"><h3>Imagem</h3><label><span>Qualidade</span><select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para PCs fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
       <label class="check"><input name="fast" type="checkbox"><span>Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o computador.</small></span></label>
       <output></output></section>
-      <section class="panel"><h3>Som e vozes</h3><label><span>Volume</span><span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
+      <section class="panel"><h3>Som e vozes</h3><label><span>Volume do jogo</span><span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
+      <label><span>Música do menu</span><span class="num"><input name="music" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label><span>Vozes</span><select name="tongue">${Object.entries(this.tongues).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="">Sem vozes, só texto</option></select></label>
       <label class="check"><input name="subs" type="checkbox"><span>Legendas</span></label></section></div>
       <section class="panel"><h3>Rato e mira</h3><label><span>Sensibilidade</span><span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
@@ -400,8 +418,8 @@ export class Menu {
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
-    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'fast', 'dot', 'invert', 'raw', 'subs'] as const;
-    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
+    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol', 'music'] as const, checks = ['toggle', 'fast', 'dot', 'invert', 'raw', 'subs'] as const;
+    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];
     f.querySelector('output')!.textContent = this.info;
@@ -412,6 +430,7 @@ export class Menu {
       for (const n of ranges) { s[n] = Number(q<HTMLInputElement>(n).value); label(n); }
       for (const n of checks) s[n] = q<HTMLInputElement>(n).checked;
       store(s);
+      this.music.volume();
       this.calls.options();
     };
     return [h('<h2>Definições</h2>'), f];
