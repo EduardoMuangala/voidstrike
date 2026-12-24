@@ -78,12 +78,16 @@ export class Hud {
     this.tray_.hidden = this.dot_.hidden = this.bomb.hidden = this.air.hidden = this.tip_.hidden = this.badge_.hidden = true;
     this.fps_.hidden = true;
     this.root.hidden = true;
+    addEventListener('resize', () => this.fit());
+    this.fit();
   }
 
+  /** Puts what is said about keys into other words, where there are none. */
+  words = (t: string) => t;
   /** Queues a line; `play` starts its recording and says how long that is. `now` drops whatever was waiting. */
   say(who: string, text: string, s = 1.4 + text.length * 0.055, now = false, play?: Play) {
     if (now) { this.queue.length = 0; this.left = 0; }
-    this.queue.push({ who, text, s, play });
+    this.queue.push({ who, text: this.words(text), s, play });
   }
   private loud = false;
   /** Is a voice to be heard, or about to be? Notes on the screen do not count. */
@@ -97,7 +101,7 @@ export class Hud {
     const sig = list.map((p) => p.key + p.label).join('|');
     if (sig !== this.sig) {
       this.sig = sig;
-      this.keys_.replaceChildren(...list.map((p) => { const d = document.createElement('div'), k = document.createElement('kbd'), t = document.createElement('span'); k.textContent = p.key; t.textContent = p.label; d.append(k, t); return d; }));
+      this.keys_.replaceChildren(...list.map((p) => { const d = document.createElement('div'), k = document.createElement('kbd'), t = document.createElement('span'); k.textContent = p.key; t.textContent = p.label; d.append(k, t); d.dataset.b = 'Key' + p.key; return d; }));
     }
     list.forEach((p, i) => (this.keys_.children[i] as HTMLElement).style.setProperty('--k', String(p.k)));
   }
@@ -110,7 +114,7 @@ export class Hud {
     const sig = list.map((g) => g.text + g.done).join('|');
     if (this.goals_.dataset.sig !== sig) {
       this.goals_.dataset.sig = sig;
-      this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = g.text; if (g.done) d.className = 'done'; else if (g.sub) d.className = 'sub'; else if (g.extra) d.className = 'extra'; return d; }));
+      this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = this.words(g.text); if (g.done) d.className = 'done'; else if (g.sub) d.className = 'sub'; else if (g.extra) d.className = 'extra'; return d; }));
       flash = true;
     }
     if (!flash) return;
@@ -153,6 +157,9 @@ export class Hud {
     this.eye.classList.toggle('hot', k > 0.6);
   }
 
+  private em = 14;
+  /** Learns again how large the letters are. */
+  fit() { this.em = parseFloat(getComputedStyle(this.root).fontSize) || 14; }
   private v = new THREE.Vector3();
   /** Place on the screen (-1..1) with the bend the lens gives the picture, and the distance (0 when behind). */
   private bend(q: THREE.Vector3, cam: THREE.PerspectiveCamera): [number, number, number] {
@@ -172,7 +179,7 @@ export class Hud {
   alert(a: number | null) { show(this.bomb, a !== null); if (a !== null) this.bomb.style.transform = `rotate(${a}rad)`; }
   marks(list: Mark[], cam: THREE.PerspectiveCamera) {
     while (this.pool.length < list.length) { const m = el('mark', this.marks_); el('', m, 'i'); el('', m, 'span'); this.pool.push(m); }
-    const w = innerWidth, h = innerHeight, em = Math.max(11, Math.min(17, w * 0.0125)) * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
+    const w = innerWidth, h = innerHeight, em = this.em * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
@@ -185,6 +192,8 @@ export class Hud {
         if (Math.abs(x) < 0.88 && Math.abs(y) < 0.6) y = Math.sign(p.y || 1) * 0.6;
         // the list of what is to be done hangs in the corner up there
         if (x < -0.3) y = Math.min(y, -0.02);
+        // and under the right thumb lies what can be pressed
+        if (this.slim && x > 0.2) y = Math.max(0.46, Math.min(0.62, y));
       }
       show(m, on);
       if (!on) return;
@@ -227,6 +236,8 @@ export class Hud {
     this.tray_.classList.toggle('risk', t.risk > 0.35);
   }
 
+  /** On a small glass the numbers of the camera stand in one line. */
+  slim = false;
   /** What time it is in the story, instead of in the room where it is played. */
   base: { day: string; s: number } | null = null;
   tick(dt: number, time: number, ammo: string, lux: number, air = -1) {
@@ -250,7 +261,7 @@ export class Hud {
     this.rec.style.opacity = time % 1.2 < 0.7 ? '1' : '0.15';
     set(this.now, at && this.base ? `${this.base.day}  ${z(Math.floor(at / 3600) % 24)}:${z(Math.floor(at / 60) % 60)}:${z(Math.floor(at) % 60)}` : `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
     const left = this.remains, tight = left !== null && left < 300, now = left ?? time;
-    set(this.tr, `CÂMARA 03\n${left === null ? 'PALANCA ·' : 'FALTAM'} ${z(Math.floor(now / 60))}:${z(Math.floor(now % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
+    set(this.tr, `${this.slim ? '' : 'CÂMARA 03\n'}${left === null ? 'PALANCA ·' : 'FALTAM'} ${z(Math.floor(now / 60))}:${z(Math.floor(now % 60))}${this.slim ? '  ' : '\n'}LUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
     this.tr.classList.toggle('tight', tight);
     set(this.br, ammo);
   }

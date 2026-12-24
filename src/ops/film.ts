@@ -1,3 +1,4 @@
+import { icon } from './touch';
 import { Stage, sweep, type Shot, type Studio, type Tunes } from './cinema';
 import { FILMS, span } from './films';
 import type { Sound } from './sound';
@@ -105,6 +106,8 @@ export interface FilmOptions {
   /** Has it been seen to the end before? Only then can it be skipped. */
   seen: boolean;
   subs: boolean; vol: number; /** Voices are wanted. */ aloud: boolean;
+  /** Is it watched on something without keys? */
+  finger?: boolean;
   /** What stands on the last black picture: where the mission begins. */
   place: string; when: string;
   /** A video of the same story takes the place of the pictures. */
@@ -116,7 +119,7 @@ export interface FilmOptions {
 /** One story, from the first black picture to the last. */
 export class Film {
   readonly stages: Stage[];
-  readonly root = h(`<div class="film" role="region" aria-label="História"><i class="edge"></i><i class="edge low"></i><div class="card"><small></small><b></b></div><p class="told" aria-live="polite"></p><p class="skip" hidden><i></i><span>Mantém <kbd>Espaço</kbd> para saltar</span></p><div class="halt" hidden><b>Em pausa</b><p></p><div><button type="button" class="on">Continuar</button><button type="button" class="out">Sair para o início</button></div></div></div>`);
+  readonly root = h(`<div class="film" role="region" aria-label="História"><i class="edge"></i><i class="edge low"></i><div class="card"><small></small><b></b></div><p class="told" aria-live="polite"></p><p class="skip" hidden><i></i><span>Mantém <kbd>Espaço</kbd> para saltar</span></p><button type="button" class="rest" aria-label="Pausa">${icon('pausa')}</button><div class="halt" hidden><b>Em pausa</b><p></p><div><button type="button" class="on">Continuar</button><button type="button" class="out">Sair para o início</button></div></div></div>`);
   private studio: Studio;
   private o: FilmOptions;
   private name: string;
@@ -146,6 +149,11 @@ export class Film {
     if (!o.video) void this.score.load(studio.base);
     this.root.querySelector<HTMLButtonElement>('.on')!.onclick = () => this.halt(false);
     this.root.querySelector<HTMLButtonElement>('.out')!.onclick = () => this.leave(true);
+    this.root.querySelector<HTMLButtonElement>('.rest')!.onclick = () => this.halt(true);
+    const skip = this.root.querySelector<HTMLElement>('.skip')!;
+    if (o.finger) skip.querySelector('span')!.textContent = 'Mantém o dedo aqui para saltar';
+    skip.onpointerdown = () => { this.holding = true; };
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave'] as const) skip.addEventListener(k, () => { this.holding = false; });
   }
   /** Called when the player is let go on, to catch the mouse again. */
   resumed: () => void = () => undefined;
@@ -261,7 +269,7 @@ export class Film {
     this.halted = on;
     this.holding = false;
     this.root.querySelector<HTMLElement>('.halt')!.hidden = !on;
-    this.root.querySelector('.halt p')!.textContent = this.o.seen ? 'Esta história já viste. Podes saltá-la com a tecla Espaço.' : 'Vê a história até ao fim: explica quem são eles e o que tens de fazer. Da próxima vez já a podes saltar.';
+    this.root.querySelector('.halt p')!.textContent = this.o.seen ? `Esta história já viste. Podes saltá-la ${this.o.finger ? 'no canto de cima do ecrã' : 'com a tecla Espaço'}.` : 'Vê a história até ao fim: explica quem são eles e o que tens de fazer. Da próxima vez já a podes saltar.';
     if (this.vid) { if (on) this.vid.pause(); else void this.vid.play(); }
     this.score.pause(on);
     this.teller.pause(on);

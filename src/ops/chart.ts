@@ -2,6 +2,7 @@ import type { Level } from './level';
 import type { Mission } from './mission';
 import type { MissionDef } from './missions';
 import type { Player } from './player';
+import { icon } from './touch';
 
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 
@@ -15,7 +16,7 @@ export const ICONS: Record<string, string> = {
 /** A drawing of the whole place from above, north at the top: walls, doors, who may be where, and the player. */
 export class Chart {
   open = false;
-  private root = document.createElement('div');
+  root = document.createElement('div');
   private step = document.createElement('b');
   private cv = canvas(4, 4);
   private base = canvas(4, 4);
@@ -30,11 +31,51 @@ export class Chart {
     this.root.className = 'plan';
     this.root.hidden = true;
     const key = document.createElement('p');
-    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="told">Falaram-te disto</span><span class="way">A tua marca: clica para pôr ou tirar</span><kbd>M</kbd> fecha o mapa';
+    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="told">Falaram-te disto</span><span class="way">A tua marca: um toque põe ou tira</span><kbd>M</kbd> fecha o mapa';
+    this.root.addEventListener('pointerdown', (e) => this.tip(e));
+    for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) addEventListener(k, (e) => this.tip(e));
+    for (const [c, pic, name] of [['shut', 'fechar', 'Fechar o mapa'], ['here', 'aqui', 'Onde estou']]) { const b = document.createElement('button'); b.type = 'button'; b.className = c; b.innerHTML = icon(pic); b.setAttribute('aria-label', name); b.onclick = () => (c === 'shut' ? this.toggle(false) : (this.centre = true)); this.root.append(b); }
+    key.onclick = () => key.classList.toggle('shut_');
     this.root.append(this.step, this.cv, key);
     to.append(this.root);
   }
-  toggle(on = !this.open) { this.open = on; if (on) this.hand = { x: this.cv.width / 2, y: this.cv.height / 2 }; this.root.hidden = !on; this.root.parentElement?.classList.toggle('planning', on); this.t = 0; }
+  // ---- fingers: one moves it, two make it larger, a tap puts the mark
+  finger = false;
+  /** Called when a finger has touched a place. */
+  tapped: () => void = () => undefined;
+  private view = { x: 0, y: 0, k: 0 };
+  /** The player comes into the middle with the next picture. */
+  private centre = false;
+  private tips = new Map<number, { x: number; y: number; x0: number; y0: number; far: boolean }>();
+  private tip(e: PointerEvent) {
+    if (!this.finger || !this.open || (e.pointerType === 'mouse' && !e.buttons && e.type !== 'pointerup')) return;
+    if (e.type === 'pointerdown') { if (!(e.target as HTMLElement).closest('button, p')) this.tips.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: this.tips.size > 0 }); return; }
+    const q = this.tips.get(e.pointerId), v = this.view;
+    if (!q) return;
+    if (e.type !== 'pointermove') {
+      this.tips.delete(e.pointerId);
+      if (q.far || e.type === 'pointercancel') return;
+      this.hand = { x: (e.clientX - v.x) / v.k, y: (e.clientY - v.y) / v.k };
+      return this.tapped();
+    }
+    const other = [...this.tips.values()].find((o) => o !== q), dx = e.clientX - q.x, dy = e.clientY - q.y;
+    if (Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > 9) q.far = true;
+    if (other) {
+      const was = Math.hypot(q.x - other.x, q.y - other.y), now = Math.hypot(e.clientX - other.x, e.clientY - other.y), mx = (e.clientX + other.x) / 2, my = (e.clientY + other.y) / 2, k = this.near(v.k * (now / Math.max(20, was)));
+      v.x = mx - ((mx - dx / 2 - v.x) * k) / v.k; v.y = my - ((my - dy / 2 - v.y) * k) / v.k; v.k = k; other.far = q.far = true;
+    } else { v.x += dx; v.y += dy; }
+    q.x = e.clientX; q.y = e.clientY;
+    this.hang();
+  }
+  /** As near as makes sense: never smaller than the glass, never so large that nothing can be read. */
+  private near(k: number) { return Math.max(Math.min(1, Math.min(this.root.clientWidth / this.cv.width, this.root.clientHeight / this.cv.height)), Math.min(2.2, k)); }
+  private hang() {
+    const v = this.view, W = this.root.clientWidth, H = this.root.clientHeight, w = this.cv.width * v.k, h = this.cv.height * v.k, in_ = (p: number, l: number, L: number) => (l < L ? (L - l) / 2 : Math.max(L - l - 70, Math.min(70, p)));
+    v.x = in_(v.x, w, W); v.y = in_(v.y, h, H);
+    this.cv.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+  }
+
+  toggle(on = !this.open) { this.open = on; this.tips.clear(); this.centre = on; this.root.classList.toggle('finger', this.finger); if (!this.finger) this.cv.style.transform = ''; if (on) this.hand = { x: this.cv.width / 2, y: this.cv.height / 2 }; this.root.hidden = !on; this.root.parentElement?.classList.toggle('planning', on); this.t = 0; }
 
   /** Moves the hand over the map. */
   point(dx: number, dy: number) { const k = this.cv.width / Math.max(1, this.cv.clientWidth); this.hand.x = Math.max(0, Math.min(this.cv.width, this.hand.x + dx * k * 0.9)); this.hand.y = Math.max(0, Math.min(this.cv.height, this.hand.y + dy * k * 0.9)); this.t = 0; }
@@ -166,6 +207,7 @@ export class Chart {
   update(dt: number, m: Mission, p: Player) {
     if (!this.open || (this.t -= dt) > 0) return;
     this.t = 0.1;
+    if (this.centre && this.finger) { this.centre = false; const v = this.view; v.k = this.near(v.k || 0.85); v.x = this.root.clientWidth / 2 - this.X(p.pos.x) * v.k; v.y = this.root.clientHeight / 2 - this.Y(p.pos.z) * v.k; this.hang(); }
     this.step.textContent = m.advice || m.def.place;
     const g = this.cv.getContext('2d')!, X = this.X, Y = this.Y, s = this.s, W = this.cv.width, H = this.cv.height;
     g.globalCompositeOperation = 'source-over';
@@ -233,7 +275,7 @@ export class Chart {
       g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 26); g.lineTo(x + 17, y - 19.5); g.lineTo(x, y - 13); g.closePath(); g.fillStyle = '#4db2ff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
       dot(way.x, way.z, '#4db2ff', `${Math.round(Math.hypot(way.x - p.pos.x, way.z - p.pos.z))} m`, 4);
     }
-    { const { x, y } = this.hand; g.strokeStyle = '#050807'; g.lineWidth = 5; for (const c of ['#050807', '#fff']) { g.strokeStyle = c; g.lineWidth = c === '#fff' ? 2 : 5; g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 13, y); g.moveTo(x, y - 13); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 13); g.stroke(); } }
+    if (!this.finger) { const { x, y } = this.hand; g.strokeStyle = '#050807'; g.lineWidth = 5; for (const c of ['#050807', '#fff']) { g.strokeStyle = c; g.lineWidth = c === '#fff' ? 2 : 5; g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + 13, y); g.moveTo(x, y - 13); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + 13); g.stroke(); } }
     // the player, pointing where he looks
     g.save();
     g.translate(X(p.pos.x), Y(p.pos.z));

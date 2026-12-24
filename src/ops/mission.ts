@@ -246,15 +246,19 @@ export class Mission {
   // ---- small things that happen in a story
   flag(id: string) { this.done.add(id); this.goals(); }
   /** Something comes into the pocket. */
-  give(id: string, text?: string) { this.has.add(id); this.s.snd.paper(); this.note(text ?? `Guardaste: ${(this.good(id)?.name ?? id).toLowerCase()}.`, text ? 7 : 3); this.goals(); }
+  give(id: string, text?: string) { this.has.add(id); this.from.set(id, this.story.whom ?? this.zone.name); this.s.snd.paper(); this.note(text ?? `Guardaste: ${(this.good(id)?.name ?? id).toLowerCase()}.`, text ? 7 : 3); this.goals(); }
+  /** Where each thing came from: a place, or somebody. */
+  private from = new Map<string, string>();
   private good(id: string): Goods | undefined { return this.def.goods?.[id] ?? GOODS[id]; }
   /** What is in the pockets, and what it looks like up close. */
-  get pocket(): Clue[] {
-    const out: Clue[] = [], s = this.s.secret;
+  get pocket(): (Clue & { id: string; from?: string })[] {
+    const out: (Clue & { id: string; from?: string })[] = [], s = this.s.secret;
     for (const id of this.has) {
+      const from = this.from.get(id);
       const i = this.def.items.find((q) => q.id === id), g = this.good(id);
-      if (i) out.push({ title: i.name ?? cap(i.label.replace(/^(Levar|Apanhar) (a |o |os |as )?/, '')), text: (typeof i.look === 'function' ? i.look(s) : i.look) ?? i.got ?? i.say ?? '' });
-      else if (g) out.push({ title: g.name, text: typeof g.look === 'function' ? g.look(s) : g.look });
+      if (i) out.push({ id, from, title: i.name ?? cap(i.label.replace(/^(Levar|Apanhar|Sacar|Ver) (a |o |os |as )?/, '')), text: (typeof i.look === 'function' ? i.look(s) : i.look) ?? i.got ?? i.say ?? '' });
+      else if (id === 'gravacao') out.push({ id, from, title: 'Gravação da conversa', text: 'O VIP e a visita, do princípio ao fim. O T. V. dos papéis é o Tomás Varela, e a voz dele tu conheces: é a do Controlo.' });
+      else if (g) out.push({ id, from, title: g.name, text: typeof g.look === 'function' ? g.look(s) : g.look });
     }
     return out;
   }
@@ -338,6 +342,8 @@ export class Mission {
   get welcome() { return !this.zone.suits || this.zone.suits.includes(this.suit) || this.free.has(this.zone.name); }
   /** Would a search find anything? */
   get armed() { return !this.s.player.bare; }
+  /** Is the bag with the guns hidden somewhere? */
+  get packed() { return !!this.bag; }
   /** Anything about the player that cannot be talked away. */
   get shady() { return this.crime || this.gun || this.burnt.has(this.suit); }
   /** Doing something that cannot be explained. */
@@ -455,7 +461,16 @@ export class Mission {
     this.worn.add(suit);
     this.s.dress(this.def.suits[suit].sleeve);
     this.s.snd.rustle();
-    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Podes andar de arma na mão, que ninguém estranha.' : ' Guarda a arma com Z.'}`);
+    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Podes andar de arma na mão, que ninguém estranha.' : ' Guarda a arma (Z).'}`);
+  }
+  /** Puts on clothes he has worn before, out of the bag. Says why, if that cannot be done here. */
+  change(suit: string): string | void {
+    const { player, guards } = this.s;
+    if (this.suit === suit) return;
+    if (this.hot > 0) return 'Com esta maka toda não há tempo para isso. Despista-os primeiro.';
+    if (player.seat || player.free || player.climbing || this.story.job) return 'Tens as mãos ocupadas.';
+    if (guards.some((g) => g.alive && !g.hidden && flat(g.pos, player.pos) < 14 && Math.abs(g.pos.y - player.pos.y) < 2.5 && this.s.level.clear(g.head, player.eye))) return 'Aqui estão a ver-te. Procura um canto onde não passe ninguém.';
+    this.wear(suit);
   }
   /** Lets go of something heavy. */
   loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
@@ -484,7 +499,7 @@ export class Mission {
     this.notes.push(c);
     if (quiet) return;
     this.s.snd.pencil();
-    this.s.hud.say('', `Apontado: ${c.title}. N abre o caderno.`, 3.4);
+    this.s.hud.say('', `Apontado no caderno (N): ${c.title}.`, 3.4);
   }
   // ---- what he has worked out about the locks that want thinking
   knows(f: Fact) { return f.known ? f.known(this) : !!f.told?.some((t) => this.notes.some((n) => n.title === t)); }
@@ -578,7 +593,7 @@ export class Mission {
         if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
-    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
+    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); this.from.set(i.id, this.zone.name); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
     if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;

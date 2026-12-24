@@ -193,9 +193,9 @@ export class Player {
     this.snd.rack();
   }
   /** The wheel: enlargement while aiming, otherwise the other gun. */
-  wheel(up: boolean) {
+  wheel(up: boolean, round = false) {
     if (this.ads < 0.5) { this.draw(); return; }
-    const z = Math.max(0, Math.min(this.weapon.zoom.length - 1, this.zoom + (up ? 1 : -1)));
+    const n = this.weapon.zoom.length, z = round ? (this.zoom + 1) % n : Math.max(0, Math.min(n - 1, this.zoom + (up ? 1 : -1)));
     if (z !== this.zoom) { this.zoom = z; this.snd.click(0, 3400, 0.25); }
   }
 

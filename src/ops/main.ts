@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
+import './touch.css';
+import './bag.css';
 import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import type { Studio } from './cinema';
@@ -13,6 +15,7 @@ import { kit } from './kit';
 import { Ghost } from './ghost';
 import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
+import { Bag, type Tab } from './bag';
 import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
 import { Chart } from './chart';
 import { Drive } from './drive';
@@ -36,10 +39,12 @@ import { Life } from './life';
 import { Mouse } from './mouse';
 import type { Keep } from './story';
 import { Loose, bundle, sight } from './sight';
+import { Showcase } from './showcase';
 import { Signs } from './signs';
 import { Sound, type Cut } from './sound';
 import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, setAniso } from './surface';
 import { Things } from './things';
+import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
@@ -57,7 +62,7 @@ const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('l
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const save = load(), hud = new Hud(), chart = new Chart(hud.root);
-const menu = new Menu(save, BASE, { prepare, enter, story: (m) => void prepare(m).then(() => tell(m, () => menu.open('missao', { mission: m }))), resume, restart, quit, options, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
+const menu = new Menu(save, BASE, { prepare, enter, story: (m) => void prepare(m).then(() => tell(m, () => menu.open('missao', { mission: m }))), resume, restart, quit, options, arrange: () => { menu.root.hidden = true; touch.arrange(() => { store(save); menu.open('definicoes'); }); }, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
 THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, all);
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
@@ -80,7 +85,13 @@ if (import.meta.env.DEV && location.search.includes('cru')) press.ok = false;
 const gltf = new GLTFLoader();
 const riddle = new Riddle(hud.root, snd), signs = new Signs(), cams = new Watch();
 const keys: Keys = { f: 0, r: 0, lean: 0, run: false, crouch: false, ads: false, fire: false };
-const down = new Set<string>();
+const down = new Set<string>(), awake = new Awake();
+/** Two thumbs instead of a keyboard and a mouse. */
+const touch: Touch = new Touch(hud.root, chart.root, save, {
+  press: (code) => press_(code), lift: (code) => lift_(code), fire: (on) => trigger(on), pause: () => pause(),
+  aim: (on) => { if (playing()) keys.ads = on ?? !keys.ads; }, swap: () => player.draw(), zoom: () => player.wheel(true, true),
+  look: (t, x, y) => { if (playing()) mouse.push(t, (x * guide.slow) / save.sens, (y * guide.slow) / save.sens); },
+});
 /** Keys that went down since the last step, and those of them that are up again already: a quick tap counts even when pictures come slowly. */
 const fresh = new Set<string>(), brief = new Set<string>();
 
@@ -210,6 +221,7 @@ function reset() {
   signs.clear();
   cams.set([], () => new THREE.Object3D());
   riddle.close();
+  satchel.forget();
   mission = null;
   result = null;
   fx.clear();
@@ -604,6 +616,40 @@ function release_() {
   snd.rustle();
 }
 
+/** Thumbs are less exact than a mouse, so they get some help: the sight slows down on whoever is dangerous, keeps up with him, and finds him when it is raised. */
+const guide = { slow: 1, who: null as Guard | null, yaw: 0, pitch: 0, find: 0, up: false };
+function lend(dt: number) {
+  const p = player, g_ = guide, was = g_.who;
+  g_.slow = 1; g_.who = null;
+  if (!touch.on || !save.help || p.bare || p.away || p.free || p.hp <= 0 || p.seat) { g_.up = false; return; }
+  if (keys.ads && !g_.up) g_.find = 0.2;
+  g_.up = keys.ads;
+  g_.find -= dt;
+  let du = 0, dv = 0, half = 0, best = 0.12, yaw = 0, pitch = 0;
+  for (const g of guards) {
+    if (!g.alive || g.hidden || g.mood === 'held' || (g.role === 'civil' && g.mood !== 'combat')) continue;
+    const x = g.chest.x - p.eye.x, y = g.chest.y - p.eye.y, z = g.chest.z - p.eye.z, d = Math.hypot(x, z);
+    if (d > 45 || d < 0.6) continue;
+    const a = Math.atan2(x, z), b = Math.atan2(-y, d), u = Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw)), v = b - p.pitch, w = 0.26 / d, off = Math.max(0, Math.hypot(u, v * 0.7) - w);
+    if (off < best && level.clear(p.eye, g.chest)) { best = off; du = u; dv = v; half = w; yaw = a; pitch = b; g_.who = g; }
+  }
+  if (!g_.who) return;
+  const k = Math.max(0, 1 - best / (half + 0.035));
+  g_.slow = 1 - 0.42 * k;
+  if (was === g_.who && (keys.ads || keys.fire)) { p.yaw += Math.atan2(Math.sin(yaw - g_.yaw), Math.cos(yaw - g_.yaw)) * 0.55 * k; p.pitch += (pitch - g_.pitch) * 0.4 * k; }
+  g_.yaw = yaw; g_.pitch = pitch;
+  // raising the sight brings it onto him, if he is about there
+  if (g_.find > 0) { const s = 1 - Math.exp(-dt * 13); p.yaw += du * s; p.pitch += dv * s * 0.8; }
+}
+/** What two thumbs could do at this moment. */
+function now_(): Now {
+  const p = player, sits = ride?.state === 'in', busy = riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
+  return {
+    mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
+    arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, run: keys.run,
+    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bag: !p.bare || !!mission?.packed, plans: !!mission?.story.chapter?.plans,
+  };
+}
 /** `real`: how long it was in truth, when the computer could not keep up. A story goes by that, or its voice would run ahead of it. */
 function step(dt: number, real = dt) {
   clock += dt;
@@ -632,18 +678,20 @@ function step(dt: number, real = dt) {
     return;
   }
   const axis = (a: string, b: string) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0), play = state === 'play';
-  if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD'), hand: down.has('Space'), horn: down.has('KeyH') });
+  touch.show(now_());
+  if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') });
   const sits = ride?.state === 'in', free = sits || riddle.open ? 0 : 1;
   if (play) { time += dt; save.tally.time += dt; }
   if (sits) keys.crouch = false;
-  keys.f = axis('KeyW', 'KeyS') * free;
-  keys.r = axis('KeyD', 'KeyA') * free;
+  keys.f = (axis('KeyW', 'KeyS') || touch.y) * free;
+  keys.r = (axis('KeyD', 'KeyA') || touch.x) * free;
   keys.lean = axis('KeyE', 'KeyQ') * free;
-  keys.run = down.has('ShiftLeft') && !sits;
+  keys.run = (down.has('ShiftLeft') || touch.run) && !sits;
   if (drag && edge) player.look(edge * dt * 2.4, 0);
   hurl(dt);
   fists.update(dt, keys.ads && play && !riddle.open && !chart.open);
   world.bare = fists.free;
+  lend(dt);
   player.update(keys, cam, dt);
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
@@ -837,7 +885,7 @@ function refused() {
 
 let warning = '';
 
-let lastT = 0, lastBeat = 0;
+let lastT = 0, lastBeat = 0, shown_state = '';
 function loop(t: number) {
   requestAnimationFrame(loop);
   pacer.beat((t - lastBeat) / 1000);
@@ -848,7 +896,10 @@ function loop(t: number) {
   if (!ready) return;
   // nobody looks at a room behind a picture, least of all a small computer
   if (menu.covers) { stale = true; return; }
-  const paused = menu.visible && state === 'play';
+  if (shown_state !== state) { shown_state = state; document.documentElement.classList.toggle('ingame', state !== 'menu'); }
+  awake.set(state !== 'menu' && !menu.visible);
+  if (satchel.open && !standing()) { satchel.frame(Math.min(raw, 0.05)); return; }
+  const paused = (menu.visible && state === 'play') || standing() || satchel.open;
   if ((paused || film?.halted) && !stale) return;
   stale = false;
   const dt = Math.min(pacer.snap(raw), 0.05);
@@ -1002,8 +1053,7 @@ async function visit(m: MissionDef | null) {
     const bad = refused();
     if (bad) warning = `A tua placa gráfica recusou um dos efeitos do jogo. Copia esta mensagem para eu o corrigir: ${card} · ${bad}`;
     else if (software) warning = 'Este navegador está a desenhar sem a placa gráfica, por isso o jogo vai ficar lento. Ativa a aceleração por hardware nas definições do navegador e reinicia-o.';
-    else if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) warning = 'Este jogo precisa de rato e teclado. Abre-o num computador.';
-    else if (pacer.period > 1 / 40) warning = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Liga o carregador ou desativa esse modo e recarrega a página.`;
+    else if (pacer.period > 1 / 40) warning = `O navegador só está a mostrar ${Math.round(1 / pacer.period)} imagens por segundo, quase sempre por poupança de energia. Desativa esse modo, ou liga o carregador, e recarrega a página.`;
     showFps();
     addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
     requestAnimationFrame(loop);
@@ -1154,6 +1204,8 @@ function trail(id = '', steps: number, over = false) {
 // ---- the stories
 /** What had been drawn by lot when the story was told stays as it was, since the story may have shown some of it. */
 let told: Secret | null = null;
+/** What he has on him, taken out and looked at. */
+const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; } }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
 /** What only a story needs, by mission. It is let go again when the story is over. */
 const extras = new Map<string, Promise<void>>();
 const roll = new Map<string, GLTF>();
@@ -1176,6 +1228,7 @@ function studio(): Studio {
 /** Tells the story of a mission, and then goes on. The first time it has to be heard to its end. */
 async function tell(m: MissionDef, then: (left: boolean) => void) {
   if (film) return;
+  if (touch.on) void whole();
   snd.start();
   snd.volume(save.vol);
   capture();
@@ -1212,7 +1265,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void) {
     then(left);
     told = null;
   };
-  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
+  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, finger: touch.on, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;
@@ -1221,6 +1274,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void) {
   film = f;
   state = 'film';
   f.start();
+  if (standing()) f.halt(true);
   veil.remove();
 }
 /** Starts the round. `story`: tell what led to it first. */
@@ -1256,6 +1310,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   resume();
 }
 function resume() {
+  if (touch.on) void whole();
   menu.close();
   hud.root.hidden = false;
   if (pacer.rise()) apply();
@@ -1275,6 +1330,7 @@ function quit() {
 function options() {
   void speak(save.tongue);
   taste();
+  touch.lay();
   hud.subtitles = save.subs;
   hud.pinned = save.pin;
   snd.volume(save.vol);
@@ -1283,13 +1339,13 @@ function options() {
 hud.subtitles = save.subs;
 hud.pinned = save.pin;
 
-canvas.addEventListener('webglcontextlost', () => { release(); menu.open('erro', { error: 'A placa gráfica reiniciou. Pode acontecer quando o computador acorda ou atualiza. Recarrega a página para continuar.' }); });
+canvas.addEventListener('webglcontextlost', () => { release(); menu.open('erro', { error: 'A placa gráfica reiniciou. Pode acontecer quando o aparelho acorda ou fica sem memória. Recarrega a página para continuar: o que cumpriste está guardado.' }); });
 
 const locked = () => document.pointerLockElement === canvas;
 const release = () => document.exitPointerLock?.();
 let edge = 0;
 let drag = false; // fallback where the page is not allowed to capture the mouse
-const playing = () => state === 'play' && !menu.visible;
+const playing = () => state === 'play' && !menu.visible && !satchel.open;
 let promised = false, tried = 0;
 /** The mouse's own counts, without the system's acceleration. */
 let direct = false;
@@ -1297,6 +1353,8 @@ const mouse = new Mouse();
 /** Hides the cursor and reads the mouse directly, without the system's acceleration where the browser can. */
 function capture(raw = true, again = true) {
   tried = performance.now();
+  // fingers have nothing to catch
+  if (touch.on) { drag = false; return; }
   if (!canvas.requestPointerLock) { drag = true; return; }
   const p = canvas.requestPointerLock(raw && save.raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined;
   promised = !!p;
@@ -1308,7 +1366,21 @@ function capture(raw = true, again = true) {
     if (again) setTimeout(() => { if (drag && playing()) capture(true, false); }, 1300);
   });
 }
+/** He goes through his things, or his notes. Until he is done, nothing happens around him. */
+function rummage(tab: Tab) {
+  if (!mission || !playing() || riddle.open || chart.open || player.hp <= 0) return;
+  down.clear();
+  mouse.clear();
+  keys.fire = keys.ads = false;
+  if (wind >= 0) release_();
+  idle();
+  satchel.look(mission, tab);
+  if (locked()) release();
+  hud.root.hidden = true;
+}
+satchel.closed = () => { if (state !== 'play') return; stale = true; lens.cut(); if (menu.visible) return; hud.root.hidden = false; capture(); };
 function pause() {
+  satchel.close();
   if (!playing()) return;
   down.clear();
   mouse.clear();
@@ -1320,7 +1392,7 @@ function pause() {
   stale = true;
 }
 document.addEventListener('pointerlockerror', () => { if (!promised) drag = true; });
-document.addEventListener('pointerlockchange', () => { if (locked()) { drag = false; lockedAt = performance.now(); if (film?.halted) film.halt(false); } else if (film) film.halt(true); else if (!drag) pause(); });
+document.addEventListener('pointerlockchange', () => { if (touch.on || satchel.open) return; if (locked()) { drag = false; lockedAt = performance.now(); if (film?.halted) film.halt(false); } else if (film) film.halt(true); else if (!drag) pause(); });
 let lockedAt = -1e9, turned = 0, quick = 0, movedAt = 0, byPointer = -1e9;
 function moved(e: MouseEvent) {
   if (!(locked() || drag) || !playing() || e.timeStamp - lockedAt < 40) return;
@@ -1333,45 +1405,67 @@ function moved(e: MouseEvent) {
 // pointer events tell when each report of the mouse was made; the others only how much there was in all
 addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; byPointer = performance.now(); moved(e); });
 addEventListener('mousemove', (e) => {
+  if (touch.on) { edge = 0; return; }
   if (performance.now() - byPointer > 150) moved(e);
   // without capture the cursor runs out of room, so the borders keep turning
   const u = (e.clientX / innerWidth) * 2 - 1;
   edge = Math.abs(u) > 0.72 ? Math.sign(u) * (Math.abs(u) - 0.72) * 3.5 : 0;
 });
-riddle.pocket = () => mission?.pocket ?? [];
-addEventListener('mousedown', (e) => { if (menu.visible) return; if (chart.open && mission && playing()) { chart.click(mission, e.button === 2); snd.tick(); return; } if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) { if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
-addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
+/** The trigger: fires, strikes, throws what is in the hand, or draws the gun first. */
+function trigger(on: boolean) {
+  if (!on) { keys.fire = false; return; }
+  if (riddle.open || ride?.state === 'in') return;
+  if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (player.away && playing()) player.hide(false); else keys.fire = true;
+}
+addEventListener('mousedown', (e) => { if (menu.visible || touch.on) return; if (chart.open && mission && playing()) { chart.click(mission, e.button === 2); snd.tick(); return; } if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) trigger(true); if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
+addEventListener('mouseup', (e) => { if (touch.on) return; if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
 addEventListener('wheel', (e) => { if (playing() && riddle.reading) return riddle.scroll(e.deltaY); if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (film) film.halt(true); else if (drag) pause(); });
+addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (film) film.halt(true); else if (drag || touch.on) pause(); });
+// telephones do not say that the window has lost the focus, only that nobody sees it any more
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (film) film.halt(true); else pause(); });
+document.addEventListener('fullscreenchange', () => { if (touch.on && !document.fullscreenElement) { if (film) film.halt(true); else pause(); } });
+/** Held upright there is no room to play, so everything waits until it lies on its side again. */
+const standing = () => touch.on && state !== 'menu' && upright();
+matchMedia('(orientation: portrait)').addEventListener('change', () => { if (!touch.on || state === 'menu') return; stale = true; touch.drop(); if (standing()) idle(); film?.halt(standing()); });
+hud.words = (t) => (touch.on ? spoken(t) : t);
+touch.changed = () => { riddle.finger = chart.finger = hud.slim = satchel.finger = touch.on; if (touch.on) { drag = false; if (locked()) release(); } else if (state !== 'menu') drag = true; hud.fit(); menu.fingers(touch.on); };
+touch.changed();
+turn(() => { if (film) film.leave(true); else quit(); });
+chart.tapped = () => { if (mission && playing()) { chart.click(mission, false); snd.tick(); touch.buzz(8); } };
 addEventListener('keydown', (e) => {
   if (menu.visible || film) return;
+  if (satchel.open) { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (!e.repeat || e.code.startsWith('Arrow')) satchel.press(e.code); return; }
   if (e.code === 'Escape' && drag) return pause();
   if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH', 'Backspace'].includes(e.code)) e.preventDefault();
   if (riddle.open) { if (!e.repeat || e.code === 'Backspace') riddle.key(e.code); return; }
-  if (e.repeat) return;
-  down.add(e.code);
-  fresh.add(e.code);
-  // both hands are on the wheel
-  if (ride?.state === 'in' && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'Tab'].includes(e.code)) return;
-  if (e.code === 'KeyC') keys.crouch = !keys.crouch;
-  if (e.code === 'KeyP') hud.toggleFps();
-  if (e.code === 'KeyR') player.reload();
-  if (e.code === 'KeyG') wind_();
-  if (e.code === 'KeyH' && wind < 0 && letgo < 0) { const i = THROWS.findIndex((t) => t.id === held); for (let k = 1; k <= THROWS.length; k++) { const t = THROWS[(i + k) % THROWS.length]; if (bag[t.id]) { held = t.id; break; } } snd.click(0, 2600, 0.3); }
-  if (e.code === 'Digit1') player.draw(player.carry[0]);
-  if (e.code === 'Digit2') player.draw(player.carry[1]);
-  if (e.code === 'KeyZ') player.hide();
-  if (e.code === 'KeyB') mission?.stash();
-  if (e.code === 'KeyT') mission?.scan();
-  if (e.code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
-  if (e.code === 'KeyN' && mission) riddle.toggle(mission.notes, mission.cases);
-  if (e.code === 'KeyO') mission?.story.choose();
-  if (e.code === 'Tab' && mission) { save.pin = hud.fold(); store(save); mission.goals(save.pin); }
-  if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
+  if (!e.repeat) press_(e.code);
 });
-addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); else down.delete(e.code); if (e.code === 'KeyG') release_(); });
+/** A key goes down, on a keyboard or on the glass. */
+function press_(code: string) {
+  down.add(code);
+  fresh.add(code);
+  // both hands are on the wheel
+  if (ride?.state === 'in' && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'Tab'].includes(code)) return;
+  if (code === 'KeyC') keys.crouch = !keys.crouch;
+  if (code === 'KeyP') hud.toggleFps();
+  if (code === 'KeyR') player.reload();
+  if (code === 'KeyG') wind_();
+  if (code === 'KeyH' && wind < 0 && letgo < 0) { const i = THROWS.findIndex((t) => t.id === held); for (let k = 1; k <= THROWS.length; k++) { const t = THROWS[(i + k) % THROWS.length]; if (bag[t.id]) { held = t.id; break; } } snd.click(0, 2600, 0.3); }
+  if (code === 'Digit1') player.draw(player.carry[0]);
+  if (code === 'Digit2') player.draw(player.carry[1]);
+  if (code === 'KeyZ') player.hide();
+  if (code === 'KeyB') mission?.stash();
+  if (code === 'KeyT') mission?.scan();
+  if (code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
+  if (code === 'KeyI' || code === 'KeyN') rummage(code === 'KeyI' ? 'coisas' : 'notas');
+  if (code === 'KeyO') mission?.story.choose();
+  if (code === 'Tab' && mission) { save.pin = hud.fold(); store(save); mission.goals(save.pin); }
+  if (code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
+}
+function lift_(code: string) { if (fresh.has(code)) brief.add(code); else down.delete(code); if (code === 'KeyG') release_(); }
+addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

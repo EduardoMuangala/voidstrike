@@ -96,6 +96,8 @@ export class Story {
   private stuck = 0;
   private hint = 0;
   private now: { t: Talk; key: string } | null = null;
+  /** Who is being talked to, by name. */
+  get whom(): string | null { const g = this.now && this.guard(this.now.t.who); return g ? this.m.called(g) : null; }
   private began = false;
   /** Which task the help is about. */
   private aim = '';

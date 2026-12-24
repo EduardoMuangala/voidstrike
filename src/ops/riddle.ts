@@ -13,19 +13,38 @@ export interface Clue { title: string; text: string }
 
 const el = (cls: string, to: HTMLElement, tag = 'div') => { const e = document.createElement(tag); e.className = cls; to.append(e); return e; };
 
+/** Writes what has been worked out so far, and whatever has been noted down, the latest first. */
+export function pages(to: HTMLElement, clues: Clue[] | null, cases: Reasoning[], none = '') {
+  to.replaceChildren();
+  // what follows from what: the questions first
+  for (const c of cases) {
+    const box = el('case' + (c.over ? ' over' : ''), to), h = el('', box, 'h3');
+    h.textContent = c.title;
+    el('', h, 'small').textContent = c.over ? 'aberto' : c.got === c.all ? 'já tens tudo, é só pensar' : `${c.got} de ${c.all}`;
+    const ol = el('', box, 'ol');
+    for (const r of c.rows) { const li = el(`${r.ok ? 'ok' : ''} ${r.side ? 'side' : ''}`, ol, 'li'); el('', li, 'b').textContent = r.ask; if (r.text) el('', li, 'span').textContent = r.text; }
+  }
+  if (!cases.length && none) { el('', to, 'h3').textContent = 'Raciocínio'; el('none', to, 'p').textContent = none; return; }
+  if (none) return;
+  el('', to, 'h3').textContent = 'Caderno';
+  if (!clues?.length) { el('none', to, 'p').textContent = 'Ainda não apontaste nada. Lê placas e papéis de perto, e apanha os mujimbos à tua volta.'; return; }
+  const ul = el('', to, 'ul');
+  for (const c of [...clues].reverse()) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; }
+}
+
 /** The panel over the picture in which a lock is worked on, with the notebook beside it. The world does not wait. */
 export class Riddle {
   root = document.createElement('div');
   /** The lock in front of the player, or null. */
   now: Puzzle | null = null;
-  /** The notebook is open by itself. */
-  book = false;
   private lock: HTMLElement;
   private notes: HTMLElement;
   private typed = '';
   private state = 0;
   private wrong = 0;
   private bell = 0;
+  /** Is it worked with fingers? Then everything can be pressed, and digits have keys of their own. */
+  finger = false;
   private snd: Sound;
   private done: ((ok: boolean, state: number) => void) | null = null;
   private ring: (() => void) | null = null;
@@ -38,7 +57,10 @@ export class Riddle {
     this.notes = el('page', el('notes', this.root, 'section'));
     this.notes.addEventListener('scroll', () => this.more(), { passive: true });
     to.append(this.root);
+    this.root.addEventListener('click', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('[data-code]')?.dataset.code; if (c) this.key(c); });
   }
+  /** What can be pressed below a lock: a way out, and whatever the keyboard would have. */
+  private foot(L: HTMLElement, html: string, out: string) { el('help', L, 'p').innerHTML = this.finger ? `<button type="button" data-code="KeyX">${out}</button>` : html; }
   get open() { return !!this.now; }
   /** Is there something to read, longer than the page perhaps? */
   get reading() { return !this.root.hidden; }
@@ -48,11 +70,8 @@ export class Riddle {
   private more() { const n = this.notes; n.classList.toggle('more', n.scrollHeight - n.clientHeight - n.scrollTop > 12); }
 
   /** Puts a lock before the player. `done` hears whether it opened, and for switches where they were left. */
-  /** What is in the pockets, listed before the notes. */
-  pocket: () => Clue[] = () => [];
   show(p: Puzzle, clues: Clue[], done: (ok: boolean, state: number) => void, ring?: () => void, cases: Reasoning[] = []) {
     this.now = { ...p };
-    this.book = false;
     this.done = done;
     this.ring = ring ?? null;
     this.typed = '';
@@ -64,33 +83,12 @@ export class Riddle {
     this.root.hidden = false;
     this.more();
   }
-  close() { this.now = null; this.book = false; this.root.hidden = true; this.root.classList.remove('chat'); }
+  close() { this.now = null; this.root.hidden = true; this.root.classList.remove('chat'); }
   /** Another line below the title of the lock. */
   remark(t: string) { if (this.now && 'about' in this.now) { this.now.about = t; this.heard = true; this.draw(); } }
   private heard = false;
-  /** Opens or shuts the notebook. */
-  toggle(clues: Clue[], cases: Reasoning[] = []) { if (this.now) return; this.book = !this.book; this.root.hidden = !this.book; if (this.book) { this.list(clues, cases); this.lock.hidden = true; this.notes.scrollTop = 0; this.more(); } }
 
-  private list(clues: Clue[], cases: Reasoning[]) {
-    this.lock.hidden = false;
-    this.heard = false;
-    this.notes.replaceChildren();
-    // what follows from what: the questions first, and below them whatever was written down
-    for (const c of cases) if (!c.over) {
-      const box = el('case', this.notes), h = el('', box, 'h3');
-      h.textContent = c.title;
-      el('', h, 'small').textContent = c.got === c.all ? 'já tens tudo, é só pensar' : `${c.got} de ${c.all}`;
-      const ol = el('', box, 'ol');
-      for (const r of c.rows) { const li = el(`${r.ok ? 'ok' : ''} ${r.side ? 'side' : ''}`, ol, 'li'); el('', li, 'b').textContent = r.ask; if (r.text) el('', li, 'span').textContent = r.text; }
-    }
-    const has = this.pocket();
-    if (has.length) { el('', this.notes, 'h3').textContent = 'No bolso'; const ul = el('things', this.notes, 'ul'); for (const c of has) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; } }
-    const h = el('', this.notes, 'h3');
-    h.textContent = 'Caderno';
-    if (!clues.length) { el('none', this.notes, 'p').textContent = 'Ainda não apontaste nada. Lê placas e papéis de perto, e apanha os mujimbos à tua volta.'; return; }
-    const ul = el('', this.notes, 'ul');
-    for (const c of [...clues].reverse()) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; }
-  }
+  private list(clues: Clue[], cases: Reasoning[]) { this.lock.hidden = false; this.heard = false; pages(this.notes, clues, cases.filter((c) => !c.over)); }
   private draw() {
     const p = this.now!, L = this.lock;
     L.replaceChildren();
@@ -101,8 +99,8 @@ export class Riddle {
       if (p.purse) el('purse', h, 'i').textContent = p.purse;
       el('about', L, 'p').textContent = p.plan ? p.about : `«${p.about}»`;
       const ol = el('words', L, 'ol');
-      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); t.textContent = r.text; if (r.note) el('', t, 'small').textContent = r.note; if (r.tag) el('', li, 'em').textContent = r.tag.replace(/(\d) (?=\d{3})/g, '$1\u00a0').replace(/ Kz/g, '\u00a0Kz'); });
-      el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.replies.length}</kbd> ${p.plan ? 'escolher <kbd>X</kbd> decidir depois' : 'responder <kbd>X</kbd> ir embora'}`;
+      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); t.textContent = r.text; if (r.note) el('', t, 'small').textContent = r.note; if (r.tag) el('', li, 'em').textContent = r.tag.replace(/(\d) (?=\d{3})/g, '$1\u00a0').replace(/ Kz/g, '\u00a0Kz'); });
+      this.foot(L, `<kbd>1</kbd>–<kbd>${p.replies.length}</kbd> ${p.plan ? 'escolher <kbd>X</kbd> decidir depois' : 'responder <kbd>X</kbd> ir embora'}`, p.plan ? 'Decidir depois' : 'Ir embora');
       return;
     }
     L.className = 'lock ' + p.kind + (this.wrong > 0 ? ' wrong' : '');
@@ -111,17 +109,18 @@ export class Riddle {
     if (p.kind === 'code') {
       const n = p.keys[0].length, box = el('digits', L);
       for (let i = 0; i < n; i++) { const d = el(i === this.typed.length ? 'on' : '', box, 'i'); d.textContent = this.typed[i] ?? ''; }
-      el('help', L, 'p').innerHTML = '<kbd>0</kbd>–<kbd>9</kbd> escrever <kbd>⌫</kbd> apagar <kbd>X</kbd> sair';
+      if (this.finger) { const pad = el('keypad', L); for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0']) { const b = el('', pad, 'button'); b.textContent = k; b.dataset.code = k === '⌫' ? 'Backspace' : `Digit${k}`; if (k === '⌫') b.setAttribute('aria-label', 'Apagar'); } const x = el('out', pad, 'button'); x.textContent = 'Sair'; x.dataset.code = 'KeyX'; }
+      else this.foot(L, '<kbd>0</kbd>–<kbd>9</kbd> escrever <kbd>⌫</kbd> apagar <kbd>X</kbd> sair', 'Sair');
     } else if (p.kind === 'word') {
       const ol = el('words', L, 'ol');
-      p.words.forEach((w, i) => { const li = el('', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); el('', li, 'span').textContent = w; });
-      el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.words.length}</kbd> responder <kbd>X</kbd> ir embora`;
+      p.words.forEach((w, i) => { const li = el('', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); el('', li, 'span').textContent = w; });
+      this.foot(L, `<kbd>1</kbd>–<kbd>${p.words.length}</kbd> responder <kbd>X</kbd> ir embora`, 'Ir embora');
     } else {
       const ul = el('lamps', L, 'ul');
       p.lamps.forEach((t, i) => { const on = (this.state >> i) & 1, want = (p.goal >> i) & 1, li = el(`${on ? 'lit' : ''} ${on === want ? 'fine' : ''}`, ul, 'li'); el('', li, 'i'); el('', li, 'b').textContent = t; el('', li, 'span').textContent = on ? 'ligado' : 'desligado'; });
       const row = el('switches', L);
-      p.flips.forEach((_, i) => { const k = el('', row, 'kbd'); k.textContent = String(i + 1); });
-      el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.flips.length}</kbd> carregar <kbd>X</kbd> sair`;
+      p.flips.forEach((_, i) => { const k = el('', row, 'kbd'); k.dataset.code = `Digit${i + 1}`; k.textContent = String(i + 1); });
+      this.foot(L, `<kbd>1</kbd>–<kbd>${p.flips.length}</kbd> carregar <kbd>X</kbd> sair`, 'Sair');
     }
   }
 

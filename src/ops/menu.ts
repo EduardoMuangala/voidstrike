@@ -10,16 +10,17 @@ import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 import { kz, type Keep } from './story';
+import { THUMBS, icon as pen, spoken, whole, type Feel } from './touch';
 
 /** A game that was put aside: by the player, or by itself whenever something has been achieved. */
 export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean; keep: Keep }
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save extends Feel { /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, level: 'medio', climbed: false, films: [], run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -61,6 +62,8 @@ export interface Calls {
   restart(): void;
   quit(): void;
   options(): void;
+  /** Lets the player put the buttons on the glass where he likes them. */
+  arrange(): void;
   /** Puts the game aside; says why not, if it cannot be done now. */
   record(): string;
   /** Seconds played since it was last put aside. */
@@ -75,6 +78,8 @@ const PLACES: { id: string; name: string; by: string; from: string; terms: strin
   { id: 'ilha', name: 'Ilha de Luanda', by: 'Carlos César', from: 'https://www.pexels.com/photo/aerial-photo-of-buildings-near-coast-2767923/', terms: 'Pexels', law: 'https://www.pexels.com/license/' },
   { id: 'baia', name: 'Baía de Luanda', by: 'Dm Photography', from: 'https://www.pexels.com/photo/view-of-a-waterfront-in-a-city-7909269/', terms: 'Pexels', law: 'https://www.pexels.com/license/' },
 ];
+/** A telephone lying on its side, or standing up. */
+const LOW = matchMedia('(max-height: 540px)'), NARROW = matchMedia('(max-width: 560px)');
 const link = (url: string, t: string) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -83,7 +88,7 @@ const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
   ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['G', 'atirar granada (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas, e o que levas no bolso'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'esconder ou mostrar os objetivos, que estão sempre no ecrã']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['I', 'o que levas contigo: armas, cartões, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'esconder ou mostrar os objetivos, que estão sempre no ecrã']]],
   ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
@@ -181,6 +186,9 @@ export class Menu {
     const a = this.root.querySelector<HTMLElement>('.art')!, u = this.scene, sharp = this.page === 'inicio' || this.page === 'abertura', show = (x: string) => { if (this.scene === u) a.style.backgroundImage = `url("${x}")`; };
     if (sharp) show(u); else void haze(u).then((x) => { if (this.page !== 'inicio' && this.page !== 'abertura') show(x); }).catch(() => undefined);
   }
+  /** Is it played with fingers? Then other settings matter, and there are no keys to explain. */
+  private thumbs = false;
+  fingers(on: boolean) { if (this.thumbs === on) return; this.thumbs = on; if (this.visible && (this.page === 'definicoes' || this.page === 'comandos')) this.open(this.page); }
   /** Weak computers do without blur and lenses. */
   simple(on: boolean) { if (this.root.classList.toggle('plain', on) === on && !on) this.settle(); }
 
@@ -215,6 +223,7 @@ export class Menu {
     this.main.replaceChildren(...draw[page]());
     this.main.scrollTop = 0;
     // what leads on from here stays in sight, under whatever there is to read
+    if (LOW.matches || NARROW.matches) for (const r of this.main.querySelectorAll('.opening + .row, .pair + .row')) r.classList.add('dock');
     this.root.querySelector('.bar')!.replaceChildren(...this.main.querySelectorAll('.dock'));
     this.settle();
   }
@@ -222,7 +231,10 @@ export class Menu {
   private settle() {
     const b = this.nav.querySelector<HTMLElement>('[aria-current]');
     this.drop.style.opacity = b ? '1' : '0';
-    if (b) { this.drop.style.width = `${b.offsetWidth}px`; this.drop.style.translate = `${b.offsetLeft}px`; }
+    // on a low screen the words stand one below the other
+    const tall = getComputedStyle(this.nav).flexDirection === 'column';
+    this.drop.style.height = tall && b ? `${b.offsetHeight}px` : '';
+    if (b) { this.drop.style.width = `${b.offsetWidth}px`; this.drop.style.translate = `${b.offsetLeft}px ${tall ? b.offsetTop : 0}px`; if (!tall && this.nav.scrollWidth > this.nav.clientWidth + 2) this.nav.scrollLeft = b.offsetLeft - (this.nav.clientWidth - b.offsetWidth) / 2; }
     for (const e of this.root.querySelectorAll<HTMLElement>('nav, .who, .ghost')) lens(e);
     for (const e of this.root.querySelectorAll<HTMLElement>('.stop')) lens(e, 28);
   }
@@ -271,7 +283,7 @@ export class Menu {
 
   private pickLevel() {
     const f = h('<fieldset class="pick"><legend>Dificuldade</legend><div class="seg"></div><dl></dl></fieldset>'), box = f.querySelector('div')!, dl = f.querySelector('dl')!;
-    const tell = () => { const l = this.mission?.limit?.min[LEVELS.indexOf(this.level)]; dl.innerHTML = [...(l ? [['Prazo', `${l} minutos`]] : []), ...this.level.facts].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); };
+    const tell = () => { const l = this.mission?.limit?.min[LEVELS.indexOf(this.level)]; dl.innerHTML = [...(l ? [['Prazo', `${l} minutos`]] : []), ...this.level.facts].map(([a, b]) => `<dt>${a}</dt><dd>${this.thumbs ? spoken(b) : b}</dd>`).join(''); };
     for (const l of LEVELS) {
       const r = h(`<label><input type="radio" name="nivel" value="${l.id}"${l.id === this.save.level ? ' checked' : ''}><span>${l.name}</span></label>`);
       r.querySelector('input')!.onchange = () => { this.save.level = l.id; store(this.save); tell(); };
@@ -350,7 +362,7 @@ export class Menu {
       if (i) facts([['Porquê tu', i.you], ['O que tens de fazer', i.goal], ['Por onde começar', i.lead]]);
       const f = FILMS[m.id], known = this.save.films.includes(m.id);
       row.append(this.start(m, f && !known ? 'Ver a história' : 'Começar a missão'));
-      if (f) side.append(h(`<p class="limit film-note">${ring(1, Math.round(f.told.reduce((n, q) => n + takes(q.say), 0) / 60), 'min')}<span><b>${f.title}.</b> ${known ? 'A história passa primeiro. Já a viste, por isso podes saltá-la com a tecla Espaço.' : 'Primeiro vês a história, até ao fim: diz-te quem são eles e porque é que tens de ir. A missão começa logo a seguir.'}</span></p>`));
+      if (f) side.append(h(`<p class="limit film-note">${ring(1, Math.round(f.told.reduce((n, q) => n + takes(q.say), 0) / 60), 'min')}<span><b>${f.title}.</b> ${known ? 'A história passa primeiro. Já a viste, por isso podes saltá-la.' : 'Primeiro vês a história, até ao fim: diz-te quem são eles e porque é que tens de ir. A missão começa logo a seguir.'}</span></p>`));
     }
     row.append(this.button('Voltar', 'link', () => this.open('missao', { mission: m })));
     return [box, row];
@@ -405,28 +417,39 @@ export class Menu {
 
   private settings() {
     const s = this.save, f = h(`<form class="set">
-      <div><section class="panel"><h3>Imagem</h3><label><span>Qualidade</span><select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para PCs fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
-      <label class="check"><input name="fast" type="checkbox"><span>Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o computador.</small></span></label>
+      <div><section class="panel"><h3>Imagem</h3><label><span>Qualidade</span><select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para aparelhos fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+      <label class="check"><input name="fast" type="checkbox"><span>Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o aparelho.</small></span></label>
       <output></output></section>
       <section class="panel"><h3>Som e vozes</h3><label><span>Volume do jogo</span><span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label><span>Música do menu</span><span class="num"><input name="music" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label><span>Vozes</span><select name="tongue">${Object.entries(this.tongues).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="">Sem vozes, só texto</option></select></label>
       <label class="check"><input name="subs" type="checkbox"><span>Legendas</span></label></section></div>
-      <section class="panel"><h3>Rato e mira</h3><label><span>Sensibilidade</span><span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
+      <section class="panel"><h3>${this.thumbs ? 'Toque e mira' : 'Rato e mira'}</h3>${this.thumbs ? '<label><span>Sensibilidade a olhar</span><span class="num"><input name="feel" type="range" min="0.4" max="2.4" step="0.05"><b></b></span></label>' : '<label><span>Sensibilidade</span><span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>'}
       <label><span>Suavidade ao virar</span><span class="num"><input name="soft" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label><span>Sensibilidade a apontar</span><span class="num"><input name="aim" type="range" min="0.3" max="1.6" step="0.05"><b></b></span></label>
       <label><span>Campo de visão</span><span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
-      <label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>
+      ${this.thumbs ? '<label class="check"><input name="help" type="checkbox"><span>Ajuda a apontar<small>A mira abranda em cima de quem te ataca, e segue-o um bocado.</small></span></label>' : '<label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>'}
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
-      <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, escondes e mostras com Tab.</small></span></label>
+      <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, ${this.thumbs ? 'um toque na lista encolhe-a, outro abre-a.' : 'escondes e mostras com Tab.'}</small></span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
-      <label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label></section>
+      ${this.thumbs ? '' : '<label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label>'}</section>
+      ${this.thumbs ? `<section class="panel"><h3>Botões no ecrã</h3><label><span>Tamanho</span><span class="num"><input name="btn" type="range" min="0.75" max="1.4" step="0.05"><b></b></span></label>
+      <label><span>Nitidez</span><span class="num"><input name="see" type="range" min="0.3" max="1" step="0.05"><b></b></span></label>
+      <label class="check"><input name="names" type="checkbox"><span>Nomes nos botões</span></label>
+      <label class="check"><input name="lefty" type="checkbox"><span>Trocar os lados<small>Andas com o polegar direito e disparas com o esquerdo.</small></span></label>
+      ${'vibrate' in navigator ? '<label class="check"><input name="buzz" type="checkbox"><span>Vibrar ao tocar</span></label>' : ''}
+      <p class="row two"></p>${!('requestFullscreen' in document.documentElement) && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ? '<p class="note">Para jogares em ecrã inteiro no iPhone: Partilhar, e depois Adicionar ao ecrã principal. Abre o jogo a partir de lá.</p>' : ''}</section>` : ''}
       <section class="panel credits"><h3>Créditos</h3><p>Lugares, pessoas, objetos e música foram feitos para este jogo. As fotografias da entrada são de sítios verdadeiros, com a luz e a cor ajustadas:</p><ul>${PLACES.map((p) => `<li>${link(p.from, p.name)}, de ${p.by}. ${link(p.law, p.terms)}</li>`).join('')}</ul></section></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
+    if (this.thumbs) {
+      const two = f.querySelector('.two')!;
+      two.append(this.button('Arrumar os botões', 'ghost', () => this.calls.arrange()));
+      if ('requestFullscreen' in document.documentElement) two.append(this.button(document.fullscreenElement ? 'Sair do ecrã inteiro' : 'Ecrã inteiro', 'ghost', () => { void (document.fullscreenElement ? document.exitFullscreen() : whole()).then(() => { if (this.page === 'definicoes') this.open('definicoes'); }); }));
+    }
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
-    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol', 'music'] as const, checks = ['toggle', 'fast', 'dot', 'pin', 'invert', 'raw', 'subs'] as const;
-    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
+    const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'dot', 'pin', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
+    const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' || n === 'btn' || n === 'see' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];
     f.querySelector('output')!.textContent = this.info;
@@ -444,6 +467,8 @@ export class Menu {
   }
 
   private controls() {
+    if (this.thumbs) return [h('<h2>Comandos</h2>'), h(`<div class="keymap thumbs">${THUMBS.map(([t, l]) => `<section class="panel"><h3>${t}</h3><dl>${l.map(([k, d]) => `<dt><i>${pen(k)}</i></dt><dd>${d}</dd>`).join('')}</dl></section>`).join('')}</div>`),
+      h('<p class="note">Os botões só aparecem quando servem para alguma coisa. Nas Definições mudas-lhes o tamanho e arrumas cada um onde te der jeito. Também dá para jogar com rato e teclado, se os ligares.</p>')];
     return [h('<h2>Comandos</h2>'), h(`<div class="keymap">${KEYS.map(([t, l]) => `<section class="panel"><h3>${t}</h3><dl>${l.map(([k, d]) => `<dt>${k.split(' ').length > 1 && k.length < 9 ? k.split(' ').map((x) => (x === 'a' ? '<span>a</span>' : `<kbd>${x}</kbd>`)).join('') : `<kbd>${k}</kbd>`}</dt><dd>${d}</dd>`).join('')}</dl></section>`).join('')}</div>`),
       h('<p class="note">No canto do ecrã vês sempre onde estás, o que vestes e se podes estar ali. Com a arma guardada e a roupa certa, passas por quase toda a gente. Quem trabalha com essa roupa pode estranhar a tua cara.</p>')];
   }
