@@ -19,6 +19,8 @@ export class Sound {
 
   start() {
     if (this.ac) { void this.ac.resume(); return; }
+    // a telephone set to silent would otherwise play the whole story without a sound
+    try { const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (s) s.type = 'playback'; } catch { /* another browser */ }
     const a = (this.ac = new AudioContext());
     const n = (this.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate)).getChannelData(0);
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;

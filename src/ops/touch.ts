@@ -22,6 +22,7 @@ const PEN: Record<string, string> = {
   lista: 'M4 6l1.500 1.500L8 5M11.500 6.500H20M4 12.300l1.500 1.500L8 11.300M11.500 12.800H20M4 18.600l1.500 1.500L8 17.600M11.500 19H20', folego: 'M4 8.500c2.700-2.700 5.300 2.700 8 0s5.300-2.700 8 0M4 15.500c2.700-2.700 5.300 2.700 8 0s5.300-2.700 8 0', ampliar: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.300 15.300 20.500 20.500M10.500 7.700v5.600M7.700 10.500h5.600',
   gas: 'M12 20V5M5.500 11 12 4.500l6.500 6.500', travar: 'M12 4v15M5.500 13l6.500 6.500 6.500-6.500', mao: 'M12 5.500a6.500 6.500 0 1 0 .01 0zM10.500 15V9h2a1.800 1.800 0 0 1 0 3.700h-2M4 5.500a10.500 10.500 0 0 0 0 13M20 5.500a10.500 10.500 0 0 1 0 13',
   buzina: 'M4 9.800v4.400h3.500L14 18.500v-13L7.500 9.800zM17 9a4.300 4.300 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11', farois: 'M12.500 5.500C7.500 5.500 4 8.300 4 12s3.500 6.500 8.500 6.500zM16 7.500h5M16 12h5M16 16.500h5', esq: 'M16 20.500c0-7-1-10.500-8.500-13.500M12.500 5.500 7 6.800l1.800 5.400', dir: 'M8 20.500c0-7 1-10.500 8.500-13.500M11.500 5.500 17 6.800l-1.800 5.400',
+  olho: 'M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 .01 0z',
   manche: 'M12 3.5a8.5 8.5 0 1 0 .01 0zM12 8.5a3.5 3.5 0 1 0 .01 0z', fechar: 'M6.500 6.500l11 11M17.500 6.500l-11 11', aqui: 'M12 8a4 4 0 1 0 .01 0zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3', usar: 'M9 12.500V5.300a1.500 1.500 0 0 1 3 0V11m0-1.500a1.500 1.500 0 0 1 3 0V12m0-1a1.500 1.500 0 0 1 3 0v4c0 3.500-2.300 6-5.800 6-3 0-4.500-1.500-6-4l-2-3.300c-.8-1.400.9-2.700 2.100-1.600L9 14.500', saltar: 'M5 5l8 7-8 7zM18.500 5v14',
 };
 export const icon = (n: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PEN[n] ?? ''}"/></svg>`;
@@ -141,6 +142,7 @@ export class Touch {
     for (const [id, pic, name] of [['mais', 'mais', 'Mais'], ['mochila', 'saco', 'O que levas'], ['caderno', 'caderno', 'Caderno'], ['mapa', 'mapa', 'Mapa'], ['pausa', 'pausa', 'Pausa']]) tops.append(h(`<div class="b" role="button" data-b="${id}" aria-label="${name}">${icon(pic)}</div>`));
     for (const b of BUTTONS) { const e = h(`<div class="b" role="button" data-b="${b.id}" aria-label="${CALLED[b.id] ?? b.name}" hidden>${icon(b.pic)}${b.name ? `<span>${b.name}</span>` : ''}</div>`); this.at.set(b.id, e); this.root.append(e); }
     for (const d of DRAWER) { const e = h(`<div class="d" role="button" data-b="${d.id}">${icon(d.pic)}<span>${d.name}</span></div>`); this.at.set(d.id, e); this.drawer.append(e); }
+    this.teach();
     hud.insertBefore(this.root, before);
     this.home = [hud, before];
     // a phone starts with fingers; anything else as soon as it is touched
@@ -153,6 +155,19 @@ export class Touch {
     // no magnifier, no second click made up by the browser
     hud.addEventListener('touchstart', (e) => { if (this.on && !(e.target as HTMLElement).closest('.riddle, .plan')) e.preventDefault(); }, { passive: false });
     this.lay();
+  }
+  /** Said the first time only: which thumb does what. Each goes as soon as its thumb has done it. */
+  private lessons = new Map<'stick' | 'look', { e: HTMLElement; left: number }>();
+  private teach() {
+    try { if (localStorage.getItem('mukixi-dedos')) return; } catch { return; }
+    for (const [k, t] of [['stick', 'Arrasta aqui para andar'], ['look', 'Arrasta aqui para olhar']] as const) { const e = h(`<p class="lesson" data-l="${k}">${icon(k === 'stick' ? 'manche' : 'olho')}<span>${t}</span></p>`); this.root.append(e); this.lessons.set(k, { e, left: 170 }); }
+  }
+  private learn(k: 'stick' | 'look', way: number) {
+    const l = this.lessons.get(k);
+    if (!l || (l.left -= way) > 0) return;
+    l.e.remove();
+    this.lessons.delete(k);
+    if (!this.lessons.size) try { localStorage.setItem('mukixi-dedos', '1'); } catch { /* told again next time */ }
   }
   private set(on: boolean) {
     if (this.on === on) return;
@@ -230,7 +245,7 @@ export class Touch {
     if (this.held) return this.carry(e);
     const f = this.fingers.get(e.pointerId);
     if (!f) return;
-    if (f.as === 'stick') { f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp; this.push(f); return; }
+    if (f.as === 'stick') { this.learn('stick', Math.hypot(e.clientX - f.x, e.clientY - f.y) + 2); f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp; this.push(f); return; }
     if (f.as === 'button' && f.b !== 'fogo' && f.b !== 'mira') return;
     // the thumb on the trigger can still turn the eyes
     const list = e.getCoalescedEvents?.() ?? [];
@@ -238,6 +253,7 @@ export class Touch {
       const dx = q.clientX - f.x, dy = q.clientY - f.y, ms = Math.max(4, q.timeStamp - f.t);
       f.x = q.clientX; f.y = q.clientY; f.t = q.timeStamp;
       if (!dx && !dy) continue;
+      this.learn('look', Math.hypot(dx, dy));
       // slow for aiming, quicker for turning round
       const v = Math.hypot(dx, dy) / ms, k = 6.4 * this.feel.feel * (0.78 + 0.62 * Math.min(1, v / 1.5));
       this.wires.look(q.timeStamp, dx * k, dy * k * 0.8);
