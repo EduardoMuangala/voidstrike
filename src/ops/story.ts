@@ -68,7 +68,7 @@ export type Job = Haul | Serve | Gather;
 export interface Place { name: string; at: [number, number]; icon: 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
 
 /** What is kept at the beginning of each act, so that nobody has to go back further than that. */
-export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number> }
+export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -179,7 +179,7 @@ export class Story {
   }
   keep(): Keep {
     const { m, s } = this, p = s.player;
-    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
+    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
   recall(k: Keep) { for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
@@ -276,6 +276,7 @@ export class Story {
   private finish() {
     const j = this.job!, { m, s } = this;
     this.job = null;
+    m.stats.jobs++;
     s.player.load = s.player.free = false;
     s.player.reach = null;
     m.done.add('trabalho:' + j.d.id);

@@ -14,9 +14,11 @@ import { Drive } from './drive';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { GHOST, Level, MOVING } from './level';
+import * as cloud from './cloud';
+import { BADGES, count, score, tier } from './skills';
 import { Menu, load, record, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
-import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
+import { CHATTER, CONTROL_LINES, LEVELS, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
@@ -313,7 +315,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   const eyeTo = m.clone().sub(player.eye), l = eyeTo.length();
   const o = level.raycast(player.eye, eyeTo.divideScalar(l), l) ? player.eye.clone() : m.clone();
   const struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3 }>();
-  let heard = 0, last: THREE.Vector3 | null = null;
+  let heard = 0, headed = false, last: THREE.Vector3 | null = null;
   for (const d of dirs) {
     const wall = level.raycast(o, d, 90);
     const lens_ = cams.shot(o, d, wall?.t ?? 90);
@@ -323,6 +325,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     const p = o.clone().addScaledVector(d, max);
     if (hit) {
       const dmg = hit.part === 'head' ? w.head : hit.part === 'body' ? w.body : w.limb, k = struck.get(hit.g);
+      if (hit.part === 'head') headed = true;
       if (!k) { fx.blood(p, d, amb(hit.g.probe)); snd.flesh(p); struck.set(hit.g, { dmg, p, d }); } else k.dmg += dmg;
     } else if (wall) {
       fx.impact(p, wall.n, wall.mat, a, w.pellets > 1 ? 0.55 : w.body > 60 ? 1.7 : 1);
@@ -330,6 +333,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
       last = p;
     }
   }
+  if (struck.size) mission?.struck(headed);
   for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.body > 60 || w.pellets > 1 ? 7.5 : 4.2)) {
     // whoever sees a colleague drop does not need to wonder
     for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
@@ -449,18 +453,23 @@ function finish(r: Result) {
   result = r;
   const st = mission?.stats, tally = save.tally;
   if (st) { tally.seen += st.seen; tally.shots += st.shots; }
-  if (!r.won || !def) { store(save); return; }
+  if (!r.won || !def) {
+    // whoever takes up a kept game after this goes back in time
+    if (mission) trail(mission.trail, mission.steps, true);
+    store(save);
+    return;
+  }
   tally.wins++;
   save.slots = save.slots.filter((q) => !(q.auto && q.keep.id === def!.id));
-  const b = save.best[def.id], medal = (id: string, ok: boolean) => { if (ok && !save.medals.includes(id)) save.medals.push(id); };
+  const b = save.best[def.id];
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
-  medal('primeiro', true);
-  medal('fantasma', st?.seen === 0);
-  medal('acidente', !!r.checks[3]?.ok);
-  medal('calado', st?.shots === 0);
-  medal('adiantado', (mission?.spare ?? 0) > 900);
-  medal('cinco', r.stars === 5);
-  medal('volta', MISSIONS.every((m) => save.best[m.id]));
+  // what it is worth here, and then what the ranking makes of it
+  const f = mission!.facts(r), lvl = LEVELS.indexOf(mission!.level) + 1, was = save.counts;
+  r.score = score(f, lvl);
+  save.counts = count(was, f, r.score, def.id, lvl);
+  r.badges = BADGES.flatMap((g) => { const t = tier(save.counts, g); return t > tier(was, g) ? [{ id: g.id, tier: t }] : []; });
+  r.sent = mission!.run ? cloud.finish(mission!.run, f) : null;
+  r.sent?.catch(() => undefined);
   store(save);
 }
 const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0) ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar uma kizomba.', 'Trava antes das curvas, encosta-te à direita, e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Foste de vela', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto mais onze minutos, até a bateria morrer.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e de lanterna apagada. Quem topa primeiro, ganha.'] });
@@ -947,6 +956,7 @@ async function visit(m: MissionDef | null) {
   player.update(keys, cam, 0.001);
   lightThings();
   await warm();
+  if (first) void cloud.settle().then(() => cloud.me()).catch(() => undefined);
   if (first && beats.length > 11) pacer.period = rhythm(beats);
   booting = false;
   if (first || next) { benchmark(); choose(); }
@@ -970,7 +980,7 @@ function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { record(save, k, true); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1086,11 +1096,20 @@ function putAside(): string {
   if (mission.carrying || player.busy) return 'Tens as mãos ocupadas.';
   if (ride?.state === 'in' && ride.moving) return 'Pára o jipe primeiro.';
   const k = mission.story.keep();
+  trail(k.trail, k.steps ?? 0);
   if (!record(save, k, false)) return 'Este navegador não deixa guardar nada. Vê se estás numa janela privada.';
   safeAt = k.time;
   return '';
 }
 
+/** How far a game has got, so that going back to an earlier record of it can be told from going on. */
+function trail(id = '', steps: number, over = false) {
+  if (!id) return;
+  const t = save.trails[id], k = Object.keys(save.trails);
+  delete save.trails[id];
+  save.trails[id] = { s: Math.max(steps, t?.s ?? 0), r: t?.r ?? 0, ...(over ? { over } : {}) };
+  if (k.length > 24) delete save.trails[k[0]];
+}
 /** Starts the round. */
 function enter(m: MissionDef | null, from?: Keep) {
   if (!ready || def !== m) return;
@@ -1102,9 +1121,19 @@ function enter(m: MissionDef | null, from?: Keep) {
     stage(from?.secret);
     if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
     if (from?.local) mission!.local?.load?.(from.local);
-    if (!from) save.tally.runs++;
     safeAt = from?.time ?? 0;
     mission!.begin(from);
+    const now = mission!;
+    if (from) {
+      // taking up the latest record is going on; an older one, or one from before the end, is going back
+      const t = save.trails[now.trail];
+      if (t && ((from.steps ?? 0) < t.s || t.over)) { t.r++; t.s = from.steps ?? 0; t.over = false; store(save); }
+      now.rewinds = Math.max(now.rewinds, t?.r ?? 0);
+    } else {
+      save.tally.runs++;
+      now.trail = Math.random().toString(36).slice(2, 10);
+      void cloud.start(m!.id, LEVELS.indexOf(now.level) + 1).then((run) => { now.run = run; });
+    }
   }
   else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
   state = 'play';

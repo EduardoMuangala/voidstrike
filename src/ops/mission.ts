@@ -11,6 +11,8 @@ import type { Sound } from './sound';
 import { Story, type Keep } from './story';
 import type { Door, Things } from './things';
 import { Guide } from './guide';
+import type { Facts, Score } from './skills';
+import type { Verdict } from './cloud';
 import { Wits } from './wits';
 
 /** What a mission needs from the game around it. */
@@ -41,7 +43,7 @@ export interface Stage {
   /** Somebody of the other side says one of the usual lines. */
   bark(g: Guard, kind: Bark, now?: boolean): void;
 }
-export interface Result { won: boolean; title: string; text: string[]; stars: number; rank: string; checks: { text: string; ok: boolean }[]; extra?: { text: string; ok: boolean }[]; way?: string; time: number; ending?: string }
+export interface Result { won: boolean; title: string; text: string[]; stars: number; rank: string; checks: { text: string; ok: boolean }[]; extra?: { text: string; ok: boolean }[]; way?: string; time: number; ending?: string; /** What it is worth, the badges that came with it, and what the ranking has to say. */ score?: Score; badges?: { id: string; tier: number }[]; sent?: Promise<Verdict> | null }
 
 export interface Action { /** Has to be in sight, not behind a wall. */ seen?: boolean; /** Comes after whatever else is at hand. */ last?: boolean; key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; run(): void }
 /** Rules that only one place has. */
@@ -123,7 +125,9 @@ export class Mission {
   private earT = 1;
   /** Where the power was cut. */
   private breaker: [number, number];
-  stats = { filmed: 0, kills: 0, civil: 0, ko: 0, found: 0, seen: 0, shots: 0, alarms: 0 };
+  stats = { filmed: 0, kills: 0, civil: 0, ko: 0, found: 0, seen: 0, shots: 0, alarms: 0, hits: 0, heads: 0, hints: 0, codes: 0, wrongs: 0, jobs: 0 };
+  /** The run in the ranking this belongs to, how far it had got when it was last kept, and how often he has gone back. */
+  run = ''; trail = ''; steps = 0; rewinds = 0;
   over = false;
   zone: Zone;
   s: Stage;
@@ -191,6 +195,10 @@ export class Mission {
       this.suit = k.suit;
       this.time = k.time;
       Object.assign(this.stats, k.stats);
+      this.run = k.run ?? '';
+      this.trail = k.trail ?? '';
+      this.steps = k.steps ?? 0;
+      this.rewinds = k.rewinds ?? 0;
       s.dress(def.suits[k.suit].sleeve);
       if (k.bare) s.player.disarm();
       // nobody gets up again because somebody looked away
@@ -356,6 +364,15 @@ export class Mission {
     return this.welcome ? this.suit !== this.def.own && g.role === 'chief' && this.hot > 0 : !!this.zone.grave || this.hot > 0;
   }
   shot() { this.shotT = 0; this.stats.shots++; }
+  /** One of them was hit, and perhaps in the head. */
+  struck(head: boolean) { this.stats.hits++; if (head) this.stats.heads++; }
+  /** Everything the ranking and the badges want to know. */
+  facts(r: Result): Facts {
+    const s = this.stats, t = this.target, x = r.extra ?? [];
+    return { won: r.won, seconds: Math.round(this.time), limit: (this.def.limit?.min[LEVELS.indexOf(this.level)] ?? 60) * 60, seen: s.seen, alarms: s.alarms, filmed: s.filmed, found: s.found, shots: s.shots, hits: s.hits, heads: s.heads, ko: s.ko, kills: s.kills, civil: s.civil,
+      fell: !t.alive, accident: r.won && !t.alive && ACCIDENT.includes(t.fate), clues: this.notes.filter((n) => !n.title.startsWith('O meu plano') && !n.title.startsWith('Mudei de plano')).length, codes: s.codes, wrongs: s.wrongs, hints: s.hints,
+      plans: [...this.done].filter((d) => d.startsWith('plano:')).map((d) => d.slice(6)), suits: [...this.worn], jobs: s.jobs, money: Math.max(0, Math.round(this.story.money)), extras: x.filter((e) => e.ok).length, extrasOf: x.length, rewinds: this.rewinds };
+  }
 
   call(g: Guard, kind: Bark) {
     const { hud, player } = this.s;
@@ -468,6 +485,7 @@ export class Mission {
     player.vel.set(0, 0, 0);
     riddle.show(p, this.notes, (ok) => {
       if (ok) {
+        if (!this.done.has(l.id)) this.stats.codes++;
         this.done.add(l.id);
         if (l.opens) for (const d of things.doors) if (d.data.lock === l.opens) { d.locked = false; d.mine = true; if (!d.want) things.toggle(d); }
         l.run?.(this, true);
@@ -475,6 +493,7 @@ export class Mission {
         return;
       }
       l.run?.(this, false);
+      this.stats.wrongs++;
       if (p.kind !== 'code') return;
       const n = this.slip(id);
       // three guesses are as good as a shout
@@ -612,7 +631,7 @@ export class Mission {
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
-    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (this.story.tip()) this.stats.hints++; else this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
     this.scanT = this.level.marks ? 25 : 9;

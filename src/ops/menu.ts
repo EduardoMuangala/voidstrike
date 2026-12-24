@@ -1,4 +1,7 @@
 import { glass, haze, lens } from './glass';
+import * as cloud from './cloud';
+import * as rank from './rank';
+import type { Counts } from './skills';
 import { WORD } from './logo';
 import { ANGOLA, PINS } from './atlas';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
@@ -11,10 +14,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; medals: string[]; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; climbed: boolean; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; climbed: boolean; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, medals: [], tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -22,6 +25,9 @@ export function load(): Save {
   // the parts of the missions have changed since, and nobody wants to wake up in the wrong one
   if (s.v < 2) { s.run = null; s.slots = []; }
   s.v = 2;
+  // the medals of before are the first steps of badges now
+  const old = (s as { medals?: string[] }).medals;
+  if (old) { for (const [a, b] of [['primeiro', 'wins'], ['fantasma', 'unseen'], ['acidente', 'accident'], ['calado', 'silent'], ['cinco', 'five']] as const) if (old.includes(a)) s.counts[b] = Math.max(1, s.counts[b] ?? 0); s.counts.missions ??= Object.keys(s.best); delete (s as { medals?: string[] }).medals; }
   s.level = { recruta: 'facil', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
   if (!LEVELS.some((l) => l.id === s.level)) s.level = 'medio';
   if (s.run) { s.slots.push({ at: Date.now(), auto: true, keep: s.run }); s.run = null; }
@@ -42,7 +48,7 @@ export function record(s: Save, keep: Keep, auto: boolean) {
   return store(s);
 }
 
-export type Page = 'inicio' | 'missoes' | 'missao' | 'abertura' | 'guardados' | 'perfil' | 'treino' | 'definicoes' | 'comandos' | 'pausa' | 'resultado' | 'erro';
+export type Page = 'inicio' | 'missoes' | 'ranking' | 'conta' | 'missao' | 'abertura' | 'guardados' | 'perfil' | 'treino' | 'definicoes' | 'comandos' | 'pausa' | 'resultado' | 'erro';
 export interface Calls {
   /** Loads the place of a mission (or the training floor) and says when it is ready. */
   prepare(m: MissionDef | null): Promise<void>;
@@ -79,10 +85,6 @@ const KEYS: [string, [string, string][]][] = [
 ];
 
 const RANKS: [number, string][] = [[0, 'Candengue'], [3, 'Kamba de confiança'], [8, 'Mano do bairro'], [13, 'Kota de respeito'], [18, 'Palanca Negra']];
-const MEDALS: [string, string, string][] = [
-  ['primeiro', 'Primeiro salo', 'Acaba uma missão.'], ['fantasma', 'Ninguém te viu', 'Acaba uma missão sem ninguém te topar.'], ['acidente', 'Foi sem querer', 'Faz o mambo parecer um acidente.'],
-  ['calado', 'Nem um tiro', 'Acaba uma missão sem disparar.'], ['adiantado', 'Com tempo de sobra', 'Acaba com mais de quinze minutos no relógio.'], ['cinco', 'Cinco estrelas', 'Saca as cinco estrelas numa missão.'], ['volta', 'Volta a Angola', 'Acaba as quatro missões.'],
-];
 /** When something happened, as one would say it. */
 const when = (t: number) => {
   const d = new Date(t), now = new Date(), day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(now) - day(d)) / 864e5), at = `às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -171,9 +173,9 @@ export class Menu {
     this.root.dataset.page = page;
     this.root.classList.toggle('playing', this.inGame);
     const items: [string, string][] = this.inGame
-      ? [['pausa', 'Pausa'], ['guardados', 'Jogos guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']]
-      : [['inicio', 'Início'], ['missoes', 'Missões'], ['guardados', 'Jogos guardados'], ['treino', 'Treino'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
-    const here = page === 'missao' || page === 'abertura' || page === 'resultado' ? 'missoes' : page;
+      ? [['pausa', 'Pausa'], ['guardados', 'Guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']]
+      : [['inicio', 'Início'], ['missoes', 'Missões'], ['ranking', 'Ranking'], ['guardados', 'Guardados'], ['treino', 'Treino'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
+    const here = page === 'missao' || page === 'abertura' || page === 'resultado' ? 'missoes' : page === 'conta' ? 'ranking' : page;
     if (this.tabs !== items.join()) {
       this.tabs = items.join();
       this.nav.replaceChildren(this.drop, ...items.map(([id, t]) => { const b = h(`<button type="button" class="tab" data-id="${id}">${t}</button>`) as HTMLButtonElement; b.onclick = () => this.open(id as Page); return b; }));
@@ -187,7 +189,7 @@ export class Menu {
     const at = PLACES[this.place];
     this.root.querySelector('.by')!.innerHTML = page === 'inicio' ? `${at.name}. Foto: ${link(at.from, at.by)}, ${link(at.law, at.terms)}` : '';
     const draw: Record<Page, () => HTMLElement[]> = {
-      inicio: () => this.home(), missoes: () => this.campaign(), missao: () => this.briefing(o.mission ?? this.mission!), abertura: () => this.opening(o.mission ?? this.mission!, o.keep), guardados: () => this.shelf(), perfil: () => this.profile(), treino: () => this.training(), definicoes: () => this.settings(), comandos: () => this.controls(),
+      inicio: () => this.home(), missoes: () => this.campaign(), missao: () => this.briefing(o.mission ?? this.mission!), abertura: () => this.opening(o.mission ?? this.mission!, o.keep), guardados: () => this.shelf(), ranking: () => rank.ranking(this.host), conta: () => rank.account(this.host), perfil: () => this.profile(), treino: () => this.training(), definicoes: () => this.settings(), comandos: () => this.controls(),
       pausa: () => this.paused(), resultado: () => this.results(o.result!), erro: () => [h(`<h2>O jogo não abriu</h2>`), h(`<p class="lead">${o.error}</p>`)],
     };
     this.main.replaceChildren(...draw[page]());
@@ -355,14 +357,20 @@ export class Menu {
     return box;
   }
 
+  /** What the ranking and the account borrow from the menu. */
+  private get host(): rank.Host {
+    return { open: (p) => this.open(p), button: (t, k, run, icon) => this.button(t, k, run, icon), name: this.save.name, rename: (n) => { this.save.name = n; store(this.save); } };
+  }
   private profile() {
     const s = this.save, t = s.tally, f = h(`<form class="name"><label>Como te chamas?<input name="n" maxlength="18" autocomplete="off" placeholder="Mano sem nome"></label></form>`), n = f.querySelector('input')!;
     n.value = s.name;
     n.oninput = () => { s.name = n.value.trim(); store(s); this.who.querySelector('b')!.textContent = s.name || 'Mano sem nome'; };
     f.onsubmit = (e) => e.preventDefault();
     const next = RANKS.find(([k]) => k > this.stars), fact = (a: string, b: string | number) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
+    const me = cloud.known(), row = h('<div class="row"></div>');
+    row.append(this.button(me ? 'O meu lugar no ranking' : cloud.account() ? 'Entrar no ranking' : 'Criar conta para o ranking', 'ghost', () => this.open(me ? 'ranking' : 'conta'), 'star'));
     return [h('<h2>Perfil</h2>'), f, h(`<section class="card panel">${ring(this.stars / (MISSIONS.length * 5), this.stars, 'estrelas')}<div><p class="lead"><b>${this.rank}</b>.${next ? ` Com mais ${next[0] - this.stars} ${next[0] - this.stars === 1 ? 'estrela' : 'estrelas'} passas a ${next[1]}.` : ' Mais alto do que isto não há.'}</p><dl class="facts wide">${fact('Tempo de jogo', span(t.time))}${fact('Missões começadas', t.runs)}${fact('Missões cumpridas', t.wins)}${fact('Vezes que te toparam', t.seen)}${fact('Tiros dados', t.shots)}</dl></div></section>`),
-      h('<h3>Medalhas</h3>'), h(`<ul class="medals">${MEDALS.map(([id, a, b]) => `<li class="${s.medals.includes(id) ? 'on' : ''}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.star}"/></svg></i><b>${a}</b><span>${b}</span></li>`).join('')}</ul>`)];
+      row, h(`<h3>Badges</h3>`), rank.shelf(me?.counts ?? s.counts)];
   }
 
   private training() {
@@ -433,6 +441,7 @@ export class Menu {
     const two = h('<div class="brief"><div class="story"></div><aside></aside></div>');
     for (const p of r.text) two.firstElementChild!.append(h(`<p>${p}</p>`));
     const ticks = (l: { text: string; ok: boolean }[]) => `<ul class="checks">${l.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.text}</li>`).join('')}</ul>`;
+    if (r.won && r.score) out.push(rank.harvest(r.score, r.badges ?? [], r.sent ?? null, this.host));
     if (r.won && r.checks.length) two.lastElementChild!.append(h(`<div class="tally panel">${ticks(r.checks)}${r.extra?.length ? `<h3>Desafios</h3>${ticks(r.extra)}` : ''}</div>`));
     out.push(two);
     const add = (t: string, main: boolean, run: () => void) => { const b = this.button(t, main ? 'go' : 'link', run, main ? 'play' : undefined); if (main) b.id = 'go'; row.append(b); };

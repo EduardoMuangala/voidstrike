@@ -2,7 +2,7 @@
  * Everything in the menu that can be pressed is a drop of glass: light gathers where the hand is, a press sends a ring through
  * it, and at the rim it bends what lies behind. Weak computers get the same shapes without the bending and the blur.
  */
-const LIT = '.go, .ghost, .link, .tab, .who, .poster, .stop, .slots li, .seg label, .orb';
+const LIT = '.go, .ghost, .link, .tab, .tab_, .who, .poster, .stop, .slots li, .seg label, .orb';
 /** Only this family of browsers can bend what is behind an element. */
 const bends = 'userAgentData' in navigator && CSS.supports('backdrop-filter', 'url(#a) blur(1px)');
 const NS = 'http://www.w3.org/2000/svg';
