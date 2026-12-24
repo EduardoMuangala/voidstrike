@@ -266,6 +266,18 @@ export function propMaterial(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'prop';
   return m;
 }
+/** Small things of one colour each, in the light of the place they are carried to. */
+export function smallMaterial<T extends THREE.MeshStandardMaterial>(m: T, probe: { value: THREE.Vector3[] }) {
+  m.onBeforeCompile = (s) => {
+    base(s, 0.3, 'uniform vec3 uProbe[ 6 ];');
+    s.uniforms.uProbe = probe;
+    s.fragmentShader = s.fragmentShader.replace(RE_PROBE, `${RE_PROBE}
+          { vec3 wn = inverseTransformDirection( normal, viewMatrix ), w2 = wn * wn;
+            irradiance += 1.25 * ( w2.x * ( wn.x > 0. ? uProbe[ 0 ] : uProbe[ 1 ] ) + w2.y * ( wn.y > 0. ? uProbe[ 2 ] : uProbe[ 3 ] ) + w2.z * ( wn.z > 0. ? uProbe[ 4 ] : uProbe[ 5 ] ) ); }`);
+  };
+  m.customProgramCacheKey = () => 'small';
+  return m;
+}
 const RE_PROBE = 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );';
 
 /** The same light sums for small things without a surface of their own. */

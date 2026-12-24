@@ -1,5 +1,6 @@
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
+import { nameBoard } from '../signs';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
 const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
@@ -55,7 +56,7 @@ export const LUANDA: Tale = {
     { id: 'quim', role: 'civil', model: 'jardineiro', suit: 'loja', voice: 't1', name: 'Mestre Joaquim', safe: [-40.4, -47.6], stops: [f(-38.1, -47.45, { face: W, act: 'sit', also: 'work', wait: 70 })] },
     { id: 'adao', role: 'civil', model: 'convidado', suit: 'loja', voice: 't2', name: 'Adão', safe: [34.4, -47.4], stops: [f(33.6, -45.7, { face: N, act: 'cross', wait: 30 }), f(32.6, -46.6, { face: S, act: 'work', wait: 9 })] },
     { id: 'alda', role: 'civil', model: 'conferente', suit: 'gerente', voice: 'f2', name: 'Dona Alda', size: 0.97, safe: [-12.0, -17.0], stops: [f(-29.0, -28.4, { face: S, act: 'phone', wait: 40 }), f(-26.4, -28.8, { face: 2.6, act: 'back', wait: 14 })] },
-    seat('quiosque1', 'convidado', 't1', -16.40, -45.36, -16.9, -45.7, [-30, -46]), seat('quiosque2', 'operario2', 't2', -15.01, -46.12, -14.5, -45.8, [-30, -46]), seat('quiosque3', 'convidada2', 'f1', -23.80, -45.36, -24.3, -45.7, [-30, -46]),
+    seat('quiosque1', 'convidado', 't1', -16.40, -45.36, -16.9, -45.7, [-30, -46]), seat('quiosque2', 'operario2', 't2', -15.01, -46.12, -14.5, -45.8, [-30, -46]), seat('quiosque3', 'convidada2', 'f1', -23.80, -45.36, -24.3, -45.7, [-30, -46]), seat('quiosque4', 'convidada', 'f1', -17.41, -46.03, -16.9, -45.7, [-30, -46]), seat('quiosque5', 'convidado', 't1', -24.81, -46.03, -24.3, -45.7, [-30, -46]),
     seat('sala1', 'convidado', 't2', 14.09, -19.48, 13.4, -19.0, [24, -22]), seat('sala2', 'convidada', 'f1', 12.92, -19.69, 13.4, -19.0, [24, -22]), seat('sala3', 'convidada2', 'f1', 9.03, -19.75, 8.2, -19.6, [24, -22]), seat('sala4', 'convidado', 't1', 19.02, -20.13, 18.6, -19.4, [24, -22]),
     { id: 'pe1', role: 'civil', model: 'convidado', suit: 'cliente', voice: 't1', safe: [2.4, -21], stops: [f(2.5, -7.0, { face: -2.2, act: 'drink', wait: 60 }), f(4.2, -10.6, { face: S, act: 'phone', wait: 16 })] },
     { id: 'pe2', role: 'civil', model: 'convidada', suit: 'cliente', voice: 'f1', size: 0.94, safe: [2.4, -22], stops: [f(-10.6, -6.6, { face: 2.2, act: 'drink', wait: 999 })] },
@@ -81,6 +82,11 @@ export const LUANDA: Tale = {
       { id: 'escuta3', at: [-24.2, 3.5], y: 1.1, reach: 1.8, label: 'Colar uma escuta debaixo do balcão', hold: 1.4, plain: true, once: true, mark: 'Ponta do balcão', when: act(1), run: (m) => m.note('O balcão já tem ouvidos.', 3) },
       { id: 'agenda', at: [-22.0, 13.6], y: 0.95, reach: 1.9, label: 'Ler a agenda do Dário', hold: 0.4, plain: true, mark: 'Agenda do Dário', run: (m) => m.read('Agenda do Dário', '«Lancha, uma e um quarto, no pontão. Ele pergunta-me pela maré. Eu respondo com a minha faixa. Quem não souber qual é, não é da casa.»') },
     );
+    d.signs!.push(
+      nameBoard([-20.5, 0.72, -45.81], 0, 3.1, ['QUIOSQUE DA TIA GUIDA'], '#17406b', '#ffe08a', 'bar'),
+      nameBoard([-39.0, 3.14, -44.73], 0, 3.2, ['ALFAIATE JOAQUIM', 'camisas por medida'], '#efe9da', '#17406b', 'roupa'),
+      nameBoard([33.6, 3.14, -44.73], 0, 3.0, ['LOJA DO ADÃO', 'aberto até tarde'], '#17406b', '#ffe08a', 'loja'),
+    );
     d.signs!.push({ at: [-14.4, 1.62, -26.18], turn: Math.PI, size: [0.62, 0.80], look: 'papel', text: ['PRECISA-SE', 'Empregado de mesa', '', 'Camisa branca', 'e quem fale por ti.', 'Falar com a D. Alda', 'na esquina do beco.'], note: { title: 'Anúncio na parede do clube', text: 'Precisam de um empregado de mesa. Camisa branca, e alguém que fale por ti. É com a Dona Alda, na esquina do beco.' } });
     const u = d.uses;
     u.splice(u.findIndex((q) => q.id === 'peixe'), 1);
@@ -96,7 +102,7 @@ export const LUANDA: Tale = {
       ] },
       tasks: [
         { id: 'guida', text: 'Vai ao quiosque e puxa conversa com a Tia Guida', at: 'guida', done: (m) => m.story.spoke('guida') || staff(m), hints: ['Quem vende café à meia-noite conhece os empregados todos da rua.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: 'zungueira', when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: ['Peixe da Dona Fátima', 'Dona Alda'], when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
         { id: 'camisa', plan: 'referencias gasosa', text: 'Arranja a camisa: paga ao Mestre Joaquim, ou carrega os rolos dele', at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['Há uma montra cheia de camisas brancas que ninguém veio buscar.', 'Um alfaiate sem tecido não cose. E o tecido dele está parado num táxi.'] },
         { id: 'bilhete', plan: 'referencias', text: 'Mostra à Tia Guida que sabes servir, e ganha o bilhete dela', at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Nesta rua, a palavra de quem serve cafés vale mais do que um documento.', 'Ninguém recomenda um homem que nunca viu trabalhar.'] },
         { id: 'emprego', plan: 'referencias', text: 'Leva a camisa e o bilhete à Dona Alda', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.'] },
@@ -158,12 +164,12 @@ export const LUANDA: Tale = {
       nodes: {
         ola: { text: 'Boa noite, meu bem. Café, gasosa, ou uma cerveja antes da festa?', ask: [{ text: 'A tia conhece alguém lá dentro do clube?', go: 'alda', once: true }, { text: 'Uma gasosa bem gelada.', pay: 500, go: 'bebida', once: true }, { text: 'Há salo pra mim nas mesas?', go: 'trabalho' }, { text: 'Tava só a passar, tia.' }] },
         bebida: { text: 'Toma. Aqui custa quinhentos. Ali dentro, por quinhentos só te deixam cheirar.', ask: [{ text: 'E a tia conhece alguém lá dentro?', go: 'alda', once: true }, { text: 'Há salo pra mim nas mesas?', go: 'trabalho' }, { text: 'Valeu, Tia Guida.' }] },
-        alda: { text: 'A Alda, que manda no pessoal, bebe aqui o café todos os dias. Ontem despediu dois. Hoje está ali à esquina, a ligar a meio mundo.', clue: 'A Tia Guida, sobre a Dona Alda', ask: [{ text: 'E achas que ela me contratava?', go: 'recomenda' }, { text: 'Bom saber, tia.' }] },
+        alda: { shows: ['Dona Alda'], text: 'A Alda, que manda no pessoal, bebe aqui o café todos os dias. Ontem despediu dois. Hoje está ali à esquina, a ligar a meio mundo.', clue: 'A Tia Guida, sobre a Dona Alda', ask: [{ text: 'E achas que ela me contratava?', go: 'recomenda' }, { text: 'Bom saber, tia.' }] },
         recomenda: { text: 'De camisa branca, e se alguém de confiança falar por ti. Eu sou de confiança. Mas a ti, nunca te vi com uma bandeja na mão.', clue: 'A Tia Guida, sobre a vaga', run: (m) => m.flag('sabe:vaga'), ask: [{ text: 'Então aprecia só o meu serviço.', go: 'trabalho' }, { text: 'E há mais quem me ajude, nesta rua?', go: 'rua', once: true }, { text: 'Já apanhei o esquema.' }] },
-        rua: { text: 'A Dona Fátima, do peixe, vê tudo o que entra e sai daquela casa. O Mestre Joaquim faz-lhes as camisas. E a Alda, com esta falta de gente, hoje até fecha os olhos, se lhe puseres dez mil à frente.', clue: 'A Tia Guida, sobre quem ajuda', run: (m) => m.flag('sabe:alda'), ask: [{ text: 'Tia, vales ouro.' }] },
+        rua: { shows: ['Peixe da Dona Fátima', 'Alfaiate', 'Dona Alda'], text: 'A Dona Fátima, do peixe, vê tudo o que entra e sai daquela casa. O Mestre Joaquim faz-lhes as camisas. E a Alda, com esta falta de gente, hoje até fecha os olhos, se lhe puseres dez mil à frente.', clue: 'A Tia Guida, sobre quem ajuda', run: (m) => m.flag('sabe:alda'), ask: [{ text: 'Tia, vales ouro.' }] },
         trabalho: { text: 'Sete pedidos, sete mil. Vês a mesa que chama, e não trocas as bebidas. Se correr bem, logo falamos da Alda.', ask: [{ text: 'Passa pra cá o avental, tia.', run: (m) => m.story.hire('quiosque') }, { text: 'Já venho.' }] },
-        anda: { text: 'As bebidas estão no balcão, do lado da rua. E sorri, que a gente aqui vem para esquecer.' },
-        depois: { text: 'Nem um copo partido! Olha, leva este bilhete à Alda. Ela conhece a minha letra.', run: (m) => m.give('bilhete', 'Tens um bilhete da Tia Guida para a Dona Alda.'), ask: [{ text: 'Fico a dever-te uma, tia.' }, { text: 'E o dono do clube, é como?', go: 'dario', once: true }] },
+        anda: { text: 'As bebidas estão no balcão, do lado da rua. E sorri, que a gente aqui vem para esquecer.', ask: [{ text: 'Vou já nessa.' }, { text: 'Fico por aqui. Paga-me só o que já fiz.', run: (m) => m.story.quit() }] },
+        depois: { shows: ['Dona Alda'], text: 'Nem um copo partido! Olha, leva este bilhete à Alda. Ela conhece a minha letra.', run: (m) => m.give('bilhete', 'Tens um bilhete da Tia Guida para a Dona Alda.'), ask: [{ text: 'Fico a dever-te uma, tia.' }, { text: 'E o dono do clube, é como?', go: 'dario', once: true }] },
         dario: { text: 'O Dário? Dá gorjetas grandes e nunca olha para quem serve. Sempre a mesma mesa, sempre o mesmo copo. Um homem assim é fácil de adivinhar.', clue: 'A Tia Guida, sobre o Dário', run: (m) => m.flag('sabe:copo') },
         fim: { text: 'Então, já falaste com a Alda? Não a faças esperar, que ela não é como eu.', ask: [{ text: 'E o dono do clube, é como?', go: 'dario', once: true }, { text: 'Tou já a bazar.' }, { text: 'Ainda aguento mais umas mesas.', when: (m) => !m.story.job, run: (m) => m.story.hire('quiosque') }] },
       } },
@@ -171,7 +177,7 @@ export const LUANDA: Tale = {
       nodes: {
         ola: { text: 'Já fechei há três horas. Mas a máquina não sabe.', ask: [{ text: 'Mestre, preciso de uma camisa branca, e é pra já.', go: 'camisa' }, { text: 'O mestre trabalha pro clube?', go: 'clube', once: true }, { text: 'Boa noite, kota.' }] },
         clube: { text: 'Faço-lhes as camisas todas. Quinze por mês. E o Dário manda-me os fatos brancos de volta, sempre com uma nódoa de gin no punho direito.', clue: 'O alfaiate, sobre o Dário', ask: [{ text: 'E uma camisa pra mim, não se arranja?', go: 'camisa' }, { text: 'Olha que mambo.' }] },
-        camisa: { text: 'Tenho uma, do teu tamanho. O empregado que a encomendou já lá não trabalha. Nove mil.', ask: [{ text: 'Toma lá os nove paus.', pay: 9000, go: 'leva' }, { text: 'Tou liso, kota. Não dá pra trocar por salo?', go: 'favor' }, { text: 'Vou pensar nesse mambo.' }] },
+        camisa: { text: 'Tenho uma, do teu tamanho. O empregado que a encomendou já lá não trabalha. Nove mil.', ask: [{ text: 'E com o café que te levei, kota? Seis paus.', pay: 6000, go: 'leva', when: (m) => m.done.has('recado:quim') }, { text: 'Toma lá os nove paus.', pay: 9000, go: 'leva' }, { text: 'Tou liso, kota. Não dá pra trocar por salo?', go: 'favor' }, { text: 'Vou pensar nesse mambo.' }] },
         favor: { text: 'O meu tecido veio no candongueiro vermelho, ali ao fundo do passeio, e as minhas costas já não são o que eram. Quatro rolos. Traz-mos, e a camisa é tua.', ask: [{ text: 'Quatro rolos? Vou já nessa.', run: (m) => m.story.hire('tecido') }, { text: 'Afinal prefiro pagar.', go: 'camisa' }] },
         anda: { text: 'Os rolos estão ao pé do candongueiro, encostados ao passeio. Cuidado com o branco.' },
         feito: { text: 'Quatro, e nem um sujo. Toma a camisa. Aperta o último botão, que lá dentro reparam nisso.', run: (m) => m.give('camisa', 'Tens uma camisa branca de empregado.'), ask: [{ text: 'Valeu, mestre.' }] },
@@ -181,16 +187,16 @@ export const LUANDA: Tale = {
     { who: 'adao', reach: 3.1, start: 'ola',
       nodes: {
         ola: { text: 'Pilhas, rebuçados, cigarros. E conselhos, que são de graça.', ask: [{ text: 'Um maço de cigarros, mano.', pay: 1500, go: 'levas', when: (m) => !m.has.has('cigarros'), run: (m) => m.give('cigarros') }, { text: 'E gazua, tens aí?', pay: 6000, go: 'gazua', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Então solta lá um conselho.', go: 'conselho', once: true }, { text: 'Tou só a ver as montras.' }] },
-        levas: { text: 'O Januário, que guarda o beco do clube, também fuma destes. Quando os tem.', clue: 'O Adão, sobre o guarda do beco', ask: [{ text: 'E tens mais quê?', go: 'ola' }, { text: 'É só isso, mano.' }] },
+        levas: { shows: ['Beco de serviço'], text: 'O Januário, que guarda o beco do clube, também fuma destes. Quando os tem.', clue: 'O Adão, sobre o guarda do beco', ask: [{ text: 'E tens mais quê?', go: 'ola' }, { text: 'É só isso, mano.' }] },
         gazua: { text: 'Isto não abre portas modernas. As do Dário são de cartão, e o cartão anda sempre perdido na cozinha.', clue: 'O Adão, sobre as portas do clube', ask: [{ text: 'E tens mais quê?', go: 'ola' }, { text: 'É só isso, mano.' }] },
         conselho: { text: 'Quando a luz do clube falha, o Dário tranca-se no escritório até ela voltar. Tem medo do escuro, aquele tamanho todo.', clue: 'O Adão, sobre o medo do Dário', ask: [{ text: 'Esse conselho cuiou.' }, { text: 'E vendes o quê?', go: 'ola' }] },
       } },
     { who: 'zungueira', calls: true, start: 'ola',
       nodes: {
         ola: { text: 'Peixe fresco, meu filho! Leva um, que lá dentro cobram o dobro.', ask: [{ text: 'Tou fobado. Um peixe, mãe.', pay: 1000, go: 'peixe', once: true }, { text: 'A mãe topa quem entra e quem sai?', go: 've', once: true }, { text: 'Fica pra depois.' }] },
-        ve: { text: 'Eu vejo tudo, e ninguém me vê a mim. Um peixe solta a língua.', ask: [{ text: 'Então venha de lá esse peixe.', pay: 1000, go: 'peixe', once: true }, { text: 'Fica pra depois.' }] },
-        peixe: { text: 'Ai, obrigada. Olha, o patrão daquela casa vai todas as noites à ponta do pontão, falar ao telefone. Sozinho. Nem o guarda-costas deixa chegar perto.', clue: 'A Dona Fátima, sobre o pontão', run: (m) => m.flag('sabe:pontao'), ask: [{ text: 'E ali, entra-se por onde?', go: 'entra', once: true }, { text: 'Este peixe tava a cuiar bué.' }] },
-        entra: { text: 'Pela frente entra quem paga. Pelo beco entra quem trabalha. E pela praia, quem não quer ser visto.', clue: 'A Dona Fátima, sobre as entradas', run: (m) => m.flag('sabe:beco') },
+        ve: { text: 'Eu vejo tudo, e ninguém me vê a mim. Um peixe solta a língua.', ask: [{ text: 'E a gasosa que te levei, mãe? Também solta.', go: 'peixe', once: true, when: (m) => m.done.has('recado:zungueira') }, { text: 'Então venha de lá esse peixe.', pay: 1000, go: 'peixe', once: true }, { text: 'Fica pra depois.' }] },
+        peixe: { shows: ['Pontão'], text: 'Ai, obrigada. Olha, o patrão daquela casa vai todas as noites à ponta do pontão, falar ao telefone. Sozinho. Nem o guarda-costas deixa chegar perto.', clue: 'A Dona Fátima, sobre o pontão', run: (m) => m.flag('sabe:pontao'), ask: [{ text: 'E ali, entra-se por onde?', go: 'entra', once: true }, { text: 'Este peixe tava a cuiar bué.' }] },
+        entra: { shows: ['Beco de serviço'], text: 'Pela frente entra quem paga. Pelo beco entra quem trabalha. E pela praia, quem não quer ser visto.', clue: 'A Dona Fátima, sobre as entradas', run: (m) => m.flag('sabe:beco') },
       } },
     { who: 'motorista', calls: true, start: (m) => (m.done.has('sabe:disco') && !m.has.has('disco') && !m.done.has('musica') ? 'disco' : 'ola'),
       nodes: {
@@ -198,8 +204,8 @@ export const LUANDA: Tale = {
         gente: { text: 'Levo os empregados para casa, às cinco da manhã. Contam-me tudo. O patrão deles vende uma coisa a cada convidado, e a todos diz que é a única.', clue: 'O Nelo, sobre o Dário', ask: [{ text: 'E que mambo é esse que levas aí atrás?', go: 'carga', once: true }, { text: 'Boa viagem, mano.' }] },
         carga: { text: 'Tecidos do Mestre Joaquim, no outro carro. E uns discos que me emprestaram. Neste carro nunca falta música.', ask: [{ text: 'Boa viagem, mano.' }] },
         disco: { text: 'O disco do Fernando? É meu há dois anos! Bom. Mil kwanzas, pela saudade.', ask: [{ text: 'Toma lá um pau, e não se fala mais nisso.', pay: 1000, go: 'leva' }, { text: 'Xé, o Fernando tá à espera dele há dois anos, e tu sabes.', go: 'vergonha' }, { text: 'Já venho.' }] },
-        leva: { text: 'Trata-o bem. A terceira faixa faz chorar um homem.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
-        vergonha: { text: 'Pronto, pronto. Leva-o. E diz-lhe que eu ia devolver.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
+        leva: { shows: ['Palco'], text: 'Trata-o bem. A terceira faixa faz chorar um homem.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
+        vergonha: { shows: ['Palco'], text: 'Pronto, pronto. Leva-o. E diz-lhe que eu ia devolver.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
       } },
     { who: 'alda', start: (m) => {
         if (m.done.has('chamado')) return 'chamado';
@@ -213,14 +219,14 @@ export const LUANDA: Tale = {
         ola: { text: 'Estou ao telefone. Se vens pela vaga, preciso de alguém com camisa branca e com referências. Tu não tens nem uma coisa nem outra.', clue: 'A Dona Alda, sobre a vaga', run: (m) => { m.flag('sabe:vaga'); m.flag('sabe:alda'); }, ask: [{ text: 'E se eu voltar com as duas?', go: 'volta2' }, { text: 'E se eu deixar aqui dez paus, a chefe fecha os olhos?', pay: 10000, go: 'paga', when: (m) => m.has.has('camisa') }, { text: 'Desculpa lá, chefe.' }] },
         volta2: { text: 'Se voltares com as duas, começas hoje. A casa está a encher.' },
         volta: { text: 'Outra vez? Camisa branca, e alguém que fale por ti. Não é assim tão difícil.', ask: [{ text: 'E se eu deixar aqui dez paus, a chefe fecha os olhos?', pay: 10000, go: 'paga', when: (m) => m.has.has('camisa') }, { text: 'Tou a tratar disso, chefe.' }] },
-        paga: { text: 'Hoje até aceitava o diabo, se trouxesse bandeja. Entra pelo beco, e não me faças arrepender.', run: (m) => m.wear('empregado'), ask: [{ text: 'Sem maka, chefe. Vai cuiar.' }] },
-        contrata: { text: 'Letra da Guida, camisa do Joaquim. Chega-me. Entra pelo beco e vem ter comigo à cozinha. Lá dentro, não ouves, não vês, e não falas.', run: (m) => { m.wear('empregado'); }, ask: [{ text: 'Boca fechada, chefe.' }] },
+        paga: { shows: ['Beco de serviço'], text: 'Hoje até aceitava o diabo, se trouxesse bandeja. Entra pelo beco, e não me faças arrepender.', run: (m) => m.wear('empregado'), ask: [{ text: 'Sem maka, chefe. Vai cuiar.' }] },
+        contrata: { shows: ['Beco de serviço'], text: 'Letra da Guida, camisa do Joaquim. Chega-me. Entra pelo beco e vem ter comigo à cozinha. Lá dentro, não ouves, não vês, e não falas.', run: (m) => { m.wear('empregado'); }, ask: [{ text: 'Boca fechada, chefe.' }] },
         gelo: { text: 'Já não era sem tempo. O gelo está no beco, a derreter. Quatro caixas para a arca, ao fundo da cozinha. Depois vais para a sala.', ask: [{ text: 'É já, chefe.', run: (m) => m.story.hire('gelo') }, { text: 'E o boss, chega a que horas?', go: 'patrao', once: true }] },
         patrao: { text: 'O senhor Dário vem quando eu lhe disser que a casa está cheia. E o gelo não anda sozinho.', clue: 'A Dona Alda, sobre a hora do Dário', ask: [{ text: 'Vou já ao gelo.', run: (m) => m.story.hire('gelo') }] },
         anda: { text: 'As caixas estão à porta de serviço, no beco. A arca é a porta de ferro, ao fundo.' },
-        ocupada: { text: 'Agora não. O Abílio, ao balcão, diz-te o que há para levar.', ask: [{ text: 'E o boss, vem mesmo hoje?', go: 'vem', once: true }, { text: 'Tá bem, chefe.' }] },
+        ocupada: { shows: ['Balcão'], text: 'Agora não. O Abílio, ao balcão, diz-te o que há para levar.', ask: [{ text: 'E o boss, vem mesmo hoje?', go: 'vem', once: true }, { text: 'Tá bem, chefe.' }] },
         vem: { text: 'Vem quando a casa estiver cheia e tudo no sítio. O gin dele, o copo dele, a mesa dele. Se faltar alguma coisa, sobra para mim.', clue: 'A Dona Alda, sobre os hábitos do Dário', run: (m) => m.flag('sabe:copo') },
-        lancha: { text: 'Tu, chega cá. Vem um senhor ao pontão, de lancha. Leva-lhe um copo de água, e não lhe faças perguntas. Ele é que as faz.', clue: 'A Dona Alda, sobre o homem da lancha', run: (m) => { m.free.add('Pontão privado'); m.goals(); }, ask: [{ text: 'É já, chefe.' }] },
+        lancha: { shows: ['Pontão'], text: 'Tu, chega cá. Vem um senhor ao pontão, de lancha. Leva-lhe um copo de água, e não lhe faças perguntas. Ele é que as faz.', clue: 'A Dona Alda, sobre o homem da lancha', run: (m) => { m.free.add('Pontão privado'); m.goals(); }, ask: [{ text: 'É já, chefe.' }] },
         cheia: { text: 'A casa está a rebentar, e ele nada. O que é que achas, ligo-lhe?', ask: [{ text: 'Liga lá, chefe. A malta já perguntou por ele.', go: 'liga' }, { text: 'Aguenta só mais um bocado.' }] },
         liga: { text: 'Senhor Dário? Está tudo cheio. Só falta o senhor. Pronto. Está cá em cinco minutos. Compõe essa camisa!', run: (m) => m.flag('chamado') },
         chamado: { text: 'Ele já cá está, ou quase. Sorri, e não fales se ele não falar.' },
@@ -237,7 +243,7 @@ export const LUANDA: Tale = {
     { who: 'dj', start: (m) => (m.has.has('disco') ? 'entrega' : m.done.has('musica') ? 'pronto' : 'ola'),
       nodes: {
         ola: { text: 'Pedidos só à meia-noite. A não ser que tragas o disco do patrão.', ask: [{ text: 'Que disco é esse, DJ?', go: 'disco' }, { text: 'E a música do boss, chama-se como?', go: 'faixa', once: true, when: (m) => m.done.has('agenda') }, { text: 'Fica pra próxima.' }] },
-        disco: { text: 'O dele. Quando toca a terceira faixa, ele larga tudo e vem ao microfone fazer discurso. Emprestei-o ao Nelo, do táxi. Há dois anos.', clue: 'O DJ, sobre a música do Dário', run: (m) => m.flag('sabe:disco'), ask: [{ text: 'Deixa comigo, que eu saco-lho.' }] },
+        disco: { shows: ['Táxi do Nelo'], text: 'O dele. Quando toca a terceira faixa, ele larga tudo e vem ao microfone fazer discurso. Emprestei-o ao Nelo, do táxi. Há dois anos.', clue: 'O DJ, sobre a música do Dário', run: (m) => m.flag('sabe:disco'), ask: [{ text: 'Deixa comigo, que eu saco-lho.' }] },
         entrega: { text: 'Não acredito! Meu irmão, quando quiseres que ele suba a este palco, é só dizeres.', run: (m) => { m.has.delete('disco'); m.flag('musica'); }, ask: [{ text: 'Tá fixe. Eu dou-te o sinal.' }] },
         faixa: { text: ['A terceira? «Maré cheia». Toda a gente pensa que é sobre o mar. É sobre uma dívida.', 'A terceira? «Lua nova». Ele chora sempre no refrão. Depois despede alguém.', 'A terceira? «Vento sul». Foi o pai dele que a escreveu. Ou foi o que ele me disse.', 'A terceira? «Areia quente». Dançou-a no casamento. Num dos três.'], clue: 'O DJ, sobre a terceira faixa', run: (m) => m.flag('sabe:faixa') },
         pronto: { text: 'O disco está no prato. É só dizeres.', ask: [{ text: 'E a terceira faixa, chama-se como?', go: 'faixa', once: true, when: (m) => m.done.has('agenda') }, { text: 'É agora, DJ. Mete a música dele.', when: (m) => m.story.last && m.target.alive && m.done.has('chegou'), go: 'toca' }, { text: 'Ainda não, mano.' }] },
@@ -259,17 +265,22 @@ export const LUANDA: Tale = {
       } },
   ],
   jobs: [
-    { id: 'quiosque', kind: 'serve', n: 7, pay: 7000, wait: 48, reach: 1.6, drinks: [{ name: 'cerveja', at: [-21.4, -46.0] }, { name: 'gasosa', at: [-20.3, -46.0] }, { name: 'café', at: [-19.2, -46.0] }],
-      seats: [{ at: [-16.9, -45.7], who: 'quiosque1' }, { at: [-14.5, -45.8], who: 'quiosque2' }, { at: [-24.3, -45.7], who: 'quiosque3' }],
+    { id: 'quiosque', kind: 'serve', n: 7, pay: 7000, wait: 95, room: 10, reach: 1.6, drinks: [{ name: 'cerveja', at: [-21.4, -46.0] }, { name: 'gasosa', at: [-20.3, -46.0] }, { name: 'café', at: [-19.2, -46.0] }],
+      seats: [{ at: [-16.9, -45.7], who: 'quiosque1', name: 'Mesa do meio', heads: 3 }, { at: [-14.5, -45.8], who: 'quiosque2', name: 'Mesa do clube', heads: 2 }, { at: [-24.3, -45.7], who: 'quiosque3', name: 'Mesa da paragem', heads: 2 }],
+      errands: [
+        { who: 'quim', want: [['café', 1]], after: 3, text: 'Recado da Tia Guida: um café para o Mestre Joaquim, o alfaiate do lado. Aproveita enquanto as mesas bebem.', run: (m) => m.note('O Mestre Joaquim provou e sorriu. A camisa branca já te sai mais barata.', 5) },
+        { who: 'zungueira', want: [['gasosa', 1]], after: 3, text: 'E uma gasosa para a Dona Fátima, que vende peixe ao fundo do passeio.', run: (m) => m.note('A Dona Fátima agradeceu. Uma gasosa também solta a língua.', 5) },
+      ],
       hear: [{ after: 3, who: 'Cliente', voice: 't1', text: 'A Alda despediu dois de uma vez. Um partiu um copo, e o outro riu-se.', clue: 'Conversa no quiosque, sobre a Dona Alda' }, { after: 5, who: 'Cliente', voice: 't2', text: 'Dizem que o cofre do Dário muda de número todas as semanas. Ele próprio já ficou à porta dele, a fazer contas nos dedos.', clue: 'Conversa no quiosque, sobre o cofre' }] },
-    { id: 'tecido', kind: 'haul', from: [-33.6, -44.7], to: [-39.4, -46.0], n: 4, pay: 0, what: 'rolos', model: 'saco', size: 0.8 },
-    { id: 'gelo', kind: 'haul', from: [-29.2, -20.4], to: [-22.8, -23.3], n: 4, pay: 2000, what: 'caixas' },
-    { id: 'sala', kind: 'serve', n: 8, pay: 6000, wait: 60, reach: 1.75, drinks: [{ name: 'gin', at: [-17.9, 3.4] }, { name: 'sumo', at: [-16.9, 3.4] }, { name: 'cerveja', at: [-15.9, 3.4] }],
-      seats: [{ at: [1.6, -7.6], who: 'pe1' }, { at: [-9.8, -7.2], who: 'pe2' }, { at: [8.2, -19.6], who: 'sala3' }, { at: [13.4, -19.0], who: 'sala1' }],
+    { id: 'tecido', kind: 'haul', from: [-33.6, -44.7], to: [-39.4, -46.0], n: 4, pay: 0, what: 'rolos', model: 'rolo', arms: 4 },
+    { id: 'gelo', kind: 'haul', from: [-29.2, -20.4], to: [-22.8, -23.3], n: 4, pay: 2000, what: 'caixas', model: 'geleira' },
+    { id: 'sala', kind: 'serve', n: 8, pay: 6000, wait: 130, room: 12, cart: { at: [-13.6, 4.2, 1.9], has: [['cerveja', 30], ['sumo', 20], ['gin', 10]] }, reach: 1.75, drinks: [{ name: 'gin', at: [-17.9, 3.4] }, { name: 'sumo', at: [-16.9, 3.4] }, { name: 'cerveja', at: [-15.9, 3.4] }],
+      seats: [{ at: [1.6, -7.6], top: 1.06, who: 'pe1', name: 'Mesa alta da entrada', heads: 2 }, { at: [-9.8, -7.2], top: 1.06, who: 'pe2', name: 'Mesa alta da pista', heads: 2 }, { at: [8.2, -19.6], top: 0.74, who: 'sala3', name: 'Mesa pequena do restaurante', heads: 2 }, { at: [13.4, -19.0], top: 0.74, who: 'sala1', name: 'Mesa grande do restaurante', heads: 3 }],
+      crowd: ['danca0', 'danca2', 'danca3', 'danca5'],
       hear: [{ after: 2, who: 'Convidada', voice: 'f1', text: 'A casa faz anos hoje. Quantos? Está à porta, em letras maiores do que eu.', clue: 'Conversa na sala, sobre o aniversário' }, { after: 5, who: 'Convidado', voice: 't2', text: 'Aquela mesa do canto tem uma placa com o nome dele. Ninguém se senta lá, nem quando ele não vem.', clue: 'Conversa na sala, sobre a mesa do Dário' }, { after: 7, who: 'Convidado', voice: 't1', text: 'No ano passado ficou sem luz a meio do discurso. Foi a correr para o escritório e só saiu de manhã.', clue: 'Conversa na pista, sobre o Dário e a luz' }] },
   ],
   places: [
-    { name: 'Quiosque da Tia Guida', at: [-19.5, -45.4], icon: 'bar' }, { name: 'Alfaiate', at: [-39, -45.4], icon: 'roupa' }, { name: 'Loja do Adão', at: [33.6, -45.2], icon: 'loja' }, { name: 'Peixe da Dona Fátima', at: [6.2, -46.4], icon: 'pessoa' }, { name: 'Táxi do Nelo', at: [17.5, -43], icon: 'pessoa' }, { name: 'Dona Alda', at: [-28.4, -28.4], icon: 'pessoa' },
-    { name: 'Balcão', at: [-20, 3.4], icon: 'bar' }, { name: 'Palco', at: [-5, 12], icon: 'pessoa' }, { name: 'Arca da cozinha', at: [-23, -23.4], icon: 'porta' }, { name: 'Vestiário', at: [-6.9, -23.4], icon: 'roupa' }, { name: 'Pontão', at: [14, 47], icon: 'barco', after: 'sabe:pontao' },
+    { name: 'Quiosque da Tia Guida', at: [-19.5, -45.4], icon: 'bar' }, { name: 'Alfaiate', at: [-39, -45.4], icon: 'roupa' }, { name: 'Loja do Adão', at: [33.6, -45.2], icon: 'loja' }, { name: 'Peixe da Dona Fátima', at: [6.2, -46.4], icon: 'pessoa' }, { name: 'Táxi do Nelo', at: [17.5, -43], icon: 'camiao' }, { name: 'Dona Alda', at: [-28.4, -28.4], icon: 'pessoa' },
+    { name: 'Balcão', at: [-20, 3.4], icon: 'bar' }, { name: 'Palco', at: [-5, 12], icon: 'pessoa' }, { name: 'Arca da cozinha', at: [-23, -23.4], icon: 'porta' }, { name: 'Vestiário', at: [-6.9, -23.4], icon: 'roupa' }, { name: 'Pontão', at: [14, 47], icon: 'barco', after: 'sabe:pontao' }, { name: 'Beco de serviço', at: [-31, -29], icon: 'porta', after: 'sitio:Beco de serviço' },
   ],
 };

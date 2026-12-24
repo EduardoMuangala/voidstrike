@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Goal, Mark } from './hud';
 import type { Action, Mission, Stage } from './mission';
 import type { Line } from './missions';
+import { Porter, type Haul } from './porter';
+import { LATE, list, many, Service, type Serve } from './service';
 
 /** Something the player can answer. */
 export interface Reply {
@@ -16,7 +18,7 @@ export interface Reply {
   run?: (m: Mission) => void;
 }
 /** One thing somebody says. With several versions, the lot of the round decides which. */
-export interface Say { text: string | string[]; /** Heading in the notebook, if it is worth writing down. */ clue?: string; run?: (m: Mission) => void; ask?: Reply[] }
+export interface Say { /** Places and people it speaks of: from then on they are marked, until he has been there. */ shows?: string[]; text: string | string[]; /** Heading in the notebook, if it is worth writing down. */ clue?: string; run?: (m: Mission) => void; ask?: Reply[] }
 /** Everything one person has to say. */
 export interface Talk { who: string; /** Calls out to the player when he walks by, in the words with which the talk begins. */ calls?: boolean; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
 
@@ -24,8 +26,8 @@ export interface Talk { who: string; /** Calls out to the player when he walks b
 export interface Task {
   id: string;
   text: string;
-  /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. */
-  at?: string | [number, number];
+  /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. With several, each until he has been there. */
+  at?: string | string[] | [number, number];
   done: (m: Mission) => boolean;
   when?: (m: Mission) => boolean;
   /** Said by Controlo when the player gets nowhere, one after the other. */
@@ -56,34 +58,31 @@ export interface Act {
   set?: (m: Mission, again: boolean) => void;
 }
 
-/** Things to carry from one place to another. */
-export interface Haul { id: string; kind: 'haul'; from: [number, number]; to: [number, number]; n: number; pay: number; what: string; model?: string; size?: number; done?: (m: Mission) => void }
-/** Orders to take to the tables of a bar, each with its drink. */
-export interface Serve { id: string; kind: 'serve'; drinks: { name: string; at: [number, number]; y?: number }[]; seats: { at: [number, number]; who?: string }[]; n: number; pay: number; /** Seconds a guest is willing to wait. */ wait?: number; /** How far one may stand from the drinks. */ reach?: number; hear?: { after: number; who: string; voice: string; text: string | string[]; clue: string }[]; done?: (m: Mission) => void }
 /** Things that lie about and are wanted. */
 export interface Gather { id: string; kind: 'gather'; spots: [number, number][]; n: number; what: string; model: string; size?: number; pay?: number; done?: (m: Mission) => void }
 export type Job = Haul | Serve | Gather;
 
 /** Somewhere worth knowing on the plan. */
-export interface Place { name: string; at: [number, number]; icon: 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
+export interface Place { name: string; at: [number, number]; icon: 'camiao' | 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
 
 /** What is kept at the beginning of each act, so that nobody has to go back further than that. */
 export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const several = (at: Task['at']): at is string[] => Array.isArray(at) && typeof at[0] === 'string';
 export const kz = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ')} Kz`;
 /** Guests whose drink is wrong, or late. */
 /** Said by whoever is asked for one thing more. */
 export const MORE = 'Diz lá.';
-export const GUESTS = { wrong: ['Xé, não foi isto que eu pedi.'], late: ['Já me passou a sede. Esquece.'] };
+export const GUESTS = { wrong: ['Xé, não foi isto que eu pedi.'], late: [LATE] };
 
 /** Leads through the acts of a mission: talks, jobs, money, what is to be done next and help for whoever is stuck. */
 export class Story {
   act = 0;
   money: number;
   /** The job at hand. */
-  job: { d: Job; n: number; left: number; hand: string; orders: { seat: number; want: number; t: number }[]; next: number; objs: THREE.Object3D[]; tips: number; heard: number; /** The table that called last, and what for. */ last: [number, number] } | null = null;
+  job: { d: Job; n: number; objs: THREE.Object3D[]; porter?: Porter; service?: Service } | null = null;
   private m: Mission;
   private s: Stage;
   private acts: Act[];
@@ -117,7 +116,7 @@ export class Story {
   /** The question of how to go on. What he does not know about he is not told, only that there is more. */
   choose() {
     const a = this.chapter, { m, s } = this;
-    if (!a?.plans || this.now || s.riddle.open || m.hot > 0 || this.job?.hand) return false;
+    if (!a?.plans || this.now || s.riddle.open || m.hot > 0 || this.laden) return false;
     const list = this.ways, more = a.plans.list.length - list.length;
     if (!list.length) { m.note('Ainda não sabes de caminho nenhum. Puxa conversa com o pessoal e abre bem os olhos.', 5); return false; }
     this.asked = list.length;
@@ -182,7 +181,7 @@ export class Story {
     return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
-  recall(k: Keep) { for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
+  recall(k: Keep) { for (const x of k.done) if (x.startsWith('sitio:') && !k.done.includes('visto:' + x.slice(6))) this.pins.set(x.slice(6), -99); for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
 
   // ---- money
   pay(n: number) { if (this.money < n) return false; this.money -= n; this.s.snd.coins(false); this.s.hud.purse(kz(this.money), -n); return true; }
@@ -213,7 +212,7 @@ export class Story {
     const heard = s.snd.said([g.name, g.voice], text);
     if (g.chat === null || aloud) g.chat = Math.atan2(s.player.pos.x - g.pos.x, s.player.pos.z - g.pos.z);
     this.now = { t, key };
-    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) n.run?.(m); if (n.clue && !more) m.jot({ title: n.clue, text: `«${heard}»` }, true); }
+    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) { n.run?.(m); this.point(n.shows ?? []); } if (n.clue && !more) m.jot({ title: n.clue, text: `«${heard}»` }, true); }
     const id = (r: Reply) => `${t.who}/${key}/${r.text}`;
     const open = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
     const list = open(n, key);
@@ -254,88 +253,100 @@ export class Story {
       return;
     }
   }
-  private hush() { const g = this.now && this.guard(this.now.t.who); if (g) g.chat = null; this.now = null; }
+  private hush() {
+    const g = this.now && this.guard(this.now.t.who);
+    if (g) g.chat = null;
+    this.now = null;
+    this.tellNews();
+  }
+
+  // ---- places and people others speak of
+  /** Those that are marked, and since when. */
+  private pins = new Map<string, number>();
+  private news: string[] = [];
+  /** Somebody spoke of these: they are marked until he has been there. */
+  point(ids: string[]) {
+    const { m } = this;
+    for (const id of ids) {
+      m.done.add('sitio:' + id);
+      const w = this.where(id);
+      if (!w || flat(w.p, this.s.player.pos) < 6 || (this.pins.has(id) && !this.news.includes(id))) continue;
+      m.done.delete('visto:' + id);
+      if (!this.news.includes(id)) this.news.push(id);
+    }
+  }
+  /** Once the talk is over, what has been learnt shows on the screen or, for the hardened, on the map alone. */
+  private tellNews() {
+    if (!this.news.length) return;
+    const { m, s } = this, ids = this.news.splice(0), names = ids.map((id) => this.where(id)?.text).filter(Boolean);
+    for (const id of ids) this.pins.set(id, m.time);
+    m.later(0.5, () => { s.snd.pencil(); m.note(`Marcado no ${m.level.scan ? 'ecrã e no ' : ''}mapa: ${list(names as string[])}.`, 5); });
+  }
+  /** He has seen for himself what is there. */
+  private arrive() {
+    const { m, s } = this, p = s.player, here = (id: string) => { const w = this.where(id); return !w || flat(w.p, p.pos) < (p.seat ? 9 : 4.2); };
+    for (const t of this.chapter?.tasks ?? []) if (several(t.at) && this.mine(t) && !t.done(m)) for (const id of t.at) if (!m.done.has('visto:' + id) && here(id)) m.done.add('visto:' + id);
+    for (const id of this.pins.keys()) if (here(id)) { this.pins.delete(id); m.done.add('visto:' + id); }
+  }
 
   // ---- jobs
+  /** The bars on wheels, which stay where they were left. */
+  private carts = new Map<string, THREE.Object3D>();
   hire(id: string) {
     const d = this.m.def.jobs?.find((j) => j.id === id);
     if (!d) return;
     if (this.job) { this.m.note('Acaba primeiro o trabalho que tens a meio.', 4); return; }
-    this.job = { d, n: 0, left: d.n, hand: '', orders: [], next: 1.2, objs: [], tips: 0, heard: 0, last: [-1, -1] };
-    const y = (p: [number, number]) => this.s.level.ground(...p);
-    if (d.kind === 'haul') for (let i = 0; i < d.n; i++) { const o = this.s.thing(d.model ?? 'load'); this.pile(o, d.from, i, d.size ?? 0.42); this.job.objs.push(o); }
-    if (d.kind === 'gather') for (const p of d.spots) { const o = this.s.thing(d.model); o.position.set(p[0], y(p), p[1]); o.scale.setScalar(d.size ?? 1); this.job.objs.push(o); }
-    this.m.note(d.kind === 'haul' ? `Leva ${d.n} ${d.what} até ao sítio marcado. O kumbu vem no fim.` : d.kind === 'serve' ? 'Vai buscar o pedido certo ao balcão e leva-o à mesa que chamou.' : `Procura: ${d.what}. Precisas de ${d.n}.`, 6);
+    const j = (this.job = { d, n: 0, objs: [] } as NonNullable<Story['job']>), y = (p: [number, number]) => this.s.level.ground(...p);
+    if (d.kind === 'haul') j.porter = new Porter(this.m, this.s, d);
+    if (d.kind === 'serve') { if (d.cart && !this.carts.has(d.id)) this.carts.set(d.id, this.s.thing('carrinho_bar')); j.service = new Service(this.m, this.s, d, this.s.ware, this.carts.get(d.id)); }
+    if (d.kind === 'gather') for (const p of d.spots) { const o = this.s.thing(d.model); o.position.set(p[0], y(p), p[1]); o.scale.setScalar(d.size ?? 1); j.objs.push(o); }
+    this.m.note(d.kind === 'haul' ? `Leva ${d.n} ${d.what} até ao sítio marcado. ${d.cart ? 'Há ali um carrinho, que leva seis de uma vez.' : (d.arms ?? 2) > 1 ? `Podes levar ${d.arms ?? 2} de cada vez.` : 'Uma de cada vez, com cuidado.'} Com Shift vais mais depressa.` : d.kind === 'serve' ? (d.cart ? `Cada mesa diz o que quer. Enche a bandeja ao balcão, ou leva o carrinho: tem ${list(d.cart.has.map(([n, k]) => `${k} ${many(n)}`))}, e chega para a noite toda.` : 'Cada mesa diz o que quer. Enche a bandeja de uma vez ao balcão, e dá a volta às mesas.') : `Procura: ${d.what}. Precisas de ${d.n}.`, 7);
     this.m.goals(true);
   }
-  /** Stacks things two by two. */
-  private pile(o: THREE.Object3D, at: [number, number], i: number, size: number) {
-    const k = i % 4, x = at[0] + ((k % 2) - 0.5) * size * 1.5, z = at[1] + ((k >> 1) - 0.5) * size * 1.3;
-    o.scale.setScalar(size);
-    o.position.set(x, this.s.level.ground(...at) + Math.floor(i / 4) * size * 0.95, z);
-    o.rotation.set(0, i * 0.7, 0);
-    o.updateMatrixWorld(true);
+  /** Leaves a job before it is done, and takes what it has been worth so far. */
+  quit() {
+    const j = this.job;
+    if (!j) return;
+    const pay = j.service ? j.service.wages(j.d.pay ?? 0) : j.porter ? Math.round(((j.d.pay ?? 0) * j.porter.n) / (j.d as Haul).n / 100) * 100 : 0;
+    j.service?.close(); j.porter?.close();
+    for (const o of j.objs) o.removeFromParent();
+    this.job = null;
+    if (pay) this.earn(pay);
+    this.m.note(pay ? `Ficas por aqui. Levas ${kz(pay)} pelo que já fizeste.` : 'Ficas por aqui.', 4);
+    this.m.goals(true);
   }
   private finish() {
-    const j = this.job!, { m, s } = this;
+    const j = this.job!, { m } = this;
     this.job = null;
     m.stats.jobs++;
-    s.player.load = s.player.free = false;
-    s.player.reach = null;
+    j.service?.close(); j.porter?.close();
     m.done.add('trabalho:' + j.d.id);
     // the first round is worth the most: after that there is less to do, and everybody has seen the new face
-    const pay = Math.round(((j.d.pay ?? 0) * [1, 0.6, 0.35, 0.2][Math.min(3, m.slip('trabalho:' + j.d.id) - 1)]) / 100) * 100 + j.tips;
-    if (pay) { this.earn(pay); m.note(`Salo feito. Ganhaste ${kz(pay)}.`, 5); }
-    if (j.d.kind !== 'haul') for (const o of j.objs) o.removeFromParent();
+    const part = [1, 0.6, 0.35, 0.2][Math.min(3, m.slip('trabalho:' + j.d.id) - 1)], pay = j.service ? j.service.wages((j.d.pay ?? 0) * part) : Math.round(((j.d.pay ?? 0) * part) / 100) * 100;
+    const more = j.porter?.bonus ?? 0, less = Math.min(pay, j.porter?.fine ?? 0), sum = pay + more - less;
+    if (sum) { this.earn(sum); m.note(`Salo feito. Ganhaste ${kz(sum)}${more ? `, com ${kz(more)} por seres rápido` : ''}${less ? `. Descontaram ${kz(less)} pela correria` : ''}.`, 5); }
+    for (const o of j.objs) o.removeFromParent();
     j.d.done?.(m);
     m.goals(true);
   }
   /** Lets go of what is in the hands. */
-  drop() {
-    const j = this.job, p = this.s.player;
-    if (!j?.hand) return;
-    if (j.d.kind === 'haul') { const o = j.objs[j.n]; o.position.set(p.pos.x + Math.sin(p.yaw) * 0.6, this.s.level.floorAt(p.pos.x, p.pos.z, p.pos.y), p.pos.z + Math.cos(p.yaw) * 0.6); o.rotation.set(0, p.yaw, 0); o.updateMatrixWorld(true); this.fallen = o.position.clone(); }
-    j.hand = '';
-    p.load = p.free = false;
-    p.reach = null;
-  }
-  private fallen: THREE.Vector3 | null = null;
-  private take(what: string) { const j = this.job!, p = this.s.player; j.hand = what; if (j.d.kind === 'haul') { p.free = p.load = true; } this.s.snd.rustle(); }
+  drop() { this.job?.porter?.drop(); this.job?.service?.drop(); }
+  /** Are his arms full, so that nothing else can be done? */
+  get laden() { return !!this.job?.porter?.busy; }
 
   actions(): Action[] {
     const { m, s } = this, out: Action[] = [], p = s.player, j = this.job, y = (q: [number, number]) => s.level.ground(...q);
     if (m.hot <= 0) for (const t of m.def.talks ?? []) {
       const g = this.guard(t.who);
-      if (!g || !g.calm || (t.when && !t.when(m)) || Math.abs(g.pos.y - p.pos.y) > 1.6 || (j?.hand && j.d.kind === 'haul')) continue;
+      if (!g || !g.calm || (t.when && !t.when(m)) || Math.abs(g.pos.y - p.pos.y) > 1.6 || this.laden) continue;
       const r = t.reach ?? 2.5;
       if (flat(g.pos, p.pos) < r) out.push({ key: 'V', label: t.label ?? `Falar com ${m.called(g)}`, at: g.pos, reach: r, plain: true, last: true, run: () => this.talk(t) });
     }
     if (!j) return out;
-    if (j.d.kind === 'haul') {
-      const d = j.d;
-      if (!j.hand) { const at = this.fallen ? this.fallen : V(d.from[0], y(d.from), d.from[1]); out.push({ key: 'V', label: `Pegar: ${d.what.replace(/s$/, '')}`, at, reach: 1.9, hold: 0.5, plain: true, run: () => { this.fallen = null; this.take(d.what); } }); }
-      else {
-        out.push({ key: 'V', label: 'Pousar aqui', at: V(d.to[0], y(d.to), d.to[1]), reach: 2.1, hold: 0.4, plain: true, run: () => { const o = j.objs[j.n]; this.drop(); this.fallen = null; this.pile(o, d.to, j.n, d.size ?? 0.42); j.n++; s.snd.thud(o.position); if (j.n >= d.n) this.finish(); else m.goals(); } });
-        out.push({ key: 'X', label: 'Largar', at: p.pos, plain: true, run: () => this.drop() });
-      }
-    } else if (j.d.kind === 'serve') {
-      const d = j.d;
-      for (const q of d.drinks) if (j.hand !== q.name) out.push({ key: 'X', label: `Pegar: ${q.name}`, at: V(q.at[0], q.y ?? y(q.at) + 1.1, q.at[1]), reach: d.reach ?? 1.25, plain: true, run: () => { this.take(q.name); s.snd.glass(); } });
-      if (j.hand) for (const o of j.orders) { const q = d.seats[o.seat]; out.push({ key: 'V', label: `Servir: ${j.hand}`, at: V(q.at[0], y(q.at), q.at[1]), reach: 1.7, plain: true, run: () => this.serve(o) }); }
-    } else for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible) out.push({ key: 'V', label: `Apanhar: ${j.d.what}`, at: V(q[0], y(q), q[1]), reach: 1.6, hold: 0.7, plain: true, run: () => { j.objs[i].visible = false; j.n++; s.snd.rustle(); m.goals(); if (j.n >= j.d.n) this.finish(); } });
+    if (j.porter) return [...out, ...j.porter.actions()];
+    if (j.service) return [...out, ...j.service.actions()];
+    if (j.d.kind === 'gather') for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible) out.push({ key: 'V', label: `Apanhar: ${j.d.what}`, at: V(q[0], y(q), q[1]), reach: 1.7, hold: 0.2, plain: true, run: () => { j.objs[i].visible = false; j.n++; s.snd.rustle(); m.goals(); if (j.n >= j.d.n) this.finish(); } });
     return out;
-  }
-  private serve(o: { seat: number; want: number; t: number }) {
-    const j = this.job!, d = j.d as Serve, g = d.seats[o.seat].who ? this.guard(d.seats[o.seat].who!) : undefined, right = d.drinks[o.want].name === j.hand;
-    j.hand = '';
-    this.s.snd.glass();
-    if (!right) { if (g) this.m.aloud(g, GUESTS.wrong[0], true); return; }
-    j.orders.splice(j.orders.indexOf(o), 1);
-    j.n++;
-    j.tips += Math.round((o.t / (d.wait ?? 45)) * 4) * 100;
-    const h = d.hear?.[j.heard];
-    if (h && j.n >= h.after) { j.heard++; const text = typeof h.text === 'string' ? h.text : h.text[Number(this.s.secret.vez ?? 0) % h.text.length]; this.m.overhear(h.who, text); this.m.jot({ title: h.clue, text: `«${text}»` }); }
-    if (j.n >= d.n) this.finish(); else this.m.goals();
   }
 
   update(dt: number) {
@@ -344,7 +355,7 @@ export class Story {
     this.hail(dt);
     if (this.now) { const g = this.guard(this.now.t.who); if (g && this.turning > 0) { this.turning -= dt; const h = g.head; p.regard(h.setY(h.y - 0.13), dt); } if (!s.riddle.open || !g || !g.calm || m.hot > 0) { if (s.riddle.open) s.riddle.close(); this.hush(); } }
     // ---- whoever has something to say stops when the player walks up
-    else if (m.hot <= 0 && !p.seat && !(j?.hand && j.d.kind === 'haul')) for (const t of m.def.talks ?? []) {
+    else if (m.hot <= 0 && !p.seat && !this.laden) for (const t of m.def.talks ?? []) {
       const g = this.guard(t.who);
       if (!g || !g.calm) continue;
       const x = g.pos.x - p.pos.x, z = g.pos.z - p.pos.z, l = Math.hypot(x, z);
@@ -352,29 +363,13 @@ export class Story {
     }
     // ---- the job
     if (j) {
-      if (m.hot > 0 && j.hand) this.drop();
-      if (j.hand && j.d.kind === 'haul') {
-        // both hands under the crate
-        const o = j.objs[j.n], f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)), l = V(f.z, 0, -f.x), c = p.eye.clone().addScaledVector(f, 0.52).add(V(0, -0.60 - Math.max(0, p.pitch) * 0.12, 0)), w = (j.d.size ?? 0.42) * 0.55;
-        o.position.copy(c).add(V(0, -w * 0.55, 0));
-        o.rotation.set(0, p.yaw, 0);
-        o.updateMatrixWorld(true);
-        p.reach = { L: c.clone().addScaledVector(l, w * 0.95).addScaledVector(f, -0.05).add(V(0, -w * 0.35, 0)), R: c.clone().addScaledVector(l, -w * 0.95).addScaledVector(f, -0.05).add(V(0, -w * 0.35, 0)) };
-      }
-      if (j.d.kind === 'serve') {
-        const d = j.d;
-        for (const o of [...j.orders]) if ((o.t -= dt) <= 0) { j.orders.splice(j.orders.indexOf(o), 1); const g = d.seats[o.seat].who ? this.guard(d.seats[o.seat].who!) : undefined; if (g) m.aloud(g, GUESTS.late[0], true); j.next = Math.min(j.next, 1.5); }
-        if ((j.next -= dt) <= 0 && j.orders.length < Math.min(3, d.n - j.n)) {
-          // never the same table twice in a row, nor the same thing
-          const free = d.seats.map((_, i) => i).filter((i) => i !== j.last[0] && !j.orders.some((o) => o.seat === i)), want = d.drinks.map((_, i) => i).filter((i) => i !== j.last[1]);
-          if (free.length) { j.last = [free[Math.floor(Math.random() * free.length)], want[Math.floor(Math.random() * want.length)]]; j.orders.push({ seat: j.last[0], want: j.last[1], t: d.wait ?? 45 }); s.snd.bell(); }
-          j.next = 6 + Math.random() * 5;
-        }
-      }
+      const w = j.porter ?? j.service;
+      if (w) { w.update(dt); j.n = j.porter ? j.porter.n : j.service!.served; if (w.over) this.finish(); }
     }
     // ---- what has been done, and what comes next
     if (!this.began || (this.slow -= dt) > 0 || !this.acts.length) return;
     this.slow = 0.25;
+    this.arrive();
     const a = this.chapter, open = a.tasks.filter((t) => this.mine(t)), done = (t: Task) => t.done(m);
     let fresh = false;
     for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; m.later(9, () => m.goals()); }
@@ -408,34 +403,39 @@ export class Story {
   goals(): Goal[] {
     const a = this.chapter, out: Goal[] = [], j = this.job;
     if (!a) return out;
-    if (j) out.push({ text: j.d.kind === 'serve' ? `Serve as mesas: ${j.n} de ${j.d.n}` : j.d.kind === 'haul' ? `Leva ${j.d.what}: ${j.n} de ${j.d.n}` : `Procura ${j.d.what}: ${j.n} de ${j.d.n}`, done: false });
+    if (j) out.push(...(j.porter?.goals() ?? j.service?.goals() ?? [{ text: `Procura ${(j.d as Gather).what}: ${j.n} de ${j.d.n}`, done: false }]));
     if (this.torn) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
     // what is done stays on the list for a moment, and then makes room
     for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done, extra: t.extra }); }
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
     return out;
   }
-  /** What is marked for the tasks at hand. */
-  marks(): Mark[] {
+  /** What is marked for the tasks at hand, and what people have spoken of. With `known` only what he can know of: what he has been told, whom he has met, and what anybody can see from the street. */
+  marks(known = false): Mark[] {
     const { m, s } = this, out: Mark[] = [], j = this.job, y = (q: [number, number]) => s.level.ground(...q), at = (q: [number, number], h = 1.3) => V(q[0], y(q) + h, q[1]);
     if (j) {
-      if (j.d.kind === 'haul') out.push(j.hand ? { p: at(j.d.to), text: 'Pousar aqui', kind: 'task' } : { p: this.fallen ? this.fallen.clone().setY(this.fallen.y + 0.8) : at(j.d.from), text: j.d.what, kind: 'task' });
-      else if (j.d.kind === 'serve') {
-        for (const o of j.orders) out.push({ p: at(j.d.seats[o.seat].at, 1.75), text: `${j.d.drinks[o.want].name} · ${Math.ceil(o.t)} s`, kind: 'task' });
-        if (!j.hand) for (const q of j.d.drinks) out.push({ p: V(q.at[0], (q.y ?? y(q.at) + 1.1) + 0.25, q.at[1]), text: q.name, kind: 'thing' });
-      } else for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible && flat({ x: q[0], z: q[1] }, s.player.pos) < 16) out.push({ p: at(q, 0.5), text: j.d.what, kind: 'task' });
+      if (j.porter) out.push(...j.porter.marks()); else if (j.service) out.push(...j.service.marks());
+      else if (j.d.kind === 'gather') for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible && flat({ x: q[0], z: q[1] }, s.player.pos) < 16) out.push({ p: at(q, 0.5), text: j.d.what, kind: 'task' });
       return out;
     }
-    for (const t of this.chapter?.tasks ?? []) if (t.at && this.mine(t) && !t.done(m)) { const q = this.where(t.at); if (q) out.push({ p: q.p, text: q.text || t.text, kind: 'task' }); }
+    const free = (p: THREE.Vector3) => !out.some((q) => flat(q.p, p) < 4.5);
+    for (const t of this.chapter?.tasks ?? []) if (t.at && this.mine(t) && !t.done(m)) {
+      for (const id of several(t.at) ? t.at.filter((q) => !m.done.has('visto:' + q)) : [t.at]) {
+        const q = this.where(id);
+        if (q && (!known || q.known) && (!several(t.at) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
+      }
+    }
+    for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
     return out;
   }
-  private where(at: string | [number, number]): { p: THREE.Vector3; text: string } | null {
-    const l = this.s.level;
-    if (typeof at !== 'string') return { p: V(at[0], l.ground(...at) + 1.3, at[1]), text: '' };
-    const g = this.guard(at);
-    if (g) return { p: g.pos.clone().setY(g.pos.y + 1.95), text: this.m.called(g) };
-    const place = this.m.def.places?.find((q) => q.name === at);
-    if (place) return { p: V(place.at[0], l.ground(...place.at) + 1.6, place.at[1]), text: place.name };
-    return this.m.spot(at);
+  private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
+    const l = this.s.level, { m } = this;
+    if (typeof at !== 'string') return { p: V(at[0], l.ground(...at) + 1.3, at[1]), text: '', known: true };
+    const told = m.done.has('sitio:' + at), g = this.guard(at);
+    if (g) return { p: g.pos.clone().setY(g.pos.y + 1.95), text: m.called(g), icon: 'fala', known: told || this.spoke(at) || !!m.def.places?.some((q) => (!q.after || m.done.has('sitio:' + q.name)) && flat({ x: q.at[0], z: q.at[1] }, g.pos) < 5) };
+    const q = m.def.places?.find((p) => p.name === at);
+    if (q) return { p: V(q.at[0], l.ground(...q.at) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
+    const s = m.spot(at);
+    return s && { ...s, known: told };
   }
 }

@@ -54,7 +54,12 @@ export class Player {
   /** Neither walks nor turns. */
   busy = false;
   /** Pulls a body along. */
-  load = false;
+  /** How fast he can walk with what he carries, metres per second; 0 when nothing slows him. */
+  load = 0;
+  /** How much faster that goes in a hurry. */
+  haste = 1.5;
+  /** One hand is under a tray. That does not keep him from running, though it should. */
+  tray = false;
   /** Health that comes back per second. */
   regen = 14;
   /** Left arm winds up and throws. */
@@ -269,7 +274,7 @@ export class Player {
     this.stow = damp(this.stow, this.free || this.away ? 1 : 0, 9, dt);
     this.show();
     const aiming = k.ads && alive && !this.free && !this.away && this.reloadT <= 0 && this.swapT <= 0;
-    const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && !this.free;
+    const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && (!this.free || this.tray || this.load > 0);
     this.run = damp(this.run, run ? 1 : 0, 8, dt);
     this.crouch = damp(this.crouch, k.crouch ? 1 : 0, 9, dt);
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
@@ -277,7 +282,7 @@ export class Player {
     let v = 0;
     if (this.rungs) this.climbs(dt);
     else if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
-    const sp = (alive && !this.busy ? (this.load ? 1.15 : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
+    const sp = (alive && !this.busy ? (this.load ? this.load * (run ? this.haste : 1) : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
     const go = V(-k.r, 0, k.f);
     if (go.lengthSq() > 1) go.normalize();
     go.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
@@ -298,7 +303,7 @@ export class Player {
     if (this.wading > 0.85 && !this.away && !this.bare) this.hide(true);
     v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
-    this.stride += (v * dt) / (run ? 1.15 : 0.78);
+    this.stride += (v * dt) / (run ? (this.load ? 0.95 : 1.15) : 0.78);
     this.noise = v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
     if (Math.floor(this.stride) !== s0 && v > 0.4) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
     }

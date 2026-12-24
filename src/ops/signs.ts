@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ICONS } from './chart';
 import type { Level } from './level';
 import type { Clue, Secret } from './riddle';
 
@@ -12,7 +13,7 @@ export interface Sign {
   /** Which way it looks. */
   turn: number;
   size: [number, number];
-  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro';
+  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro' | 'letreiro';
   /** The first line is the largest. */
   text: string[] | ((s: Secret) => string[]);
   /** What goes into the notebook once it has been read from close by. */
@@ -20,14 +21,20 @@ export interface Sign {
   /** Metres from which it can be read. */
   reach?: number;
   ink?: string;
+  /** The ground of a painted board, and the picture at both ends of it, see ICONS in chart.ts. */
+  paper?: string;
+  icon?: string;
   /** Leans back, in radians. */
   tilt?: number;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const HAND = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive', PLAIN = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
+/** The name of a business, painted on a board over its door. `turn` in degrees. */
+export const nameBoard = (at: Sign['at'], turn: number, w: number, text: string[], paper: string, ink: string, icon: string): Sign => ({ at, turn: (turn * Math.PI) / 180, size: [w, 0.5], look: 'letreiro', text, paper, ink, icon });
+
 function paint(s: Sign, lines: string[]) {
-  const c = document.createElement('canvas'), k = 520 / Math.max(...s.size), W = (c.width = Math.round(s.size[0] * k)), H = (c.height = Math.round(s.size[1] * k)), g = c.getContext('2d')!;
+  const c = document.createElement('canvas'), k = (s.look === 'letreiro' ? 1000 : 520) / Math.max(...s.size), W = (c.width = Math.round(s.size[0] * k)), H = (c.height = Math.round(s.size[1] * k)), g = c.getContext('2d')!;
   let seed = lines.join().length * 7 + 3;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const text = (font: string, ink: string, top: number, big: number, small: number, left = 0) => {
@@ -73,6 +80,23 @@ function paint(s: Sign, lines: string[]) {
     for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, H * (0.80 + i * 0.045) + Math.sin(x / W * 9 + i) * H * 0.012); g.stroke(); }
     const [b, m] = fit(H * 0.26, H * 0.085);
     text(PLAIN, '#fff4e0', H * 0.10, b, m);
+  } else if (s.look === 'letreiro') {
+    // by hand, with two brushes: a rim, thick letters, and their shadow
+    const paper = s.paper ?? '#17406b', ink = s.ink ?? '#fff3d6', b = H * (lines.length > 1 ? 0.56 : 0.66), side = s.icon ? H * 1.05 : H * 0.3;
+    g.fillStyle = paper;
+    g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 3) { g.fillStyle = `rgba(${y % 2 ? '255,255,255' : '0,0,0'},${rnd() * 0.05})`; g.fillRect(0, y, W, 3); }
+    g.strokeStyle = ink; g.lineWidth = H * 0.035; g.strokeRect(H * 0.07, H * 0.07, W - H * 0.14, H - H * 0.14);
+    let px = b; const name = (q: number) => `italic 900 ${q}px "Trebuchet MS", "Avenir Next", "Segoe UI", ${PLAIN}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = name(px);
+    while (g.measureText(lines[0]).width > W - side * 2 && px > 8) { px *= 0.96; g.font = name(px); }
+    const y0 = lines.length > 1 ? H * 0.41 : H * 0.53;
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(lines[0], W / 2 + H * 0.035, y0 + H * 0.04);
+    g.fillStyle = ink; g.fillText(lines[0], W / 2, y0);
+    if (lines[1]) { g.font = `700 ${H * 0.19}px ${PLAIN}`; g.globalAlpha = 0.9; g.fillText(lines[1], W / 2, H * 0.78); g.globalAlpha = 1; }
+    if (s.icon) for (const x of [H * 0.58, W - H * 0.58]) { g.save(); g.translate(x - H * 0.3, H * 0.2); g.scale((H * 0.6) / 24, (H * 0.6) / 24); g.fill(new Path2D(ICONS[s.icon]), 'evenodd'); g.restore(); }
+    // sun, salt and years
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '225,215,195' : '70,45,25'},${rnd() * 0.16})`; g.beginPath(); g.arc(rnd() * W, rnd() < 0.5 ? H - rnd() * H * 0.12 : rnd() * H, rnd() * H * 0.035, 0, 7); g.fill(); }
   } else if (s.look === 'pintado') {
     const [b, m] = fit(H * 0.62, H * 0.24);
     text(PLAIN, s.ink ?? '#f2f2ee', (H - tall(b, m)) / 2, b, m);

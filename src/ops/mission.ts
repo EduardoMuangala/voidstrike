@@ -8,6 +8,7 @@ import { CONTROL_LINES, ENDINGS, LEVELS, SCOLDS, TRADE, VOICES, short, type Bark
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
+import type { Tableware } from './service';
 import { Story, type Keep } from './story';
 import type { Door, Things } from './things';
 import { Guide } from './guide';
@@ -36,6 +37,8 @@ export interface Stage {
   known: boolean;
   /** Cars, boats and machines on the move. */
   life?: { halt(what: string): void; bring(ids: string[], then: () => void): boolean };
+  /** Glasses and plates for those who wait at tables. */
+  ware: Tableware;
   /** A thing of its own to be moved about, with the light of its place. */
   thing(model: string): THREE.Object3D;
   /** Where one begins again after a failure. */
@@ -45,7 +48,7 @@ export interface Stage {
 }
 export interface Result { won: boolean; title: string; text: string[]; stars: number; rank: string; checks: { text: string; ok: boolean }[]; extra?: { text: string; ok: boolean }[]; way?: string; time: number; ending?: string; /** What it is worth, the badges that came with it, and what the ranking has to say. */ score?: Score; badges?: { id: string; tier: number }[]; sent?: Promise<Verdict> | null }
 
-export interface Action { /** Has to be in sight, not behind a wall. */ seen?: boolean; /** Comes after whatever else is at hand. */ last?: boolean; key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; run(): void }
+export interface Action { /** Has to be in sight, not behind a wall. */ seen?: boolean; /** Comes after whatever else is at hand. */ last?: boolean; key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; /** Goes on while the key is held, every so many seconds. */ again?: number; run(): void }
 /** Rules that only one place has. */
 export interface Local {
   actions(): Action[];
@@ -136,6 +139,8 @@ export class Mission {
   private poison = false;
   private sip = 0;
   private hold = { id: '', t: 0, plain: false };
+  /** Seconds until what is held down happens once more. */
+  private rep = { V: 0, X: 0 };
   private down = { V: false, X: false };
   private shotT = 9;
   private crimeT = 0;
@@ -337,7 +342,7 @@ export class Mission {
   /** Doing something that cannot be explained. */
   private get crime() { return !!this.grab || !!this.carried || this.crimeT > 0 || this.shotT < 2.5 || (this.hold.t > 0.25 && !this.hold.plain); }
   /** A gun in the hands of someone who should not have one. */
-  private get gun() { const p = this.s.player; return !p.away && !p.load && !(this.def.suits[this.suit].armed && p.ads < 0.6); }
+  private get gun() { const p = this.s.player; return !p.away && !p.free && !p.load && !(this.def.suits[this.suit].armed && p.ads < 0.6); }
   cover(g: Guard, dist: number) {
     // nobody shoots at a man with his arms up
     if (this.hot <= 0 && !this.shady && this.checks.busy(g)) return 0;
@@ -352,7 +357,8 @@ export class Mission {
     // whoever comes dripping out of the bush has not come over the bridge
     if (this.s.player.soaked > 0 && dist < 9 && this.zone.suits) return 0.5;
     // people of the same trade know each other's faces, and their boss knows everybody's
-    const near = g.role === 'chief' ? Math.max(3, this.level.faces * 1.7) : this.def.suits[this.suit].armed && g.suit === this.suit ? this.level.faces : 0;
+    // nobody looks a man in the face who carries a tray, or a box
+    const near = (this.story.job?.service?.held || this.story.laden ? 0.45 : 1) * (g.role === 'chief' ? Math.max(3, this.level.faces * 1.7) : this.def.suits[this.suit].armed && g.suit === this.suit ? this.level.faces : 0);
     if (this.suit !== this.def.own && dist < near) return g.role === 'chief' ? 0.7 : 0.4;
     return 0;
   }
@@ -521,7 +527,7 @@ export class Mission {
     const { player, guards, level, props, hud, snd, things } = this.s, d = this.def, out: Action[] = [];
     if (this.grab || player.hp <= 0 || this.s.riddle.open) return out;
     out.push(...this.checks.actions());
-    if (this.story.job?.hand && this.story.job.d.kind === 'haul') { for (const o of things.doors) if (o.k === o.want && !o.locked && !o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o)); return [...out, ...this.story.actions()]; }
+    if (this.story.laden) { for (const o of things.doors) if (o.k === o.want && !o.locked && !o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o)); return [...out, ...this.story.actions()]; }
     out.push(...this.story.actions());
     if (player.climbing) return [];
     for (const c of d.climbs ?? []) for (const [a, b, label] of [[c.top, c.foot, c.down], [c.foot, c.top, c.up]] as const) if (Math.abs(player.pos.y - a[1]) < 1.2) out.push({ key: 'V', label, at: V(...a), reach: 1.5, plain: true, run: () => player.climb(player.pos.clone(), V(...b), c.at[0], c.at[1]) });
@@ -529,7 +535,7 @@ export class Mission {
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
       const g = this.carried;
-      d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], 0, h.at[1]), reach: 1.8, hold: 0.9, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
+      d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], 0, h.at[1]), reach: 1.8, hold: 0.55, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
       for (const e of d.edges ?? []) if (e.box && player.pos.x > e.box[0] && player.pos.x < e.box[1] && player.pos.z > e.box[2] && player.pos.z < e.box[3]) out.push({ key: 'V', label: e.fate === 'drowned' ? 'Atirar à água' : 'Atirar daqui abaixo', at: player.pos, hold: 0.8, run: () => { this.drop(); g.hide(); if (e.fate === 'drowned') snd.splash(player.pos); } });
       out.push({ key: 'X', label: 'Largar o corpo', at: player.pos, run: () => this.drop() });
       return out;
@@ -548,12 +554,12 @@ export class Mission {
         if (!target && !e) out.push({ key: 'X', label: 'Enforcar até ao fim', at: g.pos, reach: 1.6, run: () => this.take(g, 'strangled', 3.4, 'X') });
       } else if (!this.sunk.has(g)) {
         const at = g.chest, suit = d.suits[g.suit];
-        if (player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.8, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
-        else out.push({ key: 'V', label: 'Arrastar o corpo', at, reach: 1.5, run: () => { this.carried = g; player.free = player.load = true; snd.rustle(); } });
+        if (player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.35, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
+        else out.push({ key: 'V', label: 'Arrastar o corpo', at, reach: 1.5, run: () => { this.carried = g; player.free = true; player.load = 1.8; snd.rustle(); } });
         if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
-    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.45, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
+    for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
     if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
@@ -583,7 +589,7 @@ export class Mission {
     p.free = p.busy = true;
     if (how === 'drowned' || how === 'fell') this.s.snd.rustle(); else this.s.snd.choke();
   }
-  private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = p.load = false; p.reach = null; }
+  private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = false; p.load = 0; p.reach = null; }
 
   power(on: boolean, at = this.def.power.at) {
     const { level, snd, guards, player } = this.s;
@@ -728,7 +734,8 @@ export class Mission {
           q = this.hold.t / b.hold;
           if (q >= 1) { this.down[k] = true; held = ''; b.run(); }
         }
-      } else if (hit) { this.down[k] = true; b.run(); }
+      } else if (hit) { this.down[k] = true; this.rep[k] = 0.42; b.run(); } else if (now && b.again && this.rep[k] > 0 && (this.rep[k] -= dt) <= 0) { this.rep[k] = b.again; b.run(); }
+      if (!now) this.rep[k] = 0;
       show.push({ key: k, label: b.label, k: Math.min(1, q) });
       if (now) this.down[k] = true;
     }
@@ -896,7 +903,7 @@ export class Mission {
       if (this.scanT > 0) for (const u of d.uses) if (u.mark && !this.done.has(u.id) && step?.at !== u.id && flat({ x: u.at[0], z: u.at[1] }, player.pos) < 26) { const w = this.spot(u.id); if (w) m.push({ ...w, kind: 'thing' }); }
     }
     if (this.local?.marks && this.level.ways) m.push(...this.local.marks);
-    if (!this.over && (this.level.marks || this.scanT > 0 || this.story.job || (this.level.scan && this.story.lead))) m.push(...this.story.marks());
+    if (!this.over && (this.level.scan || this.story.job)) m.push(...this.story.marks(!this.level.marks && this.scanT <= 0 && !this.story.lead));
     this.marks = m;
     if (this.waypoint && !this.over) {
       const w = this.waypoint;

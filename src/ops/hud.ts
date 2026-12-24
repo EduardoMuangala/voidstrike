@@ -1,8 +1,24 @@
 import * as THREE from 'three';
+import { ICONS } from './chart';
 
 export interface Prompt { key: string; label: string; /** 0..1 while the key is held. */ k: number }
 export interface Goal { text: string; done: boolean; extra?: boolean }
-export interface Mark { p: THREE.Vector3; text: string; kind: 'target' | 'thing' | 'exit' | 'task' | 'way' }
+export interface Mark {
+  p: THREE.Vector3;
+  text: string;
+  /** `told`: somebody spoke of it. `order`: a table wants something. `tap`: where that is to be had. */
+  kind: 'target' | 'thing' | 'exit' | 'task' | 'way' | 'told' | 'order' | 'tap';
+  /** The picture on the pin, see ICONS in chart.ts. */
+  icon?: string;
+  /** What is wanted there: colour and how many. */
+  list?: [string, number][];
+  /** What is left of somebody's patience, 0..1. */
+  k?: number;
+  /** He has only just heard of it. */
+  fresh?: boolean;
+}
+/** What is on the tray: colour, how many, what it is called; and how close it is to a spill. */
+export interface Tray { list: [string, number, string][]; n: number; room: number; risk: number; /** What the cart still holds, while it is at hand. */ cart?: [string, number, string][] }
 
 /** Starts a recording: how many seconds it takes, 0 when there is none, and its words in the language in which it is heard. */
 export type Play = () => [number, string];
@@ -28,6 +44,7 @@ export class Hud {
   private state = el('state', this.root);
   private eye = el('eye', this.root);
   private marks_ = el('marks', this.root);
+  private tray_ = el('tray', this.root);
   private dot_ = el('dot', this.root);
   private bomb = el('bomb', this.root);
   private air = el('air', this.root);
@@ -58,7 +75,7 @@ export class Hud {
     el('', this.eye, 'i');
     el('', this.bomb, 'i').textContent = 'GRANADA';
     this.badge_.innerHTML = '<i></i><b></b><span></span><small></small>';
-    this.dot_.hidden = this.bomb.hidden = this.air.hidden = this.tip_.hidden = this.badge_.hidden = true;
+    this.tray_.hidden = this.dot_.hidden = this.bomb.hidden = this.air.hidden = this.tip_.hidden = this.badge_.hidden = true;
     this.fps_.hidden = true;
     this.root.hidden = true;
   }
@@ -147,24 +164,59 @@ export class Hud {
   alert(a: number | null) { show(this.bomb, a !== null); if (a !== null) this.bomb.style.transform = `rotate(${a}rad)`; }
   marks(list: Mark[], cam: THREE.PerspectiveCamera) {
     while (this.pool.length < list.length) { const m = el('mark', this.marks_); el('', m, 'i'); el('', m, 'span'); this.pool.push(m); }
-    const w = innerWidth, h = innerHeight;
+    const w = innerWidth, h = innerHeight, em = Math.max(11, Math.min(17, w * 0.0125)) * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
       let [x, y, d] = this.bend(q.p, cam), on = d > 0 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92, off = false;
       // what matters now is never lost: it waits at the border of the picture, on the side one has to turn to
-      if (!on && (q.kind === 'task' || q.kind === 'way')) {
+      if (!on && (q.kind === 'task' || q.kind === 'way' || (q.kind === 'told' && d < 170) || (q.kind === 'order' && q.text))) {
         const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse), l = Math.hypot(p.x, p.z) || 1, a = Math.atan2(p.x, -p.z);
         d = p.length(); on = off = true;
         x = Math.max(-0.88, Math.min(0.88, (a / 1.1) * 0.9)); y = Math.max(-0.6, Math.min(0.6, (p.y / l) * 0.8));
         if (Math.abs(x) < 0.88 && Math.abs(y) < 0.6) y = Math.sign(p.y || 1) * 0.6;
+        // the list of what is to be done hangs in the corner up there
+        if (x < -0.3) y = Math.min(y, -0.02);
       }
       show(m, on);
       if (!on) return;
-      m.className = 'mark ' + q.kind + (off ? ' off' : '');
-      m.style.transform = `translate(${((x + 1) / 2) * w}px, ${((1 - y) / 2) * h}px)`;
-      set(m.lastElementChild as HTMLElement, off && x > 0 ? '' : off ? `${Math.round(d)} m` : `${q.text} ${Math.round(d)} m`);
+      const icon = q.icon ?? (q.kind === 'task' ? 'bandeira' : ''), drink = q.kind === 'order' || q.kind === 'tap', chips = q.list?.map(([c, n]) => `<em style="--c:${c}">${n || ''}</em>`).join('') ?? '', way = drink ? '' : `${Math.round(d)} m`, text = off && !chips && q.text.length > 24 ? way : `${q.text}${way && q.text ? ' ' : ''}${way}`, sig = chips + '|' + text;
+      const i_ = m.firstElementChild as HTMLElement, s_ = m.lastElementChild as HTMLElement, name = `mark ${q.kind}${icon ? ' pin' : ''}${off ? ' off' : ''}${off && x > 0 ? ' right' : ''}${q.fresh ? ' fresh' : ''}${q.k !== undefined && q.k < 0.3 ? ' late' : ''}`;
+      if (m.className !== name) m.className = name;
+      if (m.dataset.icon !== icon) { m.dataset.icon = icon; i_.innerHTML = icon ? `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${ICONS[icon] ?? ICONS.bandeira}"/></svg>` : ''; }
+      if (q.k !== undefined) m.style.setProperty('--k', q.k.toFixed(2));
+      if (m.dataset.sig !== sig) { m.dataset.sig = sig; s_.textContent = text; if (chips) s_.insertAdjacentHTML('afterbegin', chips); s_.hidden = sig === '|'; }
+      far.push({ q, m, x: ((x + 1) / 2) * w, y: ((1 - y) / 2) * h, d, off, text, wide: text.length * em * 0.61 + (q.list?.length ?? 0) * em * 2.1 + 16 });
     });
+    // the nearer one keeps its place, and whatever would lie on top of it moves aside
+    far.sort((a, b) => a.d - b.d);
+    for (const { q, m, x, y, off, wide } of far) {
+      const pin = m.classList.contains('pin'), row = pin ? 31 : 27, side = off && x > w / 2, x0 = pin ? (side ? x - 19 - wide : x - 15) : off ? (side ? x - wide : x) : x - wide / 2, x1 = x0 + wide + (pin ? 34 : 0), y1 = pin ? (off ? y + 14 : y - 10) : off ? y + 12 : y - 4, id = q.kind + q.text;
+      let k = 0;
+      const way = off && y < h * 0.62 ? 1 : -1, clash = () => held.some((r) => x0 < r[2] && x1 > r[0] && y1 - 28 + k * row * way < r[3] && y1 + k * row * way > r[1]);
+      if (pin || q.kind === 'order' || q.kind === 'tap') while (k < 6 && clash()) k++;
+      const to = k * row * way, was = this.moved.get(id) ?? to, at = Math.abs(to - was) < 0.5 ? to : was + (to - was) * 0.22;
+      this.moved.set(id, at);
+      held.push([x0, y1 - 28 + to, x1, y1 + to]);
+      m.style.transform = `translate(${x}px, ${y + (off ? at : 0)}px)`;
+      m.style.setProperty('--up', `${off ? 0 : Math.round(-at)}px`);
+    }
+    if (this.moved.size > 60) this.moved.clear();
+  }
+  /** How far each mark has had to make room for another. */
+  private moved = new Map<string, number>();
+
+  /** What the waiter carries, or null for nobody who waits. */
+  tray(t: Tray | null) {
+    show(this.tray_, !!t);
+    if (!t) return;
+    const sig = t.list.map((q) => q[1] + q[2]).join() + t.room + (t.cart?.map((q) => q[1]).join() ?? '');
+    if (this.tray_.dataset.sig !== sig) {
+      this.tray_.dataset.sig = sig;
+      const cart = t.cart ? `<b>Carrinho</b><span>${t.cart.map((q) => `<em style="--c:${q[0]}">${q[1]}</em>${t.room ? '' : ` ${q[2]}`}`).join('') || 'vazio'}</span>` : '';
+      this.tray_.innerHTML = !t.room ? cart : `<b>Bandeja</b><u>${Array.from({ length: t.room }, (_, i) => { let k = i; const q = t.list.find((l) => (k -= l[1]) < 0); return `<i${q ? ` style="--c:${q[0]}"` : ''}></i>`; }).join('')}</u><span>${t.list.length ? t.list.map((q) => `${q[1]} ${q[2]}`).join(' · ') : 'vazia'}</span>${cart}`;
+    }
+    this.tray_.classList.toggle('risk', t.risk > 0.35);
   }
 
   /** What time it is in the story, instead of in the room where it is played. */

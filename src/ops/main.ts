@@ -20,6 +20,7 @@ import { Menu, load, record, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, LEVELS, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
+import { Tableware } from './service';
 import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
 import { POST } from './post';
@@ -92,6 +93,7 @@ let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zo
 const pacer = new Pacer(), lods = new Lods();
 lods.first = press.fine ? 0 : 1;
 let watch: Stopwatch;
+const ware = new Tableware();
 const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
@@ -194,6 +196,7 @@ function reset() {
   mission = null;
   result = null;
   fx.clear();
+  ware.clear();
   level.flora?.replant();
   level.strip(solid);
   things.reset();
@@ -872,7 +875,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).map((j) => (j.kind === 'haul' ? j.model ?? 'load' : j.kind === 'gather' ? j.model : 'copo')), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -919,7 +922,7 @@ async function visit(m: MissionDef | null) {
   if (!fx) {
     fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
     fx.onShell = (p, thrown) => { snd.shell(p); if (thrown) noise(p.clone(), 9, false); };
-    scene.add(fx.group);
+    scene.add(fx.group, ware.group);
     { const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)]; hands = { probe, tint, skin: material(models.arms, probe, { tint, weave: true, lift: false }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }) }; }
     (['pistol', 'shotgun', 'marksman'] as GunId[]).forEach((k, i) => { rack[k] = { src: arms_[i], mat: material(arms_[i], hands.probe, { metal: true }) }; });
     const probe = cube(), shells = (['fumo', 'atordoar', 'fragmentacao'] as ThrowId[]).map((k, i) => [k, dress(arms_[i + 3].scene.clone(), material(arms_[i + 3], probe, { metal: true }))] as const);
@@ -982,7 +985,7 @@ function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;

@@ -6,10 +6,11 @@ import type { Player } from './player';
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 
 /** Small pictures for the places worth knowing, on a field of 24 by 24. */
-const ICONS: Record<string, string> = {
-  bar: 'M5 4h14l-1.6 7.2A5.6 5.6 0 0 1 13 15.4V19h4v2H7v-2h4v-3.6a5.6 5.6 0 0 1-4.4-4.2z', loja: 'M4 9h16l-1.6 11H5.6zM8 9l2.6-5M16 9l-2.6-5M8.5 8 11 3h2l2.500 5z', oficina: 'M20 6.5 16.6 9.900l-2.500-2.500L17.500 4a5 5 0 0 0-6.300 6.300L4 17.500 6.500 20l7.200-7.200A5 5 0 0 0 20 6.500z',
-  casa: 'M3 12 12 4l9 8h-2.500v8h-5v-5h-3v5h-5v-8z', porta: 'M6 3h12v18H6zm8 8v2.500h2V11z', cofre: 'M4 4h16v15H4zM12 8a3.500 3.500 0 1 0 .01 0zM6 19h3v2H6zM15 19h3v2h-3z', luz: 'M13 2 5 13.500h5.500L9.500 22 19 9.500h-6z', barco: 'M3 14h18l-3 6H6zM11 4h2v9h-2zM13 5l6 7h-6z',
-  pessoa: 'M12 3a4 4 0 1 0 .01 0zM4 21c0-5 3.500-8 8-8s8 3 8 8z', trabalho: 'M3 8h18v12H3zM9 8V5h6v3M9 5h6v3H9z', escada: 'M7 2h2v20H7zM15 2h2v20h-2zM8 5h8v2H8zM8 10h8v2H8zM8 15h8v2H8z', roupa: 'M8 3 3 6.500 5 11l2-1v11h10V10l2 1 2-4.500L16 3c-.6 1.600-2 2.500-4 2.500S8.600 4.600 8 3z',
+export const ICONS: Record<string, string> = {
+  carro: 'M3 5h3l2 11h11v2H6.400L4.4 7H3zM9 8h11v6H9.900zM8.5 19.500a1.7 1.7 0 1 0 .01 0zM17 19.500a1.7 1.7 0 1 0 .01 0z', fala: 'M4 4h16v11h-8l-5 5v-5H4z', alvo: 'M12 3a9 9 0 1 0 .01 0zM12 6.500a5.5 5.5 0 1 1-.01 0zM12 9.500a2.5 2.5 0 1 0 .01 0z', bandeira: 'M6 3h2v18H6zM9 4h10l-2.5 3.500L19 11H9z',
+  bar: 'M5 4h14l-1.6 7.2A5.6 5.6 0 0 1 13 15.4V19h4v2H7v-2h4v-3.6a5.6 5.6 0 0 1-4.4-4.2z', loja: 'M4 9h16l-1.6 11H5.6zM8 9l2.6-5M16 9l-2.6-5M8.5 8 11 3h2l2.5 5z', oficina: 'M20 6.5 16.6 9.900l-2.5-2.500L17.5 4a5 5 0 0 0-6.3 6.300L4 17.5 6.5 20l7.2-7.200A5 5 0 0 0 20 6.500z',
+  casa: 'M3 12 12 4l9 8h-2.500v8h-5v-5h-3v5h-5v-8z', porta: 'M6 3h12v18H6zm8 8v2.500h2V11z', cofre: 'M4 4h16v15H4zM12 8a3.5 3.5 0 1 0 .01 0zM6 19h3v2H6zM15 19h3v2h-3z', luz: 'M13 2 5 13.500h5.500L9.5 22 19 9.500h-6z', barco: 'M3 14h18l-3 6H6zM11 4h2v9h-2zM13 5l6 7h-6z',
+  pessoa: 'M12 3a4 4 0 1 0 .01 0zM4 21c0-5 3.5-8 8-8s8 3 8 8z', trabalho: 'M3 8h5V4h8v4h5v12H3zM10 6v2h4V6zM10.5 12.500v2.500h3v-2.500z', camiao: 'M1 6h13v9.500H1zM15 9h4l4 4v2.500h-8zM5.5 14.500a2.7 2.7 0 1 0 .01 0zM18 14.500a2.7 2.7 0 1 0 .01 0z', caixa: 'M2 5h20v14H2zM4.5 7.500v9h3v-9zM10.5 7.500v9h3v-9zM16.5 7.500v9h3v-9z', escada: 'M7 2h2v20H7zM15 2h2v20h-2zM8 5h8v2H8zM8 10h8v2H8zM8 15h8v2H8z', roupa: 'M8 3 3 6.5 5 11l2-1v11h10V10l2 1 2-4.500L16 3c-.6 1.6-2 2.5-4 2.500S8.6 4.6 8 3z',
 };
 /** A drawing of the whole place from above, north at the top: walls, doors, who may be where, and the player. */
 export class Chart {
@@ -29,7 +30,7 @@ export class Chart {
     this.root.className = 'plan';
     this.root.hidden = true;
     const key = document.createElement('p');
-    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="way">A tua marca: clica para pôr ou tirar</span><kbd>M</kbd> fecha o mapa';
+    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="told">Falaram-te disto</span><span class="way">A tua marca: clica para pôr ou tirar</span><kbd>M</kbd> fecha o mapa';
     this.root.append(this.step, this.cv, key);
     to.append(this.root);
   }
@@ -130,6 +131,7 @@ export class Chart {
     // what the cameras can see
     for (const q of def.cams ?? []) { const x = X(q.at[0]), y = Y(q.at[2]), r = Math.min(9, q.reach ?? 13) * s, a = -q.turn - Math.PI / 2, k = q.sweep + 0.4; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - k, a + k); g.closePath(); g.fillStyle = '#ff503830'; g.fill(); g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = '#ff5038'; g.fill(); }
     for (const z of def.zones.slice(0, -1)) {
+      if (P0.some((q) => q.name === z.name)) continue;
       const [a, b, c, d] = [Math.max(z.box[0], x0), Math.min(z.box[1], x1), Math.max(z.box[2], z0), Math.min(z.box[3], z1)];
       if (b - a < 1 || d - c < 1 || (b - a) * (d - c) > (x1 - x0) * (z1 - z0) * 0.34) continue;
       const px = Math.max(12, Math.min(19, (b - a) * s * 0.11));
@@ -204,18 +206,24 @@ export class Chart {
     if (m.level.ways) for (const e of m.def.exits) dot(e.at[0], e.at[1], '#58d07c', '');
     // places that had to be found out about first
     { const used: number[][] = []; for (const q of m.def.places ?? []) if (q.after && (m.done.has(q.after) || m.has.has(q.after))) this.sign(g, X(q.at[0]), Y(q.at[1]), q.icon, q.name, W, used); }
-    for (const q of m.marks) if (q.kind !== 'task') dot(q.p.x, q.p.z, q.kind === 'target' ? '#ff5038' : q.kind === 'exit' ? '#58d07c' : '#f0b13a', q.text);
+    for (const q of m.marks) if (!['task', 'told', 'order', 'tap'].includes(q.kind)) dot(q.p.x, q.p.z, q.kind === 'target' ? '#ff5038' : q.kind === 'exit' ? '#58d07c' : '#f0b13a', q.text);
     // what is to be done now, on every level of difficulty: a pin that cannot be missed
-    const goals = m.story.marks();
-    goals.forEach((q) => {
+    const goals = m.story.marks().filter((q) => q.kind !== 'tap' && q.text);
+    const tags: [number, number, number][] = [];
+    goals.sort((a, b) => Number(b.kind === 'told') - Number(a.kind === 'told')).forEach((q) => {
+      const c = q.kind === 'told' ? '#7fe0c0' : '#ffd23f';
       const x = Math.min(W - 16, Math.max(16, X(q.p.x))), y = Math.min(H - 8, Math.max(64, Y(q.p.z)));
       g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4, y - 9, x - 13, y - 13, x - 13, y - 22); g.arc(x, y - 22, 13, Math.PI, 0); g.bezierCurveTo(x + 13, y - 13, x + 4, y - 9, x, y); g.closePath();
-      g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
-      g.beginPath(); g.arc(x, y - 22, 5, 0, 7); g.fillStyle = '#050807'; g.fill();
+      g.fillStyle = c; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#050807'; g.stroke();
+      g.save(); g.translate(x - 8.4, y - 30.4); g.scale(0.7, 0.7); g.fillStyle = '#050807'; g.fill(new Path2D(ICONS[q.icon ?? 'bandeira'] ?? ICONS.bandeira), 'evenodd'); g.restore();
       // its name stands above it, on a field of its own, so that it hides no other name
       g.font = '700 16px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-      const w = g.measureText(q.text).width + 14, cx = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x)), cy = y - 49;
-      g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 5); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#050807'; g.stroke(); g.fillStyle = '#16130a'; g.fillText(q.text, cx, cy + 1);
+      const w = g.measureText(q.text).width + 14, cx = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x));
+      let cy = y - 49;
+      while (cy > 20 && tags.some(([a, b, v]) => Math.abs(a - cx) < (v + w) / 2 + 3 && Math.abs(b - cy) < 26)) cy -= 4;
+      tags.push([cx, cy, w]);
+      if (cy < y - 52) { g.beginPath(); g.moveTo(x, y - 34); g.lineTo(x, cy + 12); g.lineWidth = 5; g.strokeStyle = '#050807'; g.stroke(); g.lineWidth = 2; g.strokeStyle = c; g.stroke(); }
+      g.beginPath(); g.roundRect(cx - w / 2, cy - 12, w, 24, 5); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#050807'; g.stroke(); g.fillStyle = '#16130a'; g.fillText(q.text, cx, cy + 1);
     });
     // a place of one's own choosing, and the way there as the crow flies
     const way = m.waypoint;

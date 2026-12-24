@@ -543,8 +543,80 @@ class Door(Thing):
     size = ((-.03, -.004, -.075), (1.01, 2.055, .075), .0062, 3600)
 DOORS = dict(porta_tabua=('tabua', (.2, .2, .2), .5), porta_madeira=('madeira', (.2, .2, .2), .1), porta_ferro=('ferro', (.13, .16, .15), .4), porta_vidro=('vidro', (.2, .2, .2), .15), porta_branca=('branca', (.60, .58, .54), .15))
 
-ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
-SIZE = dict(load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
+# ---------------------------------------------------------------- what is carried for money
+class Crate(Thing):
+    """One wooden case that a man can lift: planks, battens at the edges, a rope at either end."""
+    scale = .6; dirt = .35; COL = {WOOD_: (.30, .185, .090), CLOTH_: (.36, .29, .17), STEEL_: (.20, .19, .18)}
+    def sdf(self, P):
+        x, y, z = P.T; h = v(.250, .175, .185); c = v(0, .175, 0); b = box(P, c, h, .004); q = np.abs(P - c) - h; pl = b + .0030 * (np.abs(((y - .004) / .0875) % 1 - .5) > .478)
+        fr = np.maximum(b - .010, np.minimum(np.minimum(np.maximum(-.042 - q[:, 0], -.042 - q[:, 1]), np.maximum(-.042 - q[:, 0], -.042 - q[:, 2])), np.maximum(-.042 - q[:, 1], -.042 - q[:, 2]))); d = np.minimum(pl, fr) - .0010 * noise(P * v(9, 80, 9))
+        M = np.abs(P * v(1, 0, 1)) + P * v(0, 1, 0); r = np.hypot(np.hypot(M[:, 2], np.minimum(y - .245, 0) * .9 + np.maximum(y - .245, 0)) - .055, M[:, 0] - .268) - .0085; r = np.maximum(r, y - .255) + .0012 * np.sin((M[:, 2] + y) * 320); nails = np.min([np.linalg.norm(M - v(xx, yy, .196), axis=1) - .0042 for xx in (.229, .05) for yy in (.021, .329)], 0)
+        return layers([(d, WOOD_), (r, CLOTH_), (nails, STEEL_)])
+    size = ((-.30, -.004, -.21), (.30, .37, .21), .0052, 2600)
+
+class Trolley(Thing):
+    """A flat trolley with four small wheels and a bar to push it by; it goes towards +z."""
+    coat = (.035, .115, .24); scale = .5; dirt = .55; COL = {WOOD_: (.17, .115, .070), RUBBER: (.02, .02, .02)}
+    def sdf(self, P):
+        x, y, z = P.T; M = np.abs(P * v(1, 0, 0)) + P * v(0, 1, 1); fr = np.maximum(box(P, (0, .160, 0), (.300, .022, .520), .012), -box(P, (0, .185, 0), (.272, .022, .492), .004)); deck = box(P, (0, .165, 0), (.272, .010, .492), .002) + .0024 * (np.abs(((x + .272) / .109) % 1 - .5) > .47)
+        bar = np.min([cap(M, (.235, .165, -.505), (.235, .930, -.560), .0155), cap(M, (.235, .930, -.560), (.195, .985, -.575), .0155), cap(M, (.200, .985, -.575), (0, .985, -.575), .0155), cap(M, (.235, .52, -.530), (0, .52, -.530), .0105)], 0); W = np.stack([M[:, 0], y, np.abs(z)], 1); wh = cyl(W, (.205, .066, .390), (.240, .066, .390), .066, .010); hub = cyl(W, (.200, .066, .390), (.245, .066, .390), .026, .003); fork = np.minimum(box(W, (.196, .105, .390), (.004, .045, .022), .002), box(W, (.249, .105, .390), (.004, .045, .022), .002)); fork = np.minimum(fork, box(W, (.222, .148, .390), (.034, .006, .034), .002)); grip = cap(M, (.135, .985, -.575), (.055, .985, -.575), .0205)
+        return layers([(np.minimum(fr, bar), PAINT), (deck, WOOD_), (wh, RUBBER), (np.minimum(hub, fork), STEEL_), (grip, RUBBER)])
+    size = ((-.32, -.004, -.62), (.32, 1.02, .54), .0066, 4200)
+
+class ClothRoll(Thing):
+    """A bolt of printed cloth, tied twice with string."""
+    scale = .5; dirt = .08; COL = {CLOTH_: (.42, .06, .03), WOOD_: (.36, .30, .20), PLASTIC_: (.55, .50, .38)}
+    def sdf(self, P):
+        x, y, z = P.T; r, a = np.hypot(y - .088, z), np.arctan2(y - .088, z); d = np.maximum(r - .084 - .0020 * np.sin(a * 1 + 1) - .0008 * noise(P * 40), np.abs(x) - .44 + .010 * noise(np.stack([a * 2, 0 * a, 0 * a], 1))); d = d + .0028 * (np.abs(((r - a * .0016) / .010) % 1 - .5) < .16) * (np.abs(x) > .42)
+        t = np.min([np.hypot(np.abs(r - .0865), np.abs(x) - .24) - .0032, cap(np.stack([np.abs(x), y, z], 1), (.24, .172, -.012), (.262, .176, .030), .003)], 0); core = np.maximum(np.abs(r - .016) - .004, np.abs(x) - .452); return layers([(d, CLOTH_), (t, WOOD_), (core, PLASTIC_)])
+    def wear(self, P, part, col, rough):
+        x, y, z = P.T; k = part == CLOTH_; a = np.arctan2(y - .088, z); u, w = (x / .075) % 1 - .5, (a / .80 + .5 * (np.floor(x / .075) % 2)) % 1 - .5; e = np.abs(u) + np.abs(w); C = np.array([(.42, .055, .030), (.50, .32, .035), (.018, .018, .020), (.045, .12, .19)], F)
+        side = k & (np.abs(x) < .43); q = np.where((e < .14)[:, None], C[2], np.where((e < .27)[:, None], C[1], np.where((e < .37)[:, None], C[2], np.where((w > 0)[:, None], C[0], C[3])))); col[side] = q[side] * (.75 + .5 * col[side].mean(1) / .17)[:, None].clip(.6, 1.2); return col, rough
+    size = ((-.46, -.004, -.10), (.46, .185, .10), .0046, 2400)
+
+class PaintTin(Thing):
+    """Five litres of golden paint; some of it has run down the side."""
+    scale = .3; dirt = .2; COL = {STEEL_: (.30, .30, .30), PLASTIC_: (.52, .50, .44), LIGHT: (.46, .27, .035)}; METAL = {STEEL_: .8, LIGHT: .55}; ROUGH = {**Thing.ROUGH, LIGHT: .24}
+    def sdf(self, P):
+        x, y, z = P.T; r, a = np.hypot(x, z), np.arctan2(x, z); b = np.maximum(r - .088, np.abs(y - .100) - .100); b = np.minimum(b, np.maximum(np.abs(r - .088) - .0035, np.minimum(np.abs(y - .004) - .004, np.abs(y - .198) - .005))); lid = np.maximum(r - .078, np.abs(y - .199) - .0025); lab = np.maximum(np.abs(r - .0884) - .0007, np.abs(y - .098) - .068)
+        run = .197 - (.030 + .075 * np.clip(noise(np.stack([a * 2.6, 0 * a, 0 * a + 4], 1)) + .25, 0, 1)); dr = np.maximum(np.maximum(np.abs(r - .0890) - .0016, run - y), y - .206); dr = np.minimum(dr, np.maximum(np.maximum(r - .092, np.abs(y - .2045) - .0016), .070 - r)); h = np.maximum(np.abs(np.hypot(np.hypot(x, (y - .180) * .95) - .0935, z)) - .0026, .178 - y); return layers([(np.minimum(np.minimum(b, lid), h), STEEL_), (lab, PLASTIC_), (dr, LIGHT)])
+    def wear(self, P, part, col, rough):
+        x, y, z = P.T; k = part == PLASTIC_; a = np.arctan2(x, z); band = k & (np.abs(y - .118) < .026); col[band] = (.36, .205, .03); tx = k & (np.abs(y - .118) < .010) & (np.abs(((a * .0884) / .013) % 1 - .5) < .30) & (np.abs(a) < .8); col[tx] = (.62, .60, .54); return col, rough
+    size = ((-.105, -.004, -.10), (.105, .285, .10), .0032, 2000)
+
+class CoolBox(Thing):
+    """A box that keeps ice from melting, more or less."""
+    coat = (.56, .57, .55); second = (.030, .13, .27); scale = .5; dirt = .25
+    def sdf(self, P):
+        x, y, z = P.T; b = box(P, (0, .145, 0), (.230, .145, .160), .028); b = smax(b, -(np.abs(np.abs(x) - .10) + 1.4 * np.abs(np.abs(z) - .164) - .010), .004); lid = box(P, (0, .318, 0), (.240, .030, .170), .022) + .003 * (np.abs(np.abs(x) - .11) < .045) * (np.abs(z) < .10) * (y > .33); M = np.abs(P * v(1, 0, 0)) + P * v(0, 1, 1); h = np.minimum(cap(M, (.243, .245, -.10), (.262, .245, -.08), .010), np.minimum(cap(M, (.262, .245, -.08), (.262, .245, .08), .010), cap(M, (.262, .245, .08), (.243, .245, .10), .010))); lk = box(P, (0, .285, .168), (.028, .030, .008), .004); return layers([(b, PAINT), (np.minimum(lid, np.minimum(h, lk)), PLASTIC_)])
+    size = ((-.29, -.004, -.19), (.29, .36, .19), .0056, 2000)
+
+class BarCart(Trolley):
+    """The bar that goes to the guests: a tub of ice full of bottles above, two cases below; same bar to push it by as the trolley."""
+    coat = (.030, .20, .19); scale = .5; dirt = .22; COL = {WOOD_: (.20, .11, .055), RUBBER: (.02, .02, .02), LIGHT: (.60, .68, .72), STEEL_: (.46, .47, .47)}
+    INK = np.array([(.030, .16, .040), (.21, .080, .012), (.52, .13, .015), (.50, .36, .04)], F)
+    def cells(self, x, z, nx, sx, nz, sz, z0):
+        i = np.clip(np.round(x / sx + (nx - 1) / 2), 0, nx - 1); j = np.clip(np.round((z - z0) / sz + (nz - 1) / 2), 0, nz - 1); return x - (i - (nx - 1) / 2) * sx, z - z0 - (j - (nz - 1) / 2) * sz, (i * 5 + j * 7).astype(int)
+    def bottle(self, a, b, y, y0, top, R): r = np.hypot(a, b); return np.maximum(smin(np.maximum(r - R, y - top + .115), np.maximum(r - .0125, y - top), .03), y0 - y), np.maximum(r - .0158, np.abs(y - top + .005) - .008)
+    def sdf(self, P):
+        x, y, z = P.T; M = np.abs(P * v(1, 0, 0)) + P * v(0, 1, 1); W = np.stack([M[:, 0], y, np.abs(z)], 1)
+        fr = np.min([cap(M, (.236, .125, -.470), (.236, .930, -.548), .0145), cap(M, (.236, .930, -.548), (.195, .985, -.575), .0145), cap(M, (.200, .985, -.575), (0, .985, -.575), .0145), cap(M, (.236, .125, .450), (.236, .690, .450), .0145), cap(M, (.236, .690, .450), (.225, .690, .452), .0145), cap(M, (.236, .690, .450), (.236, .690, -.520), .0095), cap(M, (.236, .330, .450), (.236, .330, -.488), .0080), cap(M, (.236, .690, .450), (0, .690, .450), .0095), cap(M, (.236, .330, .450), (0, .330, .450), .0080)], 0)
+        sh = np.minimum(box(P, (0, .150, -.012), (.234, .012, .462), .004), box(P, (0, .588, -.030), (.234, .012, .482), .004))
+        tub = smax(box(P, (0, .700, -.010), (.212, .100, .410), .034), -box(P, (0, .750, -.010), (.203, .112, .401), .028), .003); rim = np.abs(box(P * v(1, 0, 1), (0, 0, -.010), (.212, .05, .410), .034)); tub = np.minimum(tub, np.hypot(rim, y - .800) - .0062)
+        ice = np.maximum(box(P, (0, .700, -.010), (.204, .100, .402), .030), y - .772 - .014 * noise(P * 34) - .010 * noise(P * 15 + 3))
+        a, b, k = self.cells(x, z, 4, .096, 7, .108, -.010); t = .892 + .012 * ((k * 3) % 5) / 4; lean = .10 * np.sin(k * 2.7) * (y - .74); g, c = self.bottle(a - lean, b - .08 * np.cos(k * 1.9) * (y - .74), y, .70, t, .029); gone = (k * 11 % 6 == 0) * .2; g, c = g + gone, c + gone
+        z1 = np.where(z > 0, .222, -.246); crate = smax(box(np.stack([x, y, z - z1], 1), (0, .292, 0), (.196, .128, .205), .012), -box(np.stack([x, y, z - z1], 1), (0, .470, 0), (.180, .088, .189), .006), .003); slot = box(np.stack([M[:, 0], y, z - z1], 1), (.200, .360, 0), (.013, .015, .055), .008); crate = smax(crate, -slot, .003) + .0014 * (np.abs(((y - .19) / .05) % 1 - .5) < .10)
+        a, b, k2 = self.cells(x, z - z1, 4, .094, 4, .098, 0); g2, c2 = self.bottle(a, b, y, .375, .468, .030); self._k = np.where(y > .60, k, k2)
+        wh = cyl(W, (.188, .062, .395), (.222, .062, .395), .062, .010); fork = np.minimum(box(W, (.205, .100, .395), (.024, .040, .020), .002), cyl(W, (.184, .062, .395), (.226, .062, .395), .020, .003)); grip = cap(M, (.135, .985, -.575), (.055, .985, -.575), .0195)
+        return layers([(fr, PAINT), (sh, WOOD_), (np.minimum(np.minimum(tub, fork), np.minimum(c, c2)), STEEL_), (ice, LIGHT), (np.minimum(g, g2), GLASS_), (crate, PLASTIC_), (np.minimum(wh, grip), RUBBER)])
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); self.sdf(P); g = part == GLASS_; low = P[:, 1] < .60; c[g] = self.INK[np.where(low, np.where(P[:, 2] > 0, 1, 2), self._k % 4)][g] * (.7 + .3 * ao[g])[:, None]; r[g] = .10; m[g] = 0
+        q = part == PLASTIC_; c[q] = np.where(P[q, 2:3] > 0, v(.36, .025, .018), v(.50, .30, .02)) * (.6 + .4 * ao[q])[:, None]; r[q] = .42; i = part == LIGHT; c[i] = v(.60, .69, .74) * (.55 + .45 * ao[i])[:, None]; r[i] = .16
+        t = (part == STEEL_) & (P[:, 1] > .855); c[t] = np.where((self._k[t] % 3 == 0)[:, None], v(.50, .33, .06), v(.45, .05, .03)); return c, r, m
+    size = ((-.27, -.004, -.62), (.27, 1.02, .49), .0056, 5600)
+
+ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+SIZE = dict(carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):
         m = ALL[k]()

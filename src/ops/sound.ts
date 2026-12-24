@@ -471,6 +471,12 @@ export class Sound {
   /** Coins and notes, taken or given. */
   coins(got: boolean) { if (this.ac) { const o = this.out(undefined, 1, 0.5); for (let i = 0; i < 5; i++) { const t = i * 0.055 + Math.random() * 0.02; this.tone(o, t, 0.09, 0.22, 3100 + Math.random() * 1900 + (got ? i * 160 : -i * 160), 2900 + Math.random() * 1500, 'triangle'); } this.hiss(o, 0.05, 0.2, 0.35, 'highpass', 4200, 2600); } }
   glass() { if (this.ac) { const o = this.out(undefined, 1, 0.4); this.tone(o, 0, 0.16, 0.3, 2350, 2300, 'sine'); this.tone(o, 0.02, 0.10, 0.2, 3910, 3850, 'sine'); this.hiss(o, 0, 0.03, 0.5, 'highpass', 5000, 3000); } }
+  /** Glasses on the floor. */
+  shatter() { if (this.ac) { const o = this.out(undefined, 1, 0.8); this.hiss(o, 0, 0.09, 1.1, 'highpass', 3600, 2200); this.tone(o, 0, 0.05, 0.3, 240, 120); for (let i = 0; i < 9; i++) { const t = 0.02 + i * 0.045 + Math.random() * 0.03, f = 2600 + Math.random() * 3600; this.tone(o, t, 0.10, 0.16, f, f * 0.97, 'sine'); this.hiss(o, t, 0.03, 0.35, 'highpass', 5200, 3600); } } }
+  /** Wood against wood, and a breath. */
+  lift() { if (this.ac) { const o = this.out(undefined, 1, 0.6); this.hiss(o, 0, 0.07, 0.8, 'lowpass', 900, 300); this.tone(o, 0, 0.07, 0.4, 170, 120, 'triangle'); this.hiss(o, 0.09, 0.16, 0.3, 'bandpass', 700, 1100, 1.5); } }
+  /** Small hard wheels over a joint in the ground. */
+  rattle() { if (this.ac) { const o = this.out(undefined, 1, 0.22); for (const t of [0, 0.07]) { this.hiss(o, t, 0.045, 0.7, 'bandpass', 900 + Math.random() * 500, 500, 2); this.tone(o, t, 0.05, 0.35, 130, 90, 'triangle'); } } }
   /** Somebody at a table wants something. */
   bell() { if (this.ac) { const o = this.out(undefined, 1, 0.35); this.tone(o, 0, 0.5, 0.3, 1870, 1860, 'sine'); this.tone(o, 0.13, 0.6, 0.25, 2490, 2480, 'sine'); } }
   paper() { if (this.ac) { const o = this.out(undefined, 1, 0.5); this.hiss(o, 0, 0.12, 0.5, 'highpass', 3200, 2300); this.hiss(o, 0.13, 0.18, 0.4, 'highpass', 4200, 2600); } }
