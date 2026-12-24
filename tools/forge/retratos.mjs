@@ -14,7 +14,7 @@ const POSE = {
   baltazar: { yaw: 22, turn: -8, tilt: -2, nod: 0, key: [1.4, 0.7, 1.7], map: 'maiombe', warm: 0xfff2d8, rim: 0xf0f4dc, y: 1.690, at: .5, power: 40 },
 };
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(POSE), W = 720, H = 900;
-const page = (n) => { const q = POSE[n] ?? { yaw: 20, turn: -8, tilt: 0, nod: 0, key: [1.4, 1.1, 1.6], map: 'porto', warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.60 }; return `<!doctype html><body style="margin:0;background:#222"><canvas id="c" width="${W}" height="${H}" style="display:block"></canvas>
+const page = (n) => { const q = POSE[n] ?? { yaw: 20, turn: -8, tilt: 0, nod: 0, key: [1.4, 1.1, 1.6], map: 'porto', at: 0.4, warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.678 }; return `<!doctype html><body style="margin:0;background:#222"><canvas id="c" width="${W}" height="${H}" style="display:block"></canvas>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module">
 import * as T from 'three';
