@@ -2,6 +2,23 @@
 export interface Told { id: string; say: string }
 export interface Film { title: string; told: Told[] }
 export const FILMS: Record<string, Film> = {
+  maianga: {
+    title: 'O fio',
+    told: [
+      { id: 'H1-01', say: 'Dizem que Luanda não dorme. É mentira. Dorme em pé, de olho aberto, como quem guarda a banca de outro.' },
+      { id: 'H1-02', say: 'Cheguei cá há muitos anos, com uma mala, um nome emprestado, e uma promessa feita a um velho.' },
+      { id: 'H1-03', say: 'Aprendi a cidade a pé. A Maianga ensinou-me a cumprimentar. O São Paulo, a regatear. O Rangel, a andar às escuras.' },
+      { id: 'H1-04', say: 'E foi assim que ganhei fama: o homem que encontra o que os outros perdem. Um filho. Um camião. O rádio de um pai.' },
+      { id: 'H1-05', say: 'Um dia ligou-me um homem que não disse quem era. Disse só: chama-me Controlo. E trazia sempre uma morada.' },
+      { id: 'H1-06', say: 'Nesta cidade nada acontece sozinho. Um assalto aqui. Uma luz que se apaga ali. Um ourives que não volta para casa.' },
+      { id: 'H1-07', say: 'Puxas uma ponta, e vem o bairro seguinte agarrado. Sete bairros. Sete problemas. Um fio só.' },
+      { id: 'H1-08', say: 'E ao fundo do fio, uma máscara de ouro com dois chifres, que eu procuro desde menino.' },
+      { id: 'H1-09', say: 'O fio não acaba em Luanda. Sobe à floresta do Maiombe, onde se roda um filme que ninguém vê. Desce ao porto de Benguela, onde se carregam caixas que ninguém abre. E acaba no alto da Serra da Leba, onde a estrada se dobra sobre si mesma.' },
+      { id: 'H1-10', say: 'Mas isso é depois. Hoje é sábado, na Maianga. E esta história começa com uma máquina de costura.' },
+      { id: 'H1-11', say: 'Vinte senhoras guardaram o ano inteiro num cofre. Chama-se kixikila. Não tem papéis, não tem banco. Só tem confiança.' },
+      { id: 'H1-12', say: 'Esta manhã, alguém enfiou um bilhete por baixo da porta. Tenho menos de uma hora para chegar primeiro do que eles.' },
+    ],
+  },
   luanda: {
     title: 'A noite em que a música parou',
     told: [

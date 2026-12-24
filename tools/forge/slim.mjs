@@ -22,7 +22,9 @@ for (const f of files) {
       const a = g.accessors[i];
       if (a.componentType !== 5126 || fresh.has(a.bufferView)) continue;
       const s = read(i);
-      if (name === 'NORMAL') { const o = new Int8Array(a.count * 4); for (let k = 0; k < a.count; k++) for (let c = 0; c < 3; c++) o[k * 4 + c] = Math.round(Math.max(-1, Math.min(1, s[k * 3 + c])) * 127); keep(i, o, 4, { componentType: 5120, normalized: true }); }
+      if (name === 'NORMAL') { const o = new Int8Array(a.count * 4); for (let k = 0; k < a.count; k++) for (let c = 0; c < 3; c++) o[k * 4 + c] = Math.round(Math.max(-1, Math.min(1, s[k * 3 + c])) * 127); // a point that looks nowhere would come out black, and blacken whatever mirrors it
+        for (let k = 0; k < a.count; k++) if (!(Math.hypot(o[k * 4], o[k * 4 + 1], o[k * 4 + 2]) > 1)) { o[k * 4] = o[k * 4 + 2] = 0; o[k * 4 + 1] = 127; }
+        keep(i, o, 4, { componentType: 5120, normalized: true }); }
       else if (name === 'TEXCOORD_0' && s.every((v) => v >= 0 && v <= 1)) { const o = new Uint16Array(a.count * 2); for (let k = 0; k < s.length; k++) o[k] = Math.round(s[k] * 65535); keep(i, o, 4, { componentType: 5123, normalized: true }); }
       else if (name === 'WEIGHTS_0') { const o = new Uint8Array(a.count * 4); for (let k = 0; k < a.count; k++) { let left = 255, top = 0; for (let c = 0; c < 4; c++) { const w = Math.round(s[k * 4 + c] * 255); o[k * 4 + c] = w; left -= w; if (w > o[k * 4 + top]) top = c; } o[k * 4 + top] += left; } keep(i, o, 4, { componentType: 5121, normalized: true }); }
     }

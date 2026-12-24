@@ -56,6 +56,8 @@ export interface Act {
   plans?: { ask: string; list: Plan[]; /** Nothing goes on until he has settled on one. */ must?: boolean };
   /** He has got past all this without asking anybody. */
   skip?: (m: Mission) => boolean;
+  /** Looked at four times a second while this part lasts. */
+  tick?: (m: Mission) => void;
   /** Puts the world as this part of the story needs it; `again` when it is taken up from here. */
   set?: (m: Mission, again: boolean) => void;
 }
@@ -374,6 +376,8 @@ export class Story {
     if (!this.began || (this.slow -= dt) > 0 || !this.acts.length) return;
     this.slow = 0.25;
     this.arrive();
+    this.chapter.tick?.(m);
+    if (m.over) return;
     const a = this.chapter, open = a.tasks.filter((t) => this.mine(t)), done = (t: Task) => t.done(m);
     let fresh = false;
     for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; m.later(9, () => m.goals()); }

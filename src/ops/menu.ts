@@ -4,10 +4,10 @@ import * as rank from './rank';
 import type { Counts } from './skills';
 import { WORD } from './logo';
 import { Music } from './music';
-import { ANGOLA, PINS } from './atlas';
+import { ANGOLA, CITY, PINS, ROADS, STREETS, TRAIL } from './atlas';
 import { FILMS, span as takes } from './films';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
-import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
+import { LEVELS, MISSIONS, spot, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 import { kz, type Keep } from './story';
 import { THUMBS, icon as pen, whole, type Feel } from './touch';
@@ -256,8 +256,10 @@ export class Menu {
     }
     hero.append(row);
     const ol = h('<ol class="road"></ol>');
-    for (const q of MISSIONS) {
-      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : ''}"><button type="button" class="stop"><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${q.n}. ${q.province}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : 'Por jogar'}</small>`}</span></button></li>`);
+    // the next few of them: the whole way is on the page of the missions
+    const at = Math.max(0, Math.min(MISSIONS.length - 4, MISSIONS.indexOf(next) - (this.stars ? 1 : 0)));
+    for (const q of MISSIONS.slice(at, at + 4)) {
+      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : ''}"><button type="button" class="stop"><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${q.n}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : 'Por jogar'}</small>`}</span></button></li>`);
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
@@ -266,22 +268,28 @@ export class Menu {
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
   private campaign() {
-    const next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0];
-    const two = h('<div class="atlas"><div class="cards"></div><div class="map"></div></div>'), list = two.firstElementChild as HTMLElement;
-    const pin = (m: MissionDef) => { const [x, y] = PINS[m.id]; return `<g class="pin${this.save.best[m.id] ? ' done' : ''}" data-id="${m.id}" transform="translate(${x} ${y})"><path d="M0 0H${m.id === 'maiombe' ? 34 : 26}"/><circle r="11"/><text y="5">${m.n}</text><text class="name" x="${m.id === 'maiombe' ? 40 : 32}" y="6">${m.province}</text></g>`; };
-    two.lastElementChild!.innerHTML = `<svg viewBox="-8 -8 512 572" role="img" aria-label="Mapa de Angola com as quatro missões: ${MISSIONS.map((m) => m.province).join(', ')}"><path class="land" d="${ANGOLA}"/>${MISSIONS.map(pin).join('')}</svg>`;
-    const light = (id: string | null) => two.querySelectorAll<SVGElement>('.pin').forEach((p) => p.classList.toggle('on', p.dataset.id === (id ?? next.id)));
-    for (const m of MISSIONS) {
-      const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
-      const c = h(`<button type="button" class="poster"><img alt="" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${m.n}. ${m.province}</small><b>${m.title}</b><small>${m.when}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? 'Começa por aqui' : 'Por jogar'}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
-      c.onclick = () => this.open('missao', { mission: m });
-      c.onpointerenter = c.onfocus = () => light(m.id);
-      c.onpointerleave = c.onblur = () => light(null);
-      list.append(c);
-    }
+    const next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], town = MISSIONS.filter((m) => m.id in STREETS), land = MISSIONS.filter((m) => !(m.id in STREETS)), done = (m: MissionDef) => (this.save.best[m.id] ? ' done' : '');
+    const two = h('<div class="atlas"><div class="parts"></div><div class="map"></div></div>'), parts = two.firstElementChild as HTMLElement;
+    const pin = (m: MissionDef, [x, y, left]: readonly [number, number, number?], name: string, long = 26) => `<g class="pin${done(m)}" data-id="${m.id}" transform="translate(${x} ${y})"><path d="M0 0H${left ? -long : long}"/><circle r="11"/><text y="5">${m.n}</text><text class="name${left ? ' left' : ''}" x="${left ? -long - 6 : long + 6}" y="6">${name}</text></g>`;
+    two.lastElementChild!.innerHTML = `<figure><svg viewBox="40 0 360 400" role="img" aria-label="Mapa de Luanda com as missões da cidade"><path class="land" d="${CITY}"/><path class="roads" d="${ROADS}"/>${town.map((m) => pin(m, STREETS[m.id], spot(m))).join('')}</svg><figcaption>Luanda</figcaption></figure>
+      <figure><svg viewBox="-30 -8 534 572" role="img" aria-label="Mapa de Angola, com o caminho da história"><path class="land" d="${ANGOLA}"/><path class="trail" d="${TRAIL}"/><g class="pin town" data-id="${town[0].id}" transform="translate(${PINS.maianga.join(' ')})"><path d="M0 0H34"/><circle r="13"/><text y="5">${town.length > 1 ? `1-${Math.max(...town.map((m) => m.n))}` : 1}</text><text class="name" x="40" y="6">Luanda</text></g>${land.map((m) => pin(m, PINS[m.id], m.province, m.id === 'maiombe' ? 34 : 26)).join('')}</svg><figcaption>Angola</figcaption></figure>`;
+    const light = (id: string | null) => two.querySelectorAll<SVGElement>('.pin').forEach((p) => { const w = id ?? next.id; p.classList.toggle('on', p.dataset.id === w || (p.classList.contains('town') && w in STREETS)); });
+    const part = (name: string, about: string, list: MissionDef[]) => {
+      const got = list.filter((m) => this.save.best[m.id]).length, box = h(`<section class="part"><header><h3>${name}</h3><p>${about}</p><small>${got} de ${list.length}</small></header><div class="cards"></div></section>`), to = box.lastElementChild!;
+      for (const m of list) {
+        const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
+        const c = h(`<button type="button" class="poster"><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${m.n}. ${spot(m)}</small><b>${m.title}</b><small>${m.when}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (got || list !== town ? 'A seguir' : 'Começa por aqui') : 'Por jogar'}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
+        c.onclick = () => this.open('missao', { mission: m });
+        c.onpointerenter = c.onfocus = () => light(m.id);
+        c.onpointerleave = c.onblur = () => light(null);
+        to.append(c);
+      }
+      return box;
+    };
+    parts.append(part('Luanda', 'Uma semana, sete bairros. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', town), part('Fora de Luanda', 'O fio sai da cidade: sobe à floresta do Maiombe, desce ao porto de Benguela, e acaba nas curvas da Serra da Leba.', land));
     two.querySelectorAll<SVGElement>('.pin').forEach((p) => { p.onclick = () => this.open('missao', { mission: MISSIONS.find((m) => m.id === p.dataset.id)! }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<h2>Missões</h2>'), h('<p class="lead">Há uma máscara de ouro que toda a gente jura que viu, e ninguém sabe onde está. Quatro sócios estão a facturar bué com cópias perfeitas dela. Cada salo leva-te ao seguinte, e a voz que te dá as ordens sabe mais do que diz.</p>'), two];
+    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Começa por um assalto que ainda não aconteceu, e acaba numa máscara de ouro que toda a gente jura que viu. A voz que te dá as ordens sabe mais do que diz.</p>'), two];
   }
 
   private pickLevel() {
@@ -497,7 +505,7 @@ export class Menu {
     if (r.won && r.checks.length) two.lastElementChild!.append(h(`<div class="tally panel">${ticks(r.checks)}${r.extra?.length ? `<h3>Desafios</h3>${ticks(r.extra)}` : ''}</div>`));
     out.push(two);
     const add = (t: string, main: boolean, run: () => void) => { const b = this.button(t, main ? 'go' : 'link', run, main ? 'play' : undefined); if (main) b.id = 'go'; row.append(b); };
-    if (next) add(`Seguir para ${next.province}: ${next.title}`, true, () => this.open('missao', { mission: next }));
+    if (next) add(`Seguir para ${spot(next)}: ${next.title}`, true, () => this.open('missao', { mission: next }));
     const run = !r.won && m ? this.save.slots.find((q) => q.keep.id === m.id)?.keep : undefined;
     if (run) add(`Tentar outra vez: ${m!.acts![run.act].title}`, true, () => this.calls.enter(m, run));
     add(run ? 'Começar do início' : 'Repetir', !next && !run, () => this.calls.restart());

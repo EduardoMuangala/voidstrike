@@ -8,6 +8,7 @@ import type { Goods, Mission } from './mission';
 import { board, mix, pick, two, type Puzzle, type Secret } from './riddle';
 import { HUILA } from './tales/huila';
 import { LUANDA } from './tales/luanda';
+import { MAIANGA } from './tales/maianga';
 import { MAIOMBE } from './tales/maiombe';
 import { PORTO } from './tales/porto';
 import type { Sign } from './signs';
@@ -81,7 +82,7 @@ export interface Lock extends Spot {
 export interface Way { title: string; about: string; steps: { text: string; done: (m: Mission) => boolean; at?: string }[] }
 export interface Line { who: string; text: string; s?: number }
 export interface MissionDef {
-  id: string; map: string; n: number; province: string; title: string; place: string; when: string;
+  id: string; map: string; n: number; province: string; /** Which part of the town, where a town has several. */ bairro?: string; title: string; place: string; when: string;
   brief: string[];
   /** Told before it begins: what has happened, why it falls to the player, what has to be done, and where to start. */
   intro?: Intro;
@@ -95,6 +96,8 @@ export interface MissionDef {
   start: [number, number, number];
   /** The story in parts, what people have to say, work to be had, and what is worth knowing on the plan. */
   acts?: Act[]; talks?: Talk[]; jobs?: Job[]; places?: Place[];
+  /** Nobody has to die for this one: whoever is behind it is caught, or it is enough to put things right. The last goal, and when it is reached. */
+  mercy?: { goal: string; done?: (m: Mission) => boolean; /** What is written over him when he is seen for the first time, instead of what is said of a target. */ seen?: string };
   /** Traffic, boats, cranes, and poles across a road. */
   life?: LifeDef;
   /** Oxen that want to be taken somewhere. */
@@ -192,7 +195,7 @@ const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
 /** Whose guests may sit in the raised corner, and what its guard answers. */
 const DONAS = ['Helena', 'Beatriz', 'Lurdes', 'Teresa'], VIP = ['Vens com ela? Então faz favor.', 'Não conheço ninguém com esse nome. Vai dançar.'];
 const luanda: MissionDef = {
-  id: 'luanda', map: 'ilha', n: 1, province: 'Luanda', title: 'Noite na Ilha', place: 'Clube Maré Alta, Ilha de Luanda', when: 'Sexta-feira, 22:40',
+  id: 'luanda', map: 'ilha', n: 7, province: 'Luanda', bairro: 'Ilha', title: 'Noite na Ilha', place: 'Clube Maré Alta, Ilha de Luanda', when: 'Sexta-feira, 22:40',
   brief: [
     'Há uma máscara de ouro com dois chifres compridos: a Máscara da Palanca. Toda a gente julga que já a viu. Quase todos viram uma cópia.',
     'Dário Fontes vende essas cópias no clube dele, na Ilha. Esta noite há festa e a casa está cheia. Os clientes e o pessoal não têm culpa de nada.',
@@ -312,7 +315,7 @@ const luanda: MissionDef = {
 /** The six containers whose numbers can be read, and which way each of them faces. */
 const YARD: [number, number, number][] = [[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]];
 const benguela: MissionDef = {
-  id: 'benguela', map: 'porto', n: 3, province: 'Benguela', title: 'Porto', place: 'Cais comercial', when: 'Quinta-feira, 17:15',
+  id: 'benguela', map: 'porto', n: 9, province: 'Benguela', title: 'Porto', place: 'Cais comercial', when: 'Quinta-feira, 17:15',
   brief: [
     'Duarte Pimenta é transportador no Porto. As cópias da máscara viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'O navio Estrela do Sul larga hoje. O Pimenta anda de um lado para o outro para ver a carga subir: o escritório cor-de-rosa, o armazém, a grua, o navio e a linha do comboio.',
@@ -433,7 +436,7 @@ const shifts = (s: Secret) => [21, 1, 5].map((h) => { const a = (h + Number(s.tu
 /** The shift that is on at this moment of the mission, which begins at 05:40. */
 const turn_ = (s: Secret, time: number) => { const h = 5 + 40 / 60 + time / 3600, k = shifts(s).find(([a, b]) => (a < b ? h >= a && h < b : h >= a || h < b)) ?? shifts(s)[2]; return two(k[0]) + two(k[1]); };
 const huila: MissionDef = {
-  id: 'huila', map: 'leba', n: 4, province: 'Huíla', title: 'Serra da Leba', place: 'Casa do VIP, Serra da Leba', when: 'Sábado, 05:40, antes do sol',
+  id: 'huila', map: 'leba', n: 10, province: 'Huíla', title: 'Serra da Leba', place: 'Casa do VIP, Serra da Leba', when: 'Sábado, 05:40, antes do sol',
   brief: [
     'Ivo Sarmento é o VIP de quem todos falam e que ninguém vê. Colecionador, vive na maior casa da serra, à beira de um abismo de trezentos metros. A Máscara da Palanca, a verdadeira, está com ele.',
     'Começas lá em baixo com um jipe. Sobe como entenderes: a guiar até ao portão, ou a pé por onde ninguém olha. Na última perna da estrada há um posto com homens, uma barreira e uma senha que muda todos os dias.',
@@ -585,7 +588,7 @@ const huila: MissionDef = {
 };
 
 const maiombe: MissionDef = {
-  id: 'maiombe', map: 'maiombe', swim: true, n: 2, province: 'Maiombe', title: 'O filme que nunca acaba', place: 'Estúdio na floresta do Maiombe', when: '06:20, com neblina',
+  id: 'maiombe', map: 'maiombe', swim: true, n: 8, province: 'Maiombe', title: 'O filme que nunca acaba', place: 'Estúdio na floresta do Maiombe', when: '06:20, com neblina',
   brief: [
     'Baltazar Moreira está há três anos a rodar um filme que ninguém viu. É na oficina de cenários dele que se fazem as cópias da Máscara da Palanca.',
     'O estúdio fica escondido na floresta, depois do rio. A equipa é gente da zona que só quer receber o ordenado: não lhe faças mal.',
@@ -694,7 +697,9 @@ const maiombe: MissionDef = {
   ],
 };
 
-export const MISSIONS: MissionDef[] = [told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
+/** What the place is called where there is room for one word. */
+export const spot = (m: MissionDef) => m.bairro ?? m.province;
+export const MISSIONS: MissionDef[] = [MAIANGA, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {

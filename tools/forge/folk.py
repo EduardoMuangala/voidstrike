@@ -428,6 +428,23 @@ CAST = dict(
     jardineiro=dict(top='manga', topc=(.20, .23, .16), bottom='calcas', bottomc=(.085, .070, .048), shoe='bota', hat='palha', hatc=(.40, .29, .15), hairc=(.09, .088, .085), moustache=1, age=1, skin=(.083, .040, .023)),
     empregada=dict(sex='f', top='tee', topc=(.10, .17, .26), bottom='pano', bottomc=(.10, .17, .26), shoe='chinelo', hat='lenco', hatc=(.55, .53, .48), apron=(.58, .57, .53), skin=(.098, .047, .027), lips=1.1, hair=None),
     vip=dict(top='fato', topc=(.50, .46, .38), under=(.56, .55, .52), tie=(.10, .012, .016), bottom='fino', bottomc=(.48, .44, .36), shoe='fino', shoec=(.055, .028, .014), hair='curto', moustache=1, hairc=(.16, .155, .15), age=1, fat=.016, watch=True, skin=(.088, .042, .024), nose=1.12, jaw=1.08),
+    # the season in Luanda: Maianga, São Paulo, Rangel, Samba, Kinaxixi, Talatona
+    luzia=dict(sex='f', top='tee', topc=(.52, .50, .46), bottom='pano', bottomc=(.10, .05, .20), print_=('samakaka', (.13, .05, .26), (.60, .36, .03), (.012, .012, .014), (.60, .58, .52)), shoe='chinelo', hat='lenco', hatc=(.16, .06, .30), glasses=True, chain=True, hair=None, age=1, skin=(.092, .044, .025)),
+    paulina=dict(sex='f', top='tee', topc=(.60, .40, .05), bottom='jeans', shoe='tenis', shoec=(.50, .49, .46), hair='trancas', skin=(.120, .061, .035), lips=1.15),
+    zeca=dict(top='camisa', topc=(.50, .47, .38), bottom='calcas', bottomc=(.060, .055, .050), shoe='chinelo', apron=(.055, .10, .16), hair='careca', hairc=(.12, .118, .11), moustache=1, fat=.026, age=1, skin=(.098, .047, .027)),
+    calisto=dict(top='camisa', topc=(.52, .55, .58), bottom='fino', bottomc=(.030, .028, .030), shoe='fino', shoec=(.09, .02, .015), hair='curto', beard=.45, watch=True, skin=(.112, .056, .032)),
+    faisca=dict(top='camisa', topc=(.025, .022, .026), print_=('camisa', (.020, .018, .022), (.36, .03, .02), (.48, .33, .05)), bottom='jeans', shoe='tenis', shoec=(.52, .51, .48), hair='rapado', beard=.35, chain=True, watch=True, skin=(.088, .042, .024), jaw=1.05),
+    capanga=dict(top='tee', topc=(.10, .105, .115), bottom='jeans', shoe='tenis', shoec=(.05, .05, .055), hat='bone', hatc=(.30, .025, .020), skin=(.078, .037, .021)),
+    capanga2=dict(top='regata', topc=(.035, .036, .040), bottom='calcas', bottomc=(.115, .100, .070), shoe='tenis', shoec=(.40, .05, .04), hair='curto', beard=.8, chain=True, skin=(.105, .052, .030), fat=.006),
+    firmino=dict(top='manga', topc=(.48, .45, .38), sleevesup=True, bottom='calcas', bottomc=(.070, .060, .050), shoe='bota', shoec=(.055, .028, .014), apron=(.085, .045, .022), glasses=True, hair='curto', hairc=(.46, .45, .43), beard=1., moustache=1, age=1, skin=(.086, .041, .023)),
+    nando=dict(top='tee', topc=(.05, .20, .12), bottom='jeans', shoe='tenis', shoec=(.50, .49, .46), hair='curto', skin=(.102, .050, .029)),
+    enfermeira=dict(sex='f', top='tee', topc=(.12, .34, .36), bottom='calcas', bottomc=(.12, .34, .36), shoe='tenis', shoec=(.56, .55, .52), hair='trancas', watch=True, skin=(.095, .046, .026), lips=1.1),
+    fundidor=dict(top='regata', topc=(.17, .155, .13), bottom='carga', bottomc=(.050, .048, .046), shoe='bota', apron=(.070, .036, .018), hair='rapado', beard=.9, fat=.016, belt=2, hem=1.0, skin=(.073, .035, .020), jaw=1.08),
+    prata=dict(top='fato', topc=(.090, .100, .125), under=(.55, .55, .54), tie=(.22, .16, .03), bottom='fino', bottomc=(.090, .100, .125), shoe='fino', shoec=(.030, .014, .008), hair='curto', hairc=(.22, .215, .21), glasses=True, watch=True, age=.7, skin=(.135, .072, .043)),
+    rececao=dict(sex='f', top='camisa', topc=(.56, .55, .52), bottom='fino', bottomc=(.016, .020, .040), shoe='salto', shoec=(.014, .013, .013), hair='trancas', chain=True, watch=True, skin=(.110, .055, .031), lips=1.1),
+    constanca=dict(sex='f', top='vestido', topc=(.03, .16, .17), print_=('circulos', (.030, .16, .17), (.58, .42, .10), (.012, .05, .06)), bottom='nada', shoe='salto', shoec=(.30, .20, .07), hair='afro', hairc=(.42, .41, .39), hem=.36, chain=True, glasses=True, watch=True, age=1, skin=(.105, .053, .031)),
+    tecnico=dict(top='polo', topc=(.50, .20, .02), bottom='carga', bottomc=(.040, .045, .060), shoe='bota', hat='bone', hatc=(.50, .20, .02), belt=2, hem=1.0, skin=(.092, .045, .026)),
+    pescador=dict(top='regata', topc=(.30, .32, .30), bottom='calcoes', bottomc=(.060, .085, .11), shoe='descalco', hat='palha', hatc=(.40, .29, .15), beard=.6, hairc=(.12, .118, .11), age=.8, skin=(.066, .031, .018)),
     # the stories: the grandfather, the boy with the lantern, and the older one with the glasses. Boys are made in full size and made small in the game
     avo=dict(top='nu', bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='descalco', hair='curto', hairc=(.40, .39, .37), beard=1., moustache=1, age=1, skin=(.080, .038, .021)),
     menino=dict(top='tee', topc=(.33, .185, .040), bottom='calcoes', bottomc=(.040, .044, .052), shoe='descalco', hair='curto', skin=(.098, .047, .027), belt=False),
@@ -465,6 +482,23 @@ who('varela', face=.96, jaw=1.02, open_=.88, nose=.96, bridge=1.6, lips=.92, thi
 who('avo', face=.95, open_=.84, slant=-.6, nose=1.16, lips=1.02, thick=1.15, brow=.6, bone=1.4, age=1, smile=.25, chin=1.0, beard=1., tuft=.007)
 who('menino', face=1.07, jaw=.84, open_=1.14, eye=1.13, nose=.86, lips=1.06, brow=1.4, thick=.72, bone=.70, chin=.72, smile=.35, fat=.004, tuft=.005)
 who('tomas', face=1.0, jaw=.90, open_=1.0, eye=1.07, nose=.90, bridge=1.3, lips=.95, thick=.80, bone=.85, chin=.85, frown=.2, smile=-.1, tuft=.006)
+
+who('luzia', face=1.04, fat=.008, open_=.94, nose=1.10, lips=1.12, brow=.7, age=1, bone=1.2, smile=.45, slant=-.3)
+who('paulina', face=.94, open_=1.10, eye=1.05, slant=.8, nose=.96, lips=1.2, brow=1.0, thick=.85, bone=1.15, smile=.5, chin=.88)
+who('zeca', face=1.08, fat=.026, open_=.90, nose=1.24, lips=1.05, brow=.4, thick=1.3, age=1, bone=.95, smile=.7, slant=-.5)
+who('calisto', face=.95, jaw=.98, open_=.97, slant=.6, nose=1.0, lips=1.05, brow=.5, thick=.95, bone=1.2, smile=.35, tuft=.013, chin=1.0)
+who('faisca', face=.97, jaw=1.08, open_=.82, slant=1.1, nose=1.06, lips=1.0, thick=1.15, brow=-.9, frown=.7, bone=1.3, chin=1.15, smile=.15, tuft=.004)
+who('capanga', face=.98, jaw=1.06, open_=.88, nose=1.14, lips=1.15, thick=1.1, brow=-.4, frown=.5, bone=1.1)
+who('capanga2', face=1.03, jaw=1.10, open_=.86, slant=-.2, nose=1.18, lips=1.05, thick=1.25, brow=-.7, frown=.8, bone=1.0, chin=1.1, tuft=.010)
+who('firmino', face=.94, open_=.88, slant=-.6, nose=1.14, lips=.98, thick=1.2, brow=.6, bone=1.35, age=1, smile=.3, tuft=.010)
+who('nando', face=.92, jaw=.92, open_=1.08, eye=1.04, nose=1.0, lips=1.14, brow=.9, thick=.85, bone=1.05, chin=.86, smile=.2, tuft=.014)
+who('enfermeira', face=.97, open_=1.02, nose=1.02, lips=1.12, brow=.6, thick=.9, bone=1.2, smile=.35, chin=.92)
+who('fundidor', face=1.08, jaw=1.14, open_=.82, nose=1.22, lips=1.08, thick=1.3, brow=-.8, frown=.8, bone=1.05, chin=1.15, fat=.010)
+who('prata', face=.95, jaw=.96, open_=.86, slant=.5, nose=.98, bridge=1.6, lips=.88, thick=.85, brow=.1, frown=.4, bone=1.1, age=.7, smile=.1, chin=1.05, tuft=.009)
+who('rececao', face=.95, open_=1.05, eye=1.03, slant=1.0, nose=.96, lips=1.15, brow=.9, thick=.8, bone=1.25, smile=.4, chin=.92)
+who('constanca', face=.98, open_=.94, slant=.4, nose=1.02, bridge=1.1, lips=1.02, brow=.8, thick=.8, bone=1.3, age=1, smile=.4)
+who('tecnico', face=1.0, jaw=1.03, open_=.94, nose=1.08, lips=1.08, thick=1.0, brow=.1, bone=1.1, smile=.1)
+who('pescador', face=.96, open_=.85, slant=-.5, nose=1.2, lips=1.05, thick=1.15, brow=.3, bone=1.35, age=.8, smile=.5)
 
 # whoever the player looks at for long
 STARS = ('dario', 'baltazar', 'duarte', 'vip', 'varela')

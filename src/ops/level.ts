@@ -566,7 +566,13 @@ export class Level {
           vec3 low = mix( mix( c * vec3( .72, .78, 1.02 ), c * vec3( 1.25, .92, .98 ), smoothstep( .015, .12, y ) ), vec3( 2.7, 1.42, .66 ), pow( t, 3. ) ); k = mix( k, low, exp( -up * mix( 6.5, 4., t ) ) ); k += vec3( 1., .62, .30 ) * ( pow( s, 1200. ) * 120. + pow( s, 60. ) * 2.6 + pow( s, 7. ) * .7 );
           float cl = n( a * 2.4 + y * 7. ) * .6 + n( a * 8. - y * 34. ) * .32 + n( a * 19. + y * 80. ) * .14; k = mix( k, mix( c * vec3( 1.35, .98, 1.0 ), vec3( 3.0, 1.55, .80 ), t * t ), smoothstep( .50, .80, cl ) * smoothstep( .05, .14, y ) * smoothstep( .55, .2, y ) * .6 );
           if ( t > .3 ) { float r = .012 + .022 * n( a * 7. ) + .008 * n( a * 41. ); k = mix( k, vec3( .16, .12, .10 ), ( 1. - smoothstep( r - .002, r + .002, y ) ) * smoothstep( .3, .55, t ) ); }
-          k = mix( k, mist * vec3( .92, .96, 1.08 ), smoothstep( .012, -.03, y ) * smoothstep( .75, .45, t ) );`][this.data.backdrop] + `
+          k = mix( k, mist * vec3( .92, .96, 1.08 ), smoothstep( .012, -.03, y ) * smoothstep( .75, .45, t ) );`, `
+          // the city by day: towers and blocks of flats standing in the haze, one row behind the other
+          float s = max( dot( q, d ), 0. ), up = max( y, 0. ); k = mix( c * vec3( 1.50, 1.38, 1.18 ), c * vec3( .60, .84, 1.12 ), smoothstep( 0., .55, up ) ); k += vec3( 1., .74, .44 ) * ( pow( s, 1400. ) * 160. + pow( s, 40. ) * 2. + pow( s, 5. ) * .5 );
+          float cl = n( a * 3. + y * 4. ) * .6 + n( a * 9. - y * 30. ) * .3 + n( a * 21. + y * 70. ) * .14; k = mix( k, c * vec3( 1.75, 1.55, 1.36 ), smoothstep( .54, .86, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .5 );
+          for ( int r = 0; r < 3; r++ ) { float o = float( r ), w = a * ( 15. + o * 9. ) + o * 3.7, i = floor( w ), x = fract( w ), t = ( .15 - o * .040 ) * pow( h( i + o * 31. ), 2.4 ) + .030 - o * .004 + .012 * h( i * 3.1 );
+            vec3 e = mix( c * vec3( 1.02, .98, .96 ), c * vec3( .62, .56, .50 ), o * .5 ) * ( .80 + .34 * h( i + 7. ) ); float win = step( .32, fract( x * ( 5. + floor( 4. * h( i ) ) ) ) ) * step( .35, fract( y * 190. ) );
+            k = mix( k, e * mix( 1., .80 - .10 * o, win ), ( 1. - smoothstep( t - .001, t + .001, y ) ) * step( .04, x ) * step( x, .96 ) ); }`][this.data.backdrop] + `
           gl_FragColor = vec4( k, 1. ); }`,
     });
     const o = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 10), m);

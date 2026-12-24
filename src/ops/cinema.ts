@@ -393,7 +393,7 @@ export class Stage {
       const p = q.geometry.attributes.position as THREE.BufferAttribute, x0 = Float32Array.from(p.array), k = o.sway;
       this.pages.push((t_) => { for (let i = 0; i < p.count; i++) { const x = x0[i * 3], y = x0[i * 3 + 1], d = (h / 2 - y) / h, f = d * d * k; p.setXYZ(i, x, y + 0.05 * f * Math.sin(t_ * 1.7 + x), f * (0.34 * Math.sin(t_ * 1.25 + x * 0.8) + 0.12 * Math.sin(t_ * 3.1 - x * 2.1 + y * 2)) + 0.04 * Math.sin(x * 5 + t_) * d); } p.needsUpdate = true; q.geometry.computeVertexNormals(); });
     }
-    if (o.live) this.pages.push((t_) => { draw(g, t_); t.needsUpdate = true; });
+    if (o.live) { let last = -1; this.pages.push((t_) => { if (Math.abs(t_ - last) < 0.031) return; last = t_; draw(g, t_); t.needsUpdate = true; }); }
     return q;
   }
   private pages: ((t: number) => void)[] = [];

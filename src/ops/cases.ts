@@ -121,3 +121,24 @@ export const huila: Case = {
 };
 /** What the letter says, in words that have to be turned into a time. */
 export const letter = (hora: string) => { const [h, m] = hora.split(':').map(Number); return `«Ivo: quando leres isto, já passei o portão. Olhei para o relógio da sala à saída. Faltavam ${60 - m} minutos para as ${h + 1}, e tu nem levantaste a cabeça. Devolve essa coisa. A.»`; };
+
+// ---- the season in Luanda
+/** Those in Maianga who could have talked. The lot says who did; each of the other three is cleared by one thing alone. */
+export const MAIANGA = ['Edson', 'Calisto', 'Paulina', 'Tio Zeca'];
+export const spoke = (s: Secret, k = 0) => MAIANGA[(Number(s.vez) + k) % 4];
+const but = (n: string) => and(MAIANGA.filter((q) => q !== n));
+export const maianga: Case = {
+  title: 'Quem vendeu a hora',
+  facts: [
+    { id: 'quinta', ask: 'Quem estava na casa de costura na quinta-feira, quando a hora mudou?', told: ['Folha de quinta-feira, na casa de costura', 'O Kota Moisés, sobre quinta-feira'], at: [-19.2, -8.9],
+      think: 'Vinte senhoras não falam da vida delas na rua. Quem soube da hora nova estava lá dentro. E uma casa que lida com kumbu dos outros aponta quem entra.', where: 'Há uma folha na parede, ao lado da máquina da Paulina.',
+      say: (s) => `Estavam lá ${but(spoke(s, 1))}. ${spoke(s, 1)} não estava, por isso não podia saber.` },
+    { id: 'cofre', ask: 'Quem é que já viu onde está o cofre?', told: ['A Dona Luzia, sobre o cofre', 'O Kota Moisés, sobre o cofre'], at: 'luzia',
+      think: 'Vão entrar pelas traseiras, direitos ao quarto. Alguém lhes disse onde está. E esse alguém já lá entrou.', where: 'Pergunta à Dona Luzia quem a ajudou a pôr o cofre no quarto.',
+      say: (s) => `Só ${but(spoke(s, 2))} entraram naquele quarto. ${spoke(s, 2)} nunca lá pôs os pés.` },
+    { id: 'numero', ask: 'De quem é o número escrito no maço de cigarros?', known: (m) => noted(m, 'Maço de cigarros, debaixo do banco') && noted(m, 'Números de telefone, na banca do Edson'), at: [18.1, 6.4],
+      think: (m) => (noted(m, 'Maço de cigarros, debaixo do banco') ? 'O número acaba em 7. Falta saber de quem. No bairro há sempre uma parede com os números de toda a gente.' : 'Quem vigia um dia inteiro fuma, espera e recebe chamadas. E quem recebe uma chamada importante aponta o número no que tem à mão.'),
+      where: 'O homem do jornal deixou cair um maço debaixo do banco. E a lista dos números está na banca do Edson.',
+      say: (s) => `Acaba em 7. Nesta rua só há dois assim: ${and([spoke(s), spoke(s, 1)].sort())}.` },
+  ],
+};
