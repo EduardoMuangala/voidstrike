@@ -24,6 +24,7 @@ const SAID: Record<string, string> = {
   validation_failed: 'Esse email não está bem escrito.', email_address_invalid: 'Esse email não está bem escrito.', over_request_rate_limit: 'Tentaste muitas vezes seguidas. Espera um minuto.', over_email_send_rate_limit: 'Tentaste muitas vezes seguidas. Espera uns minutos.', same_password: 'Escolhe uma palavra-passe diferente.',
   sem_partida: 'Esta partida começou noutra conta, por isso não conta para esta.', ja_contou: 'Esta partida já tinha contado para o ranking.',
   closed: 'O ranking ainda não está aberto. O jogo continua na mesma, e as badges contam neste computador.', offline: 'Não há ligação. Vê se tens internet e tenta outra vez.',
+  longe: 'Desta página o jogo não chega ao ranking. Abre-o no endereço público para entrares nele.',
 };
 export class Trouble extends Error { code: string; constructor(code: string) { super(SAID[code] ?? 'Não deu. Tenta outra vez daqui a bocado.'); this.code = code; } }
 
@@ -34,7 +35,7 @@ export const account = () => seat && { email: seat.email, guest: seat.guest };
 
 async function ask(path: string, body: unknown, method = 'POST', token = KEY): Promise<unknown> {
   let r: Response;
-  try { r = await fetch(URL_ + path, { method, headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), keepalive: path.includes('mukixi_finish') }); } catch { throw new Trouble('offline'); }
+  try { r = await fetch(URL_ + path, { method, headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), keepalive: path.includes('mukixi_finish') }); } catch { throw new Trouble(navigator.onLine && self !== top ? 'longe' : 'offline'); } // inside another page, that page decides what may be reached
   const t = await r.text();
   let d: Record<string, unknown> | null = null;
   try { d = t ? JSON.parse(t) : null; } catch { /* not for us */ }

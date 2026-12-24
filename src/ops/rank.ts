@@ -153,7 +153,7 @@ export function account(host: Host): HTMLElement[] {
     };
     form(); out.append(f, why);
     // nobody should make an account for something that is not there yet
-    void cloud.countries().catch((e: cloud.Trouble) => { if (e.code === 'closed') f.replaceChildren(h('<h3>Ainda não abriu</h3>'), h(`<p>${e.message}</p>`)); });
+    void cloud.countries().catch((e: cloud.Trouble) => { if (e.code === 'closed' || e.code === 'longe') f.replaceChildren(h(`<h3>${e.code === 'closed' ? 'Ainda não abriu' : 'Aqui não dá'}</h3>`), h(`<p>${e.message}</p>`)); });
   }
   return [h(`<h2>${now ? 'A minha conta' : 'Entra no ranking'}</h2>`), out];
 }
