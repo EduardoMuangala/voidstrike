@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Press } from './press';
 
 /**
  * Three's physically based shading with the repeated work removed: every texture is read once,
@@ -18,7 +19,7 @@ const LIGHTS = CH.lights_fragment_begin.slice(0, from) + `
       getSpotLightInfo( spotLights[ 0 ], geometryPosition, directLight );
       if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) {
         #if NUM_SPOT_LIGHT_SHADOWS > 0
-          directLight.color *= shade( spotShadowMap[ 0 ], spotLightShadows[ 0 ].shadowRadius / spotLightShadows[ 0 ].shadowMapSize, spotLightShadows[ 0 ].shadowBias, vSpotLightCoord[ 0 ] );
+          directLight.color *= shade( spotShadowMap[ 0 ], spotLightShadows[ 0 ].shadowRadius / spotLightShadows[ 0 ].shadowMapSize, spotLightShadows[ 0 ].shadowBias, vSpotLightCoord[ 0 ], 1. );
         #endif
         ${RE}
       }
@@ -29,11 +30,11 @@ const LIGHTS = CH.lights_fragment_begin.slice(0, from) + `
     if ( dot( geometryNormal, directLight.direction ) > 0. ) {
       float sh = 1.;
       #if NUM_DIR_LIGHT_SHADOWS > 0
-        sh = shade( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowRadius / directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ] );
+        sh = shade( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowRadius / directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], uBeyond );
       #endif
       // the building's shadows are drawn once; whatever moves has its own small map
       #if NUM_DIR_LIGHT_SHADOWS > 1
-        if ( sh > 0. && directionalLightShadows[ 1 ].shadowIntensity > 0. ) sh *= shade( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowRadius / directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] );
+        if ( sh > 0. && directionalLightShadows[ 1 ].shadowIntensity > 0. ) sh *= shade( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowRadius / directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ], 1. );
       #endif
       if ( sh > 0. ) { directLight.color *= sh; ${RE} }
     }
@@ -52,9 +53,10 @@ const SHADE = () => `
 ${SHADOW.read}
   #ifdef USE_SHADOWMAP
     uniform float uBeyond;
-    float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c ) {
+    float shade( highp sampler2DShadow m, vec2 r, float bias, vec4 c, float beyond ) {
       vec3 q = c.xyz / c.w; q.z += bias;
-      if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uBeyond;
+      if ( any( lessThan( q.xy, vec2( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return beyond;
+      if ( uRich < .5 ) return shadowAt( m, q );
       float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ); mat2 t = mat2( k.x * r.x, k.y * r.y, -k.y * r.x, k.x * r.y );
       return .2 * ( shadowAt( m, vec3( q.xy + t * vec2( .3162, 0. ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.4039, .3700 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( .0618, -.7044 ), q.z ) )
         + shadowAt( m, vec3( q.xy + t * vec2( .5091, .6640 ), q.z ) ) + shadowAt( m, vec3( q.xy + t * vec2( -.9342, -.1652 ), q.z ) ) );
@@ -68,12 +70,18 @@ const MAPS = CH.lights_fragment_maps
 
 /** Sunlight where no shadow map reaches: all of it, or what a forest lets through. */
 export const BEYOND = { value: 1 };
+/**
+ * 1 for the full light, 0 for the light of small computers: one look at the shadow map instead of five, bumps and reflections only
+ * where they can be told. It is a number and not another program, so that it can change in the middle of the game.
+ */
+export const RICH = { value: 1 };
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 function base(s: Shader, amb: number, pars: string) {
   s.uniforms.uAmbRef = { value: amb };
   s.uniforms.uBeyond = BEYOND;
+  s.uniforms.uRich = RICH;
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uAmbRef;\n' + pars)
+    .replace('#include <common>', '#include <common>\nuniform float uAmbRef, uRich;\n' + pars)
     .replace('#include <shadowmap_pars_fragment>', CH.shadowmap_pars_fragment + SHADE())
     .replace('#include <lights_fragment_begin>', LIGHTS)
     .replace('#include <lights_fragment_maps>', MAPS)
@@ -96,7 +104,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
       .replace('#include <common>', `#include <common>
         attribute vec4 aMat, aCol; attribute vec3 aTan, aBit; attribute vec2 aGr;
         varying vec2 vT, vG; varying float vH; varying vec3 vTan, vBit; varying vec4 vM, vC;`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = uv; vG = aGr; vH = position.y; vTan = normalMatrix * aTan; vBit = normalMatrix * aBit; vM = aMat; vC = aCol;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = uv; vG = aGr; vH = position.y; vTan = normalMatrix * aTan; vBit = normalMatrix * aBit; vM = aMat * vec4( 1., .00392157, .00392157, 1. ); vC = aCol;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `
         vec4 nr = texture( uNrm, vec3( vT, vM.x ) );
@@ -104,8 +112,8 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
         float gl = log2( max( length( dFdx( vG ) ), length( dFdy( vG ) ) ) * 512. + 1e-4 );
         if ( vM.w > 4.5 && vM.w < 5.5 ) { // a mountainside: stone where it is steep, dry grass, dark thickets in between
           vec3 a = textureLod( uGrime, vG * .23, gl - 2.1 ).rgb, b = textureLod( uGrime, vG.yx * .061 + .3, gl - 4. ).rgb, d = textureLod( uGrime, vec2( ( vG.x + vG.y ) * .10, vH * .024 ), gl - 3. ).rgb;
-          float up = dot( normalize( vNormal ), ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ), rock = smoothstep( .86, .62, up + ( a.g - .5 ) * .55 ), wood = smoothstep( .50, .64, b.r * .6 + a.b * .4 ), grain_ = .4 + .6 * dot( diffuseColor.rgb / max( vC.rgb, vec3( 1e-3 ) ), vec3( .333 ) ) / .128;
-          vec3 c = mix( vC.rgb, vec3( .062, .070, .030 ), wood * .85 ); c = mix( c, mix( vec3( .15, .088, .058 ), vec3( .27, .185, .130 ), d.r ) * ( .62 + .6 * a.b ), rock );
+          float up = dot( normalize( vNormal ), ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ), rock = smoothstep( .72, .46, up + ( a.g - .5 ) * .55 ), wood = smoothstep( .50, .64, b.r * .6 + a.b * .4 ), grain_ = .4 + .6 * dot( diffuseColor.rgb / max( vC.rgb, vec3( 1e-3 ) ), vec3( .333 ) ) / .082;
+          vec3 c = mix( vC.rgb, vec3( .040, .066, .022 ), wood * .85 ); c = mix( c, mix( vec3( .15, .088, .058 ), vec3( .27, .185, .130 ), d.r ) * ( .62 + .6 * a.b ), rock );
           diffuseColor.rgb = c * mix( clamp( grain_, .4, 1.6 ), 1., smoothstep( -1., 2.5, gl ) );
         }
         { vec3 gm = texture2D( uGrime, vG ).rgb; float gr = gm.r;
@@ -132,14 +140,14 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
         else if ( vM.w > 5.5 ) { // tiles that light up with the music
           vec2 p = vG * 10.24 / .6, i = floor( p ), e = abs( fract( p ) - .5 ); float b = floor( uBeat ), f = fract( uBeat ), h = cellHash( i + b * 1.7 ), ring = fract( length( i + vec2( 8.3, -5. ) ) * .16 - uBeat * .25 ); float k = mix( smoothstep( .35, .9, h ), smoothstep( .75, 1., ring ), step( .5, fract( uBeat / 32. ) ) );
           vec3 c = h < .5 ? vec3( 2.6, .25, 1.7 ) : h < .75 ? vec3( .2, 1.5, 2.4 ) : vec3( 2.6, 1., .15 ); totalEmissiveRadiance = ( c * k * ( 1.15 - .75 * f ) + vec3( .05, .02, .08 ) ) * uPower * step( max( e.x, e.y ), .455 ) * .75; }`)
-      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
+      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', '( uRich < .5 && roughness > .55 ? vec4( 0. ) : vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. ) )'));
   };
   m.customProgramCacheKey = () => 'level';
   return m;
 }
 
 /** The ground of a big place: dead leaves everywhere, with red earth or low green on top where the map says so. */
-export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false, cliffs = false) {
+export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false, cliffs = false, lush = false) {
   const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale }), tint = [0, 1, 2].map((i) => new THREE.Vector3(...(tints[i] ?? [1, 1, 1])));
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
@@ -153,24 +161,29 @@ export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMap
     s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 sp = texture2D( uSplat, vLightMapUv ).rgb, gm = texture2D( uGrime, vXZ / 10.24 ).rgb; float mud = step( sp.g, sp.r ), up = max( sp.r, sp.g );
-        vec2 q0 = mat2( .82, .57, -.57, .82 ) * vXZ / 2.2, q1 = vXZ / 2.6; vec3 n0 = texture( uNrm, vec3( q0, uLay.x ) ).rgb, n1 = texture( uNrm, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb, c0 = texture( uCol, vec3( q0, uLay.x ) ).rgb * uTints[ 0 ], c1 = texture( uCol, vec3( q1, mix( uLay.z, uLay.y, mud ) ) ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud );
+        vec2 q0 = mat2( .82, .57, -.57, .82 ) * vXZ / 2.2, q1 = vXZ / 2.6, gx = dFdx( q1 ), gy = dFdy( q1 ); vec3 n0 = vec3( .5, .5, .9 ); if ( uRich > .5 ) n0 = texture( uNrm, vec3( q0, uLay.x ) ).rgb; vec3 c0 = texture( uCol, vec3( q0, uLay.x ) ).rgb * uTints[ 0 ], n1 = n0, c1 = c0;${lush ? `
+        { // meadow: clumps of lighter and darker green, and some earth between them. Only colour, nothing more to draw
+          float a = texture2D( uGrime, vXZ.yx / 3.3 + .37 ).r, b = gm.r, f = a * .6 + b * .4; c0 *= mix( vec3( .60, .72, .62 ), vec3( 1.62, 1.36, .98 ), smoothstep( .36, .64, f ) ); c0 = mix( c0, vec3( .20, .125, .062 ) * ( .5 + 6. * dot( c0, vec3( .333 ) ) ), smoothstep( .58, .70, a * .5 + ( 1. - b ) * .5 ) * .45 ); }` : ''}
+        if ( up > .04 ) { float l = mix( uLay.z, uLay.y, mud ); if ( uRich > .5 ) n1 = textureGrad( uNrm, vec3( q1, l ), gx, gy ).rgb; c1 = textureGrad( uCol, vec3( q1, l ), gx, gy ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud ); }
         // bright leaves lie on top of the soil, so they go last
         float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
         vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;${dry ? ' nr.b = max( nr.b, .66 );' : ''}${cliffs ? `
         { // layers of rock come through where the ground is steep; every ledge is light above and dark below. Seen from the side, so nothing is drawn out
-          vec2 side = pow( abs( vOut.xz ) + 1e-3, vec2( 5. ) ); side /= side.x + side.y; float along = vAt.x * side.y + vAt.z * side.x;
-          vec2 w = vec2( vAt.x * .019 + vAt.z * .023, vAt.y * .105 + gm.g * .04 ), v = vec2( ( vAt.x + vAt.z ) * .052, vAt.y * .165 + gm.r * .06 ); vec3 g1 = texture2D( uGrime, w ).rgb, g2 = texture2D( uGrime, v ).rgb; float e1 = texture2D( uGrime, w + vec2( .0, .012 ) ).r, e2 = texture2D( uGrime, v + vec2( .0, .014 ) ).g;
-          vec3 ra = texture( uCol, vec3( vAt.zy / 2.7, uLay.y ) ).rgb, rb = texture( uCol, vec3( vAt.xy / 2.7 + .37, uLay.y ) ).rgb, rk = ra * side.x + rb * side.y; float grit = dot( rk, vec3( .333 ) ) / .115;
-          float st = smoothstep( .86, .62, vUp.x + ( gm.b - .5 ) * .30 ), ledge = clamp( 1. + ( g1.r - e1 ) * 2.4 + ( g2.g - e2 ) * 1.1, .45, 1.5 ), crack = smoothstep( .64, .76, g2.b ) * smoothstep( .45, .6, texture2D( uGrime, vec2( along * .33, vAt.y * .09 ) ).r );
+          float st = smoothstep( .74, .50, vUp.x + ( gm.b - .5 ) * .30 ), ft = log2( max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) ) + 1e-5 );
+          if ( st > .01 ) {
+          vec2 side = pow( abs( vOut.xz ) + 1e-3, vec2( 5. ) ); side /= side.x + side.y; float along = vAt.x * side.y + vAt.z * side.x, fc = ft + log2( float( textureSize( uCol, 0 ).x ) / 2.7 );
+          vec2 w = vec2( vAt.x * .019 + vAt.z * .023, vAt.y * .105 + gm.g * .04 ), v = vec2( ( vAt.x + vAt.z ) * .052, vAt.y * .165 + gm.r * .06 ); vec3 g1 = textureLod( uGrime, w, ft + 6.2 ).rgb, g2 = textureLod( uGrime, v, ft + 6.9 ).rgb; float e1 = textureLod( uGrime, w + vec2( .0, .012 ), ft + 6.2 ).r, e2 = textureLod( uGrime, v + vec2( .0, .014 ), ft + 6.9 ).g;
+          vec3 ra = textureLod( uCol, vec3( vAt.zy / 2.7, uLay.y ), fc ).rgb, rb = textureLod( uCol, vec3( vAt.xy / 2.7 + .37, uLay.y ), fc ).rgb, rk = ra * side.x + rb * side.y; float grit = dot( rk, vec3( .333 ) ) / .115;
+          float ledge = clamp( 1. + ( g1.r - e1 ) * 2.4 + ( g2.g - e2 ) * 1.1, .45, 1.5 ), crack = smoothstep( .64, .76, g2.b ) * smoothstep( .45, .6, textureLod( uGrime, vec2( along * .33, vAt.y * .09 ), ft + 7.6 ).r );
           vec3 stone = mix( vec3( .150, .080, .050 ), vec3( .285, .190, .130 ), smoothstep( .36, .66, g1.r * .6 + g1.b * .4 ) ) * ( .66 + .55 * g2.r ) * ledge * ( 1. - .55 * crack ) * clamp( .35 + .65 * grit, .35, 1.75 );
-          diffuseColor.rgb = mix( diffuseColor.rgb, stone, st ); nr = mix( nr, vec3( .5, .5, .92 ), st );
+          diffuseColor.rgb = mix( diffuseColor.rgb, stone, st ); nr = mix( nr, vec3( .5, .5, .92 ), st ); }
         }` : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; b.x *= 1.; mat3 f = vFrame; vec3 g = normal; f[ 0 ] = normalize( f[ 0 ] - g * dot( g, f[ 0 ] ) ); f[ 1 ] = normalize( f[ 1 ] - g * dot( g, f[ 1 ] ) ); normal = normalize( f[ 0 ] * b.x + f[ 1 ] * b.y + g * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
-      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', 'vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. )'));
+      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', '( uRich < .5 && roughness > .55 ? vec4( 0. ) : vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. ) )'));
   };
-  m.customProgramCacheKey = () => 'land' + dry + cliffs;
+  m.customProgramCacheKey = () => 'land' + dry + cliffs + lush;
   return m;
 }
 
@@ -229,14 +242,36 @@ const handle = (r: THREE.WebGLRenderer, t: THREE.Texture) => (r.properties.get(t
 /** Changes how finely slanted surfaces are read, without loading the texture again. */
 export function setAniso(r: THREE.WebGLRenderer, t: THREE.Texture, n: number) {
   const gl = r.getContext() as WebGL2RenderingContext, x = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (!x || !handle(r, t)) return;
-  const k = (t as THREE.DataArrayTexture).isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
-  (r.state as unknown as State).bindTexture(k, handle(r, t));
+  const own = (t as THREE.ExternalTexture).isExternalTexture ? (t as THREE.ExternalTexture).sourceTexture as WebGLTexture : handle(r, t);
+  if (!x || !own) return;
+  const k = (t as THREE.DataArrayTexture).isDataArrayTexture || t.userData.stack ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+  (r.state as unknown as State).bindTexture(k, own);
   gl.texParameterf(k, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(n, r.capabilities.getMaxAnisotropy()));
 }
 
+/** A shadow map that is nothing but depth. The colours that the renderer adds are never looked at, and would take twice the room again. */
+export function depthOnly(r: THREE.WebGLRenderer, s: THREE.LightShadow<THREE.OrthographicCamera | THREE.PerspectiveCamera>, w: number, h: number) {
+  const rt = new THREE.WebGLRenderTarget(w, h), d = (rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType)), gl = r.getContext() as WebGL2RenderingContext;
+  s.mapSize.set(w, h);
+  d.format = THREE.DepthFormat;
+  d.compareFunction = THREE.LessEqualCompare;
+  d.minFilter = d.magFilter = THREE.LinearFilter;
+  s.map = rt;
+  // the renderer would do this if it had made the map itself
+  s.camera.updateProjectionMatrix();
+  r.initRenderTarget(rt);
+  const c = r.properties.get(rt.texture) as { __webglTexture: WebGLTexture | null };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, (r.properties.get(rt) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(c.__webglTexture); c.__webglTexture = null; }
+  else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.__webglTexture, 0);
+  r.resetState();
+}
+
 /** A stack of same-size tiles, so different surfaces can share one draw. */
-export function stack(r: THREE.WebGLRenderer, tiles: TexImageSource[], srgb: boolean) {
+export function stack(r: THREE.WebGLRenderer, press: Press, tiles: TexImageSource[], srgb: boolean, size = 1024): THREE.Texture {
+  const small = press.stack(tiles as (TexImageSource & { width: number; height: number })[], srgb, size);
+  if (small) { small.userData.stack = true; return small; }
   const n = 1024, t = new THREE.DataArrayTexture(null, n, n, tiles.length);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;

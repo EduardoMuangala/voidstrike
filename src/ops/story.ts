@@ -155,9 +155,10 @@ export class Story {
     const n = t.nodes[key], g = this.guard(t.who), { m, s } = this;
     if (!n || !g) return this.hush();
     const text = more ? MORE : typeof n.text === 'string' ? n.text : n.text[Number(s.secret.vez ?? 0) % n.text.length];
+    const heard = s.snd.said([g.name, g.voice], text);
     if (g.chat === null || aloud) g.chat = Math.atan2(s.player.pos.x - g.pos.x, s.player.pos.z - g.pos.z);
     this.now = { t, key };
-    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) n.run?.(m); if (n.clue && !more) m.jot({ title: n.clue, text: `«${text}»` }, true); }
+    if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) n.run?.(m); if (n.clue && !more) m.jot({ title: n.clue, text: `«${heard}»` }, true); }
     const id = (r: Reply) => `${t.who}/${key}/${r.text}`;
     const open = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
     const list = open(n, key);
@@ -165,7 +166,7 @@ export class Story {
     const top = typeof t.start === 'string' ? t.start : t.start(m), back: Reply | null = key !== top && t.nodes[top] && open(t.nodes[top], top).some((r) => r.go && r.go !== key && !list.some((q) => q.go === r.go)) ? { text: 'Já agora, outra coisa.' } : null;
     if (back) list.splice(list.length && !list.at(-1)!.go && !list.at(-1)!.run ? list.length - 1 : list.length, 0, back);
     if (!list.some((r) => r !== back)) list.push({ text: 'Está bem. Obrigado.' });
-    s.riddle.show({ kind: 'talk', title: m.called(g), about: text, purse: this.money ? kz(this.money) : '', replies: list.map((r) => ({ text: r.text, tag: r.pay ? kz(r.pay) : '', off: !!r.pay && r.pay > this.money })) }, [], (ok, i) => {
+    s.riddle.show({ kind: 'talk', title: m.called(g), about: heard, purse: this.money ? kz(this.money) : '', replies: list.map((r) => ({ text: r.text, tag: r.pay ? kz(r.pay) : '', off: !!r.pay && r.pay > this.money })) }, [], (ok, i) => {
       if (!ok) return this.hush();
       const r = list[i];
       if (r === back) return this.say(t, top, true, true);

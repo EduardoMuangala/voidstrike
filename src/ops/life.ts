@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
-import { aim, sight } from './sight';
 import type { Sound } from './sound';
 
 /** Something that goes along a line of points, over and over: a taxi on the avenue, a boat across the bay. */
@@ -45,7 +44,7 @@ class Line {
     out.x = x0 + (x1 - x0) * f; out.z = z0 + (z1 - z0) * f; out.a = Math.atan2(x1 - x0, z1 - z0);
   }
 }
-interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; skins: THREE.Mesh[]; once?: () => void }
+interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; once?: () => void }
 
 /** Traffic, boats and cranes. Each is one light thing that knows its line and the brakes. */
 export class Life {
@@ -83,11 +82,10 @@ export class Life {
     }
   }
   private put(d: Lane, l: Line, s: number, once?: () => void) {
-    const o = this.on.thing(d.model), skins: THREE.Mesh[] = [];
+    const o = this.on.thing(d.model);
     o.scale.setScalar(d.size ?? 1);
-    o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.frustumCulled = false; skins.push(m); } });
     if (d.lamps) for (const x of [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, 0.85, d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
-    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, r: d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, skins, once };
+    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, r: d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
     this.cars.push(c);
     return c;
   }
@@ -110,6 +108,7 @@ export class Life {
     this.t += dt;
     let loud: Car | null = null, far = 40;
     for (const c of this.cars) {
+      c.o.visible = c.rest <= 0;
       if (c.rest > 0) { c.rest -= dt; continue; }
       c.horn -= dt;
       // ---- whoever is in the way: the player, other cars, people who cross
@@ -171,7 +170,5 @@ export class Life {
   }
   /** The light that falls on what is painted, not lit. */
   shine(at: (p: THREE.Vector3) => THREE.Color) { for (const b of this.bars) ((b.o.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.copy(at(b.o.position)); }
-  /** Drawn only in the views that can see them. */
-  show() { for (const c of this.cars) { const p = c.o.position, k = sight.need(p.x, p.y + 1, p.z, c.r + 1.2); for (const m of c.skins) aim(m, c.rest > 0 ? 0 : k); } }
 }
 const BULB = new THREE.CircleGeometry(0.1, 10), GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 6.6, 4.6) });

@@ -5,12 +5,15 @@ import type { Result } from './mission';
 import type { Keep } from './story';
 
 /** What the player keeps between visits. */
-export interface Save { /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; /** Where a mission was left, at the beginning of an act. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Which kind of save this is. */ v: number; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; subs: boolean; level: string; /** Has driven up the mountain before. */ climbed: boolean; /** Where a mission was left, at the beginning of an act. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { tongue: 'pt', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
+  const s: Save = { v: 0, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, subs: true, level: 'medio', climbed: false, run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
+  // until then there was one language only, so nobody had chosen it
+  if (!s.v && s.tongue) s.tongue = 'ao';
+  s.v = 1;
   s.level = { recruta: 'facil', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
   if (!LEVELS.some((l) => l.id === s.level)) s.level = 'medio';
   if (s.run && !MISSIONS.find((m) => m.id === s.run!.id)?.acts?.[s.run.act]) s.run = null;
@@ -44,7 +47,7 @@ const KEYS: [string, [string, string][]][] = [
 
 export class Menu {
   /** Languages in which the voices have been recorded, by folder. */
-  tongues: Record<string, string> = { pt: 'Português' };
+  tongues: Record<string, string> = { ao: 'Português de Angola' };
   root = h('<div class="menu"><div class="side"><header>' + `<svg viewBox="0 0 120 120" aria-hidden="true">${SABLE}</svg>` + '<h1>Palanca<br>Negra</h1><p>Infiltração em Angola, vista pela câmara do teu peito.</p></header><nav aria-label="Menu"></nav><footer></footer></div><main tabindex="-1"></main></div>');
   save: Save;
   page: Page = 'campanha';
@@ -194,7 +197,8 @@ export class Menu {
 
   private settings() {
     const s = this.save, f = h(`<form class="set">
-      <h3>Imagem</h3><label>Qualidade<select name="q"><option value="auto">Automática</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+      <h3>Imagem</h3><label>Qualidade<select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para PCs fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+      <label class="check"><input name="fast" type="checkbox">Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o computador.</small></label>
       <h3>Rato e mira</h3><label>Sensibilidade<span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
       <label>Suavidade ao virar<span class="num"><input name="soft" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label>Sensibilidade a apontar<span class="num"><input name="aim" type="range" min="0.3" max="1.6" step="0.05"><b></b></span></label>
@@ -208,8 +212,8 @@ export class Menu {
       <label class="check"><input name="subs" type="checkbox">Legendas</label><output></output></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
-    q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'pt' : '';
-    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'dot', 'invert', 'raw', 'subs'] as const;
+    q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
+    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol'] as const, checks = ['toggle', 'fast', 'dot', 'invert', 'raw', 'subs'] as const;
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];

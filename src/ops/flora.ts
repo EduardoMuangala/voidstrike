@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import { SHADE_LEAVES, words, type Level } from './level';
 import { HOLE, MID, MID_ONLY, boxed, planes } from './sight';
-import { SHADOW, type LevelMaps } from './surface';
+import type { Press } from './press';
+import { forget } from './press';
+import { RICH, SHADOW, type LevelMaps } from './surface';
 
 /** Plants as the map lists them: kind, x, z, turn, size and a random number for each. */
 export interface FloraData { kinds: string[]; box: number[]; n: number; data: string }
 interface Light { o: number[]; s: number[]; ys: number[]; d: number[]; on: Float32Array; off: Float32Array }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** Side of the squares in which plants are kept. All of a place is drawn, however far: nothing appears while one walks. */
+/** Side of the squares in which plants are kept. Trees are drawn however far they are; grass and bushes end where they are a few pixels high. */
 const CELL = 8;
-/** Metres over which a plant changes from one version to the next, a few pixels at a time. */
-const MELT = 3;
+/** Metres over which a plant changes from one version to the next, a few pixels at a time, and over which the last one ends. */
+const MELT = 3, FADE = 14;
 /**
  * The lists of plants hold more than the picture shows: a view wider by `spare` radians on every side,
  * and `slack` metres more than each version reaches. They last until the camera has turned by `turn`
@@ -160,13 +162,13 @@ const KINDS: Record<string, Kind> = {
   fino: { variants: 2, reach: [12, 32], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1.2, wood: (s, l, v) => s.trunk((h) => 0.058 * (1 - h / 11) + 0.02 * Math.exp(-h / 0.3), 7.4, [7, 4, 2][l], [8, 5, 3][l], 2.2, 90 + v), leaves: (s, l, v) => crown(s, l, 91 + v, 12, 3.1, 8.2, 1.25, 1.25, v ? HEART : BOUGH) },
   dendem: { variants: 1, reach: [15, 42], veil: [0.5, 1.2, 0.4], gloss: 0.9, through: 0.45, sway: 1, wood: (s, l) => s.trunk((h, a) => 0.17 + 0.05 * Math.abs(Math.sin(h * 9 + a * 2)) * Math.min(1, h) + 0.06 * Math.exp(-h / 0.4), 3.5, [16, 7, 3][l], [16, 8, 5][l], 0.8, 95), leaves: (s, l) => palmHead(s, l, 3.4, [20, 15, 9][l], 3.5, 1.25, 97) },
   acacia: { variants: 2, reach: [18, 48], veil: [0, 0, 0], gloss: 0.35, through: 0.8, sway: 0.9, wood: thorn, leaves: (s, l, v) => crown(s, l, 121 + v, 30, 4.0, 5.3, 3.3, 1.75, BOUGH) },
-  capim: { variants: 1, reach: [10, 24], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [2.7, 1.95, 0.95], leaves: tuft },
+  capim: { variants: 1, reach: [10, 24, 62], veil: [0.3, 0.62, 0.6], gloss: 0.35, through: 0.9, sway: 1.5, hue: [1.55, 1.6, 0.66], leaves: tuft },
   coqueiro: { variants: 1, reach: [18, 50], veil: [0, 0, 0], gloss: 0.9, through: 0.4, sway: 1.4, wood: (s, l) => s.trunk((h) => 0.125 * (1 - h / 24) + 0.10 * Math.exp(-h / 0.35) + 0.006 * Math.sin(h * 26), 8.2, [22, 9, 4][l], [12, 8, 5][l], 3.0, 99), leaves: (s, l) => palmHead(s, l, 8.15, [22, 16, 9][l], 3.1, 1.0, 101) },
-  feto: { variants: 1, reach: [11, 26], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
-  folha: { variants: 1, reach: [11, 26], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },
-  arbusto: { variants: 1, reach: [12, 28], veil: [0.75, 1.45, 1.5], gloss: 0.8, through: 0.7, sway: 1, leaves: bush },
-  moita: { variants: 1, reach: [9, 20], veil: [0.3, 0.7, 0.6], gloss: 0.3, through: 0.8, sway: 1.3, leaves: tuft },
-  erva: { variants: 1, reach: [8, 18], veil: [0.2, 0.35, 0.4], gloss: 0.6, through: 0.8, sway: 1, leaves: herb },
+  feto: { variants: 1, reach: [11, 26, 72], veil: [0.62, 0.95, 1.1], gloss: 0.35, through: 0.85, sway: 1, leaves: fern },
+  folha: { variants: 1, reach: [11, 26, 85], veil: [0.55, 1.55, 1.3], gloss: 1, through: 0.8, sway: 1, leaves: leafy },
+  arbusto: { variants: 1, reach: [12, 28, 100], veil: [0.75, 1.45, 1.5], gloss: 0.8, through: 0.7, sway: 1, leaves: bush },
+  moita: { variants: 1, reach: [9, 20, 58], veil: [0.3, 0.7, 0.6], gloss: 0.3, through: 0.8, sway: 1.3, leaves: tuft },
+  erva: { variants: 1, reach: [8, 18, 42], veil: [0.2, 0.35, 0.4], gloss: 0.6, through: 0.8, sway: 1, leaves: herb },
   liana: { variants: 1, reach: [15, 40], veil: [0, 0, 0], gloss: 0.6, through: 0.8, sway: 1, leaves: vine },
 };
 
@@ -177,9 +179,9 @@ const COMMON = `
   uniform mat4 uSunM; uniform float uTime, uSway; uniform vec3 uGrid0, uGrid1, uDim; uniform vec4 uYs; uniform highp sampler3D uAmb;
   attribute vec4 aAt, aHow; attribute vec3 aT; attribute vec2 aK;
   #ifdef MELTS
-    uniform vec4 uRange; varying float vMelt;
+    uniform vec4 uRange; uniform float uFade; varying float vMelt;
     // 0..1 while this version comes, 1..2 while it goes, -1 where it is not wanted
-    float melt() { float d = distance( aAt.xz, cameraPosition.xz ), a = clamp( ( d - uRange.x ) / uRange.w, 0., 1. ), b = clamp( ( d - uRange.y ) / uRange.w, 0., 1. ); return a <= 0. || b >= 1. ? -1. : b > 0. ? 1. + b : a; }
+    float melt() { float d = distance( aAt.xz, cameraPosition.xz ), a = clamp( ( d - uRange.x ) / uRange.w, 0., 1. ), b = clamp( ( d - uRange.y ) / uFade, 0., 1. ); return a <= 0. || b >= 1. ? -1. : b > 0. ? 1. + b : a; }
   #endif
   varying vec3 vN, vT, vP, vUp, vDn; varying vec2 vU; varying vec3 vS; varying vec3 vTint;
   vec3 place( vec3 p ) { return vec3( p.x * aHow.x + p.z * aHow.y, p.y, p.z * aHow.x - p.x * aHow.y ); }
@@ -216,9 +218,10 @@ function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = 
       #ifdef MELTS
         varying float vMelt;
       #endif
-      uniform highp sampler2DShadow uSunT; uniform vec3 uSunC, uSunD; uniform vec4 uFlash; uniform vec2 uSoft; ${wood ? 'uniform mediump sampler2DArray uCol, uNrm; uniform float uLayer; uniform sampler2D uGrime;' : 'uniform sampler2D uC, uN;'} uniform vec2 uLook; uniform vec3 uHue; uniform float uMoss;
+      uniform highp sampler2DShadow uSunT; uniform vec3 uSunC, uSunD; uniform vec4 uFlash; uniform vec3 uSoft; uniform float uRich; ${wood ? 'uniform mediump sampler2DArray uCol, uNrm; uniform float uLayer; uniform sampler2D uGrime;' : 'uniform sampler2D uC, uN;'} uniform vec2 uLook; uniform vec3 uHue; uniform float uMoss;
       varying vec3 vN, vT, vP, vUp, vDn, vS, vTint; varying vec2 vU;
-      float sun( vec3 q ) { q.z -= .00035; if ( any( lessThan( q, vec3( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uSoft.y;
+      float sun( vec3 q ) { q.z += uSoft.z; if ( any( lessThan( q, vec3( 0. ) ) ) || any( greaterThan( q, vec3( 1. ) ) ) ) return uSoft.y;
+        if ( uRich < .5 ) return shadowAt( uSunT, q );
         float f = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); vec2 k = vec2( cos( f ), sin( f ) ) * uSoft.x; mat2 t = mat2( k.x, k.y, -k.y, k.x );
         return .25 * ( shadowAt( uSunT, vec3( q.xy + t * vec2( .35, 0. ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( -.45, .5 ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( .1, -.85 ), q.z ) ) + shadowAt( uSunT, vec3( q.xy + t * vec2( .6, .75 ), q.z ) ) ); }
       void main(){
@@ -272,7 +275,7 @@ export class Flora {
   private everything = false;
   private level: Level;
 
-  constructor(data: FloraData, pics: THREE.Texture[], r: THREE.WebGLRenderer, level: Level, maps: LevelMaps, light: Light) {
+  constructor(data: FloraData, pics: THREE.Texture[], r: THREE.WebGLRenderer, press: Press, level: Level, maps: LevelMaps, light: Light) {
     this.level = level;
     const A = words(data.data), [x0, x1, z0, z1] = data.box, nx = (this.nx = Math.ceil((x1 - x0) / CELL)), nz = (this.nz = Math.ceil((z1 - z0) / CELL));
     this.x0 = x0;
@@ -285,14 +288,12 @@ export class Flora {
       const [k, x, z, a, s, t] = A.subarray(i * 6, i * 6 + 6), X = x0 + (x / 65535) * (x1 - x0), Z = z0 + (z / 65535) * (z1 - z0), q = (a / 65535) * TAU;
       list[k].push([Math.min(nz - 1, Math.floor((Z - z0) / CELL)) * nx + Math.min(nx - 1, Math.floor((X - x0) / CELL)), X, level.land(X, Z) - 0.03, Z, (s / 65535) * 4, Math.cos(q), Math.sin(q), t / 65535, (t * 0.61803 + x * 0.013) % 1]);
     }
-    const col = merge(r, pics[0], pics[1]), nrm = pics[2];
-    nrm.flipY = false;
-    nrm.anisotropy = 2;
-    this.tex = [col, nrm, pics[0], pics[1]];
+    const [col, nrm] = pack(r, press, pics);
+    this.tex = [col, nrm];
     this.amb = { on: air(light, light.on), off: light.off === light.on ? air(light, light.on) : air(light, light.off) };
     const bark = level.data.tiles.indexOf('bark');
     this.u = {
-      uC: { value: col }, uN: { value: nrm }, uSunT: { value: null }, uSunM: { value: level.sun.shadow.matrix }, uSunC: { value: V() }, uSunD: { value: level.sunDir }, uSoft: { value: new THREE.Vector2(1.6 / 4096, 0.25) }, uTime: { value: 0 }, uFlash: { value: new THREE.Vector4() },
+      uC: { value: col }, uN: { value: nrm }, uSunT: { value: null }, uSunM: { value: level.sun.shadow.matrix }, uSunC: { value: V() }, uSunD: { value: level.sunDir }, uSoft: { value: new THREE.Vector3(1.6 / level.sun.shadow.mapSize.x, 0.25, level.sun.shadow.bias) }, uTime: { value: 0 }, uRich: RICH, uFlash: { value: new THREE.Vector4() },
       uAmb: { value: this.amb.on }, uGrid0: { value: V(light.o[0], light.o[2]) }, uGrid1: { value: V(light.s[0], light.s[2]) }, uDim: { value: V(light.d[0], light.d[2], light.d[1]) }, uYs: { value: new THREE.Vector4(...light.ys) },
       uCol: { value: maps.color }, uNrm: { value: maps.bump }, uGrime: { value: maps.grime }, uLayer: { value: bark },
     };
@@ -309,7 +310,7 @@ export class Flora {
         for (let l = 0; l < 3; l++) {
           const geos = [kind.leaves && build(new Sheet(), kind.leaves, l, v), kind.wood && build(new Wood(), kind.wood, l, v)];
           // where this version begins, where it ends, and how long the change takes
-          const range = { value: new THREE.Vector4(l ? kind.reach[l - 1] - MELT : -1e6, l < 2 ? kind.reach[l] - MELT : 1e6, 0, MELT) }, coats = [kind.leaves && leafMaterial({ ...own, uRange: range }, false), kind.wood && leafMaterial({ ...own, uRange: range }, true)];
+          const range = { value: new THREE.Vector4(l ? kind.reach[l - 1] - MELT : -1e6, l < 2 ? kind.reach[l] - MELT : kind.reach[2] ? kind.reach[2] - FADE : 1e6, 0, MELT) }, fade = { value: l < 2 ? MELT : FADE }, coats = [kind.leaves && leafMaterial({ ...own, uRange: range, uFade: fade }, false), kind.wood && leafMaterial({ ...own, uRange: range, uFade: fade }, true)];
           const used = new Set<THREE.BufferGeometry>();
           crop.sets.push([0, 1].map((view) => Array.from({ length: COPIES }, () => {
             const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(mine.length * 8), 8, 1);
@@ -418,7 +419,7 @@ export class Flora {
     for (const c of this.crops) {
       const { start, at } = c, r = c.kind.reach;
       for (const l of L.lods) {
-        const lo = l ? r[l - 1] - MELT - L.slack : -1, hi = l < 2 ? r[l] + L.slack : 1e9, A = c.sets[l][0][copy], B = c.sets[l][1][copy], a_ = A.data, b_ = B.data;
+        const lo = l ? r[l - 1] - MELT - L.slack : -1, hi = l < 2 ? r[l] + L.slack : r[2] ? r[2] + L.slack : 1e9, A = c.sets[l][0][copy], B = c.sets[l][1][copy], a_ = A.data, b_ = B.data;
         let na = 0, nb = 0;
         for (let q = 0; q < n; q++) {
           const o = rank[q], a = start[id[o]] * 8, b = start[id[o] + 1] * 8, d = off[o];
@@ -524,6 +525,15 @@ function build<S extends Sheet>(s: S, f: (s: S, lod: number, v: number) => void,
 /** The same triangles, with room for other instances. */
 function share(g: THREE.InstancedBufferGeometry) { const q = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'aT', 'uv', 'aK']) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); return q; }
 
+/** The pictures of the leaves in their final form: colour with outline, and the bumps. */
+function pack(r: THREE.WebGLRenderer, press: Press, pics: THREE.Texture[]) {
+  const max = press.fine ? 4096 : 2048, both = merge(r, pics[0], pics[1]);
+  pics[2].flipY = false;
+  const nrm = press.texture(pics[2], max), col = press.drawn(both, max);
+  both.dispose();
+  for (const t of pics) forget(t);
+  return [col, nrm];
+}
 /** Colour and outline of the leaves in one picture. They are stored apart, so that no colour is lost under see-through pixels. */
 function merge(r: THREE.WebGLRenderer, c: THREE.Texture, a: THREE.Texture) {
   c.flipY = a.flipY = false;
@@ -539,7 +549,7 @@ function merge(r: THREE.WebGLRenderer, c: THREE.Texture, a: THREE.Texture) {
   r.setRenderTarget(was);
   q.material.dispose();
   q.geometry.dispose();
-  return rt.texture;
+  return rt;
 }
 /** Light from above in the first four layers, from below in the other four. */
 function air(g: Light, a: Float32Array) {

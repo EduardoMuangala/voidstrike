@@ -82,7 +82,7 @@ def speak(sp, line):
     x = sosfiltfilt(butter(2, 85, 'hp', fs=SR, output='sos'), x); x = peak(peak(x, 230, -2, .8), 3100, 2.5, .9); x = x / (np.percentile(np.abs(x), 99.5) + 1e-9) * .55; e = follow(x, .006, .12); x = x * np.where(e > .20, (.20 / np.maximum(e, 1e-6)) ** .45, 1); x = np.tanh(x * 1.25) / 1.25; m = min(240, len(x) // 4); x[:m] *= np.linspace(0, 1, m); x[-m:] *= np.linspace(1, 0, m); return x / (np.abs(x).max() + 1e-9) * .86 * level
 def handset(x, rng):
     """In the ear of the player: clear, but from somewhere else."""
-    ms = lambda t: int(t * SR / 1000); y = band(x, 260, 4300, 3); y = np.tanh(y * 1.9) / np.tanh(1.9); y = peak(y, 1900, 3, 1.1); y /= np.abs(y).max() + 1e-9; n = static(len(y) + ms(180), rng, 400, 4000); n /= n.std() + 1e-9; o = np.zeros(len(n)); o[ms(80):ms(80) + len(y)] = y * .80; o += n * .0065; k = band(np.r_[np.ones(3), np.zeros(ms(6))], 700, 3800, 1); o[ms(4):ms(4) + len(k)] += k * .22; o[-ms(60):-ms(60) + len(k)] += k * .18; m = ms(12); o[:m] *= np.linspace(0, 1, m); o[-m:] *= np.linspace(1, 0, m); return o
+    ms = lambda t: int(t * SR / 1000); y = band(x, 170, 7200, 2); y = np.tanh(y * 1.2) / np.tanh(1.2); y = peak(y, 2300, 2, .9); y /= np.abs(y).max() + 1e-9; n = static(len(y) + ms(180), rng, 400, 4000); n /= n.std() + 1e-9; o = np.zeros(len(n)); o[ms(80):ms(80) + len(y)] = y * .82; o += n * .003; k = band(np.r_[np.ones(3), np.zeros(ms(6))], 700, 3800, 1); o[ms(4):ms(4) + len(k)] += k * .22; o[-ms(60):-ms(60) + len(k)] += k * .18; m = ms(12); o[:m] *= np.linspace(0, 1, m); o[-m:] *= np.linspace(1, 0, m); return o
 def record(sp, line, kind, rng):
     x = speak(sp, line); return handset(x, rng) if kind == 'ouvido' else x
 

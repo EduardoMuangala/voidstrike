@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from './detail';
 import { BAND, HOLE, MID, MID_ONLY, RIM, sight } from './sight';
-import { SHADOW } from './surface';
+import { RICH, SHADOW } from './surface';
 
 export const NEAR = 0.03, FAR = 9000;
 
@@ -106,7 +106,7 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat; uniform vec4 fog; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat; uniform vec4 fog; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
@@ -120,7 +120,8 @@ export class Lens {
         float n = ( n0.z - .5 ) * ${BAND}, z = textureLod( d, at( c, n ), 0. ).r;
         // fringes belong to the border of a cheap lens and sharpness to its middle, so no pixel pays for both
         vec2 mv = mv0 * ( z < .93 ? .12 : 1. ), ca = e * max( r2 - .08, 0. ) * .0147, mp = mv * res; float m2 = dot( mp, mp ); vec3 s;
-        if ( m2 > 2.2 ) {
+        if ( rich < .5 ) s = textureLod( t, at( c, n ), 0. ).rgb;
+        else if ( m2 > 2.2 ) {
           // blur along the camera's own movement
           s = vec3( 0. );
           for ( int i = 0; i < 4; i++ ) { vec2 q = c + mv * ( ( float( i ) + n0.w ) * .25 - .5 ); vec3 x = textureLod( t, at( q + ca, n ), 0. ).rgb, y = textureLod( t, at( q - ca, n ), 0. ).rgb; s += vec3( x.r, .5 * ( x.g + y.g ), y.b ); }
@@ -135,7 +136,7 @@ export class Lens {
           }
         }
         float lz = linear( z ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
-        s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
+        if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 ) * ex;
         s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
         s = mix( vec3( y ), s, sat ); s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
@@ -153,7 +154,7 @@ export class Lens {
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, sat: 0.8, fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
       `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ); return p * ( tan( r * .98 ) / tan( .98 ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
@@ -269,9 +270,12 @@ export class Lens {
     s.col.value.set(this.sun.color.r, this.sun.color.g, this.sun.color.b).multiplyScalar(this.sun.intensity);
     s.dir.value.copy(this.sun.position).sub(this.sun.target.position).normalize();
     s.time.value = time;
-    this.pass(this.shaft, this.vol);
-    this.soft.uniforms.t.value = this.vol.texture;
-    this.pass(this.soft, this.vol2);
+    this.out.uniforms.rich.value = RICH.value;
+    if (RICH.value) {
+      this.pass(this.shaft, this.vol);
+      this.soft.uniforms.t.value = this.vol.texture;
+      this.pass(this.soft, this.vol2);
+    }
 
     this.pass(this.first_, this.mips[0]);
     for (let i = 1; i < this.mips.length; i++) {

@@ -4,6 +4,9 @@ export interface Prompt { key: string; label: string; /** 0..1 while the key is 
 export interface Goal { text: string; done: boolean; extra?: boolean }
 export interface Mark { p: THREE.Vector3; text: string; kind: 'target' | 'thing' | 'exit' | 'task' | 'way' }
 
+/** Starts a recording: how many seconds it takes, 0 when there is none, and its words in the language in which it is heard. */
+export type Play = () => [number, string];
+
 const el = (cls: string, to: HTMLElement, tag = 'div') => { const e = document.createElement(tag); e.className = cls; to.append(e); return e; };
 const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
 const show = (e: HTMLElement, on: boolean) => { if (e.hidden === on) e.hidden = !on; };
@@ -36,7 +39,7 @@ export class Hud {
   private stampT = 0;
   private badgeSig = '';
   private pool: HTMLElement[] = [];
-  private queue: { who: string; text: string; s: number; play?: () => number }[] = [];
+  private queue: { who: string; text: string; s: number; play?: Play }[] = [];
   private left = 0;
   private goalT = 0;
   private osdT = 0;
@@ -59,7 +62,7 @@ export class Hud {
   }
 
   /** Queues a line; `play` starts its recording and says how long that is. `now` drops whatever was waiting. */
-  say(who: string, text: string, s = 1.4 + text.length * 0.055, now = false, play?: () => number) {
+  say(who: string, text: string, s = 1.4 + text.length * 0.055, now = false, play?: Play) {
     if (now) { this.queue.length = 0; this.left = 0; }
     this.queue.push({ who, text, s, play });
   }
@@ -165,10 +168,10 @@ export class Hud {
     if (air >= 0) this.air.style.setProperty('--k', String(air));
     if ((this.left -= dt) <= 0) {
       const q = this.queue.shift();
-      const len = q?.play?.() ?? 0;
+      const [len, words] = q?.play?.() ?? [0, ''];
       this.left = q ? (len ? len + 0.35 : q.s) : 0;
       this.loud = len > 0;
-      if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
+      if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, len > 0 ? words : q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');

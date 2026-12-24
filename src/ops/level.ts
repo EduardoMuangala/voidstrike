@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Flora, type FloraData } from './flora';
-import { Parts, still } from './sight';
-import { GRIME, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
+import { forget, type Press } from './press';
+import { Parts, lean, still, type Piece } from './sight';
+import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
 export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
@@ -66,16 +67,35 @@ interface LevelData {
   walk?: number[][];
   /** Sunlight beyond the shadow maps, 0..1. */
   beyond?: number;
+  /** A meadow after the rains. */
+  lush?: boolean;
 }
 const NONE: Collider[] = [];
 export interface RayHit { t: number; n: THREE.Vector3; mat: string }
 
 /** Layers that only the shadow maps see: the building, and what moves in it. */
 export const SHADE = 2, MOVING = 3;
+/** Metres from the player within which whatever moves throws a shadow. */
+export const CAST = 17;
 /** Leaves only shade; nothing but the sun's own shadow map draws them there. */
 export const SHADE_LEAVES = 5;
+/** Whatever only the sun may see: the player, as others see him. */
+export const GHOST = 6;
 /** Side of the squares into which colliders are sorted, and of the pieces a big place is drawn in. */
 const BUCKET = 2, CHUNK = 18;
+/** Kinds of things by their size: the radius up to which one is of that kind, and how far away it can still be told from nothing. */
+const SIZES = [[0.16, 40], [0.5, 110], [1.6, 240], [Infinity, Infinity]];
+/** For every triangle the radius of the thing it belongs to: all that hangs together. */
+function bulk(P: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, I: THREE.BufferAttribute) {
+  const n = P.count, up = new Int32Array(n), seen = new Map<number, number>(), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  // corners at the same place are the same corner, whatever their colour or direction
+  for (let i = 0; i < n; i++) { const k = Math.imul(Math.round(P.getX(i) * 50), 73856093) ^ Math.imul(Math.round(P.getY(i) * 50), 19349663) ^ Math.imul(Math.round(P.getZ(i) * 50), 83492791), was = seen.get(k); up[i] = was ?? i; if (was === undefined) seen.set(k, i); }
+  for (let i = 0; i < I.count; i += 3) { const a = root(I.getX(i)); up[root(I.getX(i + 1))] = a; up[root(I.getX(i + 2))] = a; }
+  const lo = new Float32Array(n * 3).fill(1e9), hi = new Float32Array(n * 3).fill(-1e9), out = new Float32Array(I.count / 3);
+  for (let i = 0; i < n; i++) { const r = root(i) * 3; for (let a = 0; a < 3; a++) { const v = a === 0 ? P.getX(i) : a === 1 ? P.getY(i) : P.getZ(i); if (v < lo[r + a]) lo[r + a] = v; if (v > hi[r + a]) hi[r + a] = v; } }
+  for (let t = 0; t < out.length; t++) { const r = root(I.getX(t * 3)) * 3; out[t] = Math.hypot(hi[r] - lo[r], hi[r + 1] - lo[r + 1], hi[r + 2] - lo[r + 2]) / 2; }
+  return out;
+}
 export const words = (t: string) => new Uint16Array(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer);
 const unpack = (t: string) => Float32Array.from(words(t), (v) => v / 500);
 
@@ -110,7 +130,13 @@ export class Level {
   private grid!: Uint8Array;
   /** Double precision: rounded costs would look like improvements and start the search all over. */
   private cost?: Float64Array;
-  private done?: Uint8Array;
+  private done?: Uint32Array;
+  private met?: Uint32Array;
+  private search = 0;
+  /** Which stretch of connected ground a square belongs to, from 1. */
+  private lands: Uint16Array | null = null;
+  /** Something has been put somewhere, or taken away, since that was found out. */
+  private moved = false;
   private from?: Int32Array;
   private lit!: Uint8Array;
   /** Is the electricity on? */
@@ -135,7 +161,7 @@ export class Level {
   private envs = { value: [] as THREE.Texture[] };
   private maps!: LevelMaps;
 
-  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, base: string, name: string) {
+  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, press: Press, base: string, name: string) {
     const im = new THREE.ImageLoader(), tl = new THREE.TextureLoader(), dir = `${base}maps/${name}/`;
     const data = await fetch(dir + 'level.json').then((q) => q.json() as Promise<LevelData>);
     const T = data.tiles;
@@ -150,28 +176,32 @@ export class Level {
     this.cell = data.cell ?? 0.25;
     if (G) {
       this.high = Float32Array.from(words(G.data), (v) => G.low + v * G.unit);
-      const splat = land.at(-1)!;
-      this.grounds = { on: land[0], off: G.night ? land[1] : land[0], splat };
-      for (const t of new Set(land)) { t.flipY = false; t.channel = 1; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (t !== splat) t.colorSpace = THREE.SRGBColorSpace; r.initTexture(t); }
+      // the plan on paper is drawn from the picture itself, so that one stays
+      this.paper = land.at(-1)!.image as CanvasImageSource;
+      const pack = land.map((t, i) => { t.flipY = false; t.channel = 1; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (i < land.length - 1) t.colorSpace = THREE.SRGBColorSpace; return press.texture(t, 2048); });
+      this.grounds = { on: pack[0], off: G.night ? pack[1] : pack[0], splat: pack.at(-1)! };
     }
-    for (const t of [on, off]) {
+    const [lit, dark] = [on, off].map((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.flipY = false;
       t.channel = 1;
       t.generateMipmaps = false;
       t.minFilter = THREE.LinearFilter;
-      r.initTexture(t);
-    }
-    this.maps2 = { on, off };
+      const q = press.texture(t, 4096);
+      forget(t);
+      return q;
+    });
+    this.maps2 = { on: lit, off: dark };
     this.probes = [data.probes].flat().map((p) => { const on = unpack(p.lit); return { o: p.origin, s: p.step, d: p.dim, ys: p.ys ?? Array.from({ length: p.dim[1] }, (_, i) => p.origin[1] + i * p.step[1]), on, off: p.dark ? unpack(p.dark) : on }; });
-    this.weave = new THREE.Texture(tiles[T.length + T.indexOf('fabric')]);
-    this.weave.wrapS = this.weave.wrapT = THREE.RepeatWrapping;
-    this.weave.needsUpdate = true;
-    const mat = levelMaterial(on, data.scale, this.maps = {
-      color: stack(r, [...tiles.slice(0, T.length), plain('#fff')], true),
-      bump: stack(r, [...tiles.slice(T.length), plain('rgb(128,128,255)')], false),
+    const cloth = new THREE.Texture(tiles[T.length + T.indexOf('fabric')]);
+    cloth.wrapS = cloth.wrapT = THREE.RepeatWrapping;
+    this.weave = press.texture(cloth, 512);
+    const mat = levelMaterial(lit, data.scale, this.maps = {
+      color: stack(r, press, [...tiles.slice(0, T.length), plain('#fff')], true, press.fine ? 1024 : 512),
+      bump: stack(r, press, [...tiles.slice(T.length), plain('rgb(128,128,255)')], false, press.fine ? 1024 : 512),
       grime: grime(r), env: this.envs, power: this.bulbs, time: this.clock, beat: this.beat,
     });
+    for (const im of tiles) im.src = '';
     mat.shadowSide = THREE.FrontSide;
 
     const src: { m: THREE.Mesh; name: string }[] = [];
@@ -204,16 +234,20 @@ export class Level {
     const e = new THREE.Color().fromArray(data.sunE);
     this.sun.intensity = e.r;
     this.sun.color.setRGB(1, e.g / e.r, e.b / e.r);
-    if (G) this.terrain(r, G);
+    if (G) this.terrain(G);
     const [cx, cy, cz, sw, sh] = data.shadow, deep = Math.max(90, Math.hypot(sw, sh) * 1.25 + 50);
-    this.setShadow(this.sun, 4096, sh / sw > 0.6 ? 4096 : 2048, sw, sh, deep, SHADE);
+    // the more memory there is, the finer the edges of the shade
+    const fine = press.fine ? 3072 : 2048;
+    this.setShadow(r, this.sun, fine, sh / sw > 0.6 ? fine : fine / 2, sw, sh, deep, SHADE);
     this.sun.shadow.camera.layers.enable(SHADE_LEAVES);
     this.sun.target.position.set(cx, cy, cz);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, deep / 2);
     const m = this.big ? [15, 11] : [Math.min(sw, 22), Math.min(sh, 14)];
-    this.setShadow(this.movers, 2048, 2048, m[0], m[1], 90, MOVING);
+    this.setShadow(r, this.movers, 1024, 1024, m[0], m[1], 90, MOVING);
+    this.movers.shadow.camera.layers.enable(GHOST);
     this.follow(this.sun.target.position);
-    if (data.flora) this.flora = new Flora(data.flora, leaves, r, this, this.maps, this.probes[0]);
+    if (data.flora) this.flora = new Flora(data.flora, leaves, r, press, this, this.maps, this.probes[0]);
+    press.finish();
     if (this.flora) this.group.add(this.flora.group);
     // where someone standing would touch the sun; out in the open that is nearly everywhere
     this.lit = new Uint8Array(this.big ? 0 : GW * GH);
@@ -229,13 +263,14 @@ export class Level {
   }
   /** Too large to draw or to search as one piece. */
   get big() { return !!this.data.ground; }
-  private setShadow(l: THREE.DirectionalLight, w: number, h: number, sw: number, sh: number, deep: number, layer: number) {
+  private setShadow(r: THREE.WebGLRenderer, l: THREE.DirectionalLight, w: number, h: number, sw: number, sh: number, deep: number, layer: number) {
     l.castShadow = true;
     const s = l.shadow, c = s.camera;
     c.left = -sw; c.right = sw; c.top = sh; c.bottom = -sh; c.near = 1; c.far = deep;
     c.layers.set(layer);
-    s.mapSize.set(w, h);
-    s.bias = -0.051 / deep;
+    depthOnly(r, s, w, h);
+    // as much as the ground falls away under one pixel of the map while the sun is low
+    s.bias = -Math.max(0.051, (1.8 * 2 * sw) / w) / deep;
     s.normalBias = 0.02;
     s.radius = this.big && l === this.sun ? 1.7 : (w / 1600) * (13 / sw); // about 2 cm of soft edge, as from a real window
     s.autoUpdate = false;
@@ -271,53 +306,87 @@ export class Level {
     return c;
   }
 
-  /** The bare ground of a big place, in square pieces. */
-  private terrain(r: THREE.WebGLRenderer, G: GroundData) {
-    const g = this.grounds!, X = (G.nx - 1) * G.step, Z = (G.nz - 1) * G.step, H = this.high!;
-    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? [], this.data.dry, !!this.data.road));
-    void r;
-    const n = Math.round(CHUNK / G.step), e = G.step;
-    const steep = !!this.data.road;
+  /**
+   * The bare ground of a big place, in square pieces. Each has coarser versions for when it is far away. They never lie higher
+   * than the real ground, so that no road drowns in them, and their borders hang down, so that no gap shows between two pieces.
+   */
+  private terrain(G: GroundData) {
+    const g = this.grounds!, X = (G.nx - 1) * G.step, Z = (G.nz - 1) * G.step, H = this.high!, steep = !!this.data.road, e = G.step, n = Math.round(CHUNK / e);
+    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? [], this.data.dry, steep, this.data.lush));
     const h = (i: number, j: number) => H[Math.min(G.nz - 1, Math.max(0, j)) * G.nx + Math.min(G.nx - 1, Math.max(0, i))];
-    const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], lists: number[][] = [], balls: THREE.Sphere[] = [], v = new THREE.Vector3(), box = new THREE.Box3();
-    for (let cj = 0; cj < G.nz - 1; cj += n) for (let ci = 0; ci < G.nx - 1; ci += n) {
-      const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), I: number[] = [], at = P.length / 3;
-      box.makeEmpty();
-      for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
-        const x = G.x + (ci + i) * e, z = G.z + (cj + j) * e, y = h(ci + i, cj + j);
-        P.push(x, y, z);
-        box.expandByPoint(v.set(x, y, z));
-        v.set(h(ci + i - 1, cj + j) - h(ci + i + 1, cj + j), 2 * e, h(ci + i, cj + j - 1) - h(ci + i, cj + j + 1)).normalize();
-        N.push(v.x, v.y, v.z);
-        U.push((x - G.x) / X, (z - G.z) / Z);
-        Z0.push(this.reflects(x, z));
-        if (i < w && j < d) { const a = at + j * (w + 1) + i, b = a + w + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
-      }
-      lists.push(I);
-      balls.push(box.getBoundingSphere(new THREE.Sphere()));
-    }
-    const lay = () => {
-      const q = new THREE.BufferGeometry();
-      for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv1', U, 2], ['aZone', Z0, 1]] as [string, number[], number][]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
-      const m = new Parts(q, mat, lists, balls).mesh;
-      m.receiveShadow = true;
-      m.renderOrder = 2;
-      this.group.add(m);
+    const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], pieces: Piece[] = [], v = new THREE.Vector3(), box = new THREE.Box3();
+    const put = (i: number, j: number, y: number, s: number) => {
+      const x = G.x + i * e, z = G.z + j * e;
+      P.push(x, y, z);
+      v.set(h(i - s, j) - h(i + s, j), 2 * s * e, h(i, j - s) - h(i, j + s)).normalize();
+      N.push(v.x, v.y, v.z);
+      U.push((x - G.x) / X, (z - G.z) / Z);
+      Z0.push(this.reflects(x, z));
+      return P.length / 3 - 1;
     };
-    if (!steep) return lay();
-    // the edge hangs down a little, so that no light shows where other land begins
-    const I: number[] = [];
-    box.makeEmpty();
-    const rim = (list: [number, number][]) => list.forEach(([i, j], k) => {
-      const x = G.x + i * e, z = G.z + j * e, y = h(i, j), at = P.length / 3;
-      for (const d of [0, 5]) { P.push(x, y - d, z); box.expandByPoint(v.set(x, y - d, z)); N.push(0, 1, 0); U.push((x - G.x) / X, (z - G.z) / Z); Z0.push(0); }
-      if (k) I.push(at - 2, at - 1, at, at, at - 1, at + 1, at - 2, at, at - 1, at, at + 1, at - 1);
-    });
-    for (const j of [0, G.nz - 1]) rim(Array.from({ length: G.nx }, (_, i) => [i, j]));
-    for (const i of [0, G.nx - 1]) rim(Array.from({ length: G.nz }, (_, j) => [i, j]));
-    lists.push(I);
-    balls.push(box.getBoundingSphere(new THREE.Sphere()));
-    lay();
+    for (let cj = 0; cj < G.nz - 1; cj += n) for (let ci = 0; ci < G.nx - 1; ci += n) {
+      const w = Math.min(n, G.nx - 1 - ci), d = Math.min(n, G.nz - 1 - cj), made: { list: number[]; from: number }[] = [];
+      box.makeEmpty();
+      for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) box.expandByPoint(v.set(G.x + (ci + i) * e, h(ci + i, cj + j), G.z + (cj + j) * e));
+      for (const s of [1, 2, 4]) {
+        const lines = (k: number) => { const q: number[] = []; for (let i = 0; i < k; i += s) q.push(i); q.push(k); return q; }, A = lines(w), B = lines(d), low = B.map((b) => A.map((a) => h(ci + a, cj + b)));
+        let off = 0;
+        const err: number[] = [];
+        // how far this version lies above the ground anywhere, so that it can be sunk by as much
+        if (s > 1) {
+          const y = low.map((r) => r.slice());
+          for (let b = 0; b < B.length - 1; b++) for (let a = 0; a < A.length - 1; a++) {
+            let over = 0;
+            for (let j = B[b]; j <= B[b + 1]; j++) for (let i = A[a]; i <= A[a + 1]; i++) {
+              const p = (i - A[a]) / (A[a + 1] - A[a]), q = (j - B[b]) / (B[b + 1] - B[b]), k = q > p ? y[b][a] + (y[b + 1][a] - y[b][a]) * q + (y[b + 1][a + 1] - y[b + 1][a]) * p : y[b][a] + (y[b][a + 1] - y[b][a]) * p + (y[b + 1][a + 1] - y[b][a + 1]) * q, f = k - h(ci + i, cj + j);
+              over = Math.max(over, f);
+            }
+            for (const [c, r] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) low[r][c] = Math.min(low[r][c], y[r][c] - over);
+          }
+          // the error that is left once it has been sunk
+          off = 0;
+          for (let b = 0; b < B.length - 1; b++) for (let a = 0; a < A.length - 1; a++) for (let j = B[b]; j <= B[b + 1]; j++) for (let i = A[a]; i <= A[a + 1]; i++) {
+            const p = (i - A[a]) / (A[a + 1] - A[a]), q = (j - B[b]) / (B[b + 1] - B[b]), k = q > p ? low[b][a] + (low[b + 1][a] - low[b][a]) * q + (low[b + 1][a + 1] - low[b + 1][a]) * p : low[b][a] + (low[b][a + 1] - low[b][a]) * p + (low[b + 1][a + 1] - low[b][a + 1]) * q;
+            err.push(h(ci + i, cj + j) - k);
+          }
+          // a single sharp stone does not count
+          err.sort((x, y) => x - y);
+          off = err[Math.floor(err.length * 0.97)];
+        }
+        const list: number[] = [], id = B.map((b, r) => A.map((a, c) => put(ci + a, cj + b, low[r][c], s)));
+        for (let r = 0; r < B.length - 1; r++) for (let c = 0; c < A.length - 1; c++) { const a = id[r][c], b = id[r + 1][c], f = id[r + 1][c + 1]; list.push(a, b, f, a, f, id[r][c + 1]); }
+        const rim = (line: [number, number][]) => { let was: [number, number] | null = null; for (const [r, c] of line) { const top = id[r][c], foot = put(ci + A[c], cj + B[r], low[r][c] - 0.25 - s * 0.3, s); if (was) list.push(was[0], was[1], foot, was[0], foot, top); was = [top, foot]; } }, R = B.length - 1, C = A.length - 1;
+        rim(A.map((_, c) => [R, c])); rim(A.map((_, c) => [0, C - c])); rim(B.map((_, r) => [r, 0])); rim(B.map((_, r) => [R - r, C]));
+        // good enough once its error is two or three pixels, or anyway where the haze begins
+        const from = s > 1 ? [35, 50, 75, 110, 165, 250].find((k) => k >= off * 180 && k >= s * 17) ?? s * 125 : 0;
+        if (made.length && from <= made.at(-1)!.from) made.pop();
+        made.push({ list, from });
+      }
+      const ball = box.getBoundingSphere(new THREE.Sphere());
+      made.forEach((q, k) => pieces.push({ ...q, to: made[k + 1]?.from, ball }));
+    }
+    if (steep) {
+      // the edge hangs down a little, so that no light shows where other land begins
+      const I: number[] = [];
+      box.makeEmpty();
+      const rim = (list: [number, number][]) => list.forEach(([i, j], k) => {
+        const x = G.x + i * e, z = G.z + j * e, y = h(i, j), at = P.length / 3;
+        for (const d of [0, 5]) { P.push(x, y - d, z); box.expandByPoint(v.set(x, y - d, z)); N.push(0, 1, 0); U.push((x - G.x) / X, (z - G.z) / Z); Z0.push(0); }
+        if (k) I.push(at - 2, at - 1, at, at, at - 1, at + 1, at - 2, at, at - 1, at, at + 1, at - 1);
+      });
+      for (const j of [0, G.nz - 1]) rim(Array.from({ length: G.nx }, (_, i) => [i, j]));
+      for (const i of [0, G.nx - 1]) rim(Array.from({ length: G.nz }, (_, j) => [i, j]));
+      pieces.push({ list: I, ball: box.getBoundingSphere(new THREE.Sphere()) });
+    }
+    const q = new THREE.BufferGeometry();
+    q.setAttribute('position', lean(new THREE.Float32BufferAttribute(P, 3)));
+    q.setAttribute('normal', lean(new THREE.BufferAttribute(Int8Array.from({ length: (N.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 0 : Math.round(N[(i >> 2) * 3 + (i % 4)] * 127))), 4, true)));
+    q.setAttribute('uv1', lean(new THREE.BufferAttribute(Uint16Array.from(U, (v) => v * 65535 + 0.5), 2, true)));
+    q.setAttribute('aZone', lean(new THREE.BufferAttribute(Uint8Array.from({ length: Z0.length * 4 }, (_, i) => (i % 4 ? 0 : Z0[i >> 2])), 4)));
+    const m = new Parts(q, mat, pieces).mesh;
+    m.receiveShadow = true;
+    m.renderOrder = 2;
+    this.group.add(m);
   }
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
@@ -332,33 +401,39 @@ export class Level {
       }
       return { g, name, from, tri };
     });
-    const n = parts.reduce((k, { from }) => k + from.length, 0), f = (k: number) => new Float32Array(n * k);
-    const pos = f(3), nor = f(3), uv = f(2), uv1 = f(2), tan = f(3), bit = f(3), gr = f(2), am = f(4), col = f(4);
-    const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], keys = new Map<string, number>();
-    // the view beyond the edge of the place is few large pieces, and throws no shadow on it
+    const n = parts.reduce((k, { from }) => k + from.length, 0), f = (k: number) => new Float32Array(n * k), half = THREE.DataUtils.toHalfFloat;
+    // only as many bits as each number deserves: this goes past the card for every picture
+    const pos = f(3), nor = new Int8Array(n * 4), uv = f(2), uv1 = new Uint16Array(n * 2), tan = f(3), bit = f(3), gr = f(2), am = new Uint8Array(n * 4), col = new Uint16Array(n * 4);
+    // a piece for every square of the place and every size of thing in it: what is small need only be drawn from near by
+    const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], reach: number[] = [], keys = new Map<string, number>();
+    // the view beyond the edge of the place comes in larger squares, and throws no shadow on it
     const [ex0, ex1, ez0, ez1] = this.data.inside, near_ = this.data.walk ?? [[ex0, ex1, ez0, ez1]], away = (x: number, z: number) => this.big && !near_.some((w) => x > w[0] - 9 && x < w[1] + 9 && z > w[2] - 9 && z < w[3] + 9);
-    const piece = (x: number, z: number) => { const k = !this.big ? '' : away(x, z) ? `f${+(x > ex1)}${+(z > 0)}` : `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`; if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); } return keys.get(k)!; };
+    const piece = (x: number, z: number, size: number) => {
+      const f = away(x, z), o = Math.hypot(x - (ex0 + ex1) / 2, z - (ez0 + ez1) / 2), c = !f ? CHUNK : o < 420 ? 48 : o < 1500 ? 300 : 4000, k = this.big ? `${+f}${size} ${c} ${Math.floor(x / c)},${Math.floor(z / c)}` : '';
+      if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); reach.push(this.big ? (size < 3 && !f && this.indoors(x, z) ? 0.6 : 1) * SIZES[size][1] : Infinity); }
+      return keys.get(k)!;
+    };
     const A = new THREE.Vector3(), B = new THREE.Vector3();
     let at = 0;
     for (const { g, name, from, tri } of parts) {
       const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, L = g.attributes.uv1;
-      const [k, metal, rough, kind, cr, cg, cb] = this.data.materials[name];
+      const [k, metal, rough, kind, cr, cg, cb] = this.data.materials[name], sizes = this.big ? bulk(P, g.index!) : null;
       for (let e = 0; e < from.length; e++) {
         const i = from[e] >> 3, j = at + e, x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
         pos.set([x, y, z], j * 3);
-        nor.set([N.getX(i), N.getY(i), N.getZ(i)], j * 3);
+        nor.set([N.getX(i) * 127, N.getY(i) * 127, N.getZ(i) * 127], j * 4);
         uv.set([U.getX(i), -U.getY(i)], j * 2); // the tiles are stored top row first
-        uv1.set([L.getX(i), L.getY(i)], j * 2);
+        uv1.set([L.getX(i) * 65535 + 0.5, L.getY(i) * 65535 + 0.5], j * 2);
         const [u, v, w] = nx >= ny && nx >= nz ? [z, y, x] : nz >= ny ? [x, y, z] : [x, z, y];
         // land has no sides to unfold it from, so it is seen along a slanted line
         if (kind === 5) gr.set([(x + y * 0.5) / GRIME, (z + y * 0.8) / GRIME], j * 2);
         else gr.set([u / GRIME + Math.round(w * 8) * 0.377, v / GRIME], j * 2);
-        am.set([k < 0 ? this.data.tiles.length : k, metal, rough, kind], j * 4);
-        col.set([cr, cg, cb, from[e] & 7], j * 4);
+        am.set([k < 0 ? this.data.tiles.length : k, metal * 255 + 0.5, rough * 255 + 0.5, kind], j * 4);
+        col.set([half(cr), half(cg), half(cb), half(from[e] & 7)], j * 4);
       }
       for (let i = 0; i < tri.length; i += 3) {
         const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 3);
-        const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, c = piece(cx, cz);
+        const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, r = sizes ? sizes[i / 3] : 9, c = piece(cx, cz, kind === 2 || kind > 5.5 ? 3 : SIZES.findIndex((z) => r <= z[0]));
         all[c].push(...t);
         if (name !== 'paper' && kind !== 3 && !away(cx, cz)) cast[c].push(...t);
         if (kind !== 3) bare_[c].push(...t);
@@ -371,19 +446,19 @@ export class Level {
       }
       at += from.length;
     }
-    for (const a of [tan, bit]) for (let i = 0; i < a.length; i += 3) { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; a[i] /= l; a[i + 1] /= l; a[i + 2] /= l; }
-    const attr: Record<string, THREE.BufferAttribute> = {};
-    for (const [k, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['aTan', tan, 3], ['aBit', bit, 3], ['aGr', gr, 2], ['aMat', am, 4], ['aCol', col, 4]] as [string, Float32Array, number][]) attr[k] = new THREE.BufferAttribute(a, s);
+    const [tan8, bit8] = [tan, bit].map((a) => { const q = new Int8Array(n * 4); for (let i = 0, o = 0; i < a.length; i += 3, o += 4) { const l = 127 / (Math.hypot(a[i], a[i + 1], a[i + 2]) || 1); q[o] = Math.round(a[i] * l); q[o + 1] = Math.round(a[i + 1] * l); q[o + 2] = Math.round(a[i + 2] * l); } return q; });
+    const attr: Record<string, THREE.BufferAttribute> = { position: lean(new THREE.BufferAttribute(pos, 3)), normal: lean(new THREE.BufferAttribute(nor, 4, true)), uv: lean(new THREE.BufferAttribute(uv, 2)), uv1: lean(new THREE.BufferAttribute(uv1, 2, true)), aTan: lean(new THREE.BufferAttribute(tan8, 4, true)), aBit: lean(new THREE.BufferAttribute(bit8, 4, true)), aGr: lean(new THREE.BufferAttribute(gr, 2)), aMat: lean(new THREE.BufferAttribute(am, 4)), aCol: lean(new THREE.Float16BufferAttribute(col, 4)) };
     const thin = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), dull = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
-    const box = new THREE.Box3(), balls = all.map((list) => { box.makeEmpty(); for (const k of list) box.expandByPoint(A.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); return box.getBoundingSphere(new THREE.Sphere()); });
+    const bounds = pos, box = new THREE.Box3(), balls = all.map((list) => { box.makeEmpty(); for (const k of list) box.expandByPoint(A.set(bounds[k * 3], bounds[k * 3 + 1], bounds[k * 3 + 2])); return box.getBoundingSphere(new THREE.Sphere()); });
     const geo = (names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); return q; };
-    const mesh = new Parts(geo(), mat, all, balls).mesh;
+    const parts_ = (lists: number[][], to: (i: number) => number): Piece[] => lists.map((list, i) => ({ list, ball: balls[i], to: to(i) }));
+    const mesh = new Parts(geo(), mat, parts_(all, (i) => reach[i])).mesh;
     mesh.receiveShadow = true;
     mesh.renderOrder = 1;
-    // only its depth, first of all: whatever a wall hides is then never shaded
-    const depth = new Parts(geo(['position']), thin, bare_, balls).mesh;
+    // only the depth of what is large and near, first of all: whatever a wall hides is then never shaded
+    const depth = new Parts(geo(['position']), thin, parts_(bare_.map((l, i) => (reach[i] === Infinity ? l : [])), () => (this.big ? 75 : Infinity))).mesh;
     depth.renderOrder = -4;
-    const shade = new Parts(geo(['position']), dull, cast, balls).mesh;
+    const shade = new Parts(geo(['position']), dull, parts_(cast, () => Infinity)).mesh;
     shade.castShadow = true;
     shade.layers.set(SHADE);
     this.group.add(mesh, depth, shade);
@@ -430,7 +505,8 @@ export class Level {
   get eyes() { return this.data.eyes; }
   get roofs() { return this.data.roofs ?? []; }
   /** The picture that says what covers the ground. */
-  get mapped() { return this.grounds?.splat.image as CanvasImageSource | undefined; }
+  get mapped() { return this.paper ?? undefined; }
+  private paper: CanvasImageSource | null = null;
   get heavy() { return this.data.heavy; }
   get fog() { return this.data.fog ?? [0, 0, 0, 0]; }
   get reach() { return this.data.reach ?? 16; }
@@ -489,7 +565,7 @@ export class Level {
           k = mix( k, mist * vec3( .92, .96, 1.08 ), smoothstep( .012, -.03, y ) * smoothstep( .75, .45, t ) );`][this.data.backdrop] + `
           gl_FragColor = vec4( k, 1. ); }`,
     });
-    const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m);
+    const o = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 10), m);
     o.frustumCulled = false;
     o.renderOrder = 10; // last, so only what the windows show is painted
     return o;
@@ -676,6 +752,7 @@ export class Level {
   /** Works out again where one can walk, after something heavy came down near p. */
   refit(p: THREE.Vector3, r: number) {
     this.known.clear();
+    this.moved = true;
     const c = this.cell, i0 = Math.max(0, Math.floor((p.x - r - this.gx) / c)), i1 = Math.min(this.gw - 1, Math.floor((p.x + r - this.gx) / c)), j0 = Math.max(0, Math.floor((p.z - r - this.gz) / c)), j1 = Math.min(this.gh - 1, Math.floor((p.z + r - this.gz) / c));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.grid[j * this.gw + i] = this.blocked(this.gx + (i + 0.5) * c, this.gz + (j + 0.5) * c, 0.3) ? 1 : 0;
   }
@@ -727,20 +804,48 @@ export class Level {
     return way;
   }
   private known = new Map<string, THREE.Vector3[]>();
+  /** Finds out which places can be reached from which. */
+  private survey() {
+    const { gw: GW, gh: GH, rise: Y, grid } = this, climb = this.cell * 1.05 + 0.06, land = new Uint16Array(GW * GH), list = new Int32Array(GW * GH);
+    let id = 0;
+    for (let at = 0; at < land.length; at++) {
+      if (grid[at] || land[at]) continue;
+      id = Math.min(65535, id + 1);
+      let n = 0, m = 0;
+      list[m++] = at;
+      land[at] = id;
+      while (n < m) {
+        const k = list[n++], x = k % GW, y = (k / GW) | 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          if ((!di && !dj) || x + di < 0 || y + dj < 0 || x + di >= GW || y + dj >= GH) continue;
+          const q = k + dj * GW + di;
+          if (land[q] || grid[q] || grid[k + di] || grid[k + dj * GW] || (Y && Math.abs(Y[q] - Y[k]) > climb)) continue;
+          land[q] = id;
+          list[m++] = q;
+        }
+      }
+    }
+    return land;
+  }
   private seek(a: THREE.Vector3, b: THREE.Vector3, toll?: (x: number, z: number) => number): THREE.Vector3[] {
     const { gx: GX, gz: GZ, gw: GW, gh: GH, cell: CELL, rise: Y, brink: B } = this, climb = CELL * 1.05 + 0.06;
-    const cell = (v: THREE.Vector3) => {
+    const cell = (v: THREE.Vector3, land = 0) => {
       const i = Math.floor((v.x - GX) / CELL), j = Math.floor((v.z - GZ) / CELL);
       for (let r = 0; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const x = i + di, y = j + dj;
-        if (x >= 0 && y >= 0 && x < GW && y < GH && !this.grid[y * GW + x]) return y * GW + x;
+        if (x >= 0 && y >= 0 && x < GW && y < GH && !this.grid[y * GW + x] && (!land || this.lands![y * GW + x] === land)) return y * GW + x;
       }
       return -1;
     };
-    const s = cell(a), g = cell(b);
-    if (s < 0 || g < 0) return [];
-    const cost = (this.cost ??= new Float64Array(GW * GH)).fill(Infinity), from = (this.from ??= new Int32Array(GW * GH)).fill(-1);
+    // whoever cannot be reached is not looked for all over the map: that took longer than everything else together
+    this.lands ??= this.survey();
+    const s = cell(a);
+    if (s < 0) return [];
+    const g = cell(b, this.lands[s]), again = () => { this.moved = false; this.lands = this.survey(); return this.seek(a, b, toll); };
+    if (g < 0) return this.moved ? again() : [];
+    // marks of earlier searches are recognised by their number, so nothing has to be wiped first
+    const now = ++this.search, met = (this.met ??= new Uint32Array(GW * GH)), cost = (this.cost ??= new Float64Array(GW * GH)), from = (this.from ??= new Int32Array(GW * GH));
     // a detour does not have to be the best one, so its search leans towards the goal and ends sooner
     const gi = g % GW, gj = (g / GW) | 0, eager = toll ? 1.7 : this.big ? 1.25 : 1.04;
     const h = (n: number) => { const x = (n % GW) - gi, y = ((n / GW) | 0) - gj; return Math.sqrt(x * x + y * y) * eager; };
@@ -759,23 +864,27 @@ export class Level {
       }
       return v;
     };
-    const done = (this.done ??= new Uint8Array(GW * GH)).fill(0);
+    const done = (this.done ??= new Uint32Array(GW * GH));
     push(h(s), s);
     cost[s] = 0;
+    from[s] = -1;
+    met[s] = now;
+    let found = false;
     while (key.length) {
       const n = pop();
-      if (n === g) break;
-      if (done[n]) continue;
-      done[n] = 1;
+      if (n === g) { found = true; break; }
+      if (done[n] === now) continue;
+      done[n] = now;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const k = n + dj * GW + di;
-        if (k < 0 || k >= GW * GH || k === n || done[k] || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
+        if (k < 0 || k >= GW * GH || k === n || done[k] === now || this.grid[k] || this.grid[n + di] || this.grid[n + dj * GW]) continue;
         if (Y && Math.abs(Y[k] - Y[n]) > climb) continue;
         const c = cost[n] + (di && dj ? 1.414 : 1) + (B?.[k] ? 3 : 0) + (toll ? toll(GX + ((k % GW) + 0.5) * CELL, GZ + (((k / GW) | 0) + 0.5) * CELL) : 0);
-        if (c < cost[k]) { cost[k] = c; from[k] = n; push(c + h(k), k); }
+        if (met[k] !== now || c < cost[k]) { met[k] = now; cost[k] = c; from[k] = n; push(c + h(k), k); }
       }
     }
-    if (from[g] < 0) return [];
+    if (!found && this.moved) return again();
+    if (!found || g === s) return [];
     const pts: number[] = [];
     for (let n = g; n >= 0; n = from[n]) pts.push(n);
     pts.reverse();

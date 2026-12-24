@@ -133,18 +133,18 @@ export class Drive {
     const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.6, 5.4) }), disc = new THREE.CircleGeometry(0.11, 14);
     this.trucks = def.trucks.map((s, i) => { const o = parts.truck(); for (const x of [-0.84, 0.84]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 1.32, 3.67); o.add(l); this.lamps.push(l); } o.add(under(3.2, 9)); this.group.add(o); return { o, s, v: 7.4 + (i % 3) * 0.9, d: 1.85, stop: 0, horn: 0 }; });
     if (def.oxen) for (let i = 0; i < 3; i++) { const o = parts.ox(i); o.add(under(1.2, 2.9)); this.group.add(o); this.oxen.push({ o, s: def.oxen.at + [0, 2.6, -1.8][i], d: [-2.3, 0.2, 2.2][i], to: [-2.3, 0.2, 2.2][i], ph: i * 2 }); }
-    for (const x of [-0.66, 0.66]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 0.93, 2.36); parts.car.add(l); this.eyes.push(l); }
+    for (const x of [-0.66, 0.66]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 0.93, 2.36); l.userData.own = true; parts.car.add(l); this.eyes.push(l); }
     // the pole is painted in red and white and turns on its post
-    const g = new THREE.CylinderGeometry(0.055, 0.045, 1, 10).rotateX(-Math.PI / 2), at = this.at(def.gate), n_ = 9, len = 10.3;
+    const at = this.at(def.gate), n_ = 9, len = 10.3, g = new THREE.CylinderGeometry(0.055, 0.045, len / n_, 10).rotateX(-Math.PI / 2), p = g.attributes.position, m_ = p.count, P_ = new Float32Array(n_ * m_ * 3), col = new Float32Array(n_ * m_ * 3), I: number[] = [];
     for (let i = 0; i < n_; i++) {
-      const c = i % 2 ? [0.62, 0.60, 0.55] : [0.50, 0.035, 0.03], b = g.clone(), col = new Float32Array(b.attributes.position.count * 3);
-      for (let k = 0; k < col.length; k += 3) col.set(c, k);
-      b.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.Mesh(b, this.poleMat);
-      m.scale.z = len / n_;
-      m.position.z = (i + 0.5) * (len / n_);
-      this.pole.add(m);
+      for (let k = 0; k < m_; k++) { P_.set([p.getX(k), p.getY(k), p.getZ(k) + (i + 0.5) * (len / n_)], (i * m_ + k) * 3); col.set(i % 2 ? [0.62, 0.60, 0.55] : [0.50, 0.035, 0.03], (i * m_ + k) * 3); }
+      for (let k = 0; k < g.index!.count; k++) I.push(g.index!.getX(k) + i * m_);
     }
+    const bar = new THREE.BufferGeometry();
+    bar.setAttribute('position', new THREE.BufferAttribute(P_, 3));
+    bar.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    bar.setIndex(I);
+    this.pole.add(new THREE.Mesh(bar, this.poleMat));
     this.pole.position.set(at.x, at.y + 1.02, at.z - 5.2);
     this.set(this.s, this.d);
     this.park();

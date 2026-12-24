@@ -14,7 +14,7 @@ export interface Look {
   aniso: number;
 }
 export const LOOKS: Look[] = [
-  { name: 'mínima', out: 0.5, mp: 0.55, samples: 2, haze: 4, steps: 5, aniso: 2 },
+  { name: 'levíssima', out: 0.5, mp: 0.55, samples: 2, haze: 5, steps: 4, aniso: 1 },
   { name: 'baixa', out: 0.85, mp: 1.0, samples: 4, haze: 4, steps: 7, aniso: 2 },
   { name: 'média', out: 1.3, mp: 1.8, samples: 4, haze: 3, steps: 8, aniso: 4 },
   { name: 'alta', out: 2.1, mp: 3.1, samples: 4, haze: 3, steps: 10, aniso: 4 },
@@ -28,16 +28,17 @@ const floor = (look: number) => (look ? 0.5 : 0.35);
 export interface Plan { look: number; scale: number; every: number; /** Milliseconds for a frame of a look. */ cost(look: number): number }
 /**
  * Picks the look for a machine that needs `a` ms for a scene of `ma` million pixels and `b` ms
- * for `mb`, on a screen that refreshes every `period` seconds.
+ * for `mb`, on a screen that refreshes every `period` seconds. Never more often than every `least` refreshes.
  */
-export function plan(a: number, ma: number, b: number, mb: number, period: number, win: number): Plan {
+export function plan(a: number, ma: number, b: number, mb: number, period: number, win: number, least = 1): Plan {
   const slope = Math.max((b - a) / (mb - ma), 0.15), base = Math.max(0, a - slope * ma) + 1, ms = period * 1000;
   const cost = (look: number) => base + slope * dense(look, win);
   // fast screens get all their refreshes if the machine can keep up with a good picture, or an even share of them
-  let every = 1;
+  let every = least;
   while (cost(2) > every * ms * 0.7 && (every + 1) * ms < 17.5) every++;
   // where the pixels are not what takes the time, fewer of them would only look worse
-  const room = Math.max(every * ms * 0.68 - base, base * 0.35);
+  // half of the time stays free: for crowded moments, and so that the machine does not get hot and slow
+  const room = Math.max(every * ms * 0.52 - base, base * 0.3);
   let look = 0;
   for (let i = 1; i < LOOKS.length; i++) if (slope * dense(i, win) < room) look = i;
   return { look, scale: look ? 1 : Math.min(1, Math.max(floor(0), room / slope / dense(0, win))), every, cost };
@@ -93,7 +94,7 @@ export class Pacer {
   /** New buffers do no harm between rounds, so a card with time to spare then gets the next look. */
   rise() {
     if (!this.auto || !this.gpu || this.scale < 1 || this.look === LOOKS.length - 1) return false;
-    if ((this.gpu * dense(this.look + 1, this.win)) / this.mp > this.every * this.period * 600) return false;
+    if ((this.gpu * dense(this.look + 1, this.win)) / this.mp > this.every * this.period * 480) return false;
     this.set(this.look + 1, 1, this.every);
     return true;
   }
@@ -195,6 +196,8 @@ export class Stopwatch {
 export class Lods {
   private lists: Record<string, THREE.BufferAttribute[]> = {};
   private made = new Map<THREE.BufferGeometry, THREE.BufferGeometry[]>();
+  /** On small computers the sculpted versions with tens of thousands of triangles are never used. */
+  first = 0;
   async load(base: string) {
     const { parts, data } = await (await fetch(base + 'lods.json')).json() as { parts: Record<string, [number, number][]>; data: string };
     const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
@@ -203,7 +206,7 @@ export class Lods {
   /** The lighter triangle lists of a model, best first. */
   of(name: string) { return this.lists[name] ?? []; }
   /** Returns a setter taking the distance to the camera. */
-  attach(root: THREE.Object3D, name: string, from = [1.9, 5.5, 15]): (d: number) => void {
+  attach(root: THREE.Object3D, name: string, from = [1.3, 4.5, 12]): (d: number) => void {
     const mesh = root.getObjectByProperty('isMesh', true) as THREE.Mesh;
     const full = mesh.geometry;
     let set = this.made.get(full);
@@ -216,12 +219,15 @@ export class Lods {
         g.boundingSphere = full.boundingSphere;
         return g;
       })];
-      this.made.set(full, set);
+      // whichever version somebody has in hand leads to all the others
+      for (const g of set) this.made.set(g, set);
     }
     const s = set;
     const last = s.length - 1;
-    return (d) => { let l = 0; while (l < last && d > (from[l] ?? 1e9)) l++; mesh.geometry = s[l]; };
+    return (d) => { let l = Math.min(this.first, last); while (l < last && d > (from[l] ?? 1e9)) l++; mesh.geometry = s[l]; };
   }
-  /** A light version, for shadows. */
-  least(root: THREE.Object3D) { const s = this.made.get((root.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry)!; return s[Math.min(2, s.length - 1)]; }
+  /** A model is no longer needed. */
+  drop(full: THREE.BufferGeometry) { for (const g of this.made.get(full) ?? [full]) { g.dispose(); this.made.delete(g); } }
+  /** The lightest version, for shadows. */
+  least(root: THREE.Object3D) { return this.made.get((root.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry)!.at(-1)!; }
 }

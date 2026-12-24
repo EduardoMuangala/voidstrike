@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MOVING, SHADE, type Collider, type DoorData, type Level, type PropData } from './level';
+import { CAST, MOVING, SHADE, type Collider, type DoorData, type Level, type PropData } from './level';
 import { aim, sight, still } from './sight';
 import { actorMaterial, propMaterial } from './surface';
 
@@ -8,49 +8,61 @@ type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 const meshOf = (g: GLTF) => g.scene.getObjectByProperty('isMesh', true) as Mesh;
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
 const dull = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
+/** Numbers for each thing in a list: where it stands and the light around it. */
+const WIDTH = 25;
 
-/** Sizes away at which a thing changes to its lighter versions, and beyond which it is less than a pixel. */
-const NEAR = 3.5, MID_WAY = 22, GONE = 1000;
-/** Furniture, machines and other things that stand still. All of one kind and version are drawn together, however far away they are. */
+/** Sizes away at which a thing changes to its lighter versions, and beyond which it is a few pixels nobody misses. */
+const NEAR = 2.2, MID_WAY = 10, GONE = 260;
+/**
+ * Furniture, machines and other things that stand still. All of one kind and version are drawn together, but only those that
+ * the picture shows: what is behind the player, or too far away to be made out, is not in the list.
+ */
 class Herd {
   /** One mesh for each version, best first. */
   readonly meshes: THREE.InstancedMesh[];
   readonly mat: THREE.MeshStandardMaterial;
   private at: THREE.Matrix4[];
   private p: THREE.Vector3[];
+  private r: number[];
   private amb: Float32Array[];
+  /** What was drawn of each last time: its version and the views that need it. */
   private lod: Int8Array;
-  private r: number;
-  private c = new THREE.Vector3();
-  constructor(level: Level, src: Mesh, list: PropData[], parent: THREE.Object3D, lighter: THREE.BufferAttribute[]) {
+  private was: Uint8Array;
+  private now: Uint8Array;
+  private data: THREE.InstancedInterleavedBuffer[];
+  private first: number;
+  constructor(level: Level, src: Mesh, list: PropData[], parent: THREE.Object3D, lighter: THREE.BufferAttribute[], first: number) {
+    this.first = first;
     const g = src.geometry, n = list.length, m = src.material.clone(), box = cube();
     g.computeBoundingSphere();
     m.metalness = 1;
     m.envMap = level.env[level.reflects(list[0].p[0], list[0].p[2])] ?? null;
-    this.amb = [0, 1, 2].map(() => new Float32Array(n * 3));
     this.at = list.map((d) => new THREE.Matrix4().compose(new THREE.Vector3(...d.p), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), d.r), new THREE.Vector3().setScalar(d.s ?? 1)));
     this.p = this.at.map((q) => g.boundingSphere!.center.clone().applyMatrix4(q));
-    this.r = g.boundingSphere!.radius * Math.max(...list.map((d) => d.s ?? 1));
-    list.forEach((d, i) => {
+    this.r = list.map((d) => g.boundingSphere!.radius * (d.s ?? 1));
+    // the light from above, from the sides and from below
+    this.amb = list.map((d) => {
       level.probe(new THREE.Vector3(d.p[0], d.p[1] + Math.min(1.2, g.boundingSphere!.center.y * (d.s ?? 1) + 0.15), d.p[2]), box);
-      box[2].toArray(this.amb[0], i * 3);
-      box[0].clone().add(box[1]).add(box[4]).add(box[5]).multiplyScalar(0.25).toArray(this.amb[1], i * 3);
-      box[3].toArray(this.amb[2], i * 3);
+      return Float32Array.of(...box[2].toArray(), ...box[0].clone().add(box[1]).add(box[4]).add(box[5]).multiplyScalar(0.25).toArray(), ...box[3].toArray());
     });
-    this.lod = new Int8Array(n).fill(-2);
+    this.lod = new Int8Array(n).fill(-1);
+    this.was = new Uint8Array(n);
+    this.now = new Uint8Array(n);
+    this.data = [];
     this.mat = propMaterial(m) as THREE.MeshStandardMaterial;
     this.meshes = [g.index!, ...lighter].map((ix) => {
-      const q = new THREE.BufferGeometry();
+      const q = new THREE.BufferGeometry(), data = new THREE.InstancedInterleavedBuffer(new Float32Array(n * WIDTH), WIDTH);
+      data.setUsage(THREE.DynamicDrawUsage);
+      this.data.push(data);
       for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       q.setIndex(ix);
-      ['aUp', 'aMid', 'aLow'].forEach((k) => q.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)));
-      const o = new THREE.InstancedMesh(q, this.mat, n);
-      // until somebody is far enough away for this version there is nothing to draw, least of all in the middle of the map
-      o.count = 0;
+      ['aUp', 'aMid', 'aLow'].forEach((k, i) => q.setAttribute(k, new THREE.InterleavedBufferAttribute(data, 3, 16 + i * 3)));
+      const o = new THREE.InstancedMesh(q, this.mat, 0);
+      o.instanceMatrix = new THREE.InterleavedBufferAttribute(data, 16, 0) as unknown as THREE.InstancedBufferAttribute;
       o.receiveShadow = true;
       o.renderOrder = 0;
       o.frustumCulled = false;
-      o.boundingSphere = new THREE.Sphere();
+      o.visible = false;
       return o;
     });
     const last = this.meshes.at(-1)!.geometry, shade = new THREE.InstancedMesh(lighter.length > 1 ? this.meshes[1].geometry : last, dull, n);
@@ -59,45 +71,46 @@ class Herd {
     shade.frustumCulled = false;
     shade.layers.set(SHADE);
     parent.add(...this.meshes, shade);
-    this.sort(new THREE.Vector3(...list[0].p));
   }
-  /** Gives everyone the version that their distance asks for. Hardly ever anything changes. */
-  sort(eye: THREE.Vector3) {
+  /** Chooses what the picture needs: each in the version that its distance asks for. */
+  show() {
+    const { p, r, lod, was, now } = this, k = 1 / sight.near;
     let fresh = 0;
-    for (let i = 0; i < this.p.length; i++) {
-      const d = this.p[i].distanceTo(eye) / this.r, was = this.lod[i];
-      let l = d < NEAR ? 0 : d < MID_WAY ? 1 : d < GONE ? 2 : -1;
-      l = Math.min(l, this.meshes.length - 1);
-      // no going back and forth at the border
-      if (was >= 0 && l === was + 1 && d < (was ? MID_WAY : NEAR) * 1.15) l = was;
-      if (l !== was) { fresh |= (1 << (l + 1)) | (1 << (Math.max(-1, was) + 1)); this.lod[i] = l; }
-    }
-    if (!fresh) return;
-    this.meshes.forEach((m, l) => {
-      if (!(fresh & (1 << (l + 1)))) return;
-      const g = m.geometry, s = m.boundingSphere!;
-      let n = 0;
-      s.makeEmpty();
-      this.c.set(0, 0, 0);
-      for (let i = 0; i < this.p.length; i++) if (this.lod[i] === l) {
-        m.setMatrixAt(n, this.at[i]);
-        ['aUp', 'aMid', 'aLow'].forEach((k, a) => (g.attributes[k].array as Float32Array).set(this.amb[a].subarray(i * 3, i * 3 + 3), n * 3));
-        this.c.add(this.p[i]);
-        n++;
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i], need = sight.need(c.x, c.y, c.z, r[i], r[i] * GONE);
+      let l = lod[i];
+      if (need) {
+        const d = (sight.away(c.x, c.y, c.z) * k) / r[i], old = l;
+        l = Math.min(d < NEAR ? this.first : d < MID_WAY ? 1 : 2, this.meshes.length - 1);
+        // no going back and forth at the border
+        if (old >= 0 && l === old + 1 && d < (old ? MID_WAY : NEAR) * 1.15) l = old;
+        lod[i] = l;
       }
-      m.count = n;
-      if (!n) return;
-      s.center.copy(this.c.divideScalar(n));
-      s.radius = 0;
-      for (let i = 0; i < this.p.length; i++) if (this.lod[i] === l) s.radius = Math.max(s.radius, s.center.distanceTo(this.p[i]) + this.r);
-      m.instanceMatrix.needsUpdate = true;
-      for (const k of ['aUp', 'aMid', 'aLow']) g.attributes[k].needsUpdate = true;
-    });
+      const s = need ? 1 + l * 4 + need : 0;
+      now[i] = s;
+      if (s !== was[i]) { if (s) fresh |= 1 << l; if (was[i]) fresh |= 1 << ((was[i] - 2) >> 2); was[i] = s; }
+    }
+    if (fresh) this.meshes.forEach((m, l) => { if (fresh & (1 << l)) this.fill(m, l); });
+  }
+  /** All of them at once, for pictures in all directions, or back to choosing. */
+  all(on: boolean) { this.now.fill(0).fill(on ? 1 + 4 * Math.min(1, this.meshes.length - 1) + 3 : 0); this.meshes.forEach((m, l) => this.fill(m, l)); this.was.set(this.now); }
+  private fill(m: THREE.InstancedMesh, l: number) {
+    const { now, data: { [l]: buf } } = this, a = buf.array as Float32Array, base = 1 + l * 4;
+    let n = 0;
+    // those in the middle of the picture, those in both views, and those at the rim: each view then draws one stretch or little more
+    const count = [0, 0, 0];
+    [1, 3, 2].forEach((need, k) => { for (let i = 0; i < now.length; i++) if (now[i] === base + need) { this.at[i].toArray(a, n * WIDTH); a.set(this.amb[i], n * WIDTH + 16); n++; count[k]++; } });
+    m.count = n;
+    aim(m, (count[0] + count[1] ? 1 : 0) | (count[1] + count[2] ? 2 : 0));
+    const middle = count[0] + count[1];
+    m.onBeforeRender = (_r, _s, cam) => { m.count = cam === sight.a ? middle : n; };
+    if (!n) return;
+    buf.clearUpdateRanges();
+    buf.addUpdateRange(0, n * WIDTH);
+    buf.needsUpdate = true;
   }
   /** Where the first of them stands. */
   get place() { return new THREE.Vector3().setFromMatrixPosition(this.at[0]); }
-  /** Only the views that can see something of it draw it. */
-  show() { for (const m of this.meshes) { const s = m.boundingSphere!; aim(m, m.count ? sight.need(s.center.x, s.center.y, s.center.z, s.radius) : 0); } }
 }
 
 /** A door on its hinge. */
@@ -116,6 +129,7 @@ export class Door {
   probe = cube();
   private wall: Collider;
   private leaf: Mesh;
+  private cast: THREE.Mesh;
   private cuts: THREE.BufferGeometry[];
   constructor(d: DoorData, src: GLTF, level: Level, parent: THREE.Object3D, cuts: THREE.BufferGeometry[]) {
     this.data = d;
@@ -126,7 +140,7 @@ export class Door {
     m.metalness = 1;
     m.envMap = level.env[0];
     this.cuts = cuts;
-    const leaf = (this.leaf = new THREE.Mesh(cuts[0], actorMaterial(m, { probe: { value: this.probe } })) as Mesh), cast = new THREE.Mesh(cuts.at(-1)!, dull);
+    const leaf = (this.leaf = new THREE.Mesh(cuts[0], actorMaterial(m, { probe: { value: this.probe } })) as Mesh), cast = (this.cast = new THREE.Mesh(cuts.at(-1)!, dull));
     leaf.frustumCulled = cast.frustumCulled = false;
     leaf.receiveShadow = true;
     cast.castShadow = true;
@@ -152,7 +166,8 @@ export class Door {
   show(eye: THREE.Vector3) {
     const d = this.mid.distanceTo(eye);
     this.leaf.geometry = this.cuts[Math.min(this.cuts.length - 1, d < 4 ? 0 : d < 20 ? 1 : 2)];
-    aim(this.leaf, sight.need(this.mid.x, this.mid.y + this.data.h / 2, this.mid.z, this.data.h / 2 + this.data.w));
+    aim(this.leaf, sight.need(this.mid.x, this.mid.y + this.data.h / 2, this.mid.z, this.data.h / 2 + this.data.w, 150));
+    this.cast.visible = d < CAST;
   }
   update(dt: number) {
     if (this.hold >= 0 && (this.hold -= dt) < 0) this.want = 0;
@@ -169,14 +184,13 @@ export class Things {
   doors: Door[] = [];
   onDoor?: (d: Door, opens: boolean) => void;
   private herds: Herd[] = [];
-  private seen = new THREE.Vector3(1e9, 0, 0);
   private level: Level;
   constructor(level: Level) { this.level = level; }
-  async load(fetchModel: (path: string) => Promise<GLTF>, lighter: (name: string) => THREE.BufferAttribute[]) {
+  async load(fetchModel: (path: string) => Promise<GLTF>, lighter: (name: string) => THREE.BufferAttribute[], first = 0) {
     const D = this.level.data, props = D.props ?? [], doors = D.doors ?? [], names = [...new Set(props.map((p) => p.m))], kinds = [...new Set(doors.map((d) => d.kind))];
     const [a, b] = await Promise.all([Promise.all(names.map((n) => fetchModel('props/' + n))), Promise.all(kinds.map((k) => fetchModel('props/porta_' + k)))]);
     return () => {
-      names.forEach((n, i) => this.herds.push(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n))));
+      names.forEach((n, i) => this.herds.push(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first)));
       const cuts = kinds.map((k, i) => { const g = meshOf(b[i]).geometry; return [g, ...lighter('props/porta_' + k).map((ix) => { const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(ix); return q; })]; });
       for (const d of doors) this.doors.push(new Door(d, b[kinds.indexOf(d.kind)], this.level, this.group, cuts[kinds.indexOf(d.kind)]));
       still(this.group);
@@ -189,12 +203,13 @@ export class Things {
     for (const d of this.doors) ((d.root.children[0] as Mesh).material).envMap = l.env[l.reflects(d.mid.x, d.mid.z)];
   }
   reset() { for (const d of this.doors) d.reset(); }
-  update(dt: number, eye: THREE.Vector3) {
+  update(dt: number) {
     let moved = false;
     for (const d of this.doors) if (d.update(dt)) moved = true;
-    if (this.seen.distanceTo(eye) > 0.8) { this.seen.copy(eye); for (const h of this.herds) h.sort(eye); }
     return moved;
   }
+  /** Everything at once, for the pictures from which the reflections are made. */
+  all(on: boolean) { for (const h of this.herds) h.all(on); }
   /** Before every picture, once it is clear what it will show. */
   show(eye: THREE.Vector3) { for (const h of this.herds) h.show(); for (const d of this.doors) d.show(eye); }
   /** Someone walks from a to b: whatever door is in the way opens. */

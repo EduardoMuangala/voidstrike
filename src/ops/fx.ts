@@ -124,6 +124,7 @@ export class Fx {
     const s = (mat === 'metal' ? 0.55 : mat === 'fabric' || mat === 'card' ? 0.5 : 0.8 + Math.random() * 0.5) * (0.7 + 0.35 * k);
     this.holes.setMatrixAt(this.hi, new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.002), q, new THREE.Vector3(s, s, s)));
     this.holes.instanceMatrix.needsUpdate = true;
+    this.holes.count = Math.max(this.holes.count, this.hi + 1);
     this.hi = (this.hi + 1) % HOLES;
     const tint: Record<string, [number, number, number]> = { wood: [0.35, 0.22, 0.13], card: [0.5, 0.36, 0.2], fabric: [0.3, 0.3, 0.32], metal: [0.35, 0.35, 0.35], leaves: [0.10, 0.16, 0.05] };
     const c = amb.clone().multiply(new THREE.Color(...(tint[mat] ?? [0.75, 0.72, 0.66])));
@@ -157,6 +158,7 @@ export class Fx {
     if (p.y - floor < 0.7) {
       this.scars.setMatrixAt(this.ci, new THREE.Matrix4().compose(new THREE.Vector3(p.x, floor + 0.004, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.random() * 6.3)), new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + Math.random() * 0.4)));
       this.scars.instanceMatrix.needsUpdate = true;
+      this.scars.count = Math.max(this.scars.count, this.ci + 1);
       this.ci = (this.ci + 1) % SCARS;
     }
   }
@@ -168,7 +170,7 @@ export class Fx {
 
   /** Nothing of the last round stays behind. */
   clear() {
-    this.puffs.length = this.shells.length = this.hi = this.si = 0;
+    this.puffs.length = this.shells.length = this.hi = this.si = this.ci = this.holes.count = this.scars.count = 0;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < HOLES; i++) this.holes.setMatrixAt(i, zero);
     for (let i = 0; i < SHELLS; i++) this.sm.setMatrixAt(i, zero);
@@ -253,6 +255,10 @@ export class Fx {
       this.sm.setMatrixAt(i, new THREE.Matrix4().compose(s.p, s.q, new THREE.Vector3(1, 1, 1)));
     });
     if (dirty) this.sm.instanceMatrix.needsUpdate = true;
+    // nothing to show, nothing to ask the card for
+    this.sm.count = this.shells.length;
+    for (const m of [this.sm, this.holes, this.scars]) m.visible = m.count > 0;
+    this.pt.visible = this.puffs.length > 0;
   }
 }
 

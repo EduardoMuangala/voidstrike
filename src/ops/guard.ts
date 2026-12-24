@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Level } from './level';
+import { CAST, type Level } from './level';
 import type { Bark } from './missions';
 import { aim, sight } from './sight';
 import { Body, Ragdoll, Rig, rest, type Act, type Hands, type Stance } from './rig';
@@ -284,9 +284,11 @@ export class Guard {
       }
       this.gun?.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(0)) this.irons.push(o as THREE.Mesh); });
     }
-    const k = sight.need(c.x, y, c.z, 1.4), cast = shades && d < 17;
+    const k = sight.need(c.x, y, c.z, 1.4, 210), cast = shades && d < CAST;
     root.visible = k > 0 || cast;
     for (const m of this.skins) aim(m, k);
+    // a gun is a few pixels from there
+    if (!dead && k && d > 90 * sight.near) for (const m of this.irons) m.visible = false;
     for (const m of this.shades) m.visible = cast;
     if (dead) { if (this.gun) { const g = this.gun.position, q = sight.need(g.x, g.y, g.z, 0.6); for (const m of this.irons) aim(m, q); } return; }
     if (!root.visible) { this.lost = true; return; }

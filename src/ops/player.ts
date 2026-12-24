@@ -128,7 +128,6 @@ export class Player {
       this.gun.add(g.root);
     }
     this.spot.castShadow = true;
-    this.spot.shadow.mapSize.set(1024, 1024);
     this.spot.shadow.camera.near = 0.25;
     this.spot.shadow.bias = -0.002;
     this.spot.shadow.autoUpdate = false;
@@ -145,6 +144,8 @@ export class Player {
   get reserve() { return this.stock[this.weapon.id].reserve; }
   set reserve(n: number) { this.stock[this.weapon.id].reserve = n; }
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }
+  /** How far down he is, 0 upright, 1 crouching. */
+  get low() { return this.crouch; }
   /** Looks through the telescope. */
   get scoped() { return this.weapon.scope && this.ads > 0.9 && this.reloadT <= 0 && this.hp > 0; }
   get magnification() { return this.weapon.zoom[Math.min(this.zoom, this.weapon.zoom.length - 1)]; }
@@ -366,7 +367,8 @@ export class Player {
     // through the telescope the picture is what the gun points at
     const tube = this.scoped;
     if (tube !== this.tube) { this.tube = tube; this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; }); }
-    this.rig.root.visible = !tube;
+    // hands that hang at his sides are never in the picture
+    this.rig.root.visible = !tube && (this.stow < 0.985 || this.free || !!this.reach || !!this.seat || this.tossV > 0.02);
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
     const z = this.magnification, wide = this.taste.fov + this.run * 4, narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);

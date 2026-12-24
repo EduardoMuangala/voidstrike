@@ -5,6 +5,7 @@ import './style.css';
 import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import { Fx } from './fx';
+import { Ghost } from './ghost';
 import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
 import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
@@ -12,7 +13,7 @@ import { Chart } from './chart';
 import { Drive } from './drive';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
-import { Level, MOVING } from './level';
+import { GHOST, Level, MOVING } from './level';
 import { Menu, load, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
@@ -20,15 +21,16 @@ import { Player, type Gear, type Keys } from './player';
 import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
 import { POST } from './post';
+import { Press } from './press';
 import { Serra } from './serra';
 import { Fists } from './fight';
 import { Life } from './life';
 import { Mouse } from './mouse';
 import type { Keep } from './story';
-import { bundle, sight } from './sight';
+import { Loose, bundle, sight } from './sight';
 import { Signs } from './signs';
-import { Sound } from './sound';
-import { BEYOND, actorMaterial, direct3d, setAniso } from './surface';
+import { Sound, type Cut } from './sound';
+import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, setAniso } from './surface';
 import { Things } from './things';
 import { Watch } from './watch';
 
@@ -62,6 +64,11 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(86, 1, NEAR, FAR);
 const snd = new Sound();
+/** Half of all computers have no memory to spare, and what the graphics take is missing everywhere else. */
+const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, press = new Press(renderer);
+press.fine = memory > 4;
+// drawing without a card takes long to pack them, and most checks do not look at that
+if (import.meta.env.DEV && location.search.includes('cru')) press.ok = false;
 const gltf = new GLTFLoader();
 const riddle = new Riddle(hud.root, snd), signs = new Signs(), cams = new Watch();
 const keys: Keys = { f: 0, r: 0, lean: 0, run: false, crouch: false, ads: false, fire: false };
@@ -81,6 +88,7 @@ const lag: number[] = [];
 let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
 let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zone = -1, stale = true;
 const pacer = new Pacer(), lods = new Lods();
+lods.first = press.fine ? 0 : 1;
 let watch: Stopwatch;
 const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
@@ -106,14 +114,36 @@ const bag = {} as Record<ThrowId, number>;
 let held: ThrowId = 'capsula', wind = -1, letgo = -1, cooked = 0;
 /** People and things that belong to one contract, loaded once. */
 const cache = new Map<string, Promise<GLTF>>();
-const fetchModel = (path: string) => { let p = cache.get(path); if (!p) cache.set(path, (p = gltf.loadAsync(`${BASE}${path}.glb`))); return p; };
+/** What the place at hand has asked for; everything else can go once it is open. */
+let asked = new Set<string>(), always: Set<string> | null = null;
+const fetchModel = (path: string) => {
+  asked.add(path);
+  let p = cache.get(path);
+  if (!p) cache.set(path, (p = gltf.loadAsync(`${BASE}${path}.glb`).then((g) => {
+    // hands are in every picture, and seen from close by
+    press.model(g.scene, press.fine ? (/^(bracos|carbine)/.test(path) ? 2048 : 1024) : /^(bracos|carbine|guns)/.test(path) ? 1024 : 512);
+    Reflect.deleteProperty(g, 'parser'); // it keeps the whole file
+    return g;
+  })));
+  return p;
+};
+/** Lets go of the models of other places. */
+function tidy(keep: Set<string>) {
+  for (const [path, p] of [...cache]) {
+    if (keep.has(path)) continue;
+    cache.delete(path);
+    void p.then((g) => g.scene.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (!m.isMesh) return; lods.drop(m.geometry); for (const t of [q?.map, q?.normalMap, q?.roughnessMap, q?.metalnessMap, q?.aoMap]) t?.dispose(); }));
+  }
+}
 type Extra = { root: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial };
 const props = new Map<string, Extra>();
 /** Models that a round moves around: trunks that roll, a crate on a hook. */
 /** Things of which there may be several, each with the light of its own place. */
 let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far?: (d: number) => void }[] = [];
+/** All single things of the round, so that none is drawn behind one's back. */
+const singles = new Loose();
 let life: Life | null = null;
-let fists: Fists;
+let fists: Fists, ghost: Ghost | null = null, lamp: THREE.LightShadow['map'] = null;
 /** Large things that are swapped for lighter ones when far away. */
 const moved_: { o: THREE.Object3D; far: (d: number) => void }[] = [];
 let heavy = new Map<string, { src: GLTF; probe: THREE.Vector3[]; mat: THREE.MeshStandardMaterial; one?: THREE.Object3D }>();
@@ -134,13 +164,13 @@ function dress(o: THREE.Object3D, m: THREE.Material) {
   return o;
 }
 /** Only the shadow maps see this copy, made of the lightest mesh. */
-function caster(o: THREE.Object3D) {
+function caster(o: THREE.Object3D, layer = MOVING) {
   const m = o.getObjectByProperty('isMesh', true) as THREE.SkinnedMesh, g = lods.least(o);
   const c = m.isSkinnedMesh ? new THREE.SkinnedMesh(g, shadeMat) : new THREE.Mesh(g, shadeMat);
   if (m.isSkinnedMesh) (c as unknown as THREE.SkinnedMesh).bind(m.skeleton, m.bindMatrix);
   c.castShadow = true;
   c.frustumCulled = false;
-  c.layers.set(MOVING);
+  c.layers.set(layer);
   if (m.isSkinnedMesh) c.customDepthMaterial = softDepth;
   m.parent!.add(c);
 }
@@ -155,6 +185,7 @@ function reset() {
   if (ride) { snd.engine('stop'); snd.music(level.data.music ?? null); lens.shade(0); ride.dispose(); ride = null; }
   for (const l of loose) l.mat.dispose();
   loose = [];
+  singles.clear();
   signs.clear();
   cams.set([], () => new THREE.Object3D());
   riddle.close();
@@ -209,10 +240,13 @@ function reset() {
   wind = letgo = -1;
   lens.blind = lens.shock = lens.scope = 0;
   sleeve(def ? def.suits[def.own].sleeve : [1, 1, 1]);
-  lods.attach(gun, 'carbine');
+  // what is held is drawn twice in every picture, so its finest version is only for the finest pictures
+  { const held_ = [lods.attach(arms, 'bracos', [1]), lods.attach(gun, 'carbine', [1]), lods.attach(clip, 'mag', [1])]; for (const [k, n] of [['pistol', 'pistol'], ['shotgun', 'shotgun'], ['marksman', 'marksman'], ['ak', 'ak']]) if (gear[k as GunId]) held_.push(lods.attach(gear[k as GunId]!.root, n, [1])); grip = (fine) => { for (const f of held_) f(fine ? 0 : 2); }; grip(pacer.look > 2); }
   caster(gun);
-  arms.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.layers.enable(MOVING); o.customDepthMaterial = softDepth; } });
+  // the torch keeps its shadow map from round to round
+  if (lamp) { player.spot.shadow.map = lamp; player.spot.shadow.mapSize.set(lamp.width, lamp.height); } else { depthOnly(renderer, player.spot.shadow, 1024, 1024); lamp = player.spot.shadow.map; }
   actors.add(player.gun, player.rig.root);
+  { const a = cast.find((q) => q.who.role === 'guard') ?? cast[0], man = clone(a.src.scene), skins: THREE.Object3D[] = []; lods.attach(man, a.who.model); man.traverse((o) => { if ((o as THREE.Mesh).isMesh) skins.push(o); }); caster(man, GHOST); for (const o of skins) o.visible = false; ghost = new Ghost(man); actors.add(ghost.root); }
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
   if (def) [player.pos.x, player.pos.z, player.yaw] = def.start;
@@ -412,6 +446,7 @@ const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0)
 /** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
 function resize(mp = 0) {
   const w = innerWidth, h = innerHeight, q = LOOKS[pacer.look];
+  RICH.value = pacer.look > 1 ? 1 : 0;
   const r = Math.min(devicePixelRatio, Math.sqrt((q.out * 1e6) / (w * h)));
   pacer.win = (w * h * devicePixelRatio ** 2) / 1e6;
   const W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
@@ -424,9 +459,11 @@ function resize(mp = 0) {
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
+let grip = (_fine: boolean) => { /* nobody holds anything yet */ };
 /** Shows what the pacer asks for. */
 function apply() {
   stale = true;
+  grip(pacer.look > 2);
   if (pacer.look !== shown) resize(); else lens.density(pacer.scale);
   showFps();
 }
@@ -434,12 +471,15 @@ function apply() {
 let sample: [number, number, number, number] = [10, 1, 20, 2], planned = 1;
 function choose() {
   const ms = pacer.period * 1000, l = Number(save.q);
-  best = plan(...sample, pacer.period, pacer.win);
+  // sixty pictures a second are enough for most, and keep a laptop cool
+  const least = save.fast ? 1 : Math.max(1, Math.floor(17.5 / ms));
+  best = plan(...sample, pacer.period, pacer.win, least);
+  if (!press.fine) best.look = Math.min(best.look, 2);
   planned = pacer.win;
   pacer.auto = !LOOKS[l] || save.q === 'auto';
   if (pacer.auto) pacer.set(best.look, best.scale, best.every);
   else {
-    let n = 1;
+    let n = least;
     while (best.cost(l) > n * ms * 0.9 && (n + 1) * ms < 17.5) n++;
     pacer.set(l, 1, n);
   }
@@ -518,7 +558,7 @@ function step(dt: number) {
     world.alive = false;
     wander(dt);
     for (const g of guards) if (g.pos.distanceTo(cam.position) < 55) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); }
-    things.update(dt, cam.position);
+    things.update(dt);
     fx.update(dt, cam.position);
     return;
   }
@@ -555,7 +595,7 @@ function step(dt: number) {
   const wade = player.wading > 0.12 && player.speed > 1.6;
   if ((player.noise > 0.9 || wade) && state === 'play' && Math.random() < dt * 3 && (!mission || !mission.welcome || mission.hot > 0)) noise(player.pos, wade ? 9 : 6.5, false);
   if (wade && Math.random() < dt * 2.6) snd.wade();
-  things.update(dt, player.eye);
+  things.update(dt);
   snd.live(dt, (p) => !level.clear(player.eye, p));
   // people far away are worked out less often, which nobody can see
   tick_++;
@@ -629,12 +669,14 @@ function draw(dt: number) {
   let on = state !== 'menu' && level.sunny(player.pos);
   if (state !== 'menu') for (const g of guards) on ||= !g.hidden && g.pos.distanceToSquared(player.pos) < 300 && level.sunny(g.alive ? g.pos : spot_.copy(g.chest));
   const s = level.movers.shadow;
-  s.needsUpdate = on;
+  // on modest machines every other picture keeps the shadows of the last one
+  s.needsUpdate = on && (pacer.look > 2 || shown_ % 2 === 0 || !s.intensity);
   s.intensity = on ? 1 : 0;
   if (on) level.follow(player.pos);
+  ghost?.show(player, dt, on);
   level.tick(clock, cam);
   things.show(cam.position);
-  life?.show();
+  singles.show();
   shown_++;
   for (const g of guards) g.show(cam.position, on, shown_, world);
   lens.render(scene, cam, clock, dt);
@@ -685,6 +727,7 @@ async function warm() {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.lightMap]) if (t) renderer.initTexture(t);
   });
+  things.all(true);
   await lens.compile(scene, cam);
   player.torch = true;
   for (const d of [1, 5, 20]) {
@@ -695,6 +738,7 @@ async function warm() {
     lens.render(scene, cam, clock, 0.016);
   }
   player.torch = false;
+  things.all(false);
   drawn();
   for (const o of hidden) o.visible = false;
   for (const o of culled) o.frustumCulled = true;
@@ -755,7 +799,7 @@ function beat(t: number) { if (beat0) beats.push((t - beat0) / 1000); beat0 = t;
 requestAnimationFrame(beat);
 
 let arms_: GLTF[] = [];
-let voices: Record<string, Record<string, [number, number, number]>> = {};
+let voices: Record<string, Record<string, Cut>> = {};
 /** In which language the voices are; what has not been recorded in it is heard in Portuguese. */
 let tongue = '';
 /** Without the voices there is still a game, so a missing file does not stop it. */
@@ -774,7 +818,7 @@ const common = (async () => {
   const [arms, gun, mag] = await Promise.all([...['bracos', 'carbine', 'mag'].map(fetchModel), lods.load(BASE)]) as GLTF[];
   models = { arms, gun, mag };
   menu.tongues = await fetch(BASE + 'voz/linguas.json').then((r) => r.json()).catch(() => menu.tongues);
-  await speak(save.tongue && !(save.tongue in menu.tongues) ? 'pt' : save.tongue);
+  await speak(save.tongue && !(save.tongue in menu.tongues) ? 'ao' : save.tongue);
   arms_ = await Promise.all(['pistol', 'shotgun', 'marksman', 'smoke', 'flash', 'frag'].map((n) => fetchModel('guns/' + n)));
 })();
 let ready = false, job: Promise<void> = Promise.resolve(), wanted: MissionDef | null = MISSIONS[0];
@@ -788,10 +832,12 @@ async function visit(m: MissionDef | null) {
   const map = m?.map ?? HALL;
   if (ready && def === m && state === 'menu' && place === map) return;
   await common;
+  always ??= new Set(asked);
+  asked = new Set(always);
   const next = place === map ? null : new Level();
   const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).map((j) => (j.kind === 'haul' ? j.model ?? 'load' : j.kind === 'gather' ? j.model : 'copo')), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
-  const spread = next?.load(gltf, renderer, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n)).then((put) => ({ t, put })); });
+  const spread = next?.load(gltf, renderer, press, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
     Promise.all(kinds.map((k) => fetchModel(k === 'guard' ? k : 'people/' + k))),
     Promise.all(stuff_.map(([, n]) => fetchModel('props/' + n))),
@@ -822,7 +868,9 @@ async function visit(m: MissionDef | null) {
     scene.add(level.group);
     actors.visible = things_.visible = yard.visible = false;
     if (fx) fx.group.visible = false;
+    things.all(true);
     level.capture(renderer, scene);
+    things.all(false);
     things.shine();
     actors.visible = yard.visible = true;
     beams.set(level.data.beams ?? []);
@@ -847,6 +895,7 @@ async function visit(m: MissionDef | null) {
   fx.reflect(level.env[0]);
   fx.rain(m?.rain ? level.roofs : null);
   def = m;
+  if (ak) always.add('guns/ak');
   if (ak && !rack.ak) rack.ak = { src: ak, mat: material(ak, hands.probe, { metal: true }) };
   for (const a of cast) for (const x of [a.skin, ...a.gun.map((g) => g.mat)]) x.dispose();
   cast = folk.map((who) => {
@@ -885,6 +934,8 @@ async function visit(m: MissionDef | null) {
     addEventListener('resize', () => { resize(); if (Math.abs(pacer.win / planned - 1) > 0.15) choose(); });
     requestAnimationFrame(loop);
   }
+  if (next) tidy(asked);
+  press.rest();
   lens.cut();
   ready = true;
   stale = true;
@@ -894,9 +945,10 @@ function stage(drawn?: Secret) {
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
   const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { save.run = k.act > 0 ? k : null; store(save); } };
-  const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); return o; };
+  const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
+  for (const p of props.values()) singles.add(p.root);
   life = d.life ? new Life(d.life, { level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
@@ -950,6 +1002,7 @@ function single(n: string) {
   const h = heavy.get(n)!, probe = cube(), mat = material(h.src, probe, { metal: true }), o = dress(h.src.scene.clone(), mat);
   mat.envMap = level.env[0];
   loose.push({ o, probe, mat, far: lighter(o, n) });
+  singles.add(o);
   return o;
 }
 /** Swaps a thing for its lighter versions the further away it is. */
@@ -957,7 +1010,7 @@ function lighter(o: THREE.Object3D, n: string) {
   const g = (o.getObjectByProperty('isMesh', true) as THREE.Mesh).geometry;
   g.boundingSphere ?? g.computeBoundingSphere();
   const r = g.boundingSphere!.radius;
-  return lods.attach(o, 'props/' + n, [r * 3.5, r * 22]);
+  return lods.attach(o, 'props/' + n, [r * 2.2, r * 10]);
 }
 /** The part of the place that is drawn on the plan: where the player is, or everything from the wheel of a car. */
 function plan_() {
@@ -1118,4 +1171,4 @@ addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); els
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { press, cache, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

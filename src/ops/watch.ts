@@ -17,6 +17,7 @@ export class Watch {
     this.eyes = defs.map((def, i) => {
       const root = make(), led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2010 }));
       led.position.set(0.026, 0.020, 0.244);
+      led.userData.own = true;
       root.add(led);
       root.position.set(...def.at);
       this.group.add(root);

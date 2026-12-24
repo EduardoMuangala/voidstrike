@@ -5,7 +5,9 @@ the screen, with a code, who says it, how, and the words, and is spoken by the v
 language that takes longer. Beside the film lies guiao.csv with code, beginning, end, person, manner and words.
 
 `python pack.py cut <guiao.csv> <lines.json> <film, sound or folder> <outdir>` takes it back. A film or sound that kept its length is cut
-where the script says; files named after their code (LU-034.mp3) are taken as they are. Lines that are missing keep the old voice."""
+where the script says; files named after their code (LU-034.mp3) are taken as they are. Lines that are missing keep the old voice.
+
+`python pack.py words <index.json> <lines.json> <pt-AO, pt-PT, pt-BR or en>` puts the words of a language beside its sounds, for the subtitles."""
 import csv, glob, json, os, subprocess, sys, textwrap
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -79,6 +81,16 @@ def cut(script, lines, source, out):
         if keep: V.bind(out, s, keep, got, FF, index)
         print(place, len(keep), 'de', len(ls))
     json.dump(index, open(out + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+def words(path, script, lang):
+    """The subtitles of a language, beside its sounds: only where they are not the words of the game."""
+    from falas import lines
+    index = json.load(open(path)); said = {l['code']: l['text'][lang] for l in lines()}; n = 0
+    for s, ls in script.items():
+        if s not in SETS: continue
+        # what one person says twice has one recording, the last
+        for key, t in {f"{V.who(l)}|{l['text']}": said[f'{SETS[s][0]}-{i + 1:03}'] for i, l in enumerate(ls)}.items(): own = t != key.split('|', 1)[1]; index[s][key] = index[s][key][:3] + ([t] if own else []); n += own
+    json.dump(index, open(path, 'w'), ensure_ascii=False, separators=(',', ':')); print(lang, n, 'legendas próprias')
 if __name__ == '__main__':
-    if sys.argv[1] == 'film': film(json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4])
+    if sys.argv[1] == 'words': words(sys.argv[2], json.load(open(sys.argv[3])), sys.argv[4])
+    elif sys.argv[1] == 'film': film(json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4])
     else: cut(sys.argv[2], json.load(open(sys.argv[3])), sys.argv[4], sys.argv[5])

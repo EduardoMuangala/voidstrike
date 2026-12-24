@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
-interface Reel { data: ArrayBuffer; /** Where a line begins, how many bytes it has, and how many seconds. */ at: Record<string, [number, number, number]> }
+/** Where a line begins, how many bytes it has, how many seconds, and its words where they are not those of the game. */
+export type Cut = [number, number, number, string?];
+interface Reel { data: ArrayBuffer; at: Record<string, Cut> }
 export class Sound {
   private ac: AudioContext | null = null;
   private dry!: GainNode;
@@ -137,11 +139,13 @@ export class Sound {
   shot(p: THREE.Vector3, wall: boolean) {
     const a = this.ac;
     if (!a) return;
-    const o = this.out(p, 7, 2.6, wall), l = p.distanceTo(this.ear);
-    this.hiss(o, 0, 0.05, 1.9, 'highpass', 900, 1800);
-    this.hiss(o, 0.002, 0.40, 1.5, 'lowpass', 3200, 150);
-    this.tone(o, 0, 0.18, 1.7, 130, 34);
-    this.hiss(o, 0.09, 0.7, 0.35, 'bandpass', 620, 160, 0.7);
+    const l = p.distanceTo(this.ear);
+    this.again('tiro', 4, 0.85, (o) => {
+      this.hiss(o, 0, 0.05, 1.9 / 4, 'highpass', 900, 1800);
+      this.hiss(o, 0.002, 0.40, 1.5 / 4, 'lowpass', 3200, 150);
+      this.tone(o, 0, 0.18, 1.7 / 4, 130, 34);
+      this.hiss(o, 0.09, 0.7, 0.35 / 4, 'bandpass', 620, 160, 0.7);
+    }, () => this.out(p, 7, 2.6 * 4, wall));
     if (l < 9 && !wall) { const h = new GainNode(a, { gain: 0.9 * (1 - l / 9) }); h.connect(this.crush); this.hiss(h, 0, 0.07, 1.6, 'lowpass', 5200, 500); this.tone(h, 0, 0.12, 1.2, 150, 42); }
   }
   /** A blast: pressure, debris, then ringing ears. */
@@ -363,11 +367,27 @@ export class Sound {
   flesh(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 4, 0.9); this.hiss(o, 0, 0.08, 1, 'lowpass', 900, 200); this.tone(o, 0, 0.07, 0.5, 120, 60); } }
   thud(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 4, 0.9); this.hiss(o, 0, 0.2, 0.9, 'lowpass', 500, 90); this.hiss(o, 0.16, 0.16, 0.5, 'lowpass', 700, 120); this.hiss(o, 0.3, 0.05, 0.3, 'bandpass', 2600, 1400, 3); } }
   step(p?: THREE.Vector3, loud = 1) {
-    if (!this.ac) return;
-    const o = this.out(p, 2.4, (p ? 0.8 : 0.34) * loud);
-    this.hiss(o, 0, 0.07, 0.7, 'lowpass', 750 + Math.random() * 250, 140);
-    this.hiss(o, 0.045, 0.06, 0.20, 'bandpass', 2400, 1300);
-    this.hiss(o, 0.01, 0.10, 0.10, 'highpass', 4200, 3200); // gear rattle
+    if (!this.ac || (p && p.distanceTo(this.ear) > 20)) return;
+    this.again('passo', 6, 0.14, (o) => {
+      this.hiss(o, 0, 0.07, 0.7, 'lowpass', 750 + Math.random() * 250, 140);
+      this.hiss(o, 0.045, 0.06, 0.20, 'bandpass', 2400, 1300);
+      this.hiss(o, 0.01, 0.10, 0.10, 'highpass', 4200, 3200); // gear rattle
+    }, () => this.out(p, 2.4, (p ? 0.8 : 0.34) * loud));
+  }
+  private baked = new Map<string, AudioBuffer[]>();
+  /** What is heard over and over is put together only a few times, and then played like a recording: a crowd on its feet would keep a small computer busy otherwise. */
+  private again(name: string, n: number, dur: number, make: (o: AudioNode) => void, to: () => AudioNode) {
+    const a = this.ac!, had = this.baked.get(name);
+    if (had?.length) { const s = new AudioBufferSourceNode(a, { buffer: had[Math.floor(Math.random() * had.length)] }); s.connect(to()); s.start(); return; }
+    if (had) return;
+    const list: AudioBuffer[] = [];
+    this.baked.set(name, list);
+    for (let i = 0; i < n; i++) {
+      const off = new OfflineAudioContext(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
+      this.ac = off as unknown as AudioContext;
+      try { make(off.destination); } finally { this.ac = a; }
+      void off.startRendering().then((b) => { list.push(b); }).catch(() => undefined);
+    }
   }
   shell(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 1.6, 0.18); for (let i = 0; i < 3; i++) this.tone(o, i * 0.07, 0.08, 0.5 / (i + 1), 4600 + Math.random() * 900, 4300); } }
   dry_() { if (this.ac) this.hiss(this.out(undefined, 1, 0.5), 0, 0.03, 0.8, 'bandpass', 2800, 2000, 4); }
@@ -394,24 +414,29 @@ export class Sound {
   }
   /** Forgets all recordings. */
   hush() { this.reels.clear(); this.ready.clear(); }
+  /** The words of a line in the language in which it is heard. */
+  said(who: string[], text: string) {
+    for (const r of this.reels.values()) for (const w of who) { const q = r.at[`${w}|${text}`]; if (q) return q[3] ?? text; }
+    return text;
+  }
   /** Lines that were heard lately. */
   private ready = new Map<string, AudioBuffer>();
   /**
-   * Plays a recorded line and returns how long it is, or 0 when there is none. Whoever says it is looked for by name first,
+   * Plays a recorded line and returns how long it is, or 0 when there is none, and its words. Whoever says it is looked for by name first,
    * then by voice. In the room it comes from the speaker's mouth; over the headset it sits in the ear.
    */
-  line(who: string[], text: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): number {
+  line(who: string[], text: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): [number, string] {
     for (const r of this.reels.values()) for (const w of who) {
       const key = `${w}|${text}`, q = r.at[key];
       if (!q) continue;
-      const a = this.ac;
-      if (!a) return q[2];
+      const a = this.ac, is: [number, string] = [q[2], q[3] ?? text];
+      if (!a) return is;
       const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); src.start(); }, had = this.ready.get(key);
       if (had) play(had);
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
-      return q[2];
+      return is;
     }
-    return 0;
+    return [0, text];
   }
 
   /** Cloth, a boot scraping and no air. */
