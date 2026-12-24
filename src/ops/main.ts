@@ -704,6 +704,7 @@ function step(dt: number, real = dt) {
   hurl(dt);
   fists.update(dt, keys.ads && play && !riddle.open && !chart.open);
   world.bare = fists.free;
+  if (player.told) { mission?.note(player.told, 5); player.told = null; }
   lend(dt);
   // blood comes back once nobody is after him
   player.safe = !mission ? !guards.some((g) => g.mood === 'combat') : mission.hot <= 0 && !guards.some((g) => g.alive && g.mood === 'combat' && g.sees);
@@ -811,6 +812,7 @@ function draw(dt: number) {
   ghost?.show(player, dt, on && !film);
   level.tick(clock, cam);
   things.show(cam.position);
+  level.limits?.show(cam.position);
   singles.show();
   shown_++;
   if (!film || film.live) for (const g of guards) g.show(cam.position, on, shown_, world);
@@ -977,7 +979,7 @@ async function visit(m: MissionDef | null) {
   const next = place === map ? null : new Level();
   const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
-  const spread = next?.load(gltf, renderer, press, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
+  const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
     Promise.all(kinds.map((k) => fetchModel(k === 'guard' ? k : 'people/' + k))),
     Promise.all(stuff_.map(([, n]) => fetchModel('props/' + n))),

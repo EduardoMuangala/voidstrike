@@ -275,7 +275,7 @@ export class Flora {
   private everything = false;
   private level: Level;
 
-  constructor(data: FloraData, pics: THREE.Texture[], r: THREE.WebGLRenderer, press: Press, level: Level, maps: LevelMaps, light: Light) {
+  constructor(data: FloraData, pics: THREE.Texture[], r: THREE.WebGLRenderer, press: Press, level: Level, maps: LevelMaps, light: Light, more: [string, number, number, number, number, number][] = []) {
     this.level = level;
     const A = words(data.data), [x0, x1, z0, z1] = data.box, nx = (this.nx = Math.ceil((x1 - x0) / CELL)), nz = (this.nz = Math.ceil((z1 - z0) / CELL));
     this.x0 = x0;
@@ -288,6 +288,9 @@ export class Flora {
       const [k, x, z, a, s, t] = A.subarray(i * 6, i * 6 + 6), X = x0 + (x / 65535) * (x1 - x0), Z = z0 + (z / 65535) * (z1 - z0), q = (a / 65535) * TAU;
       list[k].push([Math.min(nz - 1, Math.floor((Z - z0) / CELL)) * nx + Math.min(nx - 1, Math.floor((X - x0) / CELL)), X, level.land(X, Z) - 0.03, Z, (s / 65535) * 4, Math.cos(q), Math.sin(q), t / 65535, (t * 0.61803 + x * 0.013) % 1]);
     }
+    // what was planted later, along the line where a mission ends
+    const cell = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / CELL)));
+    for (const [k, X, Z, a, s, t] of more) { const q = a * TAU; list[data.kinds.indexOf(k)].push([cell(Z, z0, nz) * nx + cell(X, x0, nx), X, level.land(X, Z) - 0.05, Z, s, Math.cos(q), Math.sin(q), t, (t * 7.618) % 1]); }
     const [col, nrm] = pack(r, press, pics);
     this.tex = [col, nrm];
     this.amb = { on: air(light, light.on), off: light.off === light.on ? air(light, light.on) : air(light, light.off) };

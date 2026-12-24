@@ -275,6 +275,7 @@ export class Drive {
     for (const off of [1.5, -1.5, 0]) {
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), q = V(pos.x + fx * off, pos.y, pos.z + fz * off), w = q.clone();
       level.resolve(w, 0.93, pos.y + 0.45, pos.y + 1.5);
+      level.limits?.hold(w, 0.95);
       const x = w.x - q.x, z = w.z - q.z, l = Math.hypot(x, z);
       if (l < 1e-4) continue;
       const nx = x / l, nz = z / l, m = Math.min(l, 0.6);

@@ -111,6 +111,8 @@ export class Chart {
       else if (h < -4.5) g.fillStyle = '#0a0f0d'; else continue;
       g.fillRect(X(x + 1), Y(z + 1), s + 0.6, s + 0.6);
     }
+    // what lies beyond the line is no business of his
+    if (level.limits) { g.fillStyle = '#060a09c9'; for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) if (level.limits.far(x + 0.5, z + 0.5) > 0) g.fillRect(X(x + 1), Y(z + 1), s + 0.5, s + 0.5); }
     if (level.data.road) for (const [w, c] of [[9.5, '#0b100e'], [6.6, '#c9cfc6']] as [number, string][]) { g.beginPath(); for (const [x, , z] of level.data.road) g.lineTo(X(x), Y(z)); g.lineJoin = g.lineCap = 'round'; g.lineWidth = w * s; g.strokeStyle = c; g.stroke(); }
     for (const [a, b, c, d] of level.roofs) { g.fillStyle = '#343f39'; g.fillRect(X(b), Y(d), (b - a) * s, (d - c) * s); }
     for (const [x, z, hx, hz, r, y0, y1] of level.data.decks ?? []) { if (y0 === y1 && Math.abs(y0 - level.land(x, z)) < 0.25) continue; g.save(); g.translate(X(x), Y(z)); g.rotate(-r); g.fillStyle = y0 === y1 ? '#46534b' : '#5c6a61'; g.fillRect(-hx * s, -hz * s, hx * 2 * s, hz * 2 * s); g.restore(); }

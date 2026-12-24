@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { BOUNDS, Limits } from './bounds';
 import { Flora, type FloraData } from './flora';
 import { forget, type Press } from './press';
 import { Parts, lean, still, type Piece } from './sight';
@@ -161,7 +162,9 @@ export class Level {
   private envs = { value: [] as THREE.Texture[] };
   private maps!: LevelMaps;
 
-  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, press: Press, base: string, name: string) {
+  /** How far the player gets, where that has been settled. */
+  limits: Limits | null = null;
+  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, press: Press, base: string, name: string, trails: [number, number][][] = []) {
     const im = new THREE.ImageLoader(), tl = new THREE.TextureLoader(), dir = `${base}maps/${name}/`;
     const data = await fetch(dir + 'level.json').then((q) => q.json() as Promise<LevelData>);
     const T = data.tiles;
@@ -246,7 +249,8 @@ export class Level {
     this.setShadow(r, this.movers, 1024, 1024, m[0], m[1], 90, MOVING);
     this.movers.shadow.camera.layers.enable(GHOST);
     this.follow(this.sun.target.position);
-    if (data.flora) this.flora = new Flora(data.flora, leaves, r, press, this, this.maps, this.probes[0]);
+    if (BOUNDS[name]) { this.limits = new Limits(BOUNDS[name], (data.road ?? []).map((q) => [q[0], q[2]]), trails); this.limits.build(this, data.flora?.kinds ?? []); this.group.add(this.limits.group); }
+    if (data.flora) this.flora = new Flora(data.flora, leaves, r, press, this, this.maps, this.probes[0], this.limits?.hedge);
     press.finish();
     if (this.flora) this.group.add(this.flora.group);
     // where someone standing would touch the sun; out in the open that is nearly everywhere
@@ -750,6 +754,8 @@ export class Level {
     return Math.hypot(p.x - x, p.z - z) > 1e-4;
   }
 
+  /** Is there something one can see that is in the way? */
+  solid(x: number, z: number, r: number) { const y = this.ground(x, z), p = new THREE.Vector3(x, 0, z); this.resolve(p, r, y + 0.34, y + 1.7, true, true); return Math.hypot(p.x - x, p.z - z) > 1e-4; }
   /** Works out again where one can walk, after something heavy came down near p. */
   refit(p: THREE.Vector3, r: number) {
     this.known.clear();

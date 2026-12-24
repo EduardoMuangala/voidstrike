@@ -63,6 +63,8 @@ export class Player {
   tray = false;
   /** Health that comes back per second. */
   regen = 14;
+  /** What he is told when he wants to go where there is nothing. */
+  told: string | null = null;
   /** Nobody is after him at the moment. */
   safe = true;
   /** How far he is out of breath, 0..1. */
@@ -301,6 +303,9 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt);
     // who crawls fits through where the wall has given way
     this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch, this.swims);
+    // here the mission ends, whatever lies beyond
+    const wall = this.level.limits;
+    if (wall) this.told = wall.lean(wall.hold(this.pos, 0.32) && go.lengthSq() > 0.5, dt) ?? this.told;
     const floor = this.level.tread(this.pos, ax, az, this.pos.y);
     // steps are taken softly; from an edge one falls
     if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
