@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 registerHooks({ resolve(name, from, next) { try { return next(name, from); } catch (e) { if (name.startsWith('.')) return next(name + '.ts', from); throw e; } } });
 const { CHATTER, CONTROL_LINES, MISSIONS, SCOLDS, VOICES } = await import('../../src/ops/missions.ts');
 const { SEARCH } = await import('../../src/ops/checks.ts');
-const { POST } = await import('../../src/ops/post.ts');
+const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
 const { MORE } = await import('../../src/ops/story.ts');
 
@@ -19,6 +19,7 @@ for (const v of ['g1', 'g2', 'g3']) {
   for (const kind of ['who', 'leave', 'last', 'gone']) for (const t of CHATTER[kind]) add('seguranca', v, t, kind === 'last' ? 'loud' : 'calm', MEN[v]);
   for (const [k, t] of Object.entries(SEARCH)) add('seguranca', v, t, k === 'gun' || k === 'back' ? 'loud' : 'calm', MEN[v]);
   for (const [k, t] of Object.entries(POST)) if (k !== 'car' && k !== 'found') add('seguranca', v, t, k === 'wrong' || k === 'slow' ? 'loud' : 'calm', MEN[v]);
+  add('seguranca', v, HERD.pass, 'calm', MEN[v]);
 }
 for (const v of Object.keys(STAFF)) for (const t of SCOLDS[v[0] === 'f' ? 'f' : 'm']) add('seguranca', v, t, 'calm', STAFF[v]);
 for (const m of MISSIONS) {
@@ -37,5 +38,8 @@ for (const m of MISSIONS) {
   // the one conversation that is there to be listened to
   for (const l of m.talk?.lines ?? []) add(set, VOICES[l.who] ?? targets[0].voice, l.text, 'calm', l.who);
   for (const q of m.lines ?? []) add(set, q.voice, q.text, q.mood, 'Segurança do VIP');
+  // whoever stands at the gate the oxen are brought to
+  const gate = set === 'huila' && m.people.find((q) => q.name === 'Reis');
+  if (gate) for (const t of [HERD.gate, HERD.who]) add(set, gate.voice, t, 'calm', gate.name, gate.name);
 }
 console.log(JSON.stringify(sets, null, 1));

@@ -69,6 +69,18 @@ A chave nunca fica guardada. O zip que a página devolve entra no jogo com `pack
 python -m eleven.pacote <pasta de saída>
 ```
 
+As falas que entraram depois da primeira gravação não têm tempo em `guiao.csv` e estão em `falas/f_novas.py`. Para pedir só essas, acrescenta-se `novas`; com `zip` no fim
+faz-se o zip da pasta que já lá está. `pack.py cut` com uma pasta de poucas falas junta-as às que o jogo tem, sem mexer nas outras. No fim `pack.py words` põe as legendas da
+língua ao lado dos sons, também nas falas que ainda não têm voz:
+
+```bash
+python -m eleven.pacote <pasta de saída> novas
+```
+
+```bash
+python pack.py words ../../public/ops/voz/ao/index.json lines.json pt-AO
+```
+
 Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `level.py` também grava `raw.npz`
 (luz em bruto) na pasta de saída; não é preciso publicá-lo. Valores usados: 64 amostras e 1400 no edifício, 8 ou 9 amostras e 1400 a 1500 nos lugares grandes.
 

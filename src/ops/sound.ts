@@ -422,7 +422,7 @@ export class Sound {
   /** Lines that were heard lately. */
   private ready = new Map<string, AudioBuffer>();
   /**
-   * Plays a recorded line and returns how long it is, or 0 when there is none, and its words. Whoever says it is looked for by name first,
+   * Plays a recorded line and returns how long it is, or 0 when there is none, and its words in the language that is spoken. Whoever says it is looked for by name first,
    * then by voice. In the room it comes from the speaker's mouth; over the headset it sits in the ear.
    */
   line(who: string[], text: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): [number, string] {
@@ -430,7 +430,7 @@ export class Sound {
       const key = `${w}|${text}`, q = r.at[key];
       if (!q) continue;
       const a = this.ac, is: [number, string] = [q[2], q[3] ?? text];
-      if (!a) return is;
+      if (!a || !q[1]) return is;
       const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); src.start(); }, had = this.ready.get(key);
       if (had) play(had);
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);

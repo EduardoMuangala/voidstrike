@@ -99,10 +99,10 @@ def who(line): return line.get('who') or line['voice']
 def mp3(x, ff):
     raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes(); return subprocess.run([ff, '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '56k', '-f', 'mp3', '-'], input=raw, capture_output=True, check=True).stdout
 def bind(out, name, lines, sounds, ff, index):
-    """All lines of a set in one file, and where each of them is."""
+    """All lines of a set in one file, and where each of them is. What is packed already goes in as it is: (bytes, seconds, words)."""
     at, blob = {}, b''
-    with ThreadPoolExecutor(os.cpu_count()) as pool: packed = list(pool.map(lambda x: mp3(x, ff), sounds))
-    for l, x, b in zip(lines, sounds, packed): at[f"{who(l)}|{l['text']}"] = [len(blob), len(b), round(len(x) / SR, 2)]; blob += b
+    with ThreadPoolExecutor(os.cpu_count()) as pool: packed = list(pool.map(lambda x: x if isinstance(x, tuple) else (mp3(x, ff), round(len(x) / SR, 2), []), sounds))
+    for l, (b, s, words) in zip(lines, packed): at[f"{who(l)}|{l['text']}"] = [len(blob), len(b), s, *words]; blob += b
     open(f'{out}/{name}.mp3', 'wb').write(blob); index[name] = at; print(name, len(lines), 'falas', round(sum(v[2] for v in at.values())), 's', len(blob) // 1024, 'KB', flush=True)
 
 def main():

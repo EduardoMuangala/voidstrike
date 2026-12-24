@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Palanca Negra: gerador de vozes</title>
+<title>Mukixi: gerador de vozes</title>
 <style>
 :root { --bg: #0d1211; --card: #141c1a; --well: #0f1615; --line: #2a3733; --txt: #eef2ee; --dim: #a7b4ad; --amber: #f0b13a; --ok: #74d39c; --bad: #ff9484; color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -60,8 +60,8 @@ td .who { color: var(--dim); display: block; }
 </head>
 <body>
 <header>
-  <h1>Palanca Negra: gerador de vozes</h1>
-  <p class="dim">Gera as 527 falas do jogo na tua conta da ElevenLabs e devolve um zip com os nomes certos. Usa o Chrome ou o Edge.</p>
+  <h1>Mukixi: gerador de vozes</h1>
+  <p class="dim">Gera {FALAS} falas do jogo na tua conta da ElevenLabs e devolve um zip com os nomes certos. Usa o Chrome ou o Edge.</p>
 </header>
 <main>
   <section id="s1">
@@ -91,7 +91,7 @@ td .who { color: var(--dim); display: block; }
     <label class="inline" id="saidRow"><input type="checkbox" id="said"><span>Escrever as gírias como se dizem<br><span class="small dim">Por exemplo, «kumbu» vai como «cumbu». Ajuda na pronúncia, e só a ElevenLabs o vê.</span></span></label>
     <p class="say" id="cost"></p>
     <div class="row" style="margin-top:12px"><button id="go" class="main">Gerar tudo</button><button id="stop" disabled>Parar</button></div>
-    <div class="bar" role="progressbar" aria-label="Falas feitas" aria-valuemin="0" aria-valuemax="527" id="bar"><i></i></div>
+    <div class="bar" role="progressbar" aria-label="Falas feitas" aria-valuemin="0" aria-valuemax="{FALAS}" id="bar"><i></i></div>
     <p id="progress" role="status" aria-live="polite"></p>
     <div class="row"><label for="show" style="margin:0">Mostrar</label><select id="show"><option value="">Todas as falas</option><option value="odd">Só as que convém ouvir</option><option value="todo">Só as que faltam</option></select></div>
     <div class="scroll"><table><tbody id="lines"></tbody></table></div>

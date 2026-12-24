@@ -59,6 +59,6 @@ MORE = {
 'Mestre Abel': ("Diz.", "Diga.", "Speak."), 'Senhor Vasco': ("Diga depressa.", "Diga, rápido.", "Yes, yes, quickly."), 'Dulce': ("Fala.", "Fala.", "What?"), 'Bento': ("Conta, mô kamba.", "Fala, parceiro.", "Go on, mate."), 'Tomé': ("Fala.", "Fala.", "What now?"),
 'Músico escondido': ("Diz, mas baixinho.", "Fala, mas baixinho.", "Keep it down. Go on."),
 'Velho Lucas': ("Conta, mô filho.", "Conta, meu filho.", "Go on, son."), 'Dona Marta': ("Diz.", "Fala, querido.", "Yes, dear?"), 'Mestre Zeca': ("Diz aí, mô brada.", "Fala, chefe.", "Go ahead."), 'Armindo': ("Fala, mô irmão.", "Fala, irmão.", "Go on, brother."),
-'Dona Rita': ("Fala, filho.", "Fala, meu filho.", "Go on, child."), 'O cabreiro': ("Hum. Fala.", "Fala.", "Hm? Go on."), 'Reis': ("Fala rápido.", "Fala rápido.", "Make it fast."), 'Dona Luzia': ("Conta, conta.", "Conta, conta.", "Do tell."),
+'Dona Rita': ("Fala, filho.", "Fala, meu filho.", "Go on, child."), 'Senhor Martinho': ("Diz só, mô filho.", "Fala, meu filho.", "Go on, son."), 'Mestre Inácio': ("Fala baixo, mano.", "Fala baixo.", "Keep your voice down."), 'O cabreiro': ("Hum. Fala.", "Fala.", "Hm? Go on."), 'Reis': ("Fala rápido.", "Fala rápido.", "Make it fast."), 'Dona Luzia': ("Conta, conta.", "Conta, conta.", "Do tell."),
 'Senhor Tiago': ("Diz.", "Diga.", "Yes?"), 'Dona Glória': ("Diz depressa.", "Diga, depressa.", "Quickly now."),
 }

@@ -96,6 +96,12 @@ SE-076;Seguranças e pessoal;277.93;279.85;356.82;358.75;Mulher 2;mulher, 40 ano
 SE-077;Seguranças e pessoal;281.25;283.24;360.15;362.14;Mulher 2;mulher, 40 anos;natural, em conversa;Vou chamar o segurança, ouviste?
 SE-078;Seguranças e pessoal;284.64;286.7;363.54;365.6;Mulher 3;mulher, 28 anos;natural, em conversa;Meu filho, aqui não podes entrar.
 SE-079;Seguranças e pessoal;288.1;290.11;367.0;369.0;Mulher 3;mulher, 28 anos;natural, em conversa;Vou chamar o segurança, ouviste?
+SE-080;Seguranças e pessoal;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Xé! E isto no saco, é o quê? Agarrem esse gajo!
+SE-081;Seguranças e pessoal;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Olha os bois do almoço! Passa lá, antes que me comam a guarita.
+SE-082;Seguranças e pessoal;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Xé! E isto no saco, é o quê? Agarrem esse gajo!
+SE-083;Seguranças e pessoal;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Olha os bois do almoço! Passa lá, antes que me comam a guarita.
+SE-084;Seguranças e pessoal;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Xé! E isto no saco, é o quê? Agarrem esse gajo!
+SE-085;Seguranças e pessoal;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Olha os bois do almoço! Passa lá, antes que me comam a guarita.
 LU-001;Luanda;1.0;5.14;371.4;375.54;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, chegaste à Ilha. Guarda a arma e entra como toda a gente.
 LU-002;Luanda;7.0;11.37;377.4;381.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O alvo é o de fato branco. O telemóvel é para mim, sem o abrires.
 LU-003;Luanda;13.34;18.1;383.74;388.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Dário só aparece quando a casa está cheia. Até lá, tens de ser da casa.
@@ -219,6 +225,7 @@ LU-120;Luanda;795.94;799.7;1166.34;1170.1;Januário;homem, 35 anos, segurança c
 LU-121;Luanda;801.39;802.19;1171.8;1172.59;Januário;homem, 35 anos, segurança com sono;natural, em conversa;Diz lá.
 LU-122;Luanda;803.59;806.11;1173.99;1176.51;Segurança do VIP;homem, 35 anos, à porta de uma sala;natural, em conversa;Vens com ela? Então faz favor.
 LU-123;Luanda;807.51;810.58;1177.91;1180.98;Segurança do VIP;homem, 35 anos, à porta de uma sala;natural, em conversa;Não conheço ninguém com esse nome. Vai dançar.
+LU-124;Luanda;;;;;Tia Guida;mulher, 55 anos, calorosa, dona de um quiosque;natural, em conversa;A Dona Fátima, do peixe, vê tudo o que entra e sai daquela casa. O Mestre Joaquim faz-lhes as camisas. E a Alda, com esta falta de gente, hoje até fecha os olhos, se lhe puseres dez mil à frente.
 MA-001;Maiombe;1.0;5.44;1183.38;1187.82;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, estás no mato. O estúdio fica depois do rio, para norte.
 MA-002;Maiombe;7.44;10.78;1189.82;1193.16;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O caderno é para mim. Não percas tempo a ler.
 MA-003;Maiombe;12.28;16.31;1194.66;1198.69;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Moreira não está no estúdio. Vai e vem pelo rio, quando lhe convém.
@@ -315,6 +322,14 @@ MA-093;Maiombe;647.69;651.85;1830.07;1834.23;Bernardo;homem, 40 anos, carpinteir
 MA-094;Maiombe;653.71;654.53;1836.09;1836.91;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Diz lá.
 MA-095;Maiombe;655.93;658.83;1838.31;1841.21;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;Fala alto, que a serra come-me os ouvidos há seis anos.
 MA-096;Maiombe;660.23;667.52;1842.61;1849.9;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.
+MA-097;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Há quem passe pelo rio, a nado ou por cima da árvore que caiu. O Velho Simão sabe por onde. Mas olha que a água é mexeriqueira: quem chega a pingar ao outro lado não engana ninguém.
+MA-098;Maiombe;;;;;Velho Simão;homem, 72 anos, pescador, calmo;natural, em conversa;Passa-se, que a corrente é mansa. Entras longe da ponte, onde a torre não vê, e sobes onde o barro faz degrau. Mas deixa a roupa secar antes de te chegares a alguém.
+MA-099;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Que kumbu? Há três meses que ninguém aqui cheira um kwanza. O produtor diz que está tudo num envelope, no cofre dele, à espera do fim do filme. E este filme não tem fim.
+MA-100;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Espera lá. Isto é... Isto são os nossos três meses! Olha, eu não sei quem tu és, nem quero saber. A partir de agora, ninguém desta equipa te viu. E se precisares de mãos, fala com o Bernardo, que ele não te leva nada.
+MA-101;Maiombe;;;;;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Por dez mil até lhe canto uma canção de embalar. Dá-me o sinal, e eu trato do resto.
+MA-102;Maiombe;;;;;Bernardo;homem, 40 anos, carpinteiro, fala em voz baixa;natural, em conversa;Saiam da frente! Árvore!
+MA-103;Maiombe;;;;;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;Atrás da casa do produtor. Quando aquilo se cala, os guardas correm para lá feitos galinhas. Têm medo de que ele acorde às escuras.
+MA-104;Maiombe;;;;;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;Diz lá.
 PO-001;Porto;1.0;4.99;1854.18;1858.17;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Palanca, estás no porto. Sem colete não passas da cancela.
 PO-002;Porto;6.78;9.94;1859.96;1863.12;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A lista é para queimar. Não percas tempo a ler.
 PO-003;Porto;11.36;16.3;1864.54;1869.49;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Pimenta não está no porto. Só vem quando a carga pára. Primeiro, tens de entrar.
@@ -420,6 +435,8 @@ PO-102;Porto;688.52;693.67;2541.7;2546.85;Músico escondido;homem, 26 anos, assu
 PO-103;Porto;695.99;705.0;2549.17;2558.18;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;De noite trouxeram quatro caixas. Brilham às escuras. Estão ali, atrás dos sacos. E o homem das máquinas canta quando está sozinho. Desafina.
 PO-104;Porto;709.05;712.84;2562.24;2566.02;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;Obrigado pela comida. Se perguntarem, este porão está vazio.
 PO-105;Porto;714.54;715.34;2567.72;2568.53;Músico escondido;homem, 26 anos, assustado, simpático;natural, em conversa;Diz lá.
+PO-106;Porto;;;;;Dona Rosa;mulher, 58 anos, vende fruta, maternal e astuta;natural, em conversa;O Zeferino do camião tem lá um colete a mais. O Amílcar vende roupa de marinheiro. E a Celeste, do bar, sabe por onde passam os miúdos para ir à bola. Mas eu não te disse nada.
+PO-107;Porto;;;;;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Este navio pára por tudo e por nada. Se os guinchos se desligam lá em baixo, pára. Se falta a luz do porto, pára. E da última vez parou porque a grua largou a carga no cais. O Pimenta veio de roupão.
 SL-001;Serra da Leba;1.0;5.57;2570.93;2575.5;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Tens um jipe à beira da estrada. Sobe como quiseres, mas chega lá sem barulho.
 SL-002;Serra da Leba;7.63;13.7;2577.56;2583.62;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?
 SL-003;Serra da Leba;16.43;21.84;2586.35;2591.77;Controlo;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.
@@ -526,3 +543,27 @@ SL-103;Serra da Leba;698.05;702.23;3267.98;3272.15;Sarmento;homem, 65 anos. O VI
 SL-104;Serra da Leba;704.1;708.77;3274.03;3278.7;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;Calou-os por nós dois, senhor Sarmento. Sabiam demais sobre a máscara.
 SL-105;Serra da Leba;710.87;713.66;3280.8;3283.58;Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;E o Palanca? Também sabe demais.
 SL-106;Serra da Leba;715.06;718.26;3284.98;3288.18;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;O Palanca faz o que Controlo lhe diz. E Controlo sou eu.
+SL-107;Serra da Leba;;;;;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Depende do que tens mais, meu filho: kumbu, costas ou paciência. A Marta passa guias. O Armindo sabe a palavra do dia. O Martinho tem uns bois para entregar lá em cima. E a Rita, essa, conhece os atalhos todos.
+SL-108;Serra da Leba;;;;;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Há, na pedreira velha, a meio da subida. O Mestre Inácio toma conta do paiol e paga a quem lhe carregue as caixas. Aquilo rebenta com meia montanha. Uma vez caiu lá uma, e os seguranças do Ivo correram todos para ver, até o do portão.
+SL-109;Serra da Leba;;;;;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;Entram e saem, e ninguém lhes pede papéis. O muro da casa grande também tem fim: acaba na falésia. Quem não tem medo de olhar para baixo passa por ali.
+SL-110;Serra da Leba;;;;;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;Diz lá.
+SL-111;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Os meus bois conhecem esta estrada melhor do que os condutores.
+SL-112;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Quatro estão lá em cima, na pedreira. Subi-os ontem, torci o pé, e voltei de boleia. O VIP já os pagou, são para o almoço do leilão, e eu aqui sentado a olhar para a estrada.
+SL-113;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Com bois à frente e colete de cantoneiro nas costas? Até levantam a barreira depressa, para não sujarem as botas. O colete está na casa dos cantoneiros, na pedreira. Está sempre aberta.
+SL-114;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Boa! Então ouve: vai atrás deles, nem colado, nem a correr. O que fincar os pés leva uma palmada. Entregas ao Reis, no portão da casa, e ele paga-te seis mil. E não os assustes, que boi com medo não sobe, foge.
+SL-115;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Então, ainda cá andas? Os bois estão na pedreira, a comer o que não é deles.
+SL-116;Serra da Leba;;;;;Senhor Martinho;homem, 52 anos, criador de gado, brincalhão;natural, em conversa;Diz lá.
+SL-117;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Cuidado com os pés. Aqui, quem tropeça só tropeça uma vez.
+SL-118;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Cinco caixas, da porta do paiol até à rocha do fundo. Devagarinho, como quem leva um candengue ao colo. Pago-te cinco mil, e escusas de vir de colete.
+SL-119;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Ainda faltam caixas. E não me arrastes isso no chão, que eu tenho netos.
+SL-120;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Mãos firmes! Já vi engenheiros a tremer mais do que tu. Diz lá o que é que queres, que eu a ti faço-te um preço de amigo.
+SL-121;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Vender isto a um tipo de camisa lavada? Nem morto. Só a quem trabalha na estrada. O colete está na casa aqui ao lado. Eu não disse nada, e tu não ouviste nada.
+SL-122;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Oito mil. Tem um relógio: montas, carregas, e tens quarenta segundos para estares longe. Faz mais barulho do que estrago.
+SL-123;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Carregaste-me as caixas sem uma asneira. Para ti são cinco mil, e não contas a ninguém. Montas, carregas no relógio, e tens quarenta segundos para estares longe.
+SL-124;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Toma lá. E um conselho de graça: quem ouve um estrondo corre para ele. Por isso, mete-o bem longe do sítio onde queres estar.
+SL-125;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;De colete vestido, é ferramenta de trabalho. Sem colete, é cadeia.
+SL-126;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Isso não se guarda no bolso para sempre. Usa-a, ou devolve-ma.
+SL-127;Serra da Leba;;;;;Mestre Inácio;homem, 63 anos, toma conta do paiol, calmo e seco;natural, em conversa;Diz lá.
+SL-128;Serra da Leba;;;;;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Primeiro o café, que faz ele. Depois vai ao miradouro, que tem lá um bocado sem grade e só uma corda. A seguir mete-se na piscina, agarrado ao corrimão, com os fios da bomba ali ao pé. Um dia ainda há uma desgraça.
+SL-129;Serra da Leba;;;;;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Até que enfim, os bois do Martinho! Mete-os aí no jardim. E vê lá se não me comem as roseiras.
+SL-130;Serra da Leba;;;;;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Xé, tu não és o homem dos bois. Esse anda de colete.
