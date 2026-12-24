@@ -263,18 +263,19 @@ export class Menu {
   private opening(m: MissionDef, k?: Keep) {
     this.mission = m;
     this.art(m);
-    const box = h('<article class="opening"></article>'), row = h('<div class="row"></div>'), i = m.intro, min = m.limit?.min[LEVELS.indexOf(this.level)];
+    const box = h('<article class="opening"><div class="tale"></div><aside></aside></article>'), tale = box.firstElementChild!, side = box.lastElementChild!, row = h('<div class="row"></div>'), i = m.intro, min = m.limit?.min[LEVELS.indexOf(this.level)];
+    const clock_ = (n: number, text: string) => side.append(h(`<p class="limit"><b>${n}</b><span>${text}</span></p>`)), facts = (l: [string, string][]) => side.append(h(`<dl class="why">${l.map(([a, b], k) => `<div${k === l.length - 1 ? ' class="lead"' : ''}><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`));
     if (k) {
-      const a = m.acts![k.act], left = m.limit && min ? Math.max(420, min * 60 - k.time) : null, plan = a.plans?.list.find((p) => p.id === k.plans?.[String(k.act)]);
-      box.append(h(`<p class="kicker">Missão ${m.n}. Onde ficaste</p>`), h(`<h2>${a.title}</h2>`), h(`<div class="tale"><p>${a.about}</p>${plan ? `<p>O teu plano: <b>${plan.name}</b>. ${plan.about}</p>` : ''}${k.notes.length ? `<p>A última coisa que apontaste: ${k.notes.at(-1)!.text}</p>` : ''}</div>`));
-      if (left !== null) box.append(h(`<aside class="limit"><b>${Math.ceil(left / 60)}</b><span>minutos que te sobram.<br>${m.limit!.by}.</span></aside>`));
+      const a = m.acts![k.act], left = m.limit && min ? Math.max(420, min * 60 - k.time) : null, plan = a.plans?.list.find((p) => p.id === k.plans?.[String(k.act)]), note = k.notes.at(-1);
+      tale.append(h(`<p class="kicker">Missão ${m.n}. ${m.title}. Onde ficaste</p>`), h(`<h2>${a.title}</h2>`), h(`<p>${a.about}</p>`));
+      if (plan) tale.append(h(`<p>O teu plano: <b>${plan.name}</b>. ${plan.about}</p>`));
+      if (left !== null) clock_(Math.ceil(left / 60), `minutos que te sobram. ${m.limit!.by}.`);
+      facts([['No bolso', kz(k.money)], ['Vestido de', m.suits[k.suit]?.name ?? ''], ...(note ? [[`A última coisa que apontaste: ${note.title}`, note.text] as [string, string]] : [])]);
       row.append(this.start(m, 'Bora continuar', k));
     } else {
-      box.append(h(`<p class="kicker">Missão ${m.n}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`));
-      if (i) {
-        box.append(h(`<div class="tale">${i.story.map((t) => `<p>${t}</p>`).join('')}</div>`), h(`<dl class="why"><div><dt>Porquê tu</dt><dd>${i.you}</dd></div><div><dt>O que tens de fazer</dt><dd>${i.goal}</dd></div><div class="lead"><dt>Por onde começar</dt><dd>${i.lead}</dd></div></dl>`));
-        if (min) box.append(h(`<aside class="limit"><b>${min}</b><span>minutos, e nem mais um.<br>${m.limit!.why}</span></aside>`));
-      } else box.append(h(`<div class="tale">${m.brief.map((t) => `<p>${t}</p>`).join('')}</div>`));
+      tale.append(h(`<p class="kicker">Missão ${m.n}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), ...(i?.story ?? m.brief).map((t) => h(`<p>${t}</p>`)));
+      if (min) clock_(min, `minutos, e nem mais um. ${m.limit!.why}`);
+      if (i) facts([['Porquê tu', i.you], ['O que tens de fazer', i.goal], ['Por onde começar', i.lead]]);
       row.append(this.start(m, 'Começar a missão'));
     }
     row.append(this.button('Voltar', 'link', () => this.open('missao', { mission: m })));
@@ -297,7 +298,7 @@ export class Menu {
   }
   /** Is what has been done safe? */
   private state() {
-    const s = this.calls.loose(), last = this.save.slots.find((q) => q.keep.id === this.mission?.id), box = h('<section class="state"></section>'), note = h('<p role="status"></p>');
+    const s = this.calls.loose(), last = this.save.slots.find((q) => q.keep.id === this.mission?.id), box = h('<section class="record"></section>'), note = h('<p role="status"></p>');
     const tell = (t?: string) => { const n = this.calls.loose(), l = this.save.slots.find((q) => q.keep.id === this.mission?.id); box.classList.toggle('open', n > 20 || !l); note.innerHTML = t ?? (!l ? '<b>Por guardar.</b> Se saíres agora, perdes tudo o que fizeste.' : n > 20 ? `<b>Por guardar há ${span(n)}.</b> O último registo é de ${when(l.at)}.` : `<b>Está tudo guardado</b>, ${when(l.at)}.`); };
     void s; void last;
     tell();
@@ -328,6 +329,9 @@ export class Menu {
       <section><h3>Imagem</h3><label>Qualidade<select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para PCs fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
       <label class="check"><input name="fast" type="checkbox">Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o computador.</small></label>
       <output></output></section>
+      <section><h3>Som e vozes</h3><label>Volume<span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
+      <label>Vozes<select name="tongue">${Object.entries(this.tongues).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="">Sem vozes, só texto</option></select></label>
+      <label class="check"><input name="subs" type="checkbox">Legendas</label></section>
       <section><h3>Rato e mira</h3><label>Sensibilidade<span class="num"><input name="sens" type="range" min="0.2" max="3" step="0.05"><b></b></span></label>
       <label>Suavidade ao virar<span class="num"><input name="soft" type="range" min="0" max="1" step="0.05"><b></b></span></label>
       <label>Sensibilidade a apontar<span class="num"><input name="aim" type="range" min="0.3" max="1.6" step="0.05"><b></b></span></label>
@@ -336,9 +340,7 @@ export class Menu {
       <label class="check"><input name="dot" type="checkbox">Ponto de mira no ecrã</label>
       <label class="check"><input name="invert" type="checkbox">Inverter o eixo vertical</label>
       <label class="check"><input name="raw" type="checkbox">Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></label>
-      </section><section><h3>Som e vozes</h3><label>Volume<span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
-      <label>Vozes<select name="tongue">${Object.entries(this.tongues).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="">Sem vozes, só texto</option></select></label>
-      <label class="check"><input name="subs" type="checkbox">Legendas</label></section></form>`) as HTMLFormElement;
+      </section></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';

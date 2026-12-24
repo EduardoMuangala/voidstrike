@@ -877,7 +877,7 @@ export class Mission {
       if (this.scanT > 0) for (const u of d.uses) if (u.mark && !this.done.has(u.id) && step?.at !== u.id && flat({ x: u.at[0], z: u.at[1] }, player.pos) < 26) { const w = this.spot(u.id); if (w) m.push({ ...w, kind: 'thing' }); }
     }
     if (this.local?.marks && this.level.ways) m.push(...this.local.marks);
-    if (!this.over && (this.level.marks || this.scanT > 0 || this.story.job)) m.push(...this.story.marks());
+    if (!this.over && (this.level.marks || this.scanT > 0 || this.story.job || (this.level.scan && this.story.lead))) m.push(...this.story.marks());
     this.marks = m;
     if (this.waypoint && !this.over) {
       const w = this.waypoint;

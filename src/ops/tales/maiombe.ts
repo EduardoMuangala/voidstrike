@@ -11,6 +11,8 @@ const over = (m: Mission) => { const { x, z } = m.where, i = Math.max(0, Math.mi
 const worker = (m: Mission) => m.suit !== 'mato';
 const been = (m: Mission, id: string, x: number, z: number, r: number) => { if (Math.hypot(m.where.x - x, m.where.z - z) < r) m.done.add('visto:' + id); return m.done.has('visto:' + id); };
 const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** Has he read what is written there? */
+const read = (m: Mission, title: string) => m.notes.some((n) => n.title === title);
 /** Does he know the place he has settled on well enough? */
 const ready = (m: Mission) => (plan(m, 'vinho') ? m.has.has('veneno') || m.dosed : plan(m, 'arvore') ? m.done.has('visto:cunha') : plan(m, 'troncos') ? m.done.has('visto:calcos') : plan(m, 'pontao') ? m.done.has('visto:pontao') : false);
 const inHouse = (m: Mission) => m.zone.name === 'Casa do produtor' || m.done.has('cofre');
@@ -81,6 +83,7 @@ export const MAIOMBE: Tale = {
     d.checks![0].warn = 'Na ponte pedem o crachá da equipa e revistam quem passa. Com armas não vais: esconde-as com B, manda-as à frente, ou atravessa noutro sítio (M).';
     d.items.push({ id: 'pena', model: 'chave', at: [20.4, 5.2], turn: 0.4, label: 'Apanhar o que brilha no chão', name: 'Anilha de uma ave', look: 'Uma anilha de metal, com umas letras: «Papagaio 1, cena final». Quantos serão os outros?' });
     d.items.push({ id: 'envelope', model: 'folder', inside: 'cofre', at: [8.62, 42.1], turn: -0.5, label: 'Levar o envelope dos ordenados', name: 'Envelope dos ordenados', look: 'Três meses de trabalho de vinte pessoas, em notas pequenas. Por fora, a lápis: «Para o fim do filme».' });
+    d.signs!.push({ at: [30.4, 0, -34.6], up: 1.2, stake: true, turn: Math.PI, size: [0.92, 0.58], look: 'placa', ink: '#9c1c14', text: ['PROIBIDO', 'passar o rio a nado', 'A Direção do Filme'], note: { title: 'Placa à beira do rio', text: 'É proibido passar o rio a nado. Se proíbem, é porque dá.' } });
     d.uses.push({ id: 'pneus', at: [-25.3, 11.3], reach: 3.1, label: 'Esvaziar os pneus do camião', key: 'X', hold: 2.8, once: true, mark: 'Pneus do camião', when: (m) => m.done.has('oco'), run: (m) => m.note('Este camião hoje já não vai a lado nenhum, e as cópias também não.') });
     d.extra!.push({ id: 'ordenados', text: 'Devolve os ordenados à equipa', done: friends }, { id: 'camiao', text: 'Impede o camião das cópias de sair', done: (m) => m.done.has('pneus') });
     d.exits.find((x) => x.watched)!.friend = 'equipa:contigo';
@@ -95,12 +98,12 @@ export const MAIOMBE: Tale = {
       plans: { must: true, ask: 'O estúdio está do outro lado do rio. Como é que passas?', list: [
         { id: 'joana', name: 'Com o crachá do marido da Joana', about: 'Ela não o vende por dinheiro nenhum. Mas tem o filho a arder em febre, e a Mãe Zefa precisa de quem vá ao mato por ela. Entras pela ponte, já de roupa da equipa.', cost: 'Cinco raízes, nem um kwanza', known: (m) => m.done.has('sabe:joana') },
         { id: 'compra', name: 'Com um crachá comprado', about: 'O Firmino arranja-te um na hora, e o Senhor Arlindo tem outro no penhor. Sem favores e sem perguntas, mas ficas liso.', cost: '12 000 ou 14 000 Kz', known: (m) => m.done.has('sabe:compra') },
-        { id: 'nado', name: 'A nado, longe da ponte', about: 'O rio passa-se a nado, e sobe-se do outro lado. Ninguém te revista, mas chegas a pingar e sem roupa da equipa, com os guardas ali ao pé.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:rio') },
+        { id: 'nado', name: 'A nado, longe da ponte', about: 'O rio passa-se a nado, e sobe-se do outro lado. Ninguém te revista, mas chegas a pingar e sem roupa da equipa, com os guardas ali ao pé.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:rio') || read(m, 'Placa à beira do rio') },
         { id: 'tronco', name: 'Por cima da árvore caída', about: 'Uma gigante caiu por cima do rio, a direito. Passas seco e depressa, só que a ronda também sabe dela.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:rio') },
       ] },
       tasks: [
         { id: 'bia', text: 'Senta-te na cantina e puxa conversa com a Dona Bia', at: 'bia', done: (m) => m.story.spoke('bia') || over(m), hints: ['Numa aldeia pequena, quem tem uma cantina sabe os nomes de toda a gente.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de passar o rio', at: 'simao', when: (m) => m.story.spoke('bia'), done: (m) => ['joana', 'compra', 'rio'].filter((w) => m.done.has('sabe:' + w)).length >= 2 || !!m.story.plan || over(m), hints: ['Há uma mulher que passa o dia à porta, de braços cruzados, a olhar para o rio.', 'Um crachá tem sempre um dono. Alguns já não voltam para o usar.', 'O que se perde ao jogo aparece sempre à venda numa loja.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de passar o rio', at: 'simao', when: (m) => m.story.spoke('bia'), done: (m) => ['joana', 'compra', 'rio'].filter((w) => m.done.has('sabe:' + w) || (w === 'rio' && read(m, 'Placa à beira do rio'))).length >= 2 || !!m.story.plan || over(m), hints: ['Há uma mulher que passa o dia à porta, de braços cruzados, a olhar para o rio.', 'Um crachá tem sempre um dono. Alguns já não voltam para o usar.', 'O que se perde ao jogo aparece sempre à venda numa loja.'] },
         { id: 'pede', plan: 'joana', text: 'Vai ter com a Joana e ouve o que ela tem a dizer', at: 'joana', done: (m) => m.done.has('joana:pede') || m.has.has('ficha') || over(m), hints: ['Quem tem um filho doente não quer dinheiro. Quer outra coisa.'] },
         { id: 'remedio', plan: 'joana', text: 'Vai ao mato pelas raízes da Mãe Zefa, e traz o remédio', at: 'zefa', when: (m) => m.done.has('joana:pede'), done: (m) => m.has.has('remedio') || m.done.has('joana:curado') || m.has.has('ficha') || over(m), hints: ['A Mãe Zefa sabe curar. Mas as pernas dela já não vão ao mato.'] },
         { id: 'cura', plan: 'joana', text: 'Leva o remédio à Joana, enquanto está quente', at: 'joana', when: (m) => m.has.has('remedio') || m.done.has('joana:curado'), done: (m) => m.has.has('ficha') || over(m) },

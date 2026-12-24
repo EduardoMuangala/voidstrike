@@ -1168,6 +1168,8 @@ function pause() {
   mouse.clear();
   keys.fire = keys.ads = false;
   idle();
+  // what the camera writes would only shine through the menu
+  hud.root.hidden = true;
   menu.open('pausa');
   stale = true;
 }

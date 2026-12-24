@@ -11,6 +11,8 @@ const passer = (id: string, model: string, voice: string, z: number, a: number, 
 const T = [[-6.8, -55.45], [-4.2, -55.05], [-1.2, -55.45]];
 const inside = (m: Mission) => m.where.z > -35.4 && m.where.x > -57.6 && m.where.x < 57.6;
 const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** Has he read what is written there? */
+const read = (m: Mission, title: string) => m.notes.some((n) => n.title === title);
 /** Nothing goes up into the ship any more. */
 const halted = (m: Mission) => m.done.has('maquinas') || m.done.has('carga:parada');
 const aboard = (m: Mission) => m.where.z > 41.8 && m.where.x > -31 && m.where.x < 33.6;
@@ -86,6 +88,9 @@ export const PORTO: Tale = {
     d.locks!.push({ id: 'maquinas', at: [16.4, 52.0], y: -1.4, reach: 1.7, label: 'Mexer no quadro das máquinas', mark: 'Quadro das máquinas', when: (m) => !m.near('maquinista', 9), puzzle: (s) => ({ kind: 'board', title: 'Quadro da casa das máquinas', about: 'Desliga os guinchos e as bombas, e deixa a ventilação ligada. Se o alarme ficar aceso, ouvem-no no convés.', lamps: ['Guinchos', 'Bombas', 'Ventilação', 'Alarme'], start: 0b0111, goal: 0b0100, alarm: 3, flips: s.maquinas.split(',').map(Number) }), run: (m, ok) => { if (ok) m.stopShip(); } });
     const draw = d.secrets!;
     d.secrets = (r) => ({ ...draw(r), vez: String(Math.floor(r() * 4)), maquinas: board(r, 4, 0b0111, 0b0100).join() });
+    d.signs!.push(
+      { at: [-52.4, 1.5, -36.22], turn: Math.PI, size: [0.62, 0.62], look: 'papel', text: ['BOLA HOJE', 'às 4,', 'do lado de lá.', '', 'A chapa', 'está solta.'], note: { title: 'Aviso colado no muro', text: 'Os candengues jogam à bola do lado de lá do muro. Ali no canto há uma chapa solta.' } },
+    );
     const hook = d.uses.find((u) => u.id === 'gancho')!, drop = hook.run;
     hook.run = (m) => { drop(m); if (m.story.act === 2) { m.done.add('carga:parada'); m.later(1.6, () => m.stopShip()); } };
     d.dark = { after: 28, run: (m) => { if (m.story.act === 2 && !halted(m)) { m.done.add('carga:parada'); m.note('Meio minuto às escuras. Os guinchos arrefeceram, e já ninguém sabe onde ia a conta. A carga parou.', 7); m.goals(true); } } };
@@ -103,11 +108,11 @@ export const PORTO: Tale = {
         { id: 'passe', name: 'Com o passe da Dona Rosa', about: 'Passe de fornecedora, com carimbo do Pimenta. Ou lho compras, ou cobras a dívida que o Zeferino tem com ela.', cost: '12 000 a 15 000 Kz, ou um favor', known: (m) => m.done.has('sabe:passe') },
         { id: 'colete', name: 'De colete e capacete', about: 'O ajudante do Zeferino faltou e deixou o colete no camião. De estivador, ninguém te olha para a cara.', cost: '5 000 Kz, ou mãos leves', known: (m) => m.done.has('sabe:colete') },
         { id: 'marujo', name: 'Vestido de marinheiro', about: 'O Amílcar tem uma roupa de marinheiro por pagar. É cara, mas abre-te a cancela e depois a escada do navio, sem pedir licença a ninguém.', cost: '9 000 Kz', known: (m) => m.done.has('sabe:marujo') },
-        { id: 'buraco', name: 'Pelo buraco do muro', about: 'Há uma chapa de zinco encostada no canto do muro. Passas com armas e tudo, mas do lado de lá estás sem colete, e a patrulha passa ali.', cost: 'De graça, com risco', known: (m) => m.done.has('buraco') },
+        { id: 'buraco', name: 'Pelo buraco do muro', about: 'Há uma chapa de zinco encostada no canto do muro. Passas com armas e tudo, mas do lado de lá estás sem colete, e a patrulha passa ali.', cost: 'De graça, com risco', known: (m) => m.done.has('buraco') || read(m, 'Aviso colado no muro') },
       ] },
       tasks: [
         { id: 'rosa', text: 'Fala com a Dona Rosa, que vende fruta ao pé da cancela', at: 'quitandeira', done: (m) => m.story.spoke('quitandeira') || inside(m), hints: ['Há quem passe aquela cancela todos os dias com um cesto à cabeça.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: 'celeste', when: (m) => m.story.spoke('quitandeira'), done: (m) => ['sabe:passe', 'sabe:colete', 'sabe:marujo', 'buraco'].filter((w) => m.done.has(w)).length >= 2 || !!m.story.plan || inside(m), hints: ['Um bar, uma loja e uma oficina, mesmo em frente. Gente que está sempre no mesmo sítio vê tudo.', 'Uns entram pelo que vestem, outros pelo que mostram.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: 'celeste', when: (m) => m.story.spoke('quitandeira'), done: (m) => ['sabe:passe', 'sabe:colete', 'sabe:marujo', 'buraco'].filter((w) => m.done.has(w) || (w === 'buraco' && read(m, 'Aviso colado no muro'))).length >= 2 || !!m.story.plan || inside(m), hints: ['Um bar, uma loja e uma oficina, mesmo em frente. Gente que está sempre no mesmo sítio vê tudo.', 'Uns entram pelo que vestem, outros pelo que mostram.'] },
         { id: 'p_passe', plan: 'passe', text: 'Paga o passe à Dona Rosa, ou cobra a dívida ao Zeferino', at: 'quitandeira', done: (m) => m.has.has('passe') || inside(m), hints: ['Quem não tem dinheiro, faz favores. Quem tem pressa, paga.'] },
         { id: 'p_colete', plan: 'colete', text: 'Arranja o colete que está no camião do Zeferino', at: 'camionista', done: (m) => m.suit !== 'rua' || inside(m), hints: ['Uns entram pelo que vestem, outros pelo que mostram.'] },
         { id: 'p_marujo', plan: 'marujo', text: 'Compra a roupa de marinheiro ao Amílcar', at: 'amilcar', done: (m) => m.suit === 'marinheiro' || inside(m) },

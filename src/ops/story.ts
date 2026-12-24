@@ -89,7 +89,8 @@ export class Story {
   private acts: Act[];
   private once = new Set<string>();
   private met = new Set<string>();
-  private ticked = new Set<string>();
+  /** What has been done in this part, and when. */
+  private ticked = new Map<string, number>();
   private slow = 0;
   private stuck = 0;
   private hint = 0;
@@ -140,6 +141,8 @@ export class Story {
   private mine(t: Task) { return (!t.plan || t.plan.split(' ').includes(this.plan)) && (!t.when || t.when(this.m)); }
   get talking() { return !!this.now; }
 
+  /** Is he still on his way to the first person he has been sent to? */
+  get lead() { const t = this.acts[0]?.tasks[0]; return this.act === 0 && !!t && !t.done(this.m); }
   /** Opens the first act, or takes up a later one. */
   begin(k?: Keep) {
     if (k) {
@@ -369,7 +372,7 @@ export class Story {
     this.slow = 0.25;
     const a = this.chapter, open = a.tasks.filter((t) => this.mine(t)), done = (t: Task) => t.done(m);
     let fresh = false;
-    for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.add(t.id); fresh = true; }
+    for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; m.later(9, () => m.goals()); }
     if (fresh) { s.snd.pencil(); this.stuck = this.hint = 0; m.goals(true); if (m.hot <= 0) s.keep(this.keep()); }
     // ---- as soon as there is a second way to go about it, somebody has to make up his mind
     if (a.plans && !this.plan && this.ways.length > this.asked && this.ways.length >= Math.min(2, a.plans.list.length) && !this.now && !s.riddle.open && m.hot <= 0 && !j) {
@@ -402,7 +405,8 @@ export class Story {
     if (!a) return out;
     if (j) out.push({ text: j.d.kind === 'serve' ? `Serve as mesas: ${j.n} de ${j.d.n}` : j.d.kind === 'haul' ? `Leva ${j.d.what}: ${j.n} de ${j.d.n}` : `Procura ${j.d.what}: ${j.n} de ${j.d.n}`, done: false });
     if (this.torn) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
-    for (const t of a.tasks) if (this.mine(t)) out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done: t.done(this.m), extra: t.extra });
+    // what is done stays on the list for a moment, and then makes room
+    for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done, extra: t.extra }); }
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
     return out;
   }

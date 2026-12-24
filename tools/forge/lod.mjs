@@ -28,6 +28,8 @@ for (const [name, ratios] of Object.entries(plan)) {
   // direction and place in the picture together: where the surface is cut open for painting, both sides must stay where they are
   for (let k = 0; k < nor.length / 3; k++) look.set([nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2], uv[k * 2], uv[k * 2 + 1]], k * 5);
   const fine = (target) => { let best = null; for (const u of [1, 0.25, 0.06]) { const q = S.simplifyWithAttributes(idx, pos, 3, look, 5, [0.05, 0.05, 0.05, u, u], null, target, 0.06, ['Permissive']); if (!best || q[0].length < best[0].length) best = q; if (best[0].length < target * 1.2) break; } return best; };
+  // the same for things far away: rather a few triangles more than paint that runs all over them
+  const plain = (target) => { let q; for (const [u, e] of [[1, 0.06], [0.25, 0.08], [0.06, 0.12], ...(thing ? [] : [[0.03, 0.2]])]) { q = S.simplifyWithAttributes(idx, pos, 3, look, 5, [0.03, 0.03, 0.03, u, u], null, target, e, ['Permissive']); if (q[0].length < target * 1.6) break; } return q; };
   // small things are light as they are
   if (thing && idx.length < 2700) continue;
   let light = idx;
@@ -38,8 +40,8 @@ for (const [name, ratios] of Object.entries(plan)) {
     let [out, err] = far && /^(carbine|mag|guns)/.test(name)
       ? S.simplifySloppy(idx, pos, 3, null, target, 0.1)
       // someone at the other end of the street: a few hundred triangles that walk
-      : !thing && far === 2 ? S.simplifySloppy(idx, pos, 3, null, target, 0.08)
-      : thing && far ? S.simplifySloppy(idx, pos, 3, null, target, 0.07)
+      : !thing && far === 2 ? plain(target)
+      : thing && far ? plain(target)
       : thing ? S.simplifyWithAttributes(idx, pos, 3, nor, 3, [0.05, 0.05, 0.05], null, target, 0.02, ['Prune'])
       : fine(target);
     if (thing) {

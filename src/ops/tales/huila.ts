@@ -10,6 +10,8 @@ const past = (m: Mission) => m.where.x < 86;
 /** Has he been there? */
 const been = (m: Mission, id: string, x: number, z: number, r: number) => { if (Math.hypot(m.where.x - x, m.where.z - z) < r) m.done.add('visto:' + id); return m.done.has('visto:' + id); };
 const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** Has he read what is written there? */
+const read = (m: Mission, title: string) => m.notes.some((n) => n.title === title);
 /** Is whatever he has settled on for the VIP in place? */
 const ready = (m: Mission) => (plan(m, 'miradouro') ? m.done.has('visto:miradouro') : plan(m, 'piscina') ? m.done.has('bomba') : plan(m, 'cafe') ? m.dosed : plan(m, 'escuta') ? m.done.has('sabe:visita') : false);
 const vest = (m: Mission) => m.suit === 'cantoneiro';
@@ -43,7 +45,7 @@ export const HUILA: Tale = {
   },
   limit: { min: [85, 70, 55], by: 'Os convidados do leilão já vêm a caminho', why: 'Quando o leilão começar, a casa enche de gente, e o VIP nunca mais fica sozinho.', late: 'Os carros dos convidados encheram a estrada, e a casa encheu com eles. Já ninguém chega perto do VIP.' },
   herd: { model: 'boi', n: 4, from: [[205, -128.4], [204.2, -123.4], [202.6, -117.4]], road: [958, 1174], side: -1.7, to: [[0.6, -47.6], [-0.2, -43.4], [2.0, -37.6], [9.6, -32.2], [20.4, -30.6]], narrow: [[-0.2, -43.4], [111, -112.5]], stubborn: [60, 38, 26] },
-  builds: [{ model: 'paiol', at: [217.0, -126.8], turn: -Math.PI / 2, solid: [[0, 1.2, 0, 1.62, 1.25, 1.44], [-0.88, 0.95, 1.9, 0.2, 0.95, 0.55]] }],
+  builds: [{ model: 'paiol', at: [217.0, -126.8], y: -19.85, turn: -Math.PI / 2, solid: [[0, 1.2, 0, 1.62, 1.25, 1.44], [-0.88, 0.95, 1.9, 0.2, 0.95, 0.55]] }],
   goods: {
     carga: { name: 'Carga da pedreira', look: 'Uma lata selada, com um relógio colado de lado. Pesa mais do que parece.' },
   },
@@ -87,7 +89,11 @@ export const HUILA: Tale = {
       { id: 'carga_leste', at: [33.6, -46.8], reach: 2.4, label: 'Montar a carga neste canto do muro', hold: 2.4, needs: 'carga', when: (m) => !m.done.has('carga:posta'), mark: 'Canto do muro, lado da falésia', run: charge(33.6, -46.6) },
       { id: 'carga_oeste', at: [-37.4, -46.4], reach: 2.4, label: 'Montar a carga neste canto do muro', hold: 2.4, needs: 'carga', when: (m) => !m.done.has('carga:posta'), mark: 'Canto do muro, lado do curral', run: charge(-37.4, -46.2) },
     );
-    d.signs!.push({ at: [215.70, -18.15, -125.72], turn: -Math.PI / 2, size: [0.62, 0.42], look: 'placa', ink: '#9c1c14', text: ['PERIGO', 'EXPLOSIVOS', 'Não fumar'] });
+    d.signs!.push({ at: [215.70, -18.07, -125.72], turn: -Math.PI / 2, size: [0.62, 0.42], look: 'placa', ink: '#9c1c14', text: ['PERIGO', 'EXPLOSIVOS', 'Não fumar'] });
+    d.signs!.push(
+      { at: [214.34, -18.34, -134.42], turn: 0, size: [0.40, 0.48], look: 'papel', text: ['SÁBADO', 'Passam os bois do Martinho', 'para a casa do VIP.', 'Não revistar: não têm bolsos.', '', 'Reis'], note: { title: 'Papel na casa dos cantoneiros', text: 'No sábado passam os bois do Martinho para a casa do VIP. Ninguém os revista. Assinado: Reis.' } },
+      { at: [31.2, 0, -46.9], up: 1.2, stake: true, turn: Math.PI, size: [0.86, 0.52], look: 'placa', ink: '#9c1c14', text: ['ATENÇÃO', 'O muro acaba aqui.', 'A serra também.'], note: { title: 'Placa junto ao muro', text: 'O muro acaba ali à frente, onde começa a falésia. Há quem passe por aquela ponta.' } },
+    );
     const mel = d.uses.find((u) => u.id === 'mel')!, honey = mel.run;
     mel.run = (m) => { honey(m); m.flag('sabe:falesia'); };
     d.items.push({ id: 'relogio', model: 'telemovel', at: [-31.4, 28.9], turn: 0.7, y: 0.9, label: 'Ver o relógio de bolso', name: 'Relógio de bolso partido', look: 'Parado há anos. Por dentro: «Ivo e Amélia». Alguém deitou isto fora sem coragem para o perder.', when: (m) => m.story.act >= 2 });
@@ -118,8 +124,8 @@ export const HUILA: Tale = {
       plans: { ask: 'A casa é grande e está cheia de seguranças. Como é que entras?', list: [
         { id: 'frente', name: 'Pela porta, com boa conversa', about: 'O Reis guarda o portão. Com a guia da Marta ou a medalha do Lucas, deixa-te passar. De mãos a abanar, só com gasosa.', cost: 'Guia, medalha ou 8 000 Kz', known: () => true },
         { id: 'boiada', name: 'Atrás dos bois', about: 'O Reis está à espera dos bois do almoço. Quem os entrega entra com eles, e ninguém lhe pergunta nada enquanto estiver de colete.', cost: 'Tempo. Ganhas 6 000 Kz', known: (m) => m.done.has('sabe:gado') },
-        { id: 'estrondo', name: 'Com um estrondo', about: 'Uma carga da pedreira, montada num canto do muro. Os seguranças correm quase todos para lá, e tu entras pelo portão direito ao estendal. Depois disto, ficam mais desconfiados.', cost: '8 000 Kz, ou 5 000 e um salo', known: (m) => m.done.has('sabe:paiol') },
-        { id: 'falesia', name: 'Pela beira do abismo', about: 'O muro acaba onde começa a falésia. Não pagas nada nem falas com ninguém, mas lá dentro és um estranho até arranjares roupa.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:falesia') },
+        { id: 'estrondo', name: 'Com um estrondo', about: 'Uma carga da pedreira, montada num canto do muro. Os seguranças correm quase todos para lá, e tu entras pelo portão direito ao estendal. Depois disto, ficam mais desconfiados.', cost: '8 000 Kz, ou 5 000 e um salo', known: (m) => m.done.has('sabe:paiol') || m.has.has('carga') },
+        { id: 'falesia', name: 'Pela beira do abismo', about: 'O muro acaba onde começa a falésia. Não pagas nada nem falas com ninguém, mas lá dentro és um estranho até arranjares roupa.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:falesia') || read(m, 'Placa junto ao muro') },
       ] },
       tasks: [
         { id: 'sobe', text: 'Sobe a estrada da serra', at: [215, -118], done: (m) => m.where.y > -24 || past(m), hints: ['Quem anda à noite com os faróis acesos anuncia-se. Quem anda sem eles, cai.'] },

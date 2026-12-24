@@ -12,6 +12,8 @@ const FAIXAS = ['Maré cheia', 'Lua nova', 'Vento sul', 'Areia quente'];
 const song = (m: Mission) => FAIXAS[Number(m.s.secret.vez)];
 const been = (m: Mission, id: string, x: number, z: number, r: number) => { if (Math.hypot(m.where.x - x, m.where.z - z) < r) m.done.add('visto:' + id); return m.done.has('visto:' + id); };
 const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** Has he read what is written there? */
+const read = (m: Mission, title: string) => m.notes.some((n) => n.title === title);
 /** Is what he has settled on waiting for the owner: in his glass, on his stage, at the end of his pier, or behind his door? */
 const ready = (m: Mission) => (plan(m, 'copo') ? m.has.has('veneno') || m.dosed : plan(m, 'palco') ? m.done.has('cabo') : plan(m, 'pontao') ? m.done.has('visto:pontao') || hasCase(m) : plan(m, 'contas') ? m.has.has('cartao') : false);
 
@@ -79,6 +81,7 @@ export const LUANDA: Tale = {
       { id: 'escuta3', at: [-24.2, 3.5], y: 1.1, reach: 1.8, label: 'Colar uma escuta debaixo do balcão', hold: 1.4, plain: true, once: true, mark: 'Ponta do balcão', when: act(1), run: (m) => m.note('O balcão já tem ouvidos.', 3) },
       { id: 'agenda', at: [-22.0, 13.6], y: 0.95, reach: 1.9, label: 'Ler a agenda do Dário', hold: 0.4, plain: true, mark: 'Agenda do Dário', run: (m) => m.read('Agenda do Dário', '«Lancha, uma e um quarto, no pontão. Ele pergunta-me pela maré. Eu respondo com a minha faixa. Quem não souber qual é, não é da casa.»') },
     );
+    d.signs!.push({ at: [-14.4, 1.62, -26.18], turn: Math.PI, size: [0.62, 0.80], look: 'papel', text: ['PRECISA-SE', 'Empregado de mesa', '', 'Camisa branca', 'e quem fale por ti.', 'Falar com a D. Alda', 'na esquina do beco.'], note: { title: 'Anúncio na parede do clube', text: 'Precisam de um empregado de mesa. Camisa branca, e alguém que fale por ti. É com a Dona Alda, na esquina do beco.' } });
     const u = d.uses;
     u.splice(u.findIndex((q) => q.id === 'peixe'), 1);
   },
@@ -87,13 +90,13 @@ export const LUANDA: Tale = {
       open: [{ who: 'Controlo', text: 'O Dário só aparece quando a casa está cheia. Até lá, tens de ser da casa.', s: 5 }, { who: 'Controlo', text: 'Há duas portas. Numa revistam-te. Na outra só entra quem trabalha.', s: 5 }],
       skip: staff,
       plans: { must: true, ask: 'Só há uma maneira de andar à vontade lá dentro: ser do pessoal. Como é que lá chegas?', list: [
-        { id: 'referencias', name: 'Com camisa branca e boa fama', about: 'Uma camisa do Mestre Joaquim e um bilhete da Tia Guida. A Dona Alda contrata-te na hora, e ninguém estranha a tua cara. Vais ter de suar.', cost: 'Dois salos, e o kumbu fica contigo', known: (m) => m.done.has('sabe:vaga') },
+        { id: 'referencias', name: 'Com camisa branca e boa fama', about: 'Uma camisa do Mestre Joaquim e um bilhete da Tia Guida. A Dona Alda contrata-te na hora, e ninguém estranha a tua cara. Vais ter de suar.', cost: 'Dois salos, e o kumbu fica contigo', known: (m) => m.done.has('sabe:vaga') || read(m, 'Anúncio na parede do clube') },
         { id: 'gasosa', name: 'Com uma gasosa à Dona Alda', about: 'Sem referências, mas com dez paus na mão. Mesmo assim precisas da camisa. Rápido, e ficas liso.', cost: '10 000 Kz, e a camisa', known: (m) => m.done.has('sabe:alda') },
         { id: 'vestiario', name: 'Pelo beco, sem pedir licença', about: 'No vestiário do pessoal há roupa pendurada. Não deves nada a ninguém, mas se te toparem no beco sem farda, há maka.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:beco') },
       ] },
       tasks: [
         { id: 'guida', text: 'Vai ao quiosque e puxa conversa com a Tia Guida', at: 'guida', done: (m) => m.story.spoke('guida') || staff(m), hints: ['Quem vende café à meia-noite conhece os empregados todos da rua.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: 'zungueira', when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w)).length >= 2 || !!m.story.plan || staff(m), hints: ['Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: 'zungueira', when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
         { id: 'camisa', plan: 'referencias gasosa', text: 'Arranja a camisa: paga ao Mestre Joaquim, ou carrega os rolos dele', at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['Há uma montra cheia de camisas brancas que ninguém veio buscar.', 'Um alfaiate sem tecido não cose. E o tecido dele está parado num táxi.'] },
         { id: 'bilhete', plan: 'referencias', text: 'Mostra à Tia Guida que sabes servir, e ganha o bilhete dela', at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Nesta rua, a palavra de quem serve cafés vale mais do que um documento.', 'Ninguém recomenda um homem que nunca viu trabalhar.'] },
         { id: 'emprego', plan: 'referencias', text: 'Leva a camisa e o bilhete à Dona Alda', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.'] },
