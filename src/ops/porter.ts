@@ -117,7 +117,7 @@ export class Porter {
     this.pile.forEach((o, i) => this.stack(o, V(d.from[0], s.level.ground(...d.from), d.from[1]), i));
     if (d.cart) this.cart = new Trolley(s, s.thing('carrinho'), d.cart);
     const way = Math.hypot(d.from[0] - d.to[0], d.from[1] - d.to[1]) * 1.2, trips = Math.ceil(d.n / (d.cart ? BED : this.limit));
-    this.par = Math.round((8 + d.n * 1.2 + (trips * way) / (d.cart ? ROLL : this.pace) + ((trips - 1) * way) / 3.4) * ({ facil: 1.6, dificil: 1 }[m.level.id] ?? 1.25));
+    this.par = Math.round((8 + d.n * 1.2 + (trips * way) / (d.cart ? ROLL : this.pace) + ((trips - 1) * way) / 3.4) * ({ dificil: 1 }[m.level.id] ?? 1.25));
     this.prize = Math.max(500, Math.round((d.pay * 0.25) / 500) * 500);
   }
   private get pushing() { return !!this.cart?.pushing; }

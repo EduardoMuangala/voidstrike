@@ -4,7 +4,6 @@ import type { CheckDef } from './checks';
 import type { Drive } from './drive';
 import type { Guard } from './guard';
 import type { Action, Local, Mission, Stage } from './mission';
-import { LEVELS } from './missions';
 import { HERD, POST } from './post';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -47,7 +46,7 @@ export class Serra implements Local {
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
     car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall(Math.abs(v) > 8 ? 'crushed' : 'ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
     if (m.def.herd) {
-      this.herd = new Herd(m.def.herd, s, (u) => car.at(u), LEVELS.indexOf(m.level));
+      this.herd = new Herd(m.def.herd, s, (u) => car.at(u), m.level.n);
       this.bar = this.herd.along(this.at).u;
       this.door = this.herd.along({ x: 0, z: -43.5 }).u;
       this.herd.onStuck = () => m.note('Um dos bois fincou os pés. Chega-te a ele e dá-lhe uma palmada (V).', 6);

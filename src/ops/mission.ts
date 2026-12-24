@@ -5,7 +5,7 @@ import type { Fate, Guard, GuardWorld, Stop } from './guard';
 import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
 import type { Goal, Hud, Mark, Prompt } from './hud';
 import type { Level } from './level';
-import { CONTROL_LINES, ENDINGS, LEVELS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type Lock, type MissionDef, type Zone } from './missions';
+import { CONTROL_LINES, ENDINGS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type Lock, type MissionDef, type Zone } from './missions';
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
@@ -210,7 +210,7 @@ export class Mission {
       // nobody gets up again because somebody looked away
       for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
       // and nobody has to begin again with a clock that has all but run out
-      if (def.limit) { const all = def.limit.min[LEVELS.indexOf(level)] * 60; this.time = Math.min(this.time, all - 420); for (const m of [15, 8, 3, 1]) if (all - this.time < m * 60) this.rung.add(m); }
+      if (def.limit) { const all = def.limit.min[level.n] * 60; this.time = Math.min(this.time, all - 420); for (const m of [15, 8, 3, 1]) if (all - this.time < m * 60) this.rung.add(m); }
       for (const i of def.items) if (this.has.has(i.id)) s.props[i.id].visible = false;
       for (const l of def.locks ?? []) if (this.done.has(l.id) && l.opens) for (const d of s.things.doors) if (d.data.lock === l.opens) d.locked = false;
       for (const c of this.checks.list) if (c.d.opens.every((z) => this.free.has(z))) c.state = 'done';
@@ -263,9 +263,9 @@ export class Mission {
     return out;
   }
   /** Seconds that are left, or null where nobody waits. Whoever has done everything only has to get away. */
-  get left(): number | null { const l = this.def.limit; return l && !this.over ? Math.max(0, l.min[LEVELS.indexOf(this.level)] * 60 - this.time) : null; }
+  get left(): number | null { const l = this.def.limit; return l && !this.over ? Math.max(0, l.min[this.level.n] * 60 - this.time) : null; }
   /** What was left on the clock when it was over. */
-  get spare() { const l = this.def.limit; return l ? l.min[LEVELS.indexOf(this.level)] * 60 - this.time : 0; }
+  get spare() { const l = this.def.limit; return l ? l.min[this.level.n] * 60 - this.time : 0; }
   private rung = new Set<number>();
   private clock(_dt: number) {
     const l = this.def.limit, left = this.left;
@@ -357,6 +357,8 @@ export class Mission {
     if (own !== null && own !== undefined) return own;
     if (this.crime || this.gun || this.burnt.has(this.suit)) return 1;
     if (g.role === 'target') return 0;
+    // a man who runs where others stand guard has a reason for it
+    if (this.haste > 0.8 && g.role !== 'civil' && dist < 24) return this.welcome ? Math.min(0.9, 0.35 + this.haste * 0.2) : 1;
     if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return 1;
     // staff know who works with them, and nobody else does
     if (g.role === 'civil') return !this.welcome && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
@@ -382,7 +384,7 @@ export class Mission {
   /** Everything the ranking and the badges want to know. */
   facts(r: Result): Facts {
     const s = this.stats, t = this.target, x = r.extra ?? [];
-    return { won: r.won, seconds: Math.round(this.time), limit: (this.def.limit?.min[LEVELS.indexOf(this.level)] ?? 60) * 60, seen: s.seen, alarms: s.alarms, filmed: s.filmed, found: s.found, shots: s.shots, hits: s.hits, heads: s.heads, ko: s.ko, kills: s.kills, civil: s.civil,
+    return { won: r.won, seconds: Math.round(this.time), limit: (this.def.limit?.min[this.level.n] ?? 60) * 60, seen: s.seen, alarms: s.alarms, filmed: s.filmed, found: s.found, shots: s.shots, hits: s.hits, heads: s.heads, ko: s.ko, kills: s.kills, civil: s.civil,
       fell: !t.alive, accident: r.won && !t.alive && ACCIDENT.includes(t.fate), clues: this.notes.filter((n) => !n.title.startsWith('O meu plano') && !n.title.startsWith('Mudei de plano')).length, codes: s.codes, wrongs: s.wrongs, hints: s.hints,
       plans: [...this.done].filter((d) => d.startsWith('plano:')).map((d) => d.slice(6)), suits: [...this.worn], jobs: s.jobs, money: Math.max(0, Math.round(this.story.money)), extras: x.filter((e) => e.ok).length, extrasOf: x.length, rewinds: this.rewinds };
   }
@@ -507,12 +509,12 @@ export class Mission {
   asked(l: Lock) { const c = l.case!, has = new Set(c.facts.filter((f) => this.knows(f)).map((f) => f.id)); return c.facts.filter((f) => has.has(f.id) || (f.after ?? []).every((a) => has.has(a))); }
   /** Every lock he has begun to think about, as it stands in the notebook. */
   get cases(): Reasoning[] {
-    const lead = this.level.id === 'facil', bare = this.level.id === 'dificil', s = this.s.secret;
+    const bare = this.level.id === 'dificil', s = this.s.secret;
     return (this.def.locks ?? []).filter((l) => l.case && (this.done.has('caso:' + l.id) || this.story.about(l.id) || l.case.facts.some((f) => !f.side && this.knows(f)))).map((l) => {
       const main = l.case!.facts.filter((f) => !f.side);
       return {
         title: l.case!.title, over: this.done.has(l.id), got: main.filter((f) => this.knows(f)).length, all: main.length,
-        rows: this.asked(l).map((f) => { const ok = this.knows(f); return { ask: f.ask, ok, side: !!f.side, text: ok ? f.say(s, this) : bare ? '' : `${typeof f.think === 'function' ? f.think(this) : f.think}${lead && f.where ? ` ${f.where}` : ''}` }; }),
+        rows: this.asked(l).map((f) => { const ok = this.knows(f); return { ask: f.ask, ok, side: !!f.side, text: ok ? f.say(s, this) : bare ? '' : `${typeof f.think === 'function' ? f.think(this) : f.think}${f.where && this.done.has('ajuda:' + f.id) ? ` ${f.where}` : ''}` }; }),
       };
     });
   }
@@ -722,6 +724,22 @@ export class Mission {
     return u && !(u.once && this.done.has(id)) ? { p: V(u.at[0], (u.y ?? y(...u.at) + 1.1), u.at[1]), text: u.mark ?? u.label } : null;
   }
 
+  /** For how long he has been running before the eyes of guards; it wears off when he walks again. */
+  haste = 0;
+  private told = -99;
+  /** Whoever runs past several guards is looked at, then followed, then stopped. */
+  private hurry(dt: number) {
+    const { player: p, guards, level, world } = this.s, fast = p.speed > 3.3 && !p.seat && !this.over && p.hp > 0 && !this.story.job;
+    if (!fast) { this.haste = Math.max(0, this.haste - dt * 0.55); return; }
+    const men = guards.filter((g) => g.alive && !g.hidden && (g.role === 'guard' || g.role === 'chief') && Math.abs(g.pos.y - p.pos.y) < 4 && flat(g.pos, p.pos) < 24), strict = !this.welcome;
+    if (!men.length || (men.length < 2 && !strict)) { this.haste = Math.max(0, this.haste - dt * 0.55); return; }
+    const near = men.filter((g) => { const d = flat(g.pos, p.pos); return d < 8 || level.clear(g.head, p.eye); }), was = this.haste;
+    if (near.length) this.haste = Math.min(4, this.haste + dt * (0.55 + 0.18 * near.length) * (strict ? 1.4 : 1));
+    // first a word in the ear, if there is somebody to say it
+    if (this.haste > 0.45 && this.time - this.told > 40) { this.told = this.time; this.guide.tell('loud'); }
+    // then the nearest one wants to know what the hurry is about, even if he has only heard it
+    for (const k of [1.4, 2.8]) if (was <= k && this.haste > k) for (const g of near.sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos)).slice(0, k > 2 ? 3 : 1)) if (g.calm || g.mood === 'suspect') g.hear(p.pos, false, world);
+  }
   /** Keys held down this frame. */
   update(dt: number, keys: { V: boolean; X: boolean }, cam: THREE.PerspectiveCamera) {
     const { player, guards, targets, level, props, hud, snd, world } = this.s, d = this.def;
@@ -737,6 +755,7 @@ export class Mission {
     for (const q of [...this.due]) if ((q.t -= dt) <= 0) { this.due.splice(this.due.indexOf(q), 1); q.run(); }
     this.scanT -= dt;
     this.scanWait -= dt;
+    this.hurry(dt);
     for (const i of d.items) if (i.when) props[i.id].visible = !this.has.has(i.id) && i.when(this);
     this.zone = this.zoneAt(player.pos);
 
@@ -802,7 +821,7 @@ export class Mission {
       this.grab.slack = tight ? 0 : this.grab.slack + dt;
       const t = (this.grab.t = Math.max(0, this.grab.t + (tight ? dt : -dt * 0.8)));
       // whoever lets go has a man in front of him who knows everything
-      if (key && this.grab.slack > (this.level.id === 'facil' ? 1.6 : 0.7)) {
+      if (key && this.grab.slack > 0.7) {
         this.grab = null;
         player.free = false;
         player.reach = null;

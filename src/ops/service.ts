@@ -183,7 +183,7 @@ export class Service {
     t.want = this.d.drinks.map(() => 0);
     for (const h of t.taste) t.want[Math.random() < 0.72 ? h : Math.floor(Math.random() * t.want.length)]++;
     // at the start everybody calls at once, and nobody expects a waiter to fly
-    t.t = t.most = ((this.d.wait ?? 100) + 5 * t.taste.length + (this.served ? 0 : 30)) * ({ facil: 1.5, dificil: 0.75 }[this.m.level.id] ?? 1);
+    t.t = t.most = ((this.d.wait ?? 100) + 5 * t.taste.length + (this.served ? 0 : 30)) * (this.m.level.id === 'dificil' ? 0.75 : 1);
     t.fresh = true;
     this.s.snd.bell();
     this.m.goals(true);

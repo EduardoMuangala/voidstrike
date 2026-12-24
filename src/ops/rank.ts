@@ -22,7 +22,7 @@ const h = (html: string) => { const t = document.createElement('template'); t.in
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const LEVEL = ['', 'fácil', 'médio', 'difícil'];
+const LEVEL = ['', 'normal', 'normal', 'difícil'];
 
 /** One badge: a coin in the metal of its step, or empty glass. */
 export const coin = (id: string, t: number, big = false) => { const b = BADGES.find((q) => q.id === id); return b ? `<i class="coin t${t}${big ? ' big' : ''}" title="${b.name}${t ? `, ${TIERS[t - 1].toLowerCase()}` : ''}">${sign(b.icon)}</i>` : ''; };

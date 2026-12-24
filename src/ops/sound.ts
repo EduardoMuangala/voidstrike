@@ -398,6 +398,21 @@ export class Sound {
   click(at: number, f = 2200, g = 0.5) { if (this.ac) { const o = this.out(undefined, 1, g); this.hiss(o, at, 0.05, 0.9, 'bandpass', f, f * 0.6, 3); this.tone(o, at, 0.03, 0.4, 260, 120); } }
   reload(k = 1) { this.click(0.35 * k, 1900); this.click(1.25 * k, 1500, 0.7); this.click(1.95 * k, 2600, 0.7); this.click(2.05 * k, 1700, 0.6); }
   breath(hold: boolean) { if (this.ac) this.hiss(this.out(undefined, 1, 0.35), 0, hold ? 0.45 : 0.7, 0.4, 'bandpass', hold ? 900 : 1500, hold ? 1900 : 600, 0.9); }
+  /** One breath in or out. `k`: how hard it goes, `s`: how long until the next one, `hurt`: how much it hurts. */
+  pant(inward: boolean, k: number, s: number, hurt: number) {
+    if (!this.ac) return;
+    const a = this.ac, t = a.currentTime + 0.01, dur = Math.min(s * 0.92, inward ? 0.95 : 1.15), src = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true }), top = 0.03 + 0.15 * k ** 1.3, g = new GainNode(a, { gain: 0 }), f0 = inward ? 1150 + 500 * k : 620 + 160 * k;
+    // a throat and a mouth: two soft peaks that move while the air passes
+    const throat = new BiquadFilterNode(a, { type: 'bandpass', Q: inward ? 1.5 : 1.1, frequency: f0 * 0.8 }), mouth = new BiquadFilterNode(a, { type: 'bandpass', Q: 1.8, frequency: f0 * 2.1 }), m = new GainNode(a, { gain: inward ? 0.55 : 0.32 }), soft = new BiquadFilterNode(a, { type: 'lowpass', frequency: inward ? 4200 : 3000 });
+    throat.frequency.setValueAtTime(f0 * (inward ? 0.78 : 1.05), t); throat.frequency.linearRampToValueAtTime(f0 * (inward ? 1.12 : 0.72), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(top * (inward ? 0.8 : 1), t + dur * (inward ? 0.55 : 0.22)); g.gain.linearRampToValueAtTime(top * 0.5, t + dur * 0.68); g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(throat).connect(soft); src.connect(mouth).connect(m).connect(soft); soft.connect(g).connect(this.out(undefined, 1, 0.9));
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+    // what is left of the voice in it
+    if (!inward && (k > 0.7 || hurt > 0.3)) { const o = new OscillatorNode(a, { type: 'sawtooth', frequency: 104 }), q = new BiquadFilterNode(a, { type: 'bandpass', frequency: 560, Q: 2.2 }), v = new GainNode(a, { gain: 0 }); o.frequency.setValueAtTime(112 + hurt * 22, t); o.frequency.linearRampToValueAtTime(88, t + dur * 0.7); v.gain.linearRampToValueAtTime(0.012 + 0.05 * hurt, t + dur * 0.16); v.gain.linearRampToValueAtTime(0, t + dur * 0.62); o.connect(q).connect(v).connect(this.out(undefined, 1, 0.9)); o.start(t); o.stop(t + dur); }
+  }
+  /** His heart, when there is little blood left for it to move. */
+  heart(k: number) { if (this.ac) { const o = this.out(undefined, 1, 0.35 + 0.5 * k); this.tone(o, 0, 0.13, 0.9, 62, 40); this.tone(o, 0.24, 0.12, 0.6, 54, 36); } }
   /** A fist through the air, and where it lands. */
   swing(hard: boolean) { if (this.ac) { const o = this.out(undefined, 1, hard ? 0.5 : 0.34); this.hiss(o, 0, hard ? 0.18 : 0.12, 0.7, 'bandpass', 520, hard ? 1500 : 1900, 1.2); } }
   punch(p: THREE.Vector3, hard: boolean) { if (this.ac) { const o = this.out(p, 6, hard ? 1.5 : 1.0); this.hiss(o, 0, 0.07, 1.5, 'lowpass', 1500, 240); this.tone(o, 0, 0.13, 0.9, 150, 62, 'sine'); this.hiss(o, 0.012, 0.03, 0.8, 'bandpass', 2300, 1500, 1.1); if (hard) this.tone(o, 0.01, 0.2, 0.7, 96, 44, 'sine'); } }

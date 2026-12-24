@@ -10,7 +10,7 @@ import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 import { kz, type Keep } from './story';
-import { THUMBS, icon as pen, spoken, whole, type Feel } from './touch';
+import { THUMBS, icon as pen, whole, type Feel } from './touch';
 
 /** A game that was put aside: by the player, or by itself whenever something has been achieved. */
 export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean; keep: Keep }
@@ -31,7 +31,8 @@ export function load(): Save {
   // the medals of before are the first steps of badges now
   const old = (s as { medals?: string[] }).medals;
   if (old) { for (const [a, b] of [['primeiro', 'wins'], ['fantasma', 'unseen'], ['acidente', 'accident'], ['calado', 'silent'], ['cinco', 'five']] as const) if (old.includes(a)) s.counts[b] = Math.max(1, s.counts[b] ?? 0); s.counts.missions ??= Object.keys(s.best); delete (s as { medals?: string[] }).medals; }
-  s.level = { recruta: 'facil', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
+  s.level = { recruta: 'medio', facil: 'medio', operacional: 'medio', fantasma: 'dificil' }[s.level] ?? s.level;
+  for (const q of s.slots) if (q.keep.level === 'facil') q.keep.level = 'medio';
   if (!LEVELS.some((l) => l.id === s.level)) s.level = 'medio';
   if (s.run) { s.slots.push({ at: Date.now(), auto: true, keep: s.run }); s.run = null; }
   s.slots = s.slots.filter((q) => MISSIONS.find((m) => m.id === q.keep?.id)?.acts?.[q.keep.act]).sort((a, b) => b.at - a.at);
@@ -80,6 +81,8 @@ const PLACES: { id: string; name: string; by: string; from: string; terms: strin
 ];
 /** A telephone lying on its side, or standing up. */
 const LOW = matchMedia('(max-height: 540px)'), NARROW = matchMedia('(max-width: 560px)');
+/** Which of the times of a mission goes with a level. */
+const rung = (id: string) => LEVELS.find((l) => l.id === id)?.n ?? 1;
 const link = (url: string, t: string) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -244,7 +247,7 @@ export class Menu {
   private home() {
     const last = this.save.slots[0], next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], m = last ? MISSIONS.find((q) => q.id === last.keep.id)! : next, hero = h('<section class="hero panel"></section>'), row = h('<div class="row"></div>');
     if (last) {
-      const k = last.keep, left = m.limit ? m.limit.min[Math.max(0, LEVELS.findIndex((l) => l.id === k.level))] * 60 - k.time : null;
+      const k = last.keep, left = m.limit ? m.limit.min[rung(k.level)] * 60 - k.time : null;
       hero.append(h(`<p class="kicker">Ficaste aqui, ${when(last.at)}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">Parte ${k.act + 1}: ${m.acts![k.act].title}. ${m.acts![k.act].about}</p>`), h(`<dl class="facts"><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${left !== null ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, left))}</dd></div>` : ''}<div><dt>Kumbu</dt><dd>${kz(k.money)}</dd></div><div><dt>Nível</dt><dd>${LEVELS.find((l) => l.id === k.level)?.name ?? ''}</dd></div></dl>`));
       row.append(this.button('Continuar', 'go', () => this.resume(last), 'play'), this.button('Outra missão', 'ghost', () => this.open('missoes'), 'map'));
     } else {
@@ -269,7 +272,7 @@ export class Menu {
     two.lastElementChild!.innerHTML = `<svg viewBox="-8 -8 512 572" role="img" aria-label="Mapa de Angola com as quatro missões: ${MISSIONS.map((m) => m.province).join(', ')}"><path class="land" d="${ANGOLA}"/>${MISSIONS.map(pin).join('')}</svg>`;
     const light = (id: string | null) => two.querySelectorAll<SVGElement>('.pin').forEach((p) => p.classList.toggle('on', p.dataset.id === (id ?? next.id)));
     for (const m of MISSIONS) {
-      const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[LEVELS.indexOf(this.level)];
+      const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
       const c = h(`<button type="button" class="poster"><img alt="" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${m.n}. ${m.province}</small><b>${m.title}</b><small>${m.when}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? 'Começa por aqui' : 'Por jogar'}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
       c.onclick = () => this.open('missao', { mission: m });
       c.onpointerenter = c.onfocus = () => light(m.id);
@@ -282,14 +285,12 @@ export class Menu {
   }
 
   private pickLevel() {
-    const f = h('<fieldset class="pick"><legend>Dificuldade</legend><div class="seg"></div><dl></dl></fieldset>'), box = f.querySelector('div')!, dl = f.querySelector('dl')!;
-    const tell = () => { const l = this.mission?.limit?.min[LEVELS.indexOf(this.level)]; dl.innerHTML = [...(l ? [['Prazo', `${l} minutos`]] : []), ...this.level.facts].map(([a, b]) => `<dt>${a}</dt><dd>${this.thumbs ? spoken(b) : b}</dd>`).join(''); };
+    const f = h('<fieldset class="pick"><legend>Dificuldade</legend><div class="seg"></div></fieldset>'), box = f.querySelector('div')!;
     for (const l of LEVELS) {
       const r = h(`<label><input type="radio" name="nivel" value="${l.id}"${l.id === this.save.level ? ' checked' : ''}><span>${l.name}</span></label>`);
-      r.querySelector('input')!.onchange = () => { this.save.level = l.id; store(this.save); tell(); };
+      r.querySelector('input')!.onchange = () => { this.save.level = l.id; store(this.save); };
       box.append(r);
     }
-    tell();
     return f;
   }
 
@@ -347,7 +348,7 @@ export class Menu {
   private opening(m: MissionDef, k?: Keep) {
     this.mission = m;
     this.art(m);
-    const box = h('<article class="opening"><div class="tale"></div><aside class="panel"></aside></article>'), tale = box.firstElementChild!, side = box.lastElementChild!, row = h('<div class="row"></div>'), i = m.intro, min = m.limit?.min[LEVELS.indexOf(this.level)];
+    const box = h('<article class="opening"><div class="tale"></div><aside class="panel"></aside></article>'), tale = box.firstElementChild!, side = box.lastElementChild!, row = h('<div class="row"></div>'), i = m.intro, min = m.limit?.min[this.level.n];
     const clock_ = (n: number, text: string) => side.append(h(`<p class="limit">${ring(n / (min ?? n), n, 'min')}<span>${text}</span></p>`)), facts = (l: [string, string][]) => side.append(h(`<dl class="why">${l.map(([a, b], k) => `<div${k === l.length - 1 ? ' class="lead"' : ''}><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`));
     if (k) {
       const a = m.acts![k.act], left = m.limit && min ? Math.max(420, min * 60 - k.time) : null, plan = a.plans?.list.find((p) => p.id === k.plans?.[String(k.act)]), note = k.notes.at(-1);
@@ -374,7 +375,7 @@ export class Menu {
     if (this.inGame) out.push(this.state());
     else out.push(h(`<p class="lead">O jogo guarda sozinho sempre que cumpres alguma coisa. Na pausa podes guardar tu, onde quiseres. Fica tudo neste navegador.</p>`));
     for (const q of all) {
-      const m = MISSIONS.find((x) => x.id === q.keep.id)!, k = q.keep, a = m.acts![k.act], l = m.limit?.min[Math.max(0, LEVELS.findIndex((x) => x.id === k.level))], li = h(`<li><img alt="" width="160" height="90" src="${this.base}maps/${m.map}/photo.webp"><div><b>${m.title}</b><span>Parte ${k.act + 1}: ${a.title}</span><small>Guardado ${when(q.at)}${q.auto ? ', pelo jogo' : ', por ti'}</small></div><dl><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${l ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, l * 60 - k.time))}</dd></div>` : ''}<div><dt>Nível</dt><dd>${LEVELS.find((x) => x.id === k.level)?.name ?? ''}</dd></div></dl><p></p></li>`), box = li.lastElementChild!;
+      const m = MISSIONS.find((x) => x.id === q.keep.id)!, k = q.keep, a = m.acts![k.act], l = m.limit?.min[rung(k.level)], li = h(`<li><img alt="" width="160" height="90" src="${this.base}maps/${m.map}/photo.webp"><div><b>${m.title}</b><span>Parte ${k.act + 1}: ${a.title}</span><small>Guardado ${when(q.at)}${q.auto ? ', pelo jogo' : ', por ti'}</small></div><dl><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${l ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, l * 60 - k.time))}</dd></div>` : ''}<div><dt>Nível</dt><dd>${LEVELS.find((x) => x.id === k.level)?.name ?? ''}</dd></div></dl><p></p></li>`), box = li.lastElementChild!;
       const del = this.button('Apagar', 'link', () => { if (del.dataset.sure) { this.save.slots = this.save.slots.filter((x) => x !== q); store(this.save); this.open('guardados'); } else { del.dataset.sure = '1'; del.lastElementChild!.textContent = 'Apagar mesmo?'; } });
       box.append(this.button('Carregar', 'ghost', () => this.resume(q), 'play'), del);
       list.append(li);

@@ -26,7 +26,7 @@ import * as cloud from './cloud';
 import { BADGES, count, score, tier } from './skills';
 import { Menu, load, record, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
-import { CHATTER, CONTROL_LINES, LEVELS, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
+import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Tableware } from './service';
 import { Riddle, type Secret } from './riddle';
@@ -499,7 +499,7 @@ function finish(r: Result) {
   const b = save.best[def.id];
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
   // what it is worth here, and then what the ranking makes of it
-  const f = mission!.facts(r), lvl = LEVELS.indexOf(mission!.level) + 1, was = save.counts;
+  const f = mission!.facts(r), lvl = mission!.level.n + 1, was = save.counts;
   r.score = score(f, lvl);
   save.counts = count(was, f, r.score, def.id, lvl);
   r.badges = BADGES.flatMap((g) => { const t = tier(save.counts, g); return t > tier(was, g) ? [{ id: g.id, tier: t }] : []; });
@@ -641,6 +641,19 @@ function lend(dt: number) {
   // raising the sight brings it onto him, if he is about there
   if (g_.find > 0) { const s = 1 - Math.exp(-dt * 13); p.yaw += du * s; p.pitch += dv * s * 0.8; }
 }
+/** His own breath: hardly there while he walks, deep and fast when he runs, and it takes a while to calm down. */
+const lungs = { t: 0, in: false, heart: 0 };
+function pant(dt: number) {
+  const p = player, low = Math.max(0, 1 - p.hp / 55), hunted = !p.safe ? 0.3 : 0, k = Math.min(1, Math.max(p.puff, low * 0.8, hunted));
+  if (p.hp <= 0 || state !== 'play') return;
+  if (low > 0.25 && (lungs.heart -= dt) <= 0) { lungs.heart = 1.05 - low * 0.42; snd.heart(low); }
+  if ((lungs.t -= dt) > 0 || p.steady) return;
+  if (k < 0.16) { lungs.t = 0.2; lungs.in = false; return; }
+  lungs.in = !lungs.in;
+  const s = (lungs.in ? 0.82 : 1.0) * (1.55 - 1.02 * k) * (0.94 + Math.random() * 0.12);
+  lungs.t = s;
+  snd.pant(lungs.in, k, s, low);
+}
 /** What two thumbs could do at this moment. */
 function now_(): Now {
   const p = player, sits = ride?.state === 'in', busy = riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
@@ -692,6 +705,9 @@ function step(dt: number, real = dt) {
   fists.update(dt, keys.ads && play && !riddle.open && !chart.open);
   world.bare = fists.free;
   lend(dt);
+  // blood comes back once nobody is after him
+  player.safe = !mission ? !guards.some((g) => g.mood === 'combat') : mission.hot <= 0 && !guards.some((g) => g.alive && g.mood === 'combat' && g.sees);
+  pant(dt);
   player.update(keys, cam, dt);
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
@@ -1300,7 +1316,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
     } else {
       save.tally.runs++;
       now.trail = Math.random().toString(36).slice(2, 10);
-      void cloud.start(m!.id, LEVELS.indexOf(now.level) + 1).then((run) => { now.run = run; });
+      void cloud.start(m!.id, now.level.n + 1).then((run) => { now.run = run; });
     }
   }
   else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);

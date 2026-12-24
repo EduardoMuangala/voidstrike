@@ -63,6 +63,10 @@ export class Player {
   tray = false;
   /** Health that comes back per second. */
   regen = 14;
+  /** Nobody is after him at the moment. */
+  safe = true;
+  /** How far he is out of breath, 0..1. */
+  puff = 0;
   /** Left arm winds up and throws. */
   toss = 0;
   /** Jolt of the whole picture from shots and blasts. */
@@ -271,7 +275,7 @@ export class Player {
     this.t += dt;
     this.grabT = Math.max(0, this.grabT - dt);
     this.hurtT += dt;
-    if (alive && this.hurtT > 5) this.hp = Math.min(100, this.hp + dt * this.regen);
+    if (alive && this.hurtT > (this.safe ? 3.5 : 8)) this.hp = Math.min(100, this.hp + dt * this.regen * (this.safe ? 1 : 0.35));
 
     // ---- movement
     this.stow = damp(this.stow, this.free || this.away ? 1 : 0, 9, dt);
@@ -279,6 +283,8 @@ export class Player {
     const aiming = k.ads && alive && !this.free && !this.away && this.reloadT <= 0 && this.swapT <= 0;
     const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && (!this.free || this.tray || this.load > 0);
     this.run = damp(this.run, run ? 1 : 0, 8, dt);
+    // some twelve seconds of running take his breath away, and about as long brings it back
+    this.puff = Math.max(0, Math.min(1, this.puff + dt * (run && this.speed > 3 ? 1 / (this.load ? 7 : 12) : this.rungs ? 1 / 14 : -1 / (this.speed > 1 ? 15 : 9))));
     this.crouch = damp(this.crouch, k.crouch ? 1 : 0, 9, dt);
     this.lean = damp(this.lean, alive ? k.lean : 0, 8, dt);
     const h = 1.62 - this.crouch * 0.62, seat = this.seat;

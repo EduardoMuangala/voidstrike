@@ -18,7 +18,7 @@ const ready = (m: Mission) => (plan(m, 'miradouro') ? m.done.has('visto:miradour
 const vest = (m: Mission) => m.suit === 'cantoneiro';
 /** The charge from the quarry goes against the wall. Those who stay at their posts are more the harder the game is. */
 const charge = (x: number, z: number) => (m: Mission) => {
-  const k = ({ facil: 0, medio: 1, dificil: 2 } as Record<string, number>)[m.level.id] ?? 1;
+  const k = m.level.n;
   m.has.delete('carga');
   m.flag('carga:posta');
   m.note('Quarenta segundos no relógio. Baza daqui, e esconde-te perto do portão!', 6);

@@ -395,7 +395,9 @@ export class Story {
   }
   /** The next hint for the task at hand; false when there is none left. */
   tip() {
-    const a = this.chapter, t = a?.tasks.find((q) => !q.extra && this.mine(q) && !q.done(this.m));
+    const a = this.chapter, l = a?.tasks.find((q) => q.lock && this.mine(q) && !q.done(this.m)), f = l && this.open_(l.lock!).find((q) => q.where && !this.m.done.has('ajuda:' + q.id)), t = a?.tasks.find((q) => !q.extra && this.mine(q) && !q.done(this.m));
+    // a lock gives way to thinking, but one may ask where to look for the next piece
+    if (f && (t === l || !t?.hints?.length || this.hint > 0)) { this.m.done.add('ajuda:' + f.id); this.stuck = 0; this.hint = 0; this.m.note(f.where!, 7); this.m.goals(); return true; }
     if (!t?.hints?.length) return false;
     const h = t.hints[Math.min(this.hint, t.hints.length - 1)];
     this.hint++;
@@ -433,8 +435,8 @@ export class Story {
         if (q && (!known || q.known) && (!several(t.at) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
       }
     }
-    // whoever asked to be led sees where to look
-    if (m.level.id === 'facil') for (const t of this.chapter?.tasks ?? []) if (t.lock && this.mine(t) && !t.done(m)) for (const f of this.open_(t.lock)) if (f.at) { const q = this.where(f.at); if (q && free(q.p)) out.push({ p: q.p, text: q.text || f.ask, kind: 'task', icon: q.icon }); }
+    // whoever has asked for help sees where to look
+    for (const t of this.chapter?.tasks ?? []) if (t.lock && this.mine(t) && !t.done(m)) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = this.where(f.at); if (q && free(q.p)) out.push({ p: q.p, text: q.text || f.ask, kind: 'task', icon: q.icon }); }
     for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
     return out;
   }
