@@ -87,7 +87,7 @@ export class Wits {
       if (this.heard(T, 30)) m.aloud(T, miss.say, true);
       for (const g of this.nearest(T.pos).slice(0, 2)) { g.wary = true; g.warn(T.pos.clone(), world); }
       for (const e of m.def.edges ?? []) T.skip.add(e.tag);
-      m.note('Deu pela falta. Agora não vai sozinho a lado nenhum.', 5);
+      m.note('Deu pela falta. Agora já não vai sozinho a lado nenhum.', 5);
     } else if (!miss) this.missT = 0;
     // ---- the same face, again and again
     if (k.face && !this.warned && quiet) {
@@ -99,7 +99,7 @@ export class Wits {
         const g = man?.alive ? man : this.nearest(T.pos)[0];
         g?.warn(player.pos.clone(), world);
         m.burnt.add(m.suit);
-        m.note('Ele já te conhece a cara. Afasta-te ou muda de roupa.', 5);
+        m.note('O madié já ficou com a tua cara. Afasta-te, ou muda de roupa.', 5);
       }
     }
   }

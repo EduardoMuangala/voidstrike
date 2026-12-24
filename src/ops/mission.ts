@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Checks } from './checks';
+import { Checks, type CheckDef } from './checks';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
 import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
 import type { Goal, Hud, Mark, Prompt } from './hud';
 import type { Level } from './level';
-import { CONTROL_LINES, ENDINGS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
+import { CONTROL_LINES, ENDINGS, LEVELS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
@@ -19,6 +19,8 @@ export interface Stage {
   props: Record<string, THREE.Object3D>;
   tree?: Tree; logs?: Logs; load?: Load; wagon?: Wagon; birds?: Birds;
   noise(p: THREE.Vector3, r: number, loud: boolean): void;
+  /** Fire, dust and a bang; whoever is too close gets hurt. */
+  blast(p: THREE.Vector3): void;
   /** The sleeves change with the clothes. */
   dress(sleeve: [number, number, number]): void;
   finish(r: Result): void;
@@ -57,25 +59,32 @@ export interface Local {
   /** Asks for the word of the day; and has waited for it long enough. */
   asks?(g: Guard): void;
   slow?(g: Guard): void;
+  /** Said to somebody whose business can be seen from afar, who is not searched. */
+  waves?(d: CheckDef): string | null;
+  /** What has to be remembered when the game is put aside, and put back afterwards. */
+  save?(): Record<string, number>;
+  load?(k: Record<string, number>): void;
+  /** Something went off, or somebody fired. */
+  loud?(at: THREE.Vector3): void;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** What can be bought, earned or found: what it is called, and what one sees when looking closely. */
 export interface Goods { name: string; look: string | ((s: Secret) => string) }
 export const GOODS: Record<string, Goods> = {
-  passe: { name: 'Passe de fornecedora', look: 'A fotografia já se apagou. O carimbo não.' },
+  passe: { name: 'Passe de fornecedora', look: 'A fotografia já desbotou. O carimbo, esse, ainda manda.' },
   estiva: { name: 'Cartão de estiva', look: '«Só a bordo, só hoje.» Assinado à pressa.' },
-  cigarros: { name: 'Um maço de cigarros', look: 'Cheio. Num navio parado há três dias, isto é uma fortuna.' },
-  vinho: { name: 'Uma garrafa de vinho', look: 'Tinto, do barato. Quem espera muito não olha ao rótulo.' },
-  comida: { name: 'Pão e peixe seco', look: 'Dá para dois. Ou para um que não come há dias.' },
-  gazua: { name: 'Uma gazua', look: 'Fechaduras velhas gostam disto. As novas não.' },
-  camisa: { name: 'Camisa branca engomada', look: 'Ainda cheira a ferro. Com isto, ninguém te olha para a cara.' },
+  cigarros: { name: 'Um maço de cigarros', look: 'Cheio. Num navio parado há três dias, isto vale mais do que kumbu.' },
+  vinho: { name: 'Uma garrafa de vinho', look: 'Tinto, do barato. Quem está há muito à espera não olha ao rótulo.' },
+  comida: { name: 'Pão e peixe seco', look: 'Dá para dois. Ou para um bem fobado.' },
+  gazua: { name: 'Uma gazua', look: 'As fechaduras velhas gostam disto. As novas dão maka.' },
+  camisa: { name: 'Camisa branca engomada', look: 'Ainda cheira a ferro. Com isto no corpo, ninguém te olha para a cara.' },
   bilhete: { name: 'Bilhete da Tia Guida', look: '«Alda, este não parte copos. G.»' },
-  raizes: { name: 'Raízes amargas', look: 'Cheiram a terra e a hospital.' },
+  raizes: { name: 'Raízes amargas', look: 'Cheiram a terra molhada e a hospital.' },
   remedio: { name: 'Remédio da Mãe Zefa', look: 'Um frasco quente, tapado com uma folha.' },
   ficha: { name: 'Crachá da equipa', look: 'Número 27. Por baixo, a caneta: «o produtor deve-me seis meses».' },
-  gasolina: { name: 'Um bidão de gasolina', look: 'Vinte litros. Pesa mais do que o caminho todo.' },
+  gasolina: { name: 'Um bidão de gasolina', look: 'Vinte litros. Pesa bué, e ainda agora saíste da oficina.' },
   guia: { name: 'Guia de entrega', look: '«Quatro caixas para a cozinha do senhor Sarmento. Entregar em mão.»' },
-  medalha: { name: 'Medalha de uma feira de velharias', look: 'No verso, dois nomes: Sarmento e Lucas. Um deles ficou rico.' },
+  medalha: { name: 'Medalha de uma feira de velharias', look: 'No verso, dois nomes: Sarmento e Lucas. Só um deles ficou cheio de kumbu.' },
 };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -141,6 +150,10 @@ export class Mission {
   private sunk = new Map<Guard, number>();
   private way = -1;
   private shown = '';
+  /** Keeps to one of the ways to the target from now on. */
+  follow(i: number) { this.way = i; this.scanT = 25; }
+  /** A point on the ground. */
+  point(x: number, z: number) { return V(x, this.s.level.ground(x, z) + 0.3, z); }
   /** The next step of the way that is followed, in words. */
   get advice() { return this.shown; }
   private trapT = 0;
@@ -180,13 +193,18 @@ export class Mission {
       Object.assign(this.stats, k.stats);
       s.dress(def.suits[k.suit].sleeve);
       if (k.bare) s.player.disarm();
+      // nobody gets up again because somebody looked away
+      for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
+      // and nobody has to begin again with a clock that has all but run out
+      if (def.limit) { const all = def.limit.min[LEVELS.indexOf(level)] * 60; this.time = Math.min(this.time, all - 420); for (const m of [15, 8, 3, 1]) if (all - this.time < m * 60) this.rung.add(m); }
       for (const i of def.items) if (this.has.has(i.id)) s.props[i.id].visible = false;
       for (const l of def.locks ?? []) if (this.done.has(l.id) && l.opens) for (const d of s.things.doors) if (d.data.lock === l.opens) d.locked = false;
       for (const c of this.checks.list) if (c.d.opens.every((z) => this.free.has(z))) c.state = 'done';
       this.story.recall(k);
+      for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? 'M abre o mapa. T pede uma pista. N abre o caderno e o bolso.' : 'M abre o mapa. N abre o caderno e o bolso.', 6);
+    if (!k) s.hud.say('', level.scan ? 'M abre o mapa. T pede uma pista. N abre o caderno e o bolso. O mostra os teus planos.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
     this.goals(true);
   }
 
@@ -226,6 +244,17 @@ export class Mission {
     }
     return out;
   }
+  /** Seconds that are left, or null where nobody waits. Whoever has done everything only has to get away. */
+  get left(): number | null { const l = this.def.limit; return l && !this.over ? Math.max(0, l.min[LEVELS.indexOf(this.level)] * 60 - this.time) : null; }
+  /** What was left on the clock when it was over. */
+  get spare() { const l = this.def.limit; return l ? l.min[LEVELS.indexOf(this.level)] * 60 - this.time : 0; }
+  private rung = new Set<number>();
+  private clock(_dt: number) {
+    const l = this.def.limit, left = this.left;
+    if (!l || left === null) return;
+    for (const m of [15, 8, 3, 1]) if (left < m * 60 && !this.rung.has(m)) { this.rung.add(m); if (left > m * 60 - 20) { this.note(m === 1 ? `Falta um minuto. ${l.by}.` : `Faltam ${m} minutos. ${l.by}.`, 6); this.s.snd.bell(); } }
+    if (left <= 0 && !this.clear) this.end(false, 'O tempo acabou', [l.late, l.why]);
+  }
   private due: { t: number; run: () => void }[] = [];
   /** Something that happens a while later. */
   later(s: number, run: () => void) { this.due.push({ t: s, run }); }
@@ -241,7 +270,7 @@ export class Mission {
   /** Somebody goes for some air and does not come back so soon. */
   goesOut(id: string) { const g = this.s.guards.find((q) => q.id === id); if (!g) return; g.chat = null; this.later(1.5, () => { this.s.riddle.close(); this.s.snd.rustle(); g.enter(false, this.s.level); }); this.done.add('fora:' + id); }
   /** The winches stand still, the lights flicker, and somebody runs for the telephone. */
-  stopShip() { const { snd, player } = this.s; snd.siren(player.eye, 0.5); this.flick = 1.4; this.note('Os guinchos pararam. Lá em cima já se ouvem gritos.', 6); this.s.life?.halt('grua'); }
+  stopShip() { const { snd, player } = this.s; snd.siren(player.eye, 0.5); this.flick = 1.4; this.note('Os guinchos pararam. Lá em cima já anda tudo aos gritos.', 6); this.s.life?.halt('grua'); }
   /** Those who were not there until now: by car, or, when the story is taken up again, simply there. */
   coming = new Set<string>();
   comes(ids: string[], again: boolean) {
@@ -278,9 +307,9 @@ export class Mission {
     for (const e of d.extra ?? []) g.push({ text: e.text, done: e.done(this), extra: true });
     if (d.talk) {
       g.push({ text: 'Ouve a conversa', done: this.has.has('gravacao'), extra: true });
-      if (this.has.has('gravacao')) g.push({ text: 'Controlo é ele. A decisão é tua', done: !this.s.targets[1].alive, extra: true });
+      if (this.has.has('gravacao')) g.push({ text: 'O Controlo é ele. A decisão é tua', done: !this.s.targets[1].alive, extra: true });
     }
-    if (this.clear) g.push({ text: 'Sai sem dar nas vistas', done: false });
+    if (this.clear) g.push({ text: 'Baza sem dar bandeira', done: false });
     this.s.hud.goals(g, flash);
   }
 
@@ -308,9 +337,12 @@ export class Mission {
     if (own !== null && own !== undefined) return own;
     if (this.crime || this.gun || this.burnt.has(this.suit)) return 1;
     if (g.role === 'target') return 0;
+    if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return 1;
     // staff know who works with them, and nobody else does
     if (g.role === 'civil') return !this.welcome && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
     if (!this.welcome) return this.zone.grave ? 1 : 0.8;
+    // whoever comes dripping out of the bush has not come over the bridge
+    if (this.s.player.soaked > 0 && dist < 9 && this.zone.suits) return 0.5;
     // people of the same trade know each other's faces, and their boss knows everybody's
     const near = g.role === 'chief' ? Math.max(3, this.level.faces * 1.7) : this.def.suits[this.suit].armed && g.suit === this.suit ? this.level.faces : 0;
     if (this.suit !== this.def.own && dist < near) return g.role === 'chief' ? 0.7 : 0.4;
@@ -318,6 +350,7 @@ export class Mission {
   }
   grave(g: Guard) {
     if (this.crime || this.gun || this.burnt.has(this.suit)) return true;
+    if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return true;
     if (g.role === 'civil') return false; // staff send for a guard instead
     // a boss who does not know the face asks first, unless there has been trouble
     return this.welcome ? this.suit !== this.def.own && g.role === 'chief' && this.hot > 0 : !!this.zone.grave || this.hot > 0;
@@ -332,7 +365,7 @@ export class Mission {
     if (kind !== 'contact') return;
     if (g.role !== 'target') {
       this.stats.seen++;
-      if (!this.burnt.has(this.suit)) { this.burnt.add(this.suit); if (this.suit !== this.def.own) hud.say('', 'Este disfarce já não serve. Troca de roupa.'); }
+      if (!this.burnt.has(this.suit)) { this.burnt.add(this.suit); if (this.suit !== this.def.own) hud.say('', 'Já toparam esta roupa. Troca, senão há maka.'); }
     }
     this.alarm(player.pos);
   }
@@ -388,7 +421,7 @@ export class Mission {
     }
     this.leaving = -1;
     if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'eliminado'}`); for (const l of this.def.after) this.radio(l); }
-    else this.s.hud.say('', 'O rádio ficou calado. Controlo já não responde.', 5);
+    else this.s.hud.say('', 'O rádio ficou mudo. O Controlo já não responde.', 5);
     this.goals(true);
   }
 
@@ -398,7 +431,7 @@ export class Mission {
     this.worn.add(suit);
     this.s.dress(this.def.suits[suit].sleeve);
     this.s.snd.rustle();
-    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Ninguém estranha a arma na mão.' : ' Guarda a arma com Z.'}`);
+    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Podes andar de arma na mão, que ninguém estranha.' : ' Guarda a arma com Z.'}`);
   }
   /** Lets go of something heavy. */
   loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
@@ -411,14 +444,14 @@ export class Mission {
     const { player, level, snd, guards } = this.s, p = player.pos;
     if (this.bag) return this.unpack();
     if (player.bare || player.seat || player.free || player.hp <= 0 || this.over || this.s.riddle.open) return;
-    if (guards.some((g) => g.mood === 'combat')) return this.note('Agora não. Estão a disparar.');
+    if (guards.some((g) => g.mood === 'combat')) return this.note('Agora não dá. Estão a disparar!');
     const h = this.def.hides.find((q) => flat({ x: q.at[0], z: q.at[1] }, p) < 2.6), at = h ? V(h.at[0], level.ground(...h.at), h.at[1]) : p.clone().add(V(Math.sin(player.yaw) * 0.55, 0, Math.cos(player.yaw) * 0.55));
     at.y = level.ground(at.x, at.z);
     this.sack = { at, safe: !!h, was: player.disarm(), t: 0 };
     this.s.sack(at);
     snd.rustle();
     this.crimeT = Math.max(this.crimeT, 0.8);
-    this.note(h ? `As armas ficaram ${h.label}. Ali ninguém as encontra.` : 'As armas ficaram no saco. Se alguém passar por aqui, dá com elas.', 5);
+    this.note(h ? `As armas ficaram ${h.label}. Ali ninguém lhes põe a vista em cima.` : 'As armas ficaram no saco. Mas se alguém passar por aqui, topa-as logo.', 5);
   }
   private unpack() { const { player, snd } = this.s; if (!this.sack) return; const { carry, stock } = this.sack.was; player.arm([...new Set([...carry, ...player.carry])], { ...stock, ...Object.fromEntries(player.carry.filter((k) => !carry.includes(k)).map((k) => [k, player.stock[k]])) }); this.sack = null; this.s.sack(null); snd.rack(); }
   /** Into the notebook. */
@@ -445,15 +478,15 @@ export class Mission {
       if (p.kind !== 'code') return;
       const n = this.slip(id);
       // three guesses are as good as a shout
-      if (n % 3 === 0) { snd.siren(player.eye); this.s.noise(player.pos, 34, false); this.note('Três códigos errados. O alarme do cofre tocou.'); riddle.close(); }
-    }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme ficou ligado tempo demais. Vem alguém ver.'); l.ring?.(this); });
+      if (n % 3 === 0) { snd.siren(player.eye); this.s.noise(player.pos, 34, false); this.note('Três códigos ao calhas, e o alarme do cofre disparou.'); riddle.close(); }
+    }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme tocou tempo a mais. Vem aí alguém ver.'); l.ring?.(this); });
   }
   /** A camera has the player in its picture. */
   filmed(at: THREE.Vector3) {
     const to = this.s.guards.filter((g) => (g.role === 'guard' || g.role === 'chief') && g.alive && g.calm && g.range < 40).sort((a, b) => flat(a.pos, at) - flat(b.pos, at)).slice(0, 2);
     this.s.snd.siren(at, 0.4);
     this.stats.filmed++;
-    this.note('Uma câmara apanhou-te. Vêm ver quem és.');
+    this.note('Uma câmara apanhou-te. Vêm aí ver quem és.');
     if (this.shady) this.alarm(at); else for (const g of to) g.warn(at, this.s.world);
     if (to[0]) this.s.bark(to[0], 'huh');
   }
@@ -502,7 +535,7 @@ export class Mission {
       }
     }
     for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.45, plain: !i.need, run: () => { this.has.add(i.id); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
-    if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Está feito. Agora é esperar que ele beba.'); } });
+    if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
@@ -547,11 +580,39 @@ export class Mission {
     if (!on && near) this.s.bark(near, 'power');
   }
 
+  private wet = false;
+  private darkT = 0;
+  /** Seconds for which the cameras show nothing but dust. */
+  dazed = 0;
+  /** Where something has just gone off; whoever is found there did it. */
+  private scene: { at: THREE.Vector3; t: number } | null = null;
+  /**
+   * A charge goes off. Nearly everybody who is not looking for the player runs there and stays for a while: that is what it is for.
+   * Those in `keep` stay where they are. Returns how many went.
+   */
+  blast(at: THREE.Vector3, stay: number, keep: string[] = []) {
+    const { guards, level, targets } = this.s;
+    this.s.blast(at);
+    this.scene = { at: at.clone(), t: 26 };
+    this.dazed = 100;
+    this.local?.loud?.(at);
+    // people who only happened to stand there run for the nearest guard
+    for (const g of guards) if (g.role === 'civil' && g.alive && g.calm && flat(g.pos, at) < 20 && Math.abs(g.pos.y - at.y) < 4) this.later(0.6, () => g.fright(at, this.s.world));
+    if (!targets[0].away && targets[0].alive) { this.alarm(at); return 0; }
+    const men = guards.filter((g) => (g.role === 'guard' || g.role === 'chief') && g.alive && g.calm && g.range < 40 && flat(g.pos, at) < 95 && !keep.includes(g.id));
+    men.forEach((g, i) => this.later(0.5 + i * 0.22, () => {
+      if (!g.calm) return;
+      if (i === 0 || i === 3) this.s.bark(g, 'huh', true);
+      const a = i * 2.4, r = 2.6 + (i % 4) * 1.3, p = V(at.x + Math.cos(a) * r, 0, at.z + Math.sin(a) * r);
+      g.rush(level.blocked(p.x, p.z, 0.35) ? at : p, stay + (i % 4) * 3, level);
+    }));
+    return men.length;
+  }
   /** An explosion cannot be explained away. */
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
-    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui ninguém te ajuda. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais pistas para isto. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (!this.story.tip()) this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
     this.scanT = this.level.marks ? 25 : 9;
@@ -561,7 +622,7 @@ export class Mission {
   }
 
   /** Nobody waves a stranger through while the whole place is looking for him. */
-  private barred(x: { watched?: string }) { return !!x.watched && (this.hot > 0 || this.shady); }
+  private barred(x: { watched?: string; friend?: string }) { return !!x.watched && !(x.friend && this.done.has(x.friend)) && (this.hot > 0 || this.shady); }
   leave() {
     const T = this.s.targets;
     if (!this.def.talk) return this.end(true, this.def.title, this.def.won);
@@ -574,13 +635,14 @@ export class Mission {
     this.drop();
     const s = this.stats, t = this.target, natural = won && ACCIDENT.includes(t.fate), spared = won && t.alive;
     const checks = [
-      { text: 'Ninguém te identificou', ok: s.seen === 0 },
+      { text: 'Ninguém te topou', ok: s.seen === 0 },
       { text: 'Só caiu quem tinha de cair', ok: s.kills === 0 },
       { text: 'Nenhum corpo encontrado', ok: s.found === 0 },
       { text: spared ? 'Resolvido sem mortes' : 'Pareceu um acidente', ok: natural || (spared && s.kills === 0) },
     ];
     const stars = won ? 1 + checks.filter((c) => c.ok).length : 0;
     const extra = [...(this.def.extra ?? []).map((e) => ({ text: e.text, ok: e.done(this) })), { text: 'Sem trocar de roupa', ok: this.worn.size === 0 }, { text: 'Sem disparar', ok: s.shots === 0 }];
+    if (won) text = [...text, ...(this.def.epilogue ?? []).filter((e) => e.when(this)).map((e) => e.text)];
     this.s.finish({ won, title, text, stars, rank: won ? ['', 'Carniceiro', 'Barulhento', 'Competente', 'Profissional', 'Palanca Negra'][stars] : 'Falhaste', checks, extra: won ? extra : undefined, way: won && !t.alive ? HOW[t.fate] : undefined, time: this.time, ending });
   }
 
@@ -603,6 +665,12 @@ export class Mission {
   update(dt: number, keys: { V: boolean; X: boolean }, cam: THREE.PerspectiveCamera) {
     const { player, guards, targets, level, props, hud, snd, world } = this.s, d = this.def;
     if (!this.over) this.time += dt;
+    this.clock(dt);
+    if (this.scene && (this.scene.t -= dt) <= 0) this.scene = null;
+    this.dazed -= dt;
+    // ---- out of the river: whoever drips is looked at twice
+    const wet = player.soaked > 0 && player.soaked < 79;
+    if (wet !== this.wet) { this.wet = wet; this.note(wet ? 'Estás a pingar. Enquanto a roupa não secar, dás bandeira.' : 'A roupa já secou.', wet ? 6 : 3); if (wet) snd.splash(player.pos); }
     this.shotT += dt;
     this.crimeT -= dt;
     for (const q of [...this.due]) if ((q.t -= dt) <= 0) { this.due.splice(this.due.indexOf(q), 1); q.run(); }
@@ -654,7 +722,7 @@ export class Mission {
     if (this.sack && !this.sack.safe && (this.sack.t += dt) > 0.5) {
       this.sack.t = 0;
       const at = this.sack.at, g = guards.find((q) => q.alive && q.role !== 'civil' && q.role !== 'target' && q.mood !== 'combat' && flat(q.pos, at) < 6.5 && Math.abs(q.pos.y - at.y) < 2 && Math.cos(Math.atan2(at.x - q.pos.x, at.z - q.pos.z) - q.yaw) > 0.3 && level.clear(q.head, at.clone().setY(at.y + 0.35)));
-      if (g && this.s.world.veil(g.head, at.clone().setY(at.y + 0.3)) > 0.35) { this.s.bark(g, 'sack', true); this.sack = null; this.s.sack(null, true); for (const q of guards) if (q.role === 'guard' && q.calm && flat(q.pos, at) < 34) q.warn(at, world); this.note('Encontraram o saco. Ficaste sem as armas.', 5); }
+      if (g && this.s.world.veil(g.head, at.clone().setY(at.y + 0.3)) > 0.35) { this.s.bark(g, 'sack', true); this.sack = null; this.s.sack(null, true); for (const q of guards) if (q.role === 'guard' && q.calm && flat(q.pos, at) < 34) q.warn(at, world); this.note('Deram com o saco. Ficaste sem as armas.', 5); }
     }
     // whoever has something to say says it when the player comes by, not only on arriving
     if ((this.earT -= dt) < 0) { this.earT = 0.5; if (!hud.speaking && !this.s.riddle.open) for (const g of guards) if (g.alive && g.calm && g.there && g.stop.say && flat(g.pos, player.pos) < (player.seat ? 9 : 6.5) && Math.abs(g.pos.y - player.pos.y) < 2.5) { this.arrive(g, g.stop); break; } }
@@ -739,6 +807,8 @@ export class Mission {
     this.s.wagon?.update(dt);
     this.s.birds?.update(dt, player.eye);
 
+    // ---- some things do not go on without light
+    if (level.powered) this.darkT = 0; else if (d.dark && this.flick <= 0 && (this.darkT += dt) > d.dark.after) { this.darkT = -1e9; d.dark.run(this); }
     // ---- someone goes to see about the lights
     if (!level.powered && this.flick <= 0) {
       const at = V(this.breaker[0], 0, this.breaker[1]);
@@ -764,7 +834,7 @@ export class Mission {
       }
     }
     if (this.leaving > 0 && T.alive && (this.leaving -= dt) <= 0) { this.leaving = 0; for (const t of targets) if (t.alive) { t.warn(t.pos, world); t.fleeing = true; } this.control('running', true); }
-    if (!this.over && T.escaped && T.alive) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro. Amanhã está longe, e sabe que alguém o procura.`, 'Se fores visto, corta-lhe o caminho antes que o tempo acabe.']);
+    if (!this.over && T.escaped && T.alive) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro e bazou. Amanhã já está longe, e sabe que andam atrás dele.`, 'Se te toparem, corta-lhe o caminho antes que o tempo acabe.']);
 
     // ---- two people talking, if somebody listens
     const talk = d.talk;
@@ -775,7 +845,7 @@ export class Mission {
         this.talkT = 0.4;
         const who = l.who === 'A visita' ? B : T;
         hud.say(l.who, l.text, l.s, false, () => snd.line([l.who === 'A visita' ? 'controlo' : T.voice], l.text, { p: who.head, gain: 1.25, wall: !level.clear(player.eye, who.head) }));
-        if (this.talked === talk.lines.length) { this.has.add(talk.proof!); this.goals(true); hud.say('', 'Ficou gravado. T. V. é Tomás Varela, e Tomás Varela é Controlo.', 6); }
+        if (this.talked === talk.lines.length) { this.has.add(talk.proof!); this.goals(true); hud.say('', 'Ficou tudo gravado. T. V. é o Tomás Varela, e o Tomás Varela é o Controlo.', 6); }
       }
     }
 
@@ -791,7 +861,7 @@ export class Mission {
     const st = this.leaving >= 0 && T.alive ? (T.fleeing ? 'O ALVO ESTÁ A FUGIR' : `O ALVO SAI EM ${Math.ceil(this.leaving)} S`) : this.hot > 0 ? 'ALARME' : warned ? 'MANDARAM-TE SAIR' : look ? 'ANDAM À TUA PROCURA' : '';
     hud.status(this.over ? '' : st, this.hot > 0 || warned);
     const bad = this.burnt.has(this.suit) || this.crime || this.gun, calm = this.welcome;
-    hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Conhecem esta roupa' : this.crime ? 'Se te virem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Podes estar aqui' : this.zone.grave ? 'Proibido: atacam à vista' : 'Zona reservada' });
+    hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Já toparam esta roupa' : this.crime ? 'Se te toparem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Aqui estás à vontade' : this.zone.grave ? 'Proibido: atacam à vista' : 'Aqui não és bem-vindo' });
     const way = this.level.ways && this.way >= 0 && T.alive ? d.ways[this.way] : null, step = way?.steps.find((s) => !s.done(this));
     const tip = way && step && this.scanT > -30 ? `${way.title}: ${this.level.steps ? step.text : way.about}` : '';
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }

@@ -43,23 +43,23 @@ export interface Weapon {
 }
 export const ARSENAL: Record<GunId, Weapon> = {
   carbine: {
-    id: 'carbine', name: 'Carabina', about: 'Automática e silenciada. Serve para tudo.', auto: true, gap: 0.082, reload: 2.35, size: 30, reserve: 90, head: 200, body: 42, limb: 26, pellets: 1, cone: 0.0008, hipCone: 0.006,
+    id: 'carbine', name: 'Carabina', about: 'Automática e calada. Serve para qualquer maka.', auto: true, gap: 0.082, reload: 2.35, size: 30, reserve: 90, head: 200, body: 42, limb: 26, pellets: 1, cone: 0.0008, hipCone: 0.006,
     climb: 1.25, kick: 1.7, shock: 0.75, noise: 9, flash: 9, zoom: [1.25, 2.5], scope: false, pane: { at: V(0, 0.1105, 0.045), size: 1 }, sight: V(0, 0.1105, 0.045), muzzle: V(0, 0.045, 0.59), port: V(-0.03, 0.05, 0.06), relief: 0.225, hip: V(), left: GRIP.L, feed: V(0.005, -0.150, -0.172),
   },
   shotgun: {
-    id: 'shotgun', name: 'Caçadeira', about: 'Nove bagos por tiro. De perto não há segundo tiro, mas o prédio inteiro ouve.', auto: false, gap: 0.86, reload: 0.58, single: true, size: 7, reserve: 28, head: 34, body: 19, limb: 12, pellets: 9, cone: 0.034, hipCone: 0.020,
+    id: 'shotgun', name: 'Caçadeira', about: 'Nove bagos por tiro. De perto não é preciso segundo, mas a banda inteira ouve.', auto: false, gap: 0.86, reload: 0.58, single: true, size: 7, reserve: 28, head: 34, body: 19, limb: 12, pellets: 9, cone: 0.034, hipCone: 0.020,
     climb: 4.6, kick: 4.6, shock: 1.6, noise: 40, flash: 46, zoom: [1.2], scope: false, sight: V(0, 0.0835, -0.018), muzzle: V(0, 0.056, 0.585), port: V(-0.03, 0.045, 0.05), relief: 0.19, hip: V(0, 0.012, 0.01), left: { p: V(0, 0.022, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.02, 0.0, -0.22),
   },
   marksman: {
-    id: 'marksman', name: 'Precisão', about: 'Um tiro de cada vez, com mira telescópica até 8x. A roda do rato muda a ampliação.', auto: false, gap: 0.42, reload: 2.7, size: 10, reserve: 30, head: 400, body: 105, limb: 60, pellets: 1, cone: 0.0001, hipCone: 0.030,
+    id: 'marksman', name: 'Precisão', about: 'Um tiro de cada vez, com mira telescópica até 8x. A roda do rato aproxima e afasta.', auto: false, gap: 0.42, reload: 2.7, size: 10, reserve: 30, head: 400, body: 105, limb: 60, pellets: 1, cone: 0.0001, hipCone: 0.030,
     climb: 3.0, kick: 3.4, shock: 1.15, noise: 13, flash: 14, zoom: [3, 5, 8], scope: true, sight: V(0, 0.1165, -0.110), muzzle: V(0, 0.045, 0.75), port: V(-0.03, 0.05, 0.07), relief: 0.085, hip: V(0, -0.015, -0.02), left: { p: V(0, 0.038, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.004, -0.10, -0.17),
   },
   pistol: {
-    id: 'pistol', name: 'Pistola', about: 'Silenciada. Quase ninguém a ouve.', auto: false, gap: 0.13, reload: 1.7, size: 15, reserve: 45, head: 200, body: 36, limb: 20, pellets: 1, cone: 0.0014, hipCone: 0.010,
+    id: 'pistol', name: 'Pistola', about: 'Silenciada. Quase ninguém dá por ela.', auto: false, gap: 0.13, reload: 1.7, size: 15, reserve: 45, head: 200, body: 36, limb: 20, pellets: 1, cone: 0.0014, hipCone: 0.010,
     climb: 1.9, kick: 2.3, shock: 0.55, noise: 5, flash: 6, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: { p: V(0.006, -0.056, 0.004), f: V(-0.90, -0.30, 0.10).normalize(), t: V(0.05, 0.30, 0.95).normalize() }, feed: V(0.0, -0.09, -0.02),
   },
   ak: {
-    id: 'ak', name: 'Carabina curva', about: 'A arma dos seguranças. Bate forte e ouve-se longe.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,
+    id: 'ak', name: 'Carabina curva', about: 'A arma dos seguranças. Bate forte, e ouve-se na outra ponta da banda.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,
     climb: 2.4, kick: 2.9, shock: 1.2, noise: 44, flash: 44, zoom: [1.25], scope: false, sight: V(0, 0.0925, 0.130), muzzle: V(0, 0.045, 0.61), port: V(-0.03, 0.045, 0.06), relief: 0.30, hip: V(0, 0.004, 0), left: { p: V(0, 0.030, 0.275), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.005, -0.150, -0.172),
   },
 };

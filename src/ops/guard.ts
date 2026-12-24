@@ -571,6 +571,14 @@ export class Guard {
         return { speed: 0, face: Math.atan2(w.eye.x - this.pos.x, w.eye.z - this.pos.z) };
       }
     }
+    if (this.errand) {
+      const e = this.errand, l = Math.hypot(e.p.x - this.pos.x, e.p.z - this.pos.z);
+      if (h) for (const k in h) h[k as keyof Hands] *= Math.exp(-dt * 5);
+      if (this.path.length && !e.there && l > 1.6) return { speed: 3.1, face: this.yaw };
+      if (!e.there) { e.there = true; this.path = []; }
+      if ((e.t -= dt) <= 0) { this.errand = null; this.wary = true; this.late = 0.2; }
+      return { speed: 0, aim: 0.3, face: Math.atan2(e.p.x - this.pos.x, e.p.z - this.pos.z) + Math.sin(e.t * 0.7) * 0.8 };
+    }
     // waits behind a door until the lights are back
     if (!!this.refuge !== this.hiding) { this.hiding = !!this.refuge; this.there = false; const q = this.refuge; if (q) this.go(V().set(q[0], 0, q[1]), w.level); else this.go(V().set(s.x, 0, s.z), w.level); }
     if (this.hiding) { if (h) for (const k in h) h[k as keyof Hands] *= Math.exp(-dt * 4); return { speed: this.path.length ? this.pace * 1.25 : 0, face: this.path.length ? this.yaw : this.yaw + Math.sin(performance.now() * 0.0007) * dt * 0.5 }; }
@@ -586,6 +594,10 @@ export class Guard {
     else if (this.there && !this.seat && s.act !== 'sit' && Math.hypot(s.x - this.pos.x, s.z - this.pos.z) > 1.2 && this.dry <= 0) { this.there = false; this.go(V().set(s.x, 0, s.z), w.level); }
     return { speed: 0, face: this.stare ?? s.face ?? this.yaw };
   }
+  /** Drops everything and runs somewhere, stays for a while and then goes back to his round. */
+  private errand: { p: THREE.Vector3; t: number; there: boolean } | null = null;
+  rush(p: THREE.Vector3, seconds: number, l: Level) { this.errand = { p: p.clone(), t: seconds, there: false }; this.there = false; this.heed = 0; this.go(p, l); }
+  get rushing() { return !!this.errand; }
   next(l: Level) {
     for (let i = 0; i < this.stops.length; i++) { this.leg = (this.leg + 1) % this.stops.length; if (!this.stop.tag || !this.skip.has(this.stop.tag)) break; }
     this.there = false;

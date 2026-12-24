@@ -26,6 +26,8 @@ export interface CheckDef {
   /** The lock with the word of the day, and clothes that need not know it. */
   word?: string;
   friends?: string[];
+  /** Things nobody gets through with, unless he wears one of these. */
+  bans?: Record<string, string[]>;
   /** Said once, well before one gets there. */
   warn: string;
 }
@@ -39,6 +41,7 @@ export const SEARCH = {
   known: 'Passa, colega.',
   pass: 'Mostra lá esse papel. Está em ordem.',
   card: 'E o crachá? Sem crachá não passas.',
+  ban: 'Xé! E isto no saco, é o quê? Agarrem esse gajo!',
 };
 interface Post { d: CheckDef; state: 'idle' | 'ask' | 'search' | 'done'; t: number; patience: number; told: boolean; rest: number; face?: number }
 
@@ -104,6 +107,9 @@ export class Checks {
         }
         if (!this.spots(g)) continue;
         if (d.known?.includes(m.suit)) { this.pass(p, g, SEARCH.known); continue; }
+        // whoever comes with a good reason for all to see is waved through
+        const wave = m.local?.waves?.(d);
+        if (wave) { this.pass(p, g, wave); continue; }
         const shows = !!d.pass && m.has.has(d.pass);
         if (d.need && !d.need.includes(m.suit) && !shows) { p.patience = 1; continue; }
         if (d.card && !m.has.has(d.card)) { p.patience = 1; p.rest = 7; this.say(g, SEARCH.card); continue; }
@@ -117,6 +123,7 @@ export class Checks {
       if (still) p.t += dt; else if ((p.patience -= dt * 2.2) < 5.5 && p.patience > 0 && p.t > 0) { p.t = 0; this.say(g, SEARCH.still); } else if (p.patience <= 0) { this.caught(p, g, SEARCH.back); continue; }
       if (p.t < this.long) continue;
       if (m.armed) { this.caught(p, g, SEARCH.gun); continue; }
+      if (Object.entries(d.bans ?? {}).some(([id, suits]) => m.has.has(id) && !suits.includes(m.suit))) { this.caught(p, g, SEARCH.ban); continue; }
       g.stare = null;
       this.pass(p, g, SEARCH.clean);
     }

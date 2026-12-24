@@ -35,6 +35,8 @@ export class Hud {
   private tip_ = el('tip', this.root);
   private badge_ = el('badge', this.root);
   private purse_ = el('purse', this.root);
+  private kept_ = el('kept', this.root);
+  private keptT = 0;
   private purseT = 0;
   private stampT = 0;
   private badgeSig = '';
@@ -95,6 +97,10 @@ export class Hud {
   }
   /** What is in the pocket, for a while after it changed. */
   purse(all: string, by: number) { this.purse_.replaceChildren(); el('', this.purse_, 'b').textContent = all; el(by > 0 ? 'in' : 'out', this.purse_, 'i').textContent = (by > 0 ? '+' : '−') + Math.abs(by); this.purseT = 5; this.purse_.classList.add('on'); }
+  /** The game has just been put aside. */
+  saved() { set(this.kept_, 'Jogo guardado'); this.kept_.classList.add('on'); this.keptT = 2.6; }
+  /** Seconds that remain, where somebody waits. */
+  remains: number | null = null;
   /** One line in the middle, for the few moments that matter. */
   stamp(text: string) { set(this.stamp_, text); this.stampT = 3.4; this.stamp_.classList.add('on'); }
   /** The next step of the way the player follows. */
@@ -176,12 +182,15 @@ export class Hud {
     this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
+    if (this.keptT > 0 && (this.keptT -= dt) <= 0) this.kept_.classList.remove('on');
     if ((this.osdT -= dt) > 0) return;
     this.osdT = 0.1;
     const z = (n: number) => String(n).padStart(2, '0'), d = new Date(), at = this.base && this.base.s + time;
     this.rec.style.opacity = time % 1.2 < 0.7 ? '1' : '0.15';
     set(this.now, at && this.base ? `${this.base.day}  ${z(Math.floor(at / 3600) % 24)}:${z(Math.floor(at / 60) % 60)}:${z(Math.floor(at) % 60)}` : `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}  ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`);
-    set(this.tr, `CÂMARA 03\nPALANCA · ${z(Math.floor(time / 60))}:${z(Math.floor(time % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
+    const left = this.remains, tight = left !== null && left < 300, now = left ?? time;
+    set(this.tr, `CÂMARA 03\n${left === null ? 'PALANCA ·' : 'FALTAM'} ${z(Math.floor(now / 60))}:${z(Math.floor(now % 60))}\nLUX ${String(Math.min(999, Math.round(lux))).padStart(3, '0')}`);
+    this.tr.classList.toggle('tight', tight);
     set(this.br, ammo);
   }
 }

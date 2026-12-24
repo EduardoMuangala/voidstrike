@@ -14,7 +14,7 @@ import { Drive } from './drive';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { GHOST, Level, MOVING } from './level';
-import { Menu, load, store } from './menu';
+import { Menu, load, record, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
@@ -49,7 +49,7 @@ const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('l
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const save = load(), hud = new Hud(), chart = new Chart(hud.root);
-const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options });
+const menu = new Menu(save, BASE, { prepare, enter, resume, restart, quit, options, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
 THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, all);
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
@@ -252,6 +252,7 @@ function reset() {
   if (def) [player.pos.x, player.pos.z, player.yaw] = def.start;
   player.pos.y = level.ground(player.pos.x, player.pos.z);
   if (def?.quiet) player.away = true;
+  player.swims = !!def?.swim;
   if (!level.powered) { level.power(true); snd.ambient({ power: true }); }
   level.pits = [];
   things_.visible = !!def;
@@ -335,6 +336,17 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   }
   noise(player.pos, w.noise, true);
   if (last && !struck.size) noise(last, w.pellets > 1 ? 12 : 5, false);
+}
+
+/** A charge meant for rock: louder and dirtier than anything that is thrown by hand. */
+function charge(p: THREE.Vector3) {
+  const d = p.distanceTo(player.eye), light = lightAt(p), floor = level.ground(p.x, p.z);
+  snd.blast(p, d * 0.45);
+  for (const [x, y, z] of [[0, 0.2, 0], [0.9, 0.7, -0.6], [-0.7, 1.1, 0.8]]) fx.blast(p.clone().add(new THREE.Vector3(x, y, z)), light, floor);
+  throws.clouds.push({ p: p.clone().setY(floor + 1.3), r: 0.6, t: 0 });
+  player.rock(Math.max(0.2, 1 - d / 50));
+  if (state === 'play' && d < 10) player.hurt(190 * Math.pow(1 - d / 10, 1.1));
+  for (const g of guards) if (g.alive && !g.hidden && g.chest.distanceTo(p) < 5.5) g.hurt(260, p, g.chest, g.chest.clone().sub(p).setY(0.9).normalize(), world, 9);
 }
 
 /** Something thrown goes off. */
@@ -435,13 +447,23 @@ function finish(r: Result) {
   state = 'over';
   overT = 0;
   result = r;
-  if (!r.won || !def) return;
-  save.run = null;
-  const b = save.best[def.id];
+  const st = mission?.stats, tally = save.tally;
+  if (st) { tally.seen += st.seen; tally.shots += st.shots; }
+  if (!r.won || !def) { store(save); return; }
+  tally.wins++;
+  save.slots = save.slots.filter((q) => !(q.auto && q.keep.id === def!.id));
+  const b = save.best[def.id], medal = (id: string, ok: boolean) => { if (ok && !save.medals.includes(id)) save.medals.push(id); };
   if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) save.best[def.id] = { stars: r.stars, time: r.time, ending: r.ending ?? b?.ending };
+  medal('primeiro', true);
+  medal('fantasma', st?.seen === 0);
+  medal('acidente', !!r.checks[3]?.ok);
+  medal('calado', st?.shots === 0);
+  medal('adiantado', (mission?.spare ?? 0) > 900);
+  medal('cinco', r.stars === 5);
+  medal('volta', MISSIONS.every((m) => save.best[m.id]));
   store(save);
 }
-const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0) ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar.', 'Trava antes das curvas, mantém-te à direita e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Sinal perdido', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto durante mais onze minutos.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e com a lanterna apagada. Quem te vê primeiro ganha.'] });
+const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0) ? { won: false, title: 'Despiste na serra', stars: 0, rank: 'Falhaste', checks: [], time, text: ['O jipe ficou atravessado na estrada, com os faróis acesos e o rádio a tocar uma kizomba.', 'Trava antes das curvas, encosta-te à direita, e buzina quando houver bois no caminho.'] } : ({ won: false, title: 'Foste de vela', stars: 0, rank: 'Falhaste', checks: [], time, text: [def ? 'A câmara ficou a gravar o teto mais onze minutos, até a bateria morrer.' : `Ficaram ${guards.filter((g) => g.alive).length} de ${guards.length} guardas de pé.`, 'Vai devagar, agachado, e de lanterna apagada. Quem topa primeiro, ganha.'] });
 
 /** Fits the picture to the window; `mp` million scene pixels, or as many as the look asks for. */
 function resize(mp = 0) {
@@ -565,7 +587,7 @@ function step(dt: number) {
   const axis = (a: string, b: string) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0), play = state === 'play';
   if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD'), hand: down.has('Space'), horn: down.has('KeyH') });
   const sits = ride?.state === 'in', free = sits || riddle.open ? 0 : 1;
-  if (play) time += dt;
+  if (play) { time += dt; save.tally.time += dt; }
   if (sits) keys.crouch = false;
   keys.f = axis('KeyW', 'KeyS') * free;
   keys.r = axis('KeyD', 'KeyA') * free;
@@ -634,7 +656,7 @@ function step(dt: number) {
   if (mission && play) {
     const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), c = signs.update(dt, player.eye, look, (a, b) => level.clear(a, b));
     if (c) mission.jot(c);
-    cams.update(dt, level, player.eye, world.alive && (mission.shady || !mission.welcome) && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
+    cams.update(dt, level, player.eye, world.alive && mission.dazed <= 0 && (mission.shady || !mission.welcome) && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
   }
   riddle.update(dt);
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
@@ -658,6 +680,7 @@ function step(dt: number) {
   const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
+  hud.remains = mission?.left ?? null;
   hud.tick(dt, time, sits ? ride!.panel : player.bare ? 'SEM ARMAS\n' + `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
@@ -775,6 +798,8 @@ function loop(t: number) {
   if (!pacer.due(raw)) return;
   lastT = t;
   if (!ready) return;
+  // nobody looks at a room behind a picture, least of all a small computer
+  if (menu.covers) { stale = true; return; }
   const paused = menu.visible && state === 'play';
   if (paused && !stale) return;
   stale = false;
@@ -835,7 +860,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).map((j) => (j.kind === 'haul' ? j.model ?? 'load' : j.kind === 'gather' ? j.model : 'copo')), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : [])])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).map((j) => (j.kind === 'haul' ? j.model ?? 'load' : j.kind === 'gather' ? j.model : 'copo')), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -944,7 +969,7 @@ function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { save.run = k.act > 0 ? k : null; store(save); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { record(save, k, true); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -964,6 +989,16 @@ function stage(drawn?: Secret) {
   // what is drawn by lot, and everything that shows it
   signs.set(d.signs ?? [], secret, level);
   for (const q of d.bags ?? []) { const o = single('saco'); o.position.set(q.at[0], level.ground(...q.at), q.at[1]); o.rotation.y = q.turn; yard.add(o); }
+  for (const b of d.builds ?? []) {
+    const o = single(b.model), y0 = (b.y ?? level.ground(...b.at)), c = Math.cos(b.turn), n = Math.sin(b.turn), k = b.size ?? 1;
+    o.position.set(b.at[0], y0, b.at[1]);
+    o.rotation.y = b.turn;
+    o.scale.setScalar(k);
+    o.updateMatrixWorld(true);
+    yard.add(o);
+    for (const [x, y1, z, hx, hy, hz] of b.solid) level.add({ x: b.at[0] + (c * x + n * z) * k, y: y0 + y1 * k, z: b.at[1] + (c * z - n * x) * k, hx: hx * k, hy: hy * k, hz: hz * k, c, s: n, mat: 'concrete', round: false, off: false, q: 0 });
+    level.refit(o.position, 5 * k);
+  }
   cams.set(d.cams ?? [], () => single('camara'));
   yard.add(signs.group, cams.group);
   for (const l of d.locks ?? []) {
@@ -1040,6 +1075,21 @@ function sack_(at: THREE.Vector3 | null, lost = false) {
 /** Nobody has a foot on the pedal. */
 function idle() { if (ride?.state === 'in') snd.engine('run', 820); }
 
+/** When the game was last put aside, on the clock of the mission. */
+let safeAt = 0;
+/** Puts the game aside where it stands. Says why not, if that would leave something half done. */
+function putAside(): string {
+  if (!mission || state !== 'play') return 'Não há nada para guardar.';
+  if (mission.hot > 0) return 'Com esta maka toda não se guarda nada. Despista-os primeiro.';
+  if (mission.story.job) return 'Acaba primeiro o salo que tens a meio.';
+  if (mission.carrying || player.busy) return 'Tens as mãos ocupadas.';
+  if (ride?.state === 'in' && ride.moving) return 'Pára o jipe primeiro.';
+  const k = mission.story.keep();
+  if (!record(save, k, false)) return 'Este navegador não deixa guardar nada. Vê se estás numa janela privada.';
+  safeAt = k.time;
+  return '';
+}
+
 /** Starts the round. */
 function enter(m: MissionDef | null, from?: Keep) {
   if (!ready || def !== m) return;
@@ -1050,6 +1100,9 @@ function enter(m: MissionDef | null, from?: Keep) {
   if (def) {
     stage(from?.secret);
     if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
+    if (from?.local) mission!.local?.load?.(from.local);
+    if (!from) save.tally.runs++;
+    safeAt = from?.time ?? 0;
     mission!.begin(from);
   }
   else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
@@ -1072,7 +1125,8 @@ function quit() {
   hud.root.hidden = true;
   reset();
   level.power(true);
-  menu.open('campanha');
+  store(save);
+  menu.open('inicio');
 }
 function options() {
   void speak(save.tongue);
@@ -1164,6 +1218,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') mission?.scan();
   if (e.code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
   if (e.code === 'KeyN' && mission) riddle.toggle(mission.notes);
+  if (e.code === 'KeyO') mission?.story.choose();
   if (e.code === 'Tab') mission?.goals(true);
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });

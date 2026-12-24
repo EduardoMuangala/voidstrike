@@ -222,6 +222,27 @@ class Mask(Thing):
         return layers([(smin(f, h, .014), PAINT)])
     size = ((-.175, .002, -.535), (.175, .165, .225), .0040, 2600)
 
+class Magazine(Thing):
+    """Paiol: a squat hut of thick concrete with an iron door that stands open, and crates in the dark. The door looks along +z."""
+    coat = (.40, .375, .33); second = (.42, .035, .022); scale = 1.4; chip = 9; dirt = .75; soil = (.22, .15, .09); ROUGH = {**Thing.ROUGH, PAINT: .92, PLASTIC_: .8, STEEL_: .62}; METAL = {**Thing.METAL, STEEL_: .55}
+    def sdf(self, P):
+        x, y, z = P.T; D = []; add = lambda d, p: D.append((d, p)); rough = .003 * fbm(P * 4, 2)
+        b = box(P, (0, 1.10, 0), (1.45, 1.12, 1.25), .03); b = smax(b, -box(P, (0, 1.06, .06), (1.20, .98, 1.00), .02), .02); way = box(P, (0, .93, 1.2), (.56, .93, .5), .01); b = smax(b, -way, .012)
+        roof = box(np.stack([x, y - .032 * z, z], 1), (0, 2.32, 0), (1.62, .10, 1.44), .025); foot = box(P, (0, .04, 0), (1.56, .10, 1.36), .03); lintel = box(P, (0, 1.96, 1.27), (.74, .09, .06), .01); jamb = np.minimum(box(P, (-.65, .95, 1.27), (.09, .95, .05), .01), box(P, (.65, .95, 1.27), (.09, .95, .05), .01))
+        shell = np.minimum(np.minimum(b, np.maximum(foot, -way)), np.minimum(roof, np.minimum(lintel, jamb))) - rough; stripe = (np.abs(y - 1.36) < .13) & (np.abs(x) > .72)
+        add(np.where(stripe, 9, shell), PAINT); add(np.where(stripe, shell, 9), PLASTIC_)
+        # iron door, thrown open against the wall
+        R = rot(y=-110); q = local(P, v(-.60, 0, 1.34), R); dr = box(q, (.53, .95, 0), (.53, .91, .022), .006)
+        for yy in (.35, .95, 1.55): dr = np.minimum(dr, box(q, (.53, yy, .032), (.50, .035, .014), .004))
+        dr = np.minimum(dr, np.minimum(cap(q, (.93, .84, .05), (.93, 1.10, .05), .016), torus(q, (.93, .97, -.05), .05, .009, 2))); add(dr, STEEL_)
+        # crates on battens
+        C = [((-.70, .36, -.48), (.36, .26, .42)), ((-.70, .89, -.48), (.36, .26, .42)), ((.06, .36, -.52), (.36, .26, .38)), ((.80, .36, -.40), (.34, .26, .44)), ((.80, .87, -.44), (.32, .24, .40)), ((.05, .88, -.55), (.30, .24, .34))]
+        for c, h in C:
+            k = box(P, c, h, .005); m = np.abs(P - v(*c)) - v(*h); fr = np.maximum(k - .012, np.minimum(np.maximum(-.055 - m[:, 0], -.055 - m[:, 1]), np.maximum(-.055 - m[:, 2], -.055 - m[:, 1]))); add(np.minimum(k + .004 * (np.abs((y - c[1]) / .13 % 1 - .5) > .46), fr), WOOD_)
+        add(np.minimum(cap(P, (1.0, 2.3, -.7), (1.0, 2.72, -.7), .05), cyl(P, (1.0, 2.72, -.7), (1.0, 2.78, -.7), .09)), STEEL_)
+        return layers(D)
+    size = ((-1.75, -.08, -1.60), (1.75, 2.90, 2.45), .026, 4200)
+
 class Padlock(Thing):
     coat = (.42, .27, .09); scale = .1; dirt = .1; METAL = {**Thing.METAL, PAINT: .8}
     def sdf(self, P):
@@ -522,8 +543,8 @@ class Door(Thing):
     size = ((-.03, -.004, -.075), (1.01, 2.055, .075), .0062, 3600)
 DOORS = dict(porta_tabua=('tabua', (.2, .2, .2), .5), porta_madeira=('madeira', (.2, .2, .2), .1), porta_ferro=('ferro', (.13, .16, .15), .4), porta_vidro=('vidro', (.2, .2, .2), .15), porta_branca=('branca', (.60, .58, .54), .15))
 
-ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
-SIZE = dict(load=1024, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
+ALL = dict(cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+SIZE = dict(load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):
         m = ALL[k]()

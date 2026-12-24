@@ -9,16 +9,39 @@ const RIVER = [[-90, 3], [-62, -5], [-36, -16], [-12, -13], [12, -7], [34, -12],
 /** On the bank where the studio is? */
 const over = (m: Mission) => { const { x, z } = m.where, i = Math.max(0, Math.min(RIVER.length - 2, RIVER.findIndex((p) => p[0] > x) - 1)), [a, b] = [RIVER[i], RIVER[i + 1]], k = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); return z > a[1] + (b[1] - a[1]) * k + 5.5; };
 const worker = (m: Mission) => m.suit !== 'mato';
-const ready = (m: Mission) => m.has.has('veneno') || m.dosed || m.done.has('sabe:pontao') || m.done.has('sabe:cunha') || m.done.has('sabe:calcos');
+const been = (m: Mission, id: string, x: number, z: number, r: number) => { if (Math.hypot(m.where.x - x, m.where.z - z) < r) m.done.add('visto:' + id); return m.done.has('visto:' + id); };
+const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** Does he know the place he has settled on well enough? */
+const ready = (m: Mission) => (plan(m, 'vinho') ? m.has.has('veneno') || m.dosed : plan(m, 'arvore') ? m.done.has('visto:cunha') : plan(m, 'troncos') ? m.done.has('visto:calcos') : plan(m, 'pontao') ? m.done.has('visto:pontao') : false);
+const inHouse = (m: Mission) => m.zone.name === 'Casa do produtor' || m.done.has('cofre');
+/** The wages are back with those who earned them. */
+const friends = (m: Mission) => m.done.has('equipa:contigo');
 
 /** The forest: a village that needs help, a river to get across, a day of work on a film that never ends, and a man who comes when the big scene is ready. */
 export const MAIOMBE: Tale = {
   money: 2500,
   quiet: true,
   brief: [
-    'Baltazar Moreira está há três anos a rodar um filme que ninguém viu. O filme é a desculpa: na oficina de cenários fazem-se as cópias da Máscara da Palanca, que saem da floresta dentro de troncos ocos.',
-    'O estúdio fica depois do rio, e só lá entra quem tem crachá da equipa. O Moreira vai e vem pela água. Só aparece quando há uma cena grande para filmar.',
-    'Antes do rio há uma aldeia que o conhece bem. Ajuda quem lá vive, atravessa, trabalha um dia nas filmagens e descobre o que ele esconde. O caderno das cópias está no cofre de casa dele.',
+    'O Baltazar Moreira anda há três anos a rodar um filme que ninguém viu. O filme é jajão: na oficina de cenários fazem-se as cópias da Máscara da Palanca, que saem da mata dentro de troncos ocos.',
+    'O estúdio fica do outro lado do rio, e só lá entra quem tem crachá da equipa, ou quem não tem medo de se molhar. O Moreira vai e vem pela água, e só aparece quando há cena grande para filmar.',
+    'Antes do rio há uma aldeia que o conhece bem demais. Ajuda quem lá vive, passa para o outro lado, trabalha um dia nas filmagens e descobre o que ele esconde. O caderno das cópias está no cofre de casa dele, e o kumbu da equipa também.',
+  ],
+  intro: {
+    story: [
+      'O telemóvel do Dário abriu-te o caminho: as cópias da máscara nascem todas no mesmo sítio, no meio da floresta do Maiombe.',
+      'O Baltazar Moreira montou lá um estúdio, e há três anos que anda a rodar um filme que ninguém viu. É jajão. O que sai dali são máscaras de ouro falso, escondidas dentro de troncos ocos. Quem as faz é malta da aldeia, que trabalha no duro e há três meses não cheira kumbu.',
+      'Hoje sai mais um camião. Se ele arrancar, são mais doze cópias à solta, o Moreira some-se com elas, e a equipa fica a chuchar no dedo.',
+    ],
+    you: 'No telemóvel do Dário havia três pagamentos a «Palanca». Palanca és tu, e nunca viste esse dinheiro. Alguém anda a usar o teu nome, e o caderno do Moreira diz quem.',
+    goal: 'Passa o rio, entra para a equipa, abre o cofre do Moreira, saca o caderno das cópias, e não o deixes sair da floresta.',
+    lead: 'Estás à entrada da aldeia, antes do rio. A Dona Bia tem a cantina e sabe a vida de toda a gente. Senta-te lá e puxa conversa com ela.',
+  },
+  limit: { min: [90, 75, 58], by: 'O camião das cópias está quase a sair', why: 'Quando o camião arrancar, o Moreira vai com ele, e o rasto das máscaras perde-se na estrada.', late: 'O camião arrancou com as cópias todas, e o Moreira foi sentado ao lado do condutor. Na aldeia ninguém recebeu nada.' },
+  epilogue: [
+    { when: friends, text: 'A equipa recebeu os três meses em atraso. O Mestre Rui jura a pés juntos que nunca te viu, e nessa noite houve boda na aldeia.' },
+    { when: (m) => m.has.has('envelope'), text: 'O envelope dos ordenados foi contigo. Na aldeia ninguém sabe quem o levou, mas toda a gente sabe que faltou.' },
+    { when: (m) => m.done.has('pneus'), text: 'O camião das cópias ficou na clareira, com os pneus no chão. Ainda lá deve estar.' },
+    { when: (m) => !m.done.has('pneus'), text: 'O camião das cópias arrancou à hora marcada. São mais doze à solta.' },
   ],
   life: {
     lanes: [
@@ -46,7 +69,7 @@ export const MAIOMBE: Tale = {
   ],
   edit(d) {
     const p = (id: string) => d.people.find((q) => q.id === id)!;
-    for (const id of ['moreira', 'rocha']) p(id).from = 3;
+    for (const id of ['moreira', 'rocha']) p(id).from = 5;
     Object.assign(p('capataz'), { name: 'Mestre Rui' });
     Object.assign(p('cozinheira'), { name: 'Dona Lina' });
     Object.assign(p('lenhador'), { name: 'Bernardo' });
@@ -57,125 +80,187 @@ export const MAIOMBE: Tale = {
     d.checks![0].card = 'ficha';
     d.checks![0].warn = 'Na ponte pedem o crachá da equipa e revistam quem passa. Com armas não vais: esconde-as com B, manda-as à frente, ou atravessa noutro sítio (M).';
     d.items.push({ id: 'pena', model: 'chave', at: [20.4, 5.2], turn: 0.4, label: 'Apanhar o que brilha no chão', name: 'Anilha de uma ave', look: 'Uma anilha de metal, com umas letras: «Papagaio 1, cena final». Quantos serão os outros?' });
+    d.items.push({ id: 'envelope', model: 'folder', inside: 'cofre', at: [8.62, 42.1], turn: -0.5, label: 'Levar o envelope dos ordenados', name: 'Envelope dos ordenados', look: 'Três meses de trabalho de vinte pessoas, em notas pequenas. Por fora, a lápis: «Para o fim do filme».' });
+    d.uses.push({ id: 'pneus', at: [-25.3, 11.3], reach: 3.1, label: 'Esvaziar os pneus do camião', key: 'X', hold: 2.8, once: true, mark: 'Pneus do camião', when: (m) => m.done.has('oco'), run: (m) => m.note('Este camião hoje já não vai a lado nenhum, e as cópias também não.') });
+    d.extra!.push({ id: 'ordenados', text: 'Devolve os ordenados à equipa', done: friends }, { id: 'camiao', text: 'Impede o camião das cópias de sair', done: (m) => m.done.has('pneus') });
+    d.exits.find((x) => x.watched)!.friend = 'equipa:contigo';
     d.uses.push({ id: 'oco', at: [-25.3, 11.3], y: 2.7, reach: 2.4, label: 'Filmar o tronco oco', hold: 1.8, plain: true, once: true, mark: 'Camião carregado', run: (m) => m.note('Lá dentro, deitada em palha, uma máscara de ouro. Falso. Um tronco que não pesa o que devia.') });
     d.uses.push({ id: 'chamar', at: [9.25, 41.2], y: 3.2, label: 'Chamar o Moreira pelo rádio', hold: 1, plain: true, once: true, mark: 'Rádio do Moreira', when: (m) => m.done.has('cofre') && ready(m) && !m.done.has('chamado'), run: (m) => { m.flag('chamado'); m.read('Rádio', '«A cena grande está pronta? Não toquem em nada! Quem diz «ação» sou eu. Estou aí num instante.»'); } });
     for (const w of d.ways) if (w.title === 'A cena grande') w.steps.unshift({ text: 'Fala com quem montou a árvore grande', done: (m) => m.done.has('sabe:cunha'), at: 'lenhador' });
   },
   acts: [
-    { title: 'A aldeia', about: 'O estúdio só deixa entrar quem tem crachá da equipa. Na aldeia há quem precise de ajuda, e quem tenha um.',
+    { title: 'A aldeia', about: 'O estúdio fica do outro lado do rio, e a ponte só abre a quem é da equipa. Na aldeia há quem precise de ajuda, e quem tenha um crachá a mais. Escolhe como é que passas.',
       open: [{ who: 'Controlo', text: 'O Moreira não está no estúdio. Vai e vem pelo rio, quando lhe convém.', s: 5 }, { who: 'Controlo', text: 'Antes do rio há uma aldeia. Sem crachá da equipa, a ponte está fechada para ti.', s: 5 }],
-      tasks: [
-        { id: 'fala', text: 'Fala com as pessoas da aldeia', at: 'bia', done: (m) => ['bia', 'arlindo', 'zefa', 'simao', 'joana', 'firmino'].filter((w) => m.story.spoke(w)).length >= 2 || over(m), hints: ['Numa aldeia pequena, quem tem uma cantina sabe os nomes de toda a gente.', 'Há uma mulher que passa o dia à porta, de braços cruzados, a olhar para o rio.'] },
-        { id: 'ficha', text: 'Arranja maneira de passar por alguém da equipa', at: 'joana', done: (m) => m.has.has('ficha') || over(m), hints: ['Um crachá tem sempre um dono. Alguns já não voltam para o usar.', 'Quem tem um filho doente não quer dinheiro. Quer outra coisa.', 'O que se perde ao jogo aparece sempre à venda numa loja.'] },
-        { id: 'remedio', text: 'Arranja o remédio para o filho da Joana', extra: true, when: (m) => m.done.has('joana:pede') && !m.has.has('ficha'), at: 'zefa', done: (m) => m.has.has('remedio') || m.done.has('joana:curado'), hints: ['A Mãe Zefa sabe curar. Mas as pernas dela já não vão ao mato.'] },
-        { id: 'passa', text: 'Passa para o outro lado do rio', at: [-36, -27.4], done: over, hints: ['Na ponte olham para o crachá e apalpam os bolsos. Não olham para as canoas.', 'Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
+      skip: over,
+      plans: { must: true, ask: 'O estúdio está do outro lado do rio. Como é que passas?', list: [
+        { id: 'joana', name: 'Com o crachá do marido da Joana', about: 'Ela não o vende por dinheiro nenhum. Mas tem o filho a arder em febre, e a Mãe Zefa precisa de quem vá ao mato por ela. Entras pela ponte, já de roupa da equipa.', cost: 'Cinco raízes, nem um kwanza', known: (m) => m.done.has('sabe:joana') },
+        { id: 'compra', name: 'Com um crachá comprado', about: 'O Firmino arranja-te um na hora, e o Senhor Arlindo tem outro no penhor. Sem favores e sem perguntas, mas ficas liso.', cost: '12 000 ou 14 000 Kz', known: (m) => m.done.has('sabe:compra') },
+        { id: 'nado', name: 'A nado, longe da ponte', about: 'O rio passa-se a nado, e sobe-se do outro lado. Ninguém te revista, mas chegas a pingar e sem roupa da equipa, com os guardas ali ao pé.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:rio') },
+        { id: 'tronco', name: 'Por cima da árvore caída', about: 'Uma gigante caiu por cima do rio, a direito. Passas seco e depressa, só que a ronda também sabe dela.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:rio') },
       ] },
-    { title: 'Silêncio, vamos filmar', about: 'Trabalha, come com a equipa e descobre o que traz o Moreira ao estúdio.',
+      tasks: [
+        { id: 'bia', text: 'Senta-te na cantina e puxa conversa com a Dona Bia', at: 'bia', done: (m) => m.story.spoke('bia') || over(m), hints: ['Numa aldeia pequena, quem tem uma cantina sabe os nomes de toda a gente.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de passar o rio', at: 'simao', when: (m) => m.story.spoke('bia'), done: (m) => ['joana', 'compra', 'rio'].filter((w) => m.done.has('sabe:' + w)).length >= 2 || !!m.story.plan || over(m), hints: ['Há uma mulher que passa o dia à porta, de braços cruzados, a olhar para o rio.', 'Um crachá tem sempre um dono. Alguns já não voltam para o usar.', 'O que se perde ao jogo aparece sempre à venda numa loja.'] },
+        { id: 'pede', plan: 'joana', text: 'Vai ter com a Joana e ouve o que ela tem a dizer', at: 'joana', done: (m) => m.done.has('joana:pede') || m.has.has('ficha') || over(m), hints: ['Quem tem um filho doente não quer dinheiro. Quer outra coisa.'] },
+        { id: 'remedio', plan: 'joana', text: 'Vai ao mato pelas raízes da Mãe Zefa, e traz o remédio', at: 'zefa', when: (m) => m.done.has('joana:pede'), done: (m) => m.has.has('remedio') || m.done.has('joana:curado') || m.has.has('ficha') || over(m), hints: ['A Mãe Zefa sabe curar. Mas as pernas dela já não vão ao mato.'] },
+        { id: 'cura', plan: 'joana', text: 'Leva o remédio à Joana, enquanto está quente', at: 'joana', when: (m) => m.has.has('remedio') || m.done.has('joana:curado'), done: (m) => m.has.has('ficha') || over(m) },
+        { id: 'cracha', plan: 'compra', text: 'Junta kumbu e compra um crachá ao Firmino, ou ao Senhor Arlindo', at: 'firmino', done: (m) => m.has.has('ficha') || over(m), hints: ['O que se perde ao jogo aparece sempre à venda numa loja.'] },
+        { id: 'cantina', text: 'Faz uns trocos na cantina e apanha os mujimbos', extra: true, at: 'bia', when: (m) => m.story.spoke('bia'), done: (m) => m.done.has('trabalho:cantina') },
+      ] },
+    { title: 'O rio', about: 'Do outro lado é o estúdio. Passa como escolheste, e lembra-te: quem chega a pingar, ou sem roupa da equipa, dá logo nas vistas.',
+      skip: over,
+      tasks: [
+        { id: 'armas', text: 'Manda as armas à frente, na canoa do Velho Simão', extra: true, at: 'simao', when: (m) => (m.armed && (plan(m, 'joana') || plan(m, 'compra'))) || m.done.has('saco:enviado'), done: (m) => m.done.has('saco:enviado') },
+        { id: 'ponte', text: 'Passa a ponte de crachá na mão, e sem armas', at: [-36, -27.4], when: (m) => plan(m, 'joana') || plan(m, 'compra'), done: over, hints: ['Na ponte olham para o crachá e apalpam os bolsos. Não olham para as canoas.'] },
+        { id: 'nado', text: 'Atravessa o rio a nado, longe da ponte e da torre', at: [35, -20], when: (m) => plan(m, 'nado'), done: over, hints: ['Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
+        { id: 'tronco', text: 'Atravessa por cima da árvore caída', at: [5.9, -20], when: (m) => plan(m, 'tronco'), done: over, hints: ['Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
+      ] },
+    { title: 'Silêncio, vamos filmar', about: 'Trabalha, come com a equipa, e descobre o que é que traz o Moreira ao estúdio.',
       open: [{ who: 'Controlo', text: 'Estás do lado de lá. Não olhes para as armas dos seguranças. Trabalha, como os outros.', s: 5 }],
       tasks: [
-        { id: 'nome', text: 'Dá o nome ao chefe da equipa', at: 'capataz', done: (m) => m.done.has('trabalho:latas'), hints: ['Quem anda com um papel na mão, no meio de quem anda com um martelo, é quem manda.'] },
-        { id: 'almoco', text: 'Ajuda na cozinha', at: 'cozinheira', when: (m) => m.done.has('trabalho:latas'), done: (m) => m.done.has('trabalho:almoco'), hints: ['Uma equipa só fala de boca cheia. Alguém lhes leva o almoço.'] },
-        { id: 'sabe', text: 'Descobre o que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Moreira não vem pelas pessoas. Vem pelo que se pode filmar uma vez só.', 'Há um homem sozinho, na clareira, ao pé de uma árvore que levou três meses a construir.'] },
+        { id: 'roupa', text: 'Tira roupa de trabalho do estendal, antes que te topem', at: 'roupa', when: (m) => !worker(m) || m.done.has('roupa'), done: worker },
+        { id: 'nome', text: 'Dá o nome ao Mestre Rui, que manda na equipa', at: 'capataz', done: (m) => m.done.has('trabalho:latas'), hints: ['Quem anda com um papel na mão, no meio de quem anda com um martelo, é quem manda.'] },
+        { id: 'almoco', text: 'Ajuda a Dona Lina a dar de pitar à malta', at: 'cozinheira', when: (m) => m.done.has('trabalho:latas'), done: (m) => m.done.has('trabalho:almoco'), hints: ['Uma equipa só fala de boca cheia. Alguém lhes leva o almoço.'] },
+        { id: 'sabe', text: 'Descobre o que é que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Moreira não vem pelas pessoas. Vem pelo que se pode filmar uma vez só.', 'Há um homem sozinho, na clareira, ao pé de uma árvore que levou três meses a construir.'] },
       ] },
-    { title: 'O que a floresta esconde', about: 'Filma o que vai dentro dos troncos, abre o cofre e chama o Moreira pelo rádio da casa dele.',
+    { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
       open: [{ who: 'Controlo', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Controlo', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }],
-      tasks: [
-        { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['Um camião cheio de troncos que não verga as molas está a mentir.'] },
-        { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: (m) => m.zone.name === 'Casa do produtor' || m.done.has('cofre'), hints: ['A porta da frente tem um guarda. A de trás tem uma cozinheira que lá vai todas as noites.', 'Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
-        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.', 'O último número canta quando amanhece. Mas dentro de uma jaula.', 'O plano das filmagens, na cantina, foi escrito por alguém com má memória.'] },
-        { id: 'plano', text: 'Descobre um sítio onde o Moreira fique à tua mercê', at: [-40, 30], done: ready, hints: ['Troncos presos por calços podres. Uma árvore presa por uma cunha. Um copo que ninguém lava.', 'Os guardas da ronda avisam-se uns aos outros do perigo. Ouve-os.'] },
-        { id: 'chama', text: 'Chama o Moreira', at: 'chamar', when: (m) => m.done.has('cofre') && ready(m), done: (m) => m.done.has('chamado'), hints: ['Ele deixa tudo por uma cena que só se filma uma vez. Alguém que lho diga.'] },
+      plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
+        { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
+        { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
+        { id: 'farda', name: 'Vestido de segurança', about: 'A farda deles abre-te a varanda, e ninguém estranha a arma. Mas primeiro tens de a sacar a alguém, e o Rocha conhece as caras todas.', cost: 'Um guarda a dormir', known: () => true },
       ] },
-    { title: 'Ação', about: 'O Moreira vem de lancha com o Rocha. Varanda, aves, árvore, troncos, pontão: ele faz sempre a mesma volta.',
+      tasks: [
+        { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre') },
+        { id: 'casa_como', text: 'Pergunta à Dona Lina e ao Paulino pela casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
+        { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['Um camião cheio de troncos que não verga as molas está a mentir.'] },
+        { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
+        { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m) },
+        { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', done: (m) => m.suit === 'guarda' || inHouse(m) },
+        { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['A porta da frente tem um guarda. A de trás tem uma cozinheira que lá vai todas as noites.', 'Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
+        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.', 'O último número canta quando amanhece. Mas dentro de uma jaula.', 'O plano das filmagens, na cantina, foi escrito por alguém com má memória.'] },
+        { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m) },
+      ] },
+    { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso. Se o devolveres, ganhas amigos. Se ficares com ele, pagas tu cada favor. Depois prepara a queda do Moreira, e chama-o pelo rádio.',
+      plans: { must: true, ask: 'O Moreira dá sempre a mesma volta: varanda, aves, árvore, troncos, pontão. Onde é que o apanhas?', list: [
+        { id: 'vinho', way: 0, name: 'No vinho de palma', about: 'Bebe sozinho, na varanda, sempre do mesmo copo. O verniz dos cenários está ao pé do gerador e cheira a amêndoa.', cost: 'Subir à varanda dele', known: (m) => m.done.has('sabe:vinho') || m.has.has('veneno') },
+        { id: 'arvore', way: 1, name: 'Na cena grande', about: 'Põe-se mesmo à frente da árvore, para a fotografia. São duas toneladas presas por uma cunha. Tiras tu a cunha, ou pedes ao Bernardo.', cost: 'De graça se a equipa for contigo, senão 10 000 Kz', known: (m) => m.done.has('sabe:cunha') },
+        { id: 'troncos', way: 2, name: 'Debaixo dos troncos', about: 'Os calços estão podres, e ele pára lá a dar ordens. Um empurrão nos calços, e parece desleixo.', cost: 'Acertar na hora', known: (m) => m.done.has('sabe:calcos') },
+        { id: 'pontao', way: 3, name: 'Na ponta do pontão', about: 'Telefona sozinho, virado para o rio, e nem o Rocha pode ouvir. E tu já sabes por onde se sai da água.', cost: 'Sangue-frio', known: (m) => m.done.has('sabe:pontao') },
+      ] },
+      tasks: [
+        { id: 'devolve', text: 'Devolve os ordenados ao Mestre Rui, ou fica com eles', extra: true, at: 'capataz', when: (m) => m.has.has('envelope') || friends(m), done: friends },
+        { id: 'camiao', text: 'Esvazia os pneus do camião, para as cópias não saírem', extra: true, at: 'pneus', done: (m) => m.done.has('pneus') },
+        { id: 'plano', text: 'Descobre um sítio onde o Moreira fique a jeito', at: 'lenhador', done: (m) => !!m.story.plan, hints: ['Troncos presos por calços podres. Uma árvore presa por uma cunha. Um copo que ninguém lava.', 'Os guardas da ronda avisam-se uns aos outros do perigo. Ouve-os.'] },
+        { id: 'p_vinho', plan: 'vinho', text: 'Saca o verniz dos cenários, ao pé do gerador', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed },
+        { id: 'p_arvore', plan: 'arvore', text: 'Vai ver a cunha da árvore de perto', at: 'cunha', done: (m) => been(m, 'cunha', 44.6, 60.6, 4.5) },
+        { id: 'p_troncos', plan: 'troncos', text: 'Vai ver os calços dos troncos de perto', at: 'calcos', done: (m) => been(m, 'calcos', -42.4, 29.8, 4.5) },
+        { id: 'p_pontao', plan: 'pontao', text: 'Vai ver o pontão de perto', at: [24, -6.4], done: (m) => been(m, 'pontao', 24, -6.4, 5) },
+        { id: 'chama', text: 'Chama o Moreira pelo rádio da casa dele', at: 'chamar', when: ready, done: (m) => m.done.has('chamado'), hints: ['Ele deixa tudo por uma cena que só se filma uma vez. Alguém que lho diga.'] },
+      ] },
+    { title: 'Ação', about: 'O Moreira vem de lancha com o Rocha. Varanda, aves, árvore, troncos, pontão: ele dá sempre a mesma volta. Quando estiver feito, baza com o caderno.',
       set: (m, again) => m.comes(['moreira', 'rocha'], again),
       open: [{ who: 'Controlo', text: 'Já ouço o motor no rio. Chapéu de palha, e o Rocha atrás dele.', s: 4.5 }, { who: 'Controlo', text: 'Deixa-o fazer a volta do costume. Só tens de estar num dos sítios antes dele.', s: 4.5 }],
-      tasks: [{ id: 'chega', text: 'Espera que o Moreira desembarque', done: (m) => m.done.has('chegou') }] },
+      tasks: [
+        { id: 'chega', text: 'Espera que o Moreira desembarque', done: (m) => m.done.has('chegou') },
+        { id: 'sinal', text: 'Dá o sinal ao Bernardo, quando o Moreira estiver à frente da árvore', extra: true, at: 'lenhador', when: (m) => plan(m, 'arvore') && (friends(m) || m.done.has('bernardo:pago')), done: (m) => m.done.has('cunha') },
+      ] },
   ],
   talks: [
     { who: 'bia', calls: true, reach: 3.1, start: (m) => (m.story.job?.d.id === 'cantina' ? 'anda' : m.done.has('trabalho:cantina') ? 'depois' : 'ola'),
       nodes: {
-        ola: { text: 'Entra, entra. Caras novas pagam o mesmo que as velhas.', ask: [{ text: 'Procuro trabalho no filme.', go: 'camp', once: true }, { text: 'Precisa de alguém para servir?', go: 'trabalho' }, { text: 'Uma cerveja.', pay: 400, go: 'cerveja', once: true }, { text: 'Só vim ver quem cá está.' }] },
-        cerveja: { text: 'Fresquinha não está. Gerador, aqui, só do outro lado do rio.', ask: [{ text: 'E trabalho, do outro lado?', go: 'camp', once: true }, { text: 'Precisa de alguém para servir?', go: 'trabalho' }, { text: 'Obrigado.' }] },
-        camp: { text: 'Para esses, só com crachá. O Firmino, naquela mesa, é quem os distribui. E a Joana guarda o do marido, que se zangou com o produtor e foi para a cidade.', clue: 'A Dona Bia, sobre os crachás', ask: [{ text: 'O que lhe aconteceu?', go: 'marido', once: true }, { text: 'Precisa de alguém para servir?', go: 'trabalho' }, { text: 'Vou falar com eles.' }] },
-        marido: { text: 'Trabalhou seis meses, e o produtor pagou-lhe com um autógrafo. Agora o miúdo está com febre, e ela não sai daquela porta.', ask: [{ text: 'E ninguém a ajuda?', go: 'zefa' }, { text: 'Lamento.' }] },
+        ola: { text: 'Entra, entra. Caras novas pagam o mesmo que as velhas.', ask: [{ text: 'Mãe Bia, ando à procura de salo no filme.', go: 'camp', once: true }, { text: 'E aqui, não há salo pra mim?', go: 'trabalho' }, { text: 'Uma birra bem gelada.', pay: 400, go: 'cerveja', once: true }, { text: 'Vim só ver quem anda por cá.' }] },
+        cerveja: { text: 'Fresquinha não está. Gerador, aqui, só do outro lado do rio.', ask: [{ text: 'E do outro lado, há salo?', go: 'camp', once: true }, { text: 'E aqui, não há salo pra mim?', go: 'trabalho' }, { text: 'Valeu, mãe.' }] },
+        camp: { text: 'Para esses, só com crachá. O Firmino, naquela mesa, é quem os distribui. E a Joana guarda o do marido, que se zangou com o produtor e foi para a cidade.', clue: 'A Dona Bia, sobre os crachás', run: (m) => m.flag('sabe:joana'), ask: [{ text: 'E o marido, que maka é que teve?', go: 'marido', once: true }, { text: 'E sem crachá, não há mesmo outra maneira?', go: 'agua', once: true }, { text: 'E aqui, não há salo pra mim?', go: 'trabalho' }, { text: 'Vou bater um papo com eles.' }] },
+        agua: { text: 'Há quem passe pelo rio, a nado ou por cima da árvore que caiu. O Velho Simão sabe por onde. Mas olha que a água é mexeriqueira: quem chega a pingar ao outro lado não engana ninguém.', clue: 'A Dona Bia, sobre o rio', run: (m) => m.flag('sabe:rio'), ask: [{ text: 'Tá apontado, mãe.' }] },
+        marido: { text: 'Trabalhou seis meses, e o produtor pagou-lhe com um autógrafo. Agora o miúdo está com febre, e ela não sai daquela porta.', ask: [{ text: 'E ninguém lhe dá uma mão?', go: 'zefa' }, { text: 'Aiué, que maka.' }] },
         zefa: { text: 'A Mãe Zefa ajudava, se ainda pudesse ir ao mato buscar as raízes. Sozinha já não vai.', clue: 'A Dona Bia, sobre a Mãe Zefa' },
-        trabalho: { text: 'Preciso sempre. Sete pedidos, seis mil, e o que os clientes deixarem é teu.', ask: [{ text: 'Vamos a isso.', run: (m) => m.story.hire('cantina') }, { text: 'Hoje não.' }] },
+        trabalho: { text: 'Preciso sempre. Sete pedidos, seis mil, e o que os clientes deixarem é teu.', ask: [{ text: 'Bora nessa.', run: (m) => m.story.hire('cantina') }, { text: 'Hoje não dá, mãe.' }] },
         anda: { text: 'Está tudo no balcão. Vê bem qual é a mesa, que o Firmino não gosta de esperar.' },
-        depois: { text: 'Tens boas mãos. Se fores ao outro lado, cuidado com o que comes. A Lina cozinha bem, mas o produtor não come da panela dos outros.', clue: 'A Dona Bia, sobre a cozinha do estúdio', ask: [{ text: 'O que é que ele bebe?', go: 'vinho', once: true }, { text: 'Quero servir mais umas mesas.', when: (m) => !m.story.job, run: (m) => m.story.hire('cantina') }, { text: 'Até logo, Dona Bia.' }] },
-        vinho: { text: 'Vinho de palma, do meu. Vai um garrafão por semana. Senta-se na varanda e bebe sozinho, a ensaiar o discurso para quando ganhar um prémio.', clue: 'A Dona Bia, sobre o vinho do Moreira' },
+        depois: { text: 'Tens boas mãos. Se fores ao outro lado, cuidado com o que comes. A Lina cozinha bem, mas o produtor não come da panela dos outros.', clue: 'A Dona Bia, sobre a cozinha do estúdio', ask: [{ text: 'E o madié bebe o quê?', go: 'vinho', once: true }, { text: 'Ainda aguento mais umas mesas.', when: (m) => !m.story.job, run: (m) => m.story.hire('cantina') }, { text: 'Fica bem, Mãe Bia.' }] },
+        vinho: { text: 'Vinho de palma, do meu. Vai um garrafão por semana. Senta-se na varanda e bebe sozinho, a ensaiar o discurso para quando ganhar um prémio.', clue: 'A Dona Bia, sobre o vinho do Moreira', run: (m) => m.flag('sabe:vinho') },
       } },
     { who: 'firmino', start: (m) => (m.has.has('ficha') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Eu é que escolho quem atravessa a ponte. Tu, assim de repente, não me lembras ninguém.', ask: [{ text: 'E com doze mil, já lembro?', pay: 12000, go: 'compra' }, { text: 'O que é que é preciso?', go: 'precisa' }, { text: 'Engano meu.' }] },
-        precisa: { text: 'Um crachá com número, e alguém que responda por ti. Ou doze mil, que respondem por toda a gente.', clue: 'O Firmino, sobre a entrada no estúdio' },
-        compra: { text: 'Agora já me lembro! És o meu primo, o dos figurinos. Toma lá o crachá, primo. A roupa está aí nesse saco.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa de alguém da equipa.'); m.wear('trabalhador'); }, ask: [{ text: 'Cumprimentos à família.' }] },
+        ola: { text: 'Eu é que escolho quem atravessa a ponte. Tu, assim de repente, não me lembras ninguém.', ask: [{ text: 'E com doze paus na mão, já te lembro alguém?', pay: 12000, go: 'compra' }, { text: 'E então, é preciso o quê?', go: 'precisa' }, { text: 'Esquece lá isso, mano.' }] },
+        precisa: { text: 'Um crachá com número, e alguém que responda por ti. Ou doze mil, que respondem por toda a gente.', clue: 'O Firmino, sobre a entrada no estúdio', run: (m) => m.flag('sabe:compra') },
+        compra: { text: 'Agora já me lembro! És o meu primo, o dos figurinos. Toma lá o crachá, primo. A roupa está aí nesse saco.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa de alguém da equipa.'); m.wear('trabalhador'); }, ask: [{ text: 'Um kandando à família, primo.' }] },
         fim: { text: 'Na ponte mostras o crachá e ficas calado. No cinema mudo é que se está bem.' },
       } },
     { who: 'joana', start: (m) => (m.done.has('joana:curado') ? 'fim' : m.has.has('remedio') ? 'remedio' : m.done.has('joana:pede') ? 'espera' : 'ola'),
       nodes: {
-        ola: { text: 'Se vens por causa do crachá do meu marido, já cá vieram dois. Não o vendo.', ask: [{ text: 'E se eu não quiser comprar?', go: 'filho' }, { text: 'Ofereço dez mil.', go: 'recusa', once: true }, { text: 'Desculpe.' }] },
-        recusa: { text: 'Guarda o teu dinheiro. O produtor também me quis dar um autógrafo.', ask: [{ text: 'O que é que lhe faz falta?', go: 'filho' }, { text: 'Desculpe.' }] },
-        filho: { text: 'O meu filho está a arder em febre há três noites. A Mãe Zefa conhece a raiz que cura isto. Mas quem é que lha vai buscar?', clue: 'A Joana, sobre o filho', run: (m) => m.flag('joana:pede'), ask: [{ text: 'Vou eu.' }] },
-        espera: { text: 'Ele ainda não acordou hoje. Falaste com a Mãe Zefa?', ask: [{ text: 'Estou a tratar disso.' }] },
-        remedio: { text: 'É isto? Deixa ver. Cheira ao que a minha avó fazia. Espera aqui.', run: (m) => { m.has.delete('remedio'); m.flag('joana:curado'); }, ask: [{ text: 'Eu espero.', go: 'chapa' }] },
-        chapa: { text: 'Já bebeu. Já abriu os olhos. Toma o crachá, e a roupa dele. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa do marido da Joana.'); m.wear('trabalhador'); }, ask: [{ text: 'Eu digo-lhe.' }, { text: 'Quem é que mandava nele, lá?', go: 'manda', once: true }] },
+        ola: { text: 'Se vens por causa do crachá do meu marido, já cá vieram dois. Não o vendo.', ask: [{ text: 'E se eu não vier pra comprar nada?', go: 'filho' }, { text: 'Dou-te dez paus por ele.', go: 'recusa', once: true }, { text: 'Desculpa lá, mana.' }] },
+        recusa: { text: 'Guarda o teu dinheiro. O produtor também me quis dar um autógrafo.', ask: [{ text: 'Então diz-me o que é que te faz falta.', go: 'filho' }, { text: 'Desculpa lá, mana.' }] },
+        filho: { text: 'O meu filho está a arder em febre há três noites. A Mãe Zefa conhece a raiz que cura isto. Mas quem é que lha vai buscar?', clue: 'A Joana, sobre o filho', run: (m) => m.flag('joana:pede'), ask: [{ text: 'Vou eu. Aguenta firme, mana.' }] },
+        espera: { text: 'Ele ainda não acordou hoje. Falaste com a Mãe Zefa?', ask: [{ text: 'Tou a tratar disso, mana.' }] },
+        remedio: { text: 'É isto? Deixa ver. Cheira ao que a minha avó fazia. Espera aqui.', run: (m) => { m.has.delete('remedio'); m.flag('joana:curado'); }, ask: [{ text: 'Vai lá, eu fico aqui.', go: 'chapa' }] },
+        chapa: { text: 'Já bebeu. Já abriu os olhos. Toma o crachá, e a roupa dele. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa do marido da Joana.'); m.wear('trabalhador'); }, ask: [{ text: 'Esse recado dou eu com gosto.' }, { text: 'E lá dentro, quem é que manda?', go: 'manda', once: true }] },
         manda: { text: 'O Rui manda na equipa. No produtor, só manda o filme. Larga tudo quando lhe dizem que a cena grande está pronta.', clue: 'A Joana, sobre o Moreira', run: (m) => m.flag('sabe:arvore') },
-        fim: { text: 'Ele pediu comida! Há três dias que não o ouvia pedir nada. Vai com cuidado.', ask: [{ text: 'Quem é que manda lá?', go: 'manda', once: true }, { text: 'Fico contente.' }] },
+        fim: { text: 'Ele pediu comida! Há três dias que não o ouvia pedir nada. Vai com cuidado.', ask: [{ text: 'E lá dentro, quem é que manda?', go: 'manda', once: true }, { text: 'Assim é que é. Candengue forte!' }] },
       } },
     { who: 'zefa', start: (m) => (m.story.job?.d.id === 'raizes' ? 'anda' : m.done.has('trabalho:raizes') && !m.done.has('zefa:feito') ? 'faz' : m.done.has('zefa:feito') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Não estás doente. Tens é pressa. Para isso não faço remédio.', ask: [{ text: 'É para o filho da Joana.', go: 'raiz' }, { text: 'O que é que tem nesses frascos?', go: 'frascos', once: true }, { text: 'Tem razão.' }] },
-        frascos: { text: 'O que cura, à direita. O que não cura, à esquerda. O produtor do outro lado do rio só me compra do lado esquerdo.', clue: 'A Mãe Zefa, sobre o Moreira', ask: [{ text: 'E para a febre do miúdo?', go: 'raiz' }, { text: 'Vou andando.' }] },
-        raiz: { text: 'Cinco raízes amargas. Crescem à beira dos trilhos, para os lados do rio, onde a terra foi remexida. Traz-mas inteiras.', ask: [{ text: 'Vou buscá-las.', run: (m) => m.story.hire('raizes') }, { text: 'Agora não posso.' }] },
+        ola: { text: 'Não estás doente. Tens é pressa. Para isso não faço remédio.', ask: [{ text: 'É pro candengue da Joana, mãe.', go: 'raiz' }, { text: 'E nesses frascos, há o quê?', go: 'frascos', once: true }, { text: 'Tá certa, mãe.' }] },
+        frascos: { text: 'O que cura, à direita. O que não cura, à esquerda. O produtor do outro lado do rio só me compra do lado esquerdo.', clue: 'A Mãe Zefa, sobre o Moreira', ask: [{ text: 'E pra febre do candengue?', go: 'raiz' }, { text: 'Vou andando, mãe.' }] },
+        raiz: { text: 'Cinco raízes amargas. Crescem à beira dos trilhos, para os lados do rio, onde a terra foi remexida. Traz-mas inteiras.', ask: [{ text: 'Vou já nessa, mãe.', run: (m) => m.story.hire('raizes') }, { text: 'Agora não dá.' }] },
         anda: { text: 'Segue os trilhos, meu filho. A raiz boa está sempre onde alguém já passou.' },
-        faz: { text: 'São estas. Água, fogo, e três palavras que não te digo. Pronto. Leva-lho quente.', run: (m) => { m.flag('zefa:feito'); m.give('remedio', 'Tens o remédio para o filho da Joana.'); }, ask: [{ text: 'Obrigado, Mãe Zefa.' }] },
-        fim: { text: 'Quem ajuda esta aldeia nunca anda sozinho no mato. Lembra-te disso.', ask: [{ text: 'O que é que tem nesses frascos?', go: 'frascos', once: true }, { text: 'Obrigado, Mãe Zefa.' }] },
+        faz: { text: 'São estas. Água, fogo, e três palavras que não te digo. Pronto. Leva-lho quente.', run: (m) => { m.flag('zefa:feito'); m.give('remedio', 'Tens o remédio para o filho da Joana.'); }, ask: [{ text: 'Bênção, Mãe Zefa.' }] },
+        fim: { text: 'Quem ajuda esta aldeia nunca anda sozinho no mato. Lembra-te disso.', ask: [{ text: 'E nesses frascos, há o quê?', go: 'frascos', once: true }, { text: 'Bênção, Mãe Zefa.' }] },
       } },
     { who: 'arlindo', calls: true, reach: 3.1, start: 'ola',
       nodes: {
-        ola: { text: 'Compro, vendo e penhoro. Hoje há mais do que penhorei do que do que comprei.', ask: [{ text: 'Um crachá do filme, por acaso?', go: 'chapa', when: (m) => !m.has.has('ficha') }, { text: 'Uma garrafa de vinho.', pay: 2500, go: 'levas', when: (m) => !m.has.has('vinho'), run: (m) => m.give('vinho') }, { text: 'Uma gazua.', pay: 6000, go: 'levas', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Só estou a ver.' }] },
-        levas: { text: 'Bom negócio. Mais alguma coisa?', ask: [{ text: 'Mostre lá o resto.', go: 'ola' }, { text: 'É tudo.' }] },
-        chapa: { text: 'Um rapaz perdeu o dele ao jogo. Catorze mil. É caro porque não faço perguntas.', ask: [{ text: 'Levo-o.', pay: 14000, go: 'vendida' }, { text: 'É muito dinheiro.' }] },
-        vendida: { text: 'E ofereço a roupa, que ficou aqui com ele. O número é o vinte e sete. Decora-o, que lá dentro perguntam.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa de alguém da equipa.'); m.wear('trabalhador'); }, ask: [{ text: 'Vinte e sete.' }] },
+        ola: { text: 'Compro, vendo e penhoro. Hoje há mais do que penhorei do que do que comprei.', ask: [{ text: 'Não tens aí um crachá do filme, por acaso?', go: 'chapa', when: (m) => !m.has.has('ficha') }, { text: 'Uma garrafa de vinho, kota.', pay: 2500, go: 'levas', when: (m) => !m.has.has('vinho'), run: (m) => m.give('vinho') }, { text: 'E gazua, tens?', pay: 6000, go: 'levas', when: (m) => !m.has.has('gazua'), run: (m) => m.give('gazua') }, { text: 'Tou só a ver as montras.' }] },
+        levas: { text: 'Bom negócio. Mais alguma coisa?', ask: [{ text: 'Mostra lá o resto, kota.', go: 'ola' }, { text: 'É só isso.' }] },
+        chapa: { text: 'Um rapaz perdeu o dele ao jogo. Catorze mil. É caro porque não faço perguntas.', run: (m) => m.flag('sabe:compra'), ask: [{ text: 'Fechado. Dá cá isso.', pay: 14000, go: 'vendida' }, { text: 'Xé, kota, isso é bué.' }] },
+        vendida: { text: 'E ofereço a roupa, que ficou aqui com ele. O número é o vinte e sete. Decora-o, que lá dentro perguntam.', run: (m) => { m.give('ficha', 'Tens o crachá e a roupa de alguém da equipa.'); m.wear('trabalhador'); }, ask: [{ text: 'Vinte e sete. Tá na cabeça.' }] },
       } },
     { who: 'simao', start: (m) => (m.done.has('saco:enviado') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Pesquei quarenta anos neste rio. Agora só se ouve gritar «corta».', ask: [{ text: 'Há outro caminho para o outro lado?', go: 'caminho', once: true }, { text: 'Preciso de passar um saco para lá do rio.', go: 'saco', when: (m) => m.armed }, { text: 'O que é que sabe do Moreira?', go: 'moreira', once: true }, { text: 'Bom dia, mais velho.' }] },
-        caminho: { text: 'Uma gigante caiu em cima do rio, a direito daqui para norte. Os macacos passam por ela. E mais para poente, com a água pelo joelho, passa um homem.', clue: 'O Velho Simão, sobre o rio', ask: [{ text: 'Preciso de passar um saco para lá do rio.', go: 'saco', when: (m) => m.armed }, { text: 'Obrigado.' }] },
-        moreira: { text: 'Aquele homem tem medo de uma coisa: de que alguém lhe ouça as conversas. Por isso telefona sempre sozinho, na ponta do pontão. Nem o Rocha pode ouvir.', clue: 'O Velho Simão, sobre o pontão', run: (m) => m.flag('sabe:pontao'), ask: [{ text: 'Há outro caminho para o outro lado?', go: 'caminho', once: true }, { text: 'Bom saber.' }] },
-        saco: { text: 'A mim ninguém me revista, sou velho demais para ser perigoso. Quatro mil, ou uma garrafa de vinho, e a canoa leva-o.', ask: [{ text: 'Quatro mil.', pay: 4000, go: 'leva', run: (m) => m.send([21.6, 1.2], 90, 'O saco com as armas está do outro lado, ao cimo do pontão.') }, { text: 'Vai o vinho.', when: (m) => m.has.has('vinho'), go: 'leva', run: (m) => { m.has.delete('vinho'); m.send([21.6, 1.2], 90, 'O saco com as armas está do outro lado, ao cimo do pontão.'); } }, { text: 'Vou pensar.' }] },
+        ola: { text: 'Pesquei quarenta anos neste rio. Agora só se ouve gritar «corta».', ask: [{ text: 'Mais velho, há outro caminho pro lado de lá?', go: 'caminho', once: true }, { text: 'Preciso de passar um saco pro lado de lá, na calada.', go: 'saco', when: (m) => m.armed }, { text: 'E do Moreira, o kota sabe o quê?', go: 'moreira', once: true }, { text: 'Bom dia, mais velho.' }] },
+        caminho: { text: 'Uma gigante caiu em cima do rio, a direito daqui para norte. Os macacos passam por ela. E mais para poente, com a água pelo joelho, passa um homem.', clue: 'O Velho Simão, sobre o rio', run: (m) => m.flag('sabe:rio'), ask: [{ text: 'E a nado, passa-se?', go: 'nado', once: true }, { text: 'Preciso de passar um saco pro lado de lá, na calada.', go: 'saco', when: (m) => m.armed }, { text: 'Valeu, mais velho.' }] },
+        nado: { text: 'Passa-se, que a corrente é mansa. Entras longe da ponte, onde a torre não vê, e sobes onde o barro faz degrau. Mas deixa a roupa secar antes de te chegares a alguém.', clue: 'O Velho Simão, sobre passar a nado' },
+        moreira: { text: 'Aquele homem tem medo de uma coisa: de que alguém lhe ouça as conversas. Por isso telefona sempre sozinho, na ponta do pontão. Nem o Rocha pode ouvir.', clue: 'O Velho Simão, sobre o pontão', run: (m) => m.flag('sabe:pontao'), ask: [{ text: 'E há outro caminho pro lado de lá?', go: 'caminho', once: true }, { text: 'Olha que bom saber.' }] },
+        saco: { text: 'A mim ninguém me revista, sou velho demais para ser perigoso. Quatro mil, ou uma garrafa de vinho, e a canoa leva-o.', ask: [{ text: 'Toma lá quatro paus.', pay: 4000, go: 'leva', run: (m) => m.send([21.6, 1.2], 90, 'O saco com as armas está do outro lado, ao cimo do pontão.') }, { text: 'Fica com o vinho, kota.', when: (m) => m.has.has('vinho'), go: 'leva', run: (m) => { m.has.delete('vinho'); m.send([21.6, 1.2], 90, 'O saco com as armas está do outro lado, ao cimo do pontão.'); } }, { text: 'Vou pensar nesse mambo.' }] },
         leva: { text: 'Fica ao cimo do pontão, atrás do mato. E eu, se alguém perguntar, fui aos peixes.', run: (m) => m.flag('saco:enviado') },
         fim: { text: 'Está feito. Quando ouvires os papagaios calarem-se, baixa-te.' },
       } },
     { who: 'capataz', when: worker, start: (m) => (m.story.job?.d.id === 'latas' ? 'anda' : m.done.has('trabalho:latas') ? 'depois' : 'ola'),
       nodes: {
-        ola: { text: 'Número?', ask: [{ text: 'Vinte e sete.', go: 'morto' }, { text: 'Esqueci-me.', go: 'esquece' }] },
-        esquece: { text: 'Esqueceste-te. Lindo. Aqui todos se esquecem do número, menos no dia do pagamento.', ask: [{ text: 'O que é que há para fazer?', go: 'trabalho' }] },
-        morto: { text: 'Vinte e sete? Esse não se tinha ido embora zangado? Bom. Mãos são mãos.', ask: [{ text: 'O que é que há para fazer?', go: 'trabalho' }] },
-        trabalho: { text: 'As latas de tinta dourada, do contentor azul para a oficina de cenários. Cinco. E passa longe daqueles troncos lá de cima. Os calços estão podres, e o seguro não cobre.', clue: 'O Mestre Rui, sobre os troncos', run: (m) => m.flag('sabe:calcos'), ask: [{ text: 'Cinco latas. Vou já.', run: (m) => m.story.hire('latas') }] },
+        ola: { text: 'Número?', ask: [{ text: 'Vinte e sete, chefe.', go: 'morto' }, { text: 'Epá, varreu-se-me.', go: 'esquece' }] },
+        esquece: { text: 'Esqueceste-te. Lindo. Aqui todos se esquecem do número, menos no dia do pagamento.', ask: [{ text: 'E então, qual é o salo?', go: 'trabalho' }] },
+        morto: { text: 'Vinte e sete? Esse não se tinha ido embora zangado? Bom. Mãos são mãos.', ask: [{ text: 'E então, qual é o salo?', go: 'trabalho' }] },
+        trabalho: { text: 'As latas de tinta dourada, do contentor azul para a oficina de cenários. Cinco. E passa longe daqueles troncos lá de cima. Os calços estão podres, e o seguro não cobre.', clue: 'O Mestre Rui, sobre os troncos', run: (m) => m.flag('sabe:calcos'), ask: [{ text: 'Cinco latas? É já, chefe.', run: (m) => m.story.hire('latas') }] },
         anda: { text: 'As latas estão ao lado do contentor azul. Deixa-as aqui, à entrada da oficina.' },
-        depois: { text: 'Trabalhas melhor do que falas. Vai comer. A Lina precisa sempre de quem leve os pratos.', ask: [{ text: 'E o produtor, quando vem?', go: 'patrao', once: true }, { text: 'Vou lá.' }] },
-        patrao: { text: 'Quando lhe apetece. Ou quando há espetáculo.', ask: [{ text: 'Espetáculo?' }] },
+        depois: { text: 'Trabalhas melhor do que falas. Vai comer. A Lina precisa sempre de quem leve os pratos.', ask: [{ text: 'Trouxe-vos um mambo que andava guardado.', go: 'envelope', when: (m) => m.has.has('envelope') }, { text: 'E o kumbu, tem caído?', go: 'ordenados', once: true, when: (m) => !friends(m) }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }, { text: 'Tou a ir, chefe.' }] },
+        ordenados: { text: 'Que kumbu? Há três meses que ninguém aqui cheira um kwanza. O produtor diz que está tudo num envelope, no cofre dele, à espera do fim do filme. E este filme não tem fim.', clue: 'O Mestre Rui, sobre os ordenados', run: (m) => m.flag('sabe:ordenados'), ask: [{ text: 'Isso não se faz à malta.' }] },
+        envelope: { text: 'Espera lá. Isto é... Isto são os nossos três meses! Olha, eu não sei quem tu és, nem quero saber. A partir de agora, ninguém desta equipa te viu. E se precisares de mãos, fala com o Bernardo, que ele não te leva nada.', clue: 'O Mestre Rui, sobre a equipa', run: (m) => { m.has.delete('envelope'); m.flag('equipa:contigo'); m.note('Devolveste os ordenados. A equipa está contigo.', 5); }, ask: [{ text: 'Tamos juntos, mestre.' }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }] },
+        patrao: { text: 'Quando lhe apetece. Ou quando há espetáculo.', ask: [{ text: 'Espetáculo? Tou a ver.' }] },
       } },
     { who: 'cozinheira', when: worker, start: (m) => (m.story.job?.d.id === 'almoco' ? 'anda' : m.done.has('trabalho:almoco') ? 'depois' : m.done.has('trabalho:latas') ? 'ola' : 'cedo'),
       nodes: {
         cedo: { text: 'Comida só para quem trabalhou. Já falaste com o Rui, da oficina?' },
-        ola: { text: 'Mais uma boca! Olha, tu tens pernas. Leva-me estes pratos, que a equipa não vem cá abaixo enquanto houver luz para filmar.', ask: [{ text: 'Passe para cá.', run: (m) => m.story.hire('almoco') }, { text: 'Já volto.' }] },
+        ola: { text: 'Mais uma boca! Olha, tu tens pernas. Leva-me estes pratos, que a equipa não vem cá abaixo enquanto houver luz para filmar.', ask: [{ text: 'Passa pra cá, mãe.', run: (m) => m.story.hire('almoco') }, { text: 'Já venho.' }] },
         anda: { text: 'Funje para um, peixe para outro. Se trocares, comem na mesma, mas falam mal de mim.' },
-        depois: { text: 'Obrigada, que o produtor nunca agradece. Senta-te, homem.', ask: [{ text: 'É a senhora que lhe leva o jantar?', go: 'jantar', once: true }, { text: 'O que é que ele tem de tão valioso lá em cima?', go: 'cofre', once: true }, { text: 'Estava bom.' }] },
-        jantar: { text: 'Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.', clue: 'A Dona Lina, sobre a casa do Moreira', ask: [{ text: 'O que é que ele tem de tão valioso lá em cima?', go: 'cofre', once: true }, { text: 'Faz bem.' }] },
+        depois: { text: 'Obrigada, que o produtor nunca agradece. Senta-te, homem.', ask: [{ text: 'É a mãe que lhe leva o jantar?', go: 'jantar', once: true }, { text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Este funje tava a cuiar bué.' }] },
+        jantar: { text: 'Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.', clue: 'A Dona Lina, sobre a casa do Moreira', run: (m) => m.flag('sabe:chave'), ask: [{ text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Tá certo, mãe.' }] },
         cofre: { text: 'Um cofre. Fica a fazer contas às cenas, a falar sozinho. «Primeiro esta, depois a outra, no fim a mais comprida.» Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
       } },
     { who: 'lenhador', when: worker, start: (m) => (m.done.has('sabe:cunha') ? 'fim' : 'ola'),
       nodes: {
-        ola: { text: 'Não fales alto. Ela ouve.', ask: [{ text: 'Quem?', go: 'arvore' }, { text: 'Desculpa.' }] },
-        arvore: { text: 'Esta. Três meses de trabalho, duas toneladas de madeira oca e arame. Só falta tirar a cunha. Estou à espera que chamem o produtor pelo rádio, que ele não perde esta cena por nada.', clue: 'O Bernardo, sobre a árvore grande', run: (m) => { m.flag('sabe:arvore'); m.flag('sabe:cunha'); }, ask: [{ text: 'E onde é que ele fica, a ver?', go: 'onde' }, { text: 'Parece verdadeira.' }] },
+        ola: { text: 'Não fales alto. Ela ouve.', ask: [{ text: 'Ela quem, mano?', go: 'arvore' }, { text: 'Foi mal.' }] },
+        arvore: { text: 'Esta. Três meses de trabalho, duas toneladas de madeira oca e arame. Só falta tirar a cunha. Estou à espera que chamem o produtor pelo rádio, que ele não perde esta cena por nada.', clue: 'O Bernardo, sobre a árvore grande', run: (m) => { m.flag('sabe:arvore'); m.flag('sabe:cunha'); }, ask: [{ text: 'E ele fica onde, a ver?', go: 'onde' }, { text: 'Xé, parece mesmo a sério.' }] },
         onde: { text: 'Mesmo à frente, para a fotografia. Já lhe disse que é perigoso. Ele riu-se.', clue: 'O Bernardo, sobre o sítio do Moreira' },
-        fim: { text: 'Quando a cunha sair, vai com tudo para aquele lado. Reza para não estares lá.' },
+        fim: { text: 'Quando a cunha sair, vai com tudo para aquele lado. Reza para não estares lá.', ask: [
+          { text: 'É agora, mano. Larga a árvore!', go: 'larga', when: (m) => m.story.last && !m.done.has('cunha') && (friends(m) || m.done.has('bernardo:pago')) },
+          { text: 'Dez paus, e largas tu a cunha quando eu disser.', pay: 10000, go: 'pago', when: (m) => m.story.act >= 4 && !friends(m) && !m.done.has('bernardo:pago') },
+          { text: 'E ele fica onde, a ver?', go: 'onde', once: true }, { text: 'Fica bem, mano.' }] },
+        pago: { text: 'Por dez mil até lhe canto uma canção de embalar. Dá-me o sinal, e eu trato do resto.', run: (m) => m.flag('bernardo:pago') },
+        larga: { text: 'Saiam da frente! Árvore!', run: (m) => { m.done.add('cunha'); m.loosen('tree'); m.goals(); } },
       } },
     { who: 'serrador', when: worker, start: 'ola',
       nodes: {
-        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'O que é que se faz aqui de noite?', go: 'noite', once: true }, { text: 'Nada, nada.' }] },
+        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'Nada, nada, kota.' }] },
+        gerador: { text: 'Atrás da casa do produtor. Quando aquilo se cala, os guardas correm para lá feitos galinhas. Têm medo de que ele acorde às escuras.', clue: 'O Paulino, sobre o gerador', run: (m) => m.flag('sabe:gerador') },
         noite: { text: 'De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.', clue: 'O Paulino, sobre os troncos ocos' },
       } },
   ],

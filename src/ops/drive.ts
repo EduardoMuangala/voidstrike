@@ -209,6 +209,8 @@ export class Drive {
     w.position.copy(HUB).applyQuaternion(this.q).add(this.pos);
     w.quaternion.copy(this.q).multiply(TILT).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -this.steer * 4.2));
   }
+  /** Is it rolling? */
+  get moving() { return Math.hypot(this.vel.x, this.vel.z) > 0.6; }
   /** Point of the car in the world. */
   spot(p: THREE.Vector3) { return p.clone().applyQuaternion(this.q).add(this.pos); }
   /** Beside the driver's door. */
@@ -327,13 +329,13 @@ export class Drive {
       c.o.visible = Math.abs(c.s - this.s) < 260;
       c.horn -= dt;
       if (this.state === 'in' && ahead > 6 && ahead < 46 && this.d > 0.1 && c.horn < 0) { c.horn = 3; snd.horn(c.o.position, true); }
-      if (this.state === 'in' && Math.abs(ahead) < 6.4 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0) { this.crash(5 + this.v * 0.7, 'Bateste num camião. Mantém-te à direita nas curvas.'); this.kick(ahead > 0 ? -2.4 : 3, Math.min(this.d, -0.6) - this.d); c.stop = 2.6; }
+      if (this.state === 'in' && Math.abs(ahead) < 6.4 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0) { this.crash(5 + this.v * 0.7, 'Xé, bateste num camião! Nas curvas, encosta-te à direita.'); this.kick(ahead > 0 ? -2.4 : 3, Math.min(this.d, -0.6) - this.d); c.stop = 2.6; }
     }
     for (const x of this.oxen) {
       const gap = x.s - this.s;
       if (this.state === 'in' && gap > -3 && gap < 34 && x.to === x.d && ((k.horn && gap < 30) || (gap < 11 && this.v < 3 && (this.idle += dt) > 3))) { for (const y of this.oxen) if (y.to === y.d) y.to = 5.5 + (y.d + 2.3) * 0.25; snd.moo(x.o.position); }
       if (x.to !== x.d) { const m = Math.sign(x.to - x.d) * 1.25 * dt; x.d = Math.abs(x.to - x.d) < Math.abs(m) ? x.to : x.d + m; }
-      if (this.state === 'in' && gap > -2 && gap < 3.4 && Math.abs(this.d - x.d) < 1.35 && this.bumpT <= 0) { this.crash(2.5 + this.v * 0.35, 'Cuidado com os bois! Buzina com H e espera que saiam.'); this.kick(-1.6); for (const y of this.oxen) y.to = 5.5 + (y.d + 2.3) * 0.25; }
+      if (this.state === 'in' && gap > -2 && gap < 3.4 && Math.abs(this.d - x.d) < 1.35 && this.bumpT <= 0) { this.crash(2.5 + this.v * 0.35, 'Cuidado com os bois! Buzina com H, e espera que saiam da frente.'); this.kick(-1.6); for (const y of this.oxen) y.to = 5.5 + (y.d + 2.3) * 0.25; }
     }
     this.place();
 
@@ -401,7 +403,7 @@ export class Drive {
     if (this.s > this.end - 4) hold(this.end - 4);
     const g_ = this.gate, nose = def.gate - 2.5, tail = def.gate + 2.5;
     if (g_.k < 0.75 && !g_.broken && Math.abs(this.d) < 6) {
-      if (wasS <= nose && this.s > nose) { if (this.v > 10.5) { g_.broken = true; this.crash(6, 'Rebentaste com a barreira!'); this.onRam?.(); } else { const f = hold(nose); if (f > 1.5) this.crash(f * 0.45); } }
+      if (wasS <= nose && this.s > nose) { if (this.v > 10.5) { g_.broken = true; this.crash(6, 'Rebentaste com a barreira! Agora é que há maka.'); this.onRam?.(); } else { const f = hold(nose); if (f > 1.5) this.crash(f * 0.45); } }
       else if (wasS >= tail && this.s < tail) { const f = hold(tail); if (f < -1.5) this.crash(-f * 0.45); }
     }
     this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw);

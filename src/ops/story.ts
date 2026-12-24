@@ -32,7 +32,14 @@ export interface Task {
   hints?: string[];
   /** Worth doing, not needed. */
   extra?: boolean;
+  /** Only for whoever has settled on one of these plans, separated by spaces. */
+  plan?: string;
 }
+/**
+ * One way to go about a part of the story. Clues make it known; the player picks one and lives with it: what comes next, what it
+ * costs and what can go wrong depend on it. He may think better of it later.
+ */
+export interface Plan { id: string; name: string; /** What speaks for it and against it. */ about: string; /** Money or time, in two or three words. */ cost: string; known: (m: Mission) => boolean; run?: (m: Mission) => void; /** Which of the ways to the target it is. */ way?: number }
 export interface Act {
   title: string;
   /** What it is about, for those who come back to it. */
@@ -41,6 +48,10 @@ export interface Act {
   tasks: Task[];
   /** Any one of the tasks is enough. */
   any?: boolean;
+  /** Ways to choose from, and the question that is asked. */
+  plans?: { ask: string; list: Plan[]; /** Nothing goes on until he has settled on one. */ must?: boolean };
+  /** He has got past all this without asking anybody. */
+  skip?: (m: Mission) => boolean;
   /** Puts the world as this part of the story needs it; `again` when it is taken up from here. */
   set?: (m: Mission, again: boolean) => void;
 }
@@ -57,7 +68,7 @@ export type Job = Haul | Serve | Gather;
 export interface Place { name: string; at: [number, number]; icon: 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
 
 /** What is kept at the beginning of each act, so that nobody has to go back further than that. */
-export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[] }
+export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number> }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -65,7 +76,7 @@ export const kz = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+
 /** Guests whose drink is wrong, or late. */
 /** Said by whoever is asked for one thing more. */
 export const MORE = 'Diz lá.';
-export const GUESTS = { wrong: ['Não foi isto que eu pedi.'], late: ['Já perdi a sede. Esquece.'] };
+export const GUESTS = { wrong: ['Xé, não foi isto que eu pedi.'], late: ['Já me passou a sede. Esquece.'] };
 
 /** Leads through the acts of a mission: talks, jobs, money, what is to be done next and help for whoever is stuck. */
 export class Story {
@@ -90,6 +101,43 @@ export class Story {
   constructor(m: Mission, s: Stage) { this.m = m; this.s = s; this.acts = m.def.acts ?? []; this.money = m.def.money ?? 0; }
   get last() { return this.act >= this.acts.length - 1; }
   get chapter() { return this.acts[this.act]; }
+
+  // ---- plans
+  private picked = new Map<string, string>();
+  /** Seconds until the question comes up by itself, once enough is known. */
+  private ripe = -1;
+  private asked = 0;
+  /** The plan the player follows in this part. */
+  get plan() { return this.picked.get(String(this.act)) ?? ''; }
+  /** What he could settle on by now. */
+  private get ways() { return (this.chapter?.plans?.list ?? []).filter((p) => p.known(this.m)); }
+  /** Is there something to choose, and has he not chosen yet? */
+  get torn() { return !this.plan && this.ways.length > 0; }
+  /** The question of how to go on. What he does not know about he is not told, only that there is more. */
+  choose() {
+    const a = this.chapter, { m, s } = this;
+    if (!a?.plans || this.now || s.riddle.open || m.hot > 0 || this.job?.hand) return false;
+    const list = this.ways, more = a.plans.list.length - list.length;
+    if (!list.length) { m.note('Ainda não sabes de caminho nenhum. Puxa conversa com o pessoal e abre bem os olhos.', 5); return false; }
+    this.asked = list.length;
+    s.riddle.show({ kind: 'talk', plan: true, title: this.plan ? 'Mudar de plano?' : 'Qual é o teu plano?', about: a.plans.ask + (more ? ` Há ${more > 1 ? `mais ${more} maneiras` : 'mais uma maneira'} que ainda não descobriste.` : ''), purse: this.money ? kz(this.money) : '', replies: [...list.map((p) => ({ text: `${p.id === this.plan ? '✓ ' : ''}${p.name}`, note: p.about, tag: p.cost, off: false })), { text: this.plan ? 'Fico com o plano que tenho.' : 'Ainda não. Quero saber mais.', note: '', tag: '', off: false }] }, [], (ok, i) => {
+      const p = ok ? list[i] : undefined;
+      if (!p || p.id === this.plan) return;
+      const first = !this.plan;
+      if (!first) m.done.delete('plano:' + this.plan);
+      this.picked.set(String(this.act), p.id);
+      if (p.way !== undefined) m.follow(p.way);
+      m.done.add('plano:' + p.id);
+      p.run?.(m);
+      s.snd.pencil();
+      m.jot({ title: first ? 'O meu plano' : 'Mudei de plano', text: `${p.name}. ${p.about}` }, true);
+      s.hud.stamp(p.name);
+      m.goals(true);
+    });
+    return true;
+  }
+  /** Is this task for him, now? */
+  private mine(t: Task) { return (!t.plan || t.plan.split(' ').includes(this.plan)) && (!t.when || t.when(this.m)); }
   get talking() { return !!this.now; }
 
   /** Opens the first act, or takes up a later one. */
@@ -118,7 +166,8 @@ export class Story {
   private open(again: boolean) {
     const a = this.chapter;
     if (!a) return;
-    this.stuck = this.hint = 0;
+    this.stuck = this.hint = this.asked = 0;
+    this.ripe = -1;
     this.ticked.clear();
     if (this.acts.length > 1) this.s.hud.stamp(`${this.act + 1}. ${a.title}`);
     if (again) this.m.note(a.about, 7); else for (const l of a.open ?? []) this.m.tellMe(l);
@@ -127,10 +176,10 @@ export class Story {
   }
   keep(): Keep {
     const { m, s } = this, p = s.player;
-    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, said: [...this.once, ...this.met] };
+    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
-  recall(k: Keep) { for (const x of k.said) { this.once.add(x); this.met.add(x); } }
+  recall(k: Keep) { for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
 
   // ---- money
   pay(n: number) { if (this.money < n) return false; this.money -= n; this.s.snd.coins(false); this.s.hud.purse(kz(this.money), -n); return true; }
@@ -163,9 +212,9 @@ export class Story {
     const open = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
     const list = open(n, key);
     // one can always come back to what one wanted to ask in the first place
-    const top = typeof t.start === 'string' ? t.start : t.start(m), back: Reply | null = key !== top && t.nodes[top] && open(t.nodes[top], top).some((r) => r.go && r.go !== key && !list.some((q) => q.go === r.go)) ? { text: 'Já agora, outra coisa.' } : null;
+    const top = typeof t.start === 'string' ? t.start : t.start(m), back: Reply | null = key !== top && t.nodes[top] && open(t.nodes[top], top).some((r) => r.go && r.go !== key && !list.some((q) => q.go === r.go)) ? { text: 'Já agora, outro mambo.' } : null;
     if (back) list.splice(list.length && !list.at(-1)!.go && !list.at(-1)!.run ? list.length - 1 : list.length, 0, back);
-    if (!list.some((r) => r !== back)) list.push({ text: 'Está bem. Obrigado.' });
+    if (!list.some((r) => r !== back)) list.push({ text: 'Tá bem. Valeu.' });
     s.riddle.show({ kind: 'talk', title: m.called(g), about: heard, purse: this.money ? kz(this.money) : '', replies: list.map((r) => ({ text: r.text, tag: r.pay ? kz(r.pay) : '', off: !!r.pay && r.pay > this.money })) }, [], (ok, i) => {
       if (!ok) return this.hush();
       const r = list[i];
@@ -210,7 +259,7 @@ export class Story {
     const y = (p: [number, number]) => this.s.level.ground(...p);
     if (d.kind === 'haul') for (let i = 0; i < d.n; i++) { const o = this.s.thing(d.model ?? 'load'); this.pile(o, d.from, i, d.size ?? 0.42); this.job.objs.push(o); }
     if (d.kind === 'gather') for (const p of d.spots) { const o = this.s.thing(d.model); o.position.set(p[0], y(p), p[1]); o.scale.setScalar(d.size ?? 1); this.job.objs.push(o); }
-    this.m.note(d.kind === 'haul' ? `Leva ${d.n} ${d.what} até ao sítio marcado. Pagam no fim.` : d.kind === 'serve' ? 'Vai buscar a bebida certa ao balcão e leva-a à mesa que a pediu.' : `Procura: ${d.what}. Precisas de ${d.n}.`, 6);
+    this.m.note(d.kind === 'haul' ? `Leva ${d.n} ${d.what} até ao sítio marcado. O kumbu vem no fim.` : d.kind === 'serve' ? 'Vai buscar o pedido certo ao balcão e leva-o à mesa que chamou.' : `Procura: ${d.what}. Precisas de ${d.n}.`, 6);
     this.m.goals(true);
   }
   /** Stacks things two by two. */
@@ -227,8 +276,9 @@ export class Story {
     s.player.load = s.player.free = false;
     s.player.reach = null;
     m.done.add('trabalho:' + j.d.id);
-    const pay = (j.d.pay ?? 0) + j.tips;
-    if (pay) { this.earn(pay); m.note(`Trabalho feito. Ganhaste ${kz(pay)}.`, 5); }
+    // the first round is worth the most: after that there is less to do, and everybody has seen the new face
+    const pay = Math.round(((j.d.pay ?? 0) * [1, 0.6, 0.35, 0.2][Math.min(3, m.slip('trabalho:' + j.d.id) - 1)]) / 100) * 100 + j.tips;
+    if (pay) { this.earn(pay); m.note(`Salo feito. Ganhaste ${kz(pay)}.`, 5); }
     if (j.d.kind !== 'haul') for (const o of j.objs) o.removeFromParent();
     j.d.done?.(m);
     m.goals(true);
@@ -317,12 +367,16 @@ export class Story {
     // ---- what has been done, and what comes next
     if (!this.began || (this.slow -= dt) > 0 || !this.acts.length) return;
     this.slow = 0.25;
-    const a = this.chapter, open = a.tasks.filter((t) => !t.when || t.when(m)), done = (t: Task) => t.done(m);
+    const a = this.chapter, open = a.tasks.filter((t) => this.mine(t)), done = (t: Task) => t.done(m);
     let fresh = false;
     for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.add(t.id); fresh = true; }
-    if (fresh) { s.snd.pencil(); this.stuck = this.hint = 0; m.goals(true); }
+    if (fresh) { s.snd.pencil(); this.stuck = this.hint = 0; m.goals(true); if (m.hot <= 0) s.keep(this.keep()); }
+    // ---- as soon as there is a second way to go about it, somebody has to make up his mind
+    if (a.plans && !this.plan && this.ways.length > this.asked && this.ways.length >= Math.min(2, a.plans.list.length) && !this.now && !s.riddle.open && m.hot <= 0 && !j) {
+      if (this.ripe < 0) this.ripe = 2.2; else if ((this.ripe -= 0.25) <= 0 && !s.hud.heard) { this.ripe = -1; this.choose(); return; }
+    }
     const must = open.filter((t) => !t.extra);
-    if (!this.last && (a.any ? must.some(done) : must.every(done)) && !this.now && m.hot <= 0) { this.act++; this.chapter.set?.(m, false); this.people(); this.open(false); return; }
+    if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.chapter.set?.(m, false); this.people(); this.open(false); return; }
     // ---- a word from Controlo for whoever gets nowhere
     const t = must.find((q) => !done(q));
     if (!t) return;
@@ -334,7 +388,7 @@ export class Story {
   }
   /** The next hint for the task at hand; false when there is none left. */
   tip() {
-    const a = this.chapter, t = a?.tasks.find((q) => !q.extra && (!q.when || q.when(this.m)) && !q.done(this.m));
+    const a = this.chapter, t = a?.tasks.find((q) => !q.extra && this.mine(q) && !q.done(this.m));
     if (!t?.hints?.length) return false;
     const h = t.hints[Math.min(this.hint, t.hints.length - 1)];
     this.hint++;
@@ -347,7 +401,8 @@ export class Story {
     const a = this.chapter, out: Goal[] = [], j = this.job;
     if (!a) return out;
     if (j) out.push({ text: j.d.kind === 'serve' ? `Serve as mesas: ${j.n} de ${j.d.n}` : j.d.kind === 'haul' ? `Leva ${j.d.what}: ${j.n} de ${j.d.n}` : `Procura ${j.d.what}: ${j.n} de ${j.d.n}`, done: false });
-    for (const t of a.tasks) if (!t.when || t.when(this.m)) out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done: t.done(this.m), extra: t.extra });
+    if (this.torn) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
+    for (const t of a.tasks) if (this.mine(t)) out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done: t.done(this.m), extra: t.extra });
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
     return out;
   }
@@ -362,7 +417,7 @@ export class Story {
       } else for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible && flat({ x: q[0], z: q[1] }, s.player.pos) < 16) out.push({ p: at(q, 0.5), text: j.d.what, kind: 'task' });
       return out;
     }
-    for (const t of this.chapter?.tasks ?? []) if (t.at && (!t.when || t.when(m)) && !t.done(m)) { const q = this.where(t.at); if (q) out.push({ p: q.p, text: q.text || t.text, kind: 'task' }); }
+    for (const t of this.chapter?.tasks ?? []) if (t.at && this.mine(t) && !t.done(m)) { const q = this.where(t.at); if (q) out.push({ p: q.p, text: q.text || t.text, kind: 'task' }); }
     return out;
   }
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string } | null {

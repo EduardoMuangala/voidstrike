@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { Herd } from './cattle';
+import type { CheckDef } from './checks';
 import type { Drive } from './drive';
 import type { Guard } from './guard';
 import type { Action, Local, Mission, Stage } from './mission';
-import { POST } from './post';
+import { LEVELS } from './missions';
+import { HERD, POST } from './post';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -24,6 +27,12 @@ export class Serra implements Local {
   private t = 0;
   private open = 0;
   private lure = 0;
+  /** The oxen, and where on their way the barrier and the gate of the house are. */
+  private herd: Herd | null = null;
+  private bar = 0;
+  private door = 0;
+  private knock = 0;
+  private wasHot = false;
 
   /** Points out the jeep until it has been driven, and later to whoever scans. */
   get marks() { const c = this.car; return c.state === 'out' && !this.m.done.has('volante') && flat(c.pos, this.s.player.pos) > 3 ? [{ p: c.pos.clone().setY(c.pos.y + 2.1), text: 'Jipe', kind: 'thing' as const }] : []; }
@@ -37,18 +46,34 @@ export class Serra implements Local {
     m.checks.onPass = () => { this.open = 9; };
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
     car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall(Math.abs(v) > 8 ? 'crushed' : 'ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
+    if (m.def.herd) {
+      this.herd = new Herd(m.def.herd, s, (u) => car.at(u), LEVELS.indexOf(m.level));
+      this.bar = this.herd.along(this.at).u;
+      this.door = this.herd.along({ x: 0, z: -43.5 }).u;
+      this.herd.onStuck = () => m.note('Um dos bois fincou os pés. Chega-te a ele e dá-lhe uma palmada (V).', 6);
+    }
     const home = m.def.exits.find((x) => x.car);
     car.onLeave = () => { const p = car.spot(V(1.6, 0, 0.1)); if (home) home.at = [p.x, p.z]; };
     car.onLeave();
   }
   private who(id: string) { const g = this.s.guards.find((q) => q.id === id); return g?.alive && g.mood !== 'held' ? g : undefined; }
-  place(id: string) { return id === 'jipe' ? this.car.pos.clone().setY(this.car.pos.y + 1.9) : null; }
+  place(id: string) {
+    if (id === 'bois' && this.herd) { const q = (this.herd.stuck ?? this.herd.tail).o.position; return q.clone().setY(q.y + 2.1); }
+    return id === 'jipe' ? this.car.pos.clone().setY(this.car.pos.y + 1.9) : null;
+  }
+  /** Are the oxen past the barrier? */
+  get driven() { return !!this.herd && this.herd.tail.u > this.bar + 4; }
+  /** Nobody searches a road mender who comes along behind four oxen. */
+  waves(d: CheckDef) { return d.id === 'posto' && this.m.suit === 'cantoneiro' && this.herd && this.m.done.has('bois:meus') && this.herd.near(this.at).l < 16 ? HERD.pass : null; }
+  loud(at: THREE.Vector3) { this.herd?.scare(at, 45); }
   /** Nothing in the tank yet. */
   private get dry() { const t = this.m.def.tank; return !!t && !this.m.done.has(t); }
   private get post() { return this.who('posto1') ?? this.who('posto2') ?? this.who('posto3'); }
   private get calm() { return this.m.hot <= 0 && !this.m.shady; }
   private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now, text !== POST.found); }
   private get through() { return this.m.checks.passed('posto'); }
+  save() { return { s: this.car.s, d: this.car.d, covered: Number(this.car.covered), herd: this.herd?.lead ?? 0 }; }
+  load(k: Record<string, number>) { this.car.move(k.s, k.d); this.car.covered = !!k.covered; if (k.herd > 9) this.herd?.move(k.herd); }
   get moving() { return this.car.state === 'in' && Math.abs(this.car.v) > 0.5; }
   asks(g: Guard) { this.say(g, this.car.state === 'in' && !this.car.lights ? POST.dark : POST.ask); }
   slow(g: Guard) { this.say(g, POST.slow); }
@@ -57,12 +82,13 @@ export class Serra implements Local {
     const { player, snd } = this.s, { car, m } = this, out: Action[] = [];
     if (player.hp <= 0) return out;
     const here = player.pos;
+    if (this.herd) out.push(...this.herd.actions());
     if (car.state === 'in') { if (Math.abs(car.v) < 1.2) out.push({ key: 'V', label: 'Sair do jipe', at: here, reach: 9, plain: true, run: () => car.exit() }); }
     // once everything is done the jeep is the way home
     else if (car.near(here) && !m.clear) {
-      if (this.dry && m.has.has('gasolina')) { out.push({ key: 'V', label: 'Deitar a gasolina no depósito', at: car.pos, reach: 4, hold: 2.4, plain: true, run: () => { m.has.delete('gasolina'); m.flag(m.def.tank!); m.note('O depósito está cheio. Já podes subir.'); } }); return out; }
-      out.push({ key: 'V', label: car.covered ? 'Tirar a lona e entrar' : 'Entrar no jipe', at: car.pos, reach: 4, hold: car.covered ? 1.6 : 0, plain: true, run: () => { if (this.dry) { snd.locker(); m.note('O motor roda, mas não pega. O depósito está vazio.'); return; } car.enter(); if (!m.done.has('volante')) { m.done.add('volante'); m.note('W acelera, S trava, A e D viram, Espaço é o travão de mão. F são os faróis, H a buzina.', 6); } } });
-      if (!car.covered) out.push({ key: 'X', label: 'Tapar o jipe com a lona', at: car.pos, reach: 4, hold: 2.2, plain: true, run: () => { car.covered = true; car.lights = false; snd.rustle(); m.note('Assim parece carga. De noite ninguém olha duas vezes.'); } });
+      if (this.dry && m.has.has('gasolina')) { out.push({ key: 'V', label: 'Deitar a gasolina no depósito', at: car.pos, reach: 4, hold: 2.4, plain: true, run: () => { m.has.delete('gasolina'); m.flag(m.def.tank!); m.note('Depósito cheio. Já podes subir a serra.'); } }); return out; }
+      out.push({ key: 'V', label: car.covered ? 'Tirar a lona e entrar' : 'Entrar no jipe', at: car.pos, reach: 4, hold: car.covered ? 1.6 : 0, plain: true, run: () => { if (this.dry) { snd.locker(); m.note('O motor roda, mas não pega. O depósito está seco.'); return; } car.enter(); if (!m.done.has('volante')) { m.done.add('volante'); m.note('W acelera, S trava, A e D viram, Espaço é o travão de mão. F são os faróis, H a buzina.', 6); } } });
+      if (!car.covered) out.push({ key: 'X', label: 'Tapar o jipe com a lona', at: car.pos, reach: 4, hold: 2.2, plain: true, run: () => { car.covered = true; car.lights = false; snd.rustle(); m.note('Assim parece carga. Quem passar nem olha duas vezes.'); } });
       if (this.s.known && !this.dry && !m.done.has('volante') && car.s < 80) out.push({ key: 'X', label: 'Saltar para a pedreira, lá em cima', at: car.pos, reach: 4, hold: 1.1, plain: true, run: () => { car.move(m.def.ride!.gate - 104, -2.9); const q = car.spot(V(-1.7, 0, 0.3)); player.pos.set(q.x, this.s.level.ground(q.x, q.z), q.z); player.yaw = car.yaw; } });
     }
     return out;
@@ -78,6 +104,29 @@ export class Serra implements Local {
     if (this.car.state === 'in' && this.m.zone.name === ZONE && !this.through) return this.car.lights ? 0 : dist < 14 ? 0.5 : 0.2;
     return null;
   }
+  /** The oxen, and those who are waiting for them. */
+  private drove(dt: number) {
+    const h = this.herd, { m, car } = this, p = this.s.player.pos;
+    if (!h) return;
+    const vest = m.suit === 'cantoneiro', in_ = m.done.has('portao:bois');
+    h.mine = m.done.has('bois:meus') && !this.s.player.free;
+    if (m.hot > 0 && !this.wasHot) h.scare(p, 30);
+    this.wasHot = m.hot > 0;
+    // the barrier goes up for them, if whoever walks behind them looks like it
+    if (vest && this.calm && this.post && h.mine && h.near(this.at).l < 9 && flat(p, this.at) < 22) this.open = Math.max(this.open, 3);
+    h.stop = h.tail.u < this.bar && this.open <= 0 && !car.gate.broken && !!this.post ? this.bar - 4.5 : in_ ? 1e9 : this.door - 5;
+    if (car.state === 'in' && Math.abs(car.v) > 1.5) { const f = V(Math.sin(car.yaw), 0, Math.cos(car.yaw)).multiplyScalar(Math.sign(car.v) * 1.9).add(car.pos); if (h.near(f).l < 1.7) { car.vel.multiplyScalar(-0.25); h.scare(car.pos, 12); m.note('Cuidado com os bois! Mais vale deixares o jipe e ires a pé atrás deles.', 5); } }
+    // ---- the man at the gate has been told to expect them
+    const reis = this.who('portao1');
+    if (!in_ && h.lead > this.door - 9 && reis?.calm && this.calm && flat(p, reis.pos) < 20 && (this.knock -= dt) < 0) {
+      this.knock = 14;
+      if (vest) { this.say(reis, HERD.gate); m.flag('portao:bois'); m.flag('portao:entrou'); m.free.add('Quinta da Serra'); m.free.add('Garagem'); }
+      else this.say(reis, HERD.who);
+    }
+    if (this.driven && !m.done.has('bois:passaram')) m.flag('bois:passaram');
+    if (h.home && !m.done.has('bois:entregues')) { m.flag('bois:entregues'); m.story.earn(6000); m.note('Os bois ficaram a pastar no jardim do VIP. O Reis pagou-te o combinado.', 6); }
+    h.update(dt);
+  }
   /** How well someone at the wheel is seen, or null on foot. */
   get visible() { const c = this.car; return c.state === 'in' ? (c.lights ? 1.35 : 0.26 + Math.min(0.3, Math.abs(c.v) * 0.03)) : null; }
 
@@ -89,6 +138,8 @@ export class Serra implements Local {
     // ---- the barrier goes up for whoever has been searched
     if (this.through && this.calm && post && flat(p, this.at) < 11) this.open = 5;
     gate.want = (this.open -= dt) > 0 ? 1 : 0;
+
+    this.drove(dt);
 
     // ---- headlights are seen from above, an engine in the dark is heard
     const lights = car.lights && (car.state === 'in' || !car.covered), up = car.s > 560 && car.s < m.def.ride!.gate;

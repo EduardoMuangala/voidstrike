@@ -58,7 +58,8 @@ class Herd {
       q.setIndex(ix);
       ['aUp', 'aMid', 'aLow'].forEach((k, i) => q.setAttribute(k, new THREE.InterleavedBufferAttribute(data, 3, 16 + i * 3)));
       const o = new THREE.InstancedMesh(q, this.mat, 0);
-      o.instanceMatrix = new THREE.InterleavedBufferAttribute(data, 16, 0) as unknown as THREE.InstancedBufferAttribute;
+      // letting go of the mesh also asks its places to let go of what is theirs, and these share theirs with the light
+      o.instanceMatrix = Object.assign(new THREE.InterleavedBufferAttribute(data, 16, 0), { dispose() {} }) as unknown as THREE.InstancedBufferAttribute;
       o.receiveShadow = true;
       o.renderOrder = 0;
       o.frustumCulled = false;

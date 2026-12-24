@@ -109,6 +109,10 @@ export class Player {
   private tube = false;
   private drop = 0;
   private settled = false;
+  /** Rivers here can be crossed: no bank keeps him out. */
+  swims = false;
+  /** Seconds until his clothes are dry again. */
+  soaked = 0;
   /** Depth of the water one stands in. */
   wading = 0;
   private tossV = 0;
@@ -273,13 +277,16 @@ export class Player {
     const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
     // who crawls fits through where the wall has given way
-    this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch);
+    this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch, this.swims);
     const floor = this.level.tread(this.pos, ax, az, this.pos.y);
     // steps are taken softly; from an edge one falls
     if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
     this.settled = true;
     this.wading = this.level.wet(this.pos.x, this.pos.z);
+    if (this.wading > 0.75) this.soaked = 80; else if (this.soaked > 0) this.soaked = Math.max(0, this.soaked - dt);
+    // both arms are needed in deep water, and the gun stays on his back
+    if (this.wading > 0.85 && !this.away && !this.bare) this.hide(true);
     v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
     this.stride += (v * dt) / (run ? 1.15 : 0.78);
@@ -319,6 +326,8 @@ export class Player {
     const from = V(this.pos.x, this.pos.y + h * 0.95, this.pos.z), od = ox.length();
     if (od > 0.05) { const b = this.level.raycast(from, ox.clone().normalize(), od + 0.2); if (b) ox = ox.normalize().multiplyScalar(Math.max(0, b.t - 0.2)); }
     this.eye.set(this.pos.x + ox.x, this.pos.y + h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
+    // the water never closes over his head
+    if (this.wading > 0.4) this.eye.y = Math.max(this.eye.y, this.pos.y + this.wading + 0.17 + Math.sin(this.stride * 1.6) * 0.02);
     if (seat) this.eye.copy(seat.eye).add(V(rat(83, 1) * 0.006, br * 0.002 + rat(97, 2) * 0.007 - fall * 0.25, 0));
     else this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);

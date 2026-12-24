@@ -741,7 +741,8 @@ export class Level {
     return g;
   }
 
-  private blocked(x: number, z: number, r: number) {
+  /** Is there something solid within this radius? */
+  blocked(x: number, z: number, r: number) {
     if (this.outside(x, z)) return true;
     const p = new THREE.Vector3(x, 0, z), y = this.ground(x, z);
     if (this.data.water !== undefined && y < this.data.water - 0.7) return true;

@@ -5,7 +5,7 @@ export type Secret = Record<string, string>;
 /** Three kinds of locks: digits to type, a word to say, and switches that each move several things at once. */
 export type Puzzle =
   | { kind: 'code'; title: string; about?: string; keys: string[] }
-  | { kind: 'talk'; title: string; about: string; purse: string; replies: { text: string; tag: string; off: boolean }[] }
+  | { kind: 'talk'; /** A decision, not a conversation. */ plan?: boolean; title: string; about: string; purse: string; replies: { text: string; tag: string; off: boolean; /** What there is to say about it, below. */ note?: string }[] }
   | { kind: 'word'; title: string; about?: string; words: string[]; keys: string[] }
   | { kind: 'board'; title: string; about?: string; lamps: string[]; start: number; goal: number; flips: number[]; /** Bit that sets off the bell when it stays on. */ alarm?: number };
 export interface Clue { title: string; text: string }
@@ -66,7 +66,7 @@ export class Riddle {
     if (has.length) { el('', this.notes, 'h3').textContent = 'No bolso'; const ul = el('things', this.notes, 'ul'); for (const c of has) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; } }
     const h = el('', this.notes, 'h3');
     h.textContent = 'Caderno';
-    if (!clues.length) { el('none', this.notes, 'p').textContent = 'Ainda não apontaste nada. Lê placas e papéis de perto, e ouve o que dizem à tua volta.'; return; }
+    if (!clues.length) { el('none', this.notes, 'p').textContent = 'Ainda não apontaste nada. Lê placas e papéis de perto, e apanha os mujimbos à tua volta.'; return; }
     const ul = el('', this.notes, 'ul');
     for (const c of [...clues].reverse()) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; }
   }
@@ -74,14 +74,14 @@ export class Riddle {
     const p = this.now!, L = this.lock;
     L.replaceChildren();
     if (p.kind === 'talk') {
-      L.className = 'lock talk';
+      L.className = 'lock talk' + (p.plan ? ' choice' : '');
       const h = el('', L, 'h2');
       h.textContent = p.title;
       if (p.purse) el('purse', h, 'i').textContent = p.purse;
-      el('about', L, 'p').textContent = `«${p.about}»`;
+      el('about', L, 'p').textContent = p.plan ? p.about : `«${p.about}»`;
       const ol = el('words', L, 'ol');
-      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); el('', li, 'span').textContent = r.text; if (r.tag) el('', li, 'em').textContent = r.tag; });
-      el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.replies.length}</kbd> responder <kbd>X</kbd> ir embora`;
+      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); t.textContent = r.text; if (r.note) el('', t, 'small').textContent = r.note; if (r.tag) el('', li, 'em').textContent = r.tag; });
+      el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.replies.length}</kbd> ${p.plan ? 'escolher <kbd>X</kbd> decidir depois' : 'responder <kbd>X</kbd> ir embora'}`;
       return;
     }
     L.className = 'lock ' + p.kind + (this.wrong > 0 ? ' wrong' : '');
