@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ICONS } from './chart';
 
 export interface Prompt { key: string; label: string; /** 0..1 while the key is held. */ k: number }
-export interface Goal { text: string; done: boolean; extra?: boolean }
+export interface Goal { text: string; done: boolean; extra?: boolean; /** A question that belongs to the task above it. */ sub?: boolean }
 export interface Mark {
   p: THREE.Vector3;
   text: string;
@@ -102,15 +102,23 @@ export class Hud {
     list.forEach((p, i) => (this.keys_.children[i] as HTMLElement).style.setProperty('--k', String(p.k)));
   }
 
-  /** Shows the goals for a while whenever they change. */
+  /** What is to be done stands on the picture all the time. Whoever folds it away sees it again for a moment when it changes. */
+  pinned = true;
+  /** Folds the list away or brings it back; says whether it is there now. */
+  fold() { this.goalT = 0; return (this.pinned = !this.pinned); }
   goals(list: Goal[], flash = false) {
     const sig = list.map((g) => g.text + g.done).join('|');
     if (this.goals_.dataset.sig !== sig) {
       this.goals_.dataset.sig = sig;
-      this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = g.text; if (g.done) d.className = 'done'; else if (g.extra) d.className = 'extra'; return d; }));
+      this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = g.text; if (g.done) d.className = 'done'; else if (g.sub) d.className = 'sub'; else if (g.extra) d.className = 'extra'; return d; }));
       flash = true;
     }
-    if (flash) this.goalT = 12;
+    if (!flash) return;
+    this.goalT = 9;
+    // the list lights up once, so that a change is not missed
+    this.goals_.classList.remove('new');
+    void this.goals_.offsetWidth;
+    this.goals_.classList.add('new');
   }
   /** What is in the pocket, for a while after it changed. */
   purse(all: string, by: number) { this.purse_.replaceChildren(); el('', this.purse_, 'b').textContent = all; el(by > 0 ? 'in' : 'out', this.purse_, 'i').textContent = (by > 0 ? '+' : '−') + Math.abs(by); this.purseT = 5; this.purse_.classList.add('on'); }
@@ -231,7 +239,8 @@ export class Hud {
       this.loud = len > 0;
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, len > 0 ? words : q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
-    this.goals_.classList.toggle('on', (this.goalT -= dt) > 0);
+    this.goalT -= dt;
+    this.goals_.classList.toggle('on', this.pinned || this.goalT > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
     if (this.keptT > 0 && (this.keptT -= dt) <= 0) this.kept_.classList.remove('on');

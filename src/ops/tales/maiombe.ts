@@ -146,7 +146,7 @@ export const MAIOMBE: Tale = {
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m) },
         { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', done: (m) => m.suit === 'guarda' || inHouse(m) },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['A porta da frente tem um guarda. A de trás tem uma cozinheira que lá vai todas as noites.', 'Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
-        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.', 'O último número canta quando amanhece. Mas dentro de uma jaula.', 'O plano das filmagens, na cantina, foi escrito por alguém com má memória.'] },
+        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.', 'O último número canta quando amanhece. Mas dentro de uma jaula.', 'O plano das filmagens, na cantina, foi escrito por alguém com má memória.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m) },
       ] },
     { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso. Se o devolveres, ganhas amigos. Se ficares com ele, pagas tu cada favor. Depois prepara a queda do Moreira, e chama-o pelo rádio.',

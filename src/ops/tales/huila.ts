@@ -169,7 +169,7 @@ export const HUILA: Tale = {
       set: (m, again) => m.comes(['sarmento', 'teles'], again),
       open: [{ who: 'Controlo', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
       tasks: [
-        { id: 'hora', text: 'Descobre a que horas parou o relógio da sala', extra: true, at: [5.55, 16.0], done: (m) => m.notes.some((n) => n.title === 'Relógio da sala'), hints: ['Um homem que pára um relógio não esquece aquela hora.'] },
+        { id: 'hora', text: 'Descobre o número do cofre do Sarmento', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Um homem que pára um relógio não esquece aquela hora.'] },
       ] },
   ],
   talks: [

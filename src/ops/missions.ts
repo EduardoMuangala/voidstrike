@@ -1,3 +1,5 @@
+import * as cases from './cases';
+import type { Case } from './cases';
 import type { HerdDef } from './cattle';
 import type { CheckDef } from './checks';
 import type { RideDef } from './drive';
@@ -73,6 +75,8 @@ export interface Lock extends Spot {
   opens?: string;
   run?: (m: Mission, ok: boolean) => void;
   ring?: (m: Mission) => void;
+  /** What has to be thought out before it opens. */
+  case?: Case;
 }
 export interface Way { title: string; about: string; steps: { text: string; done: (m: Mission) => boolean; at?: string }[] }
 export interface Line { who: string; text: string; s?: number }
@@ -259,17 +263,26 @@ const luanda: MissionDef = {
   uses: [
     { id: 'farda', at: [-5.9, -24.2], y: 1.3, label: 'Vestir a roupa de empregado', key: 'X', hold: 1.8, once: true, mark: 'Roupa de empregado', run: (m) => m.wear('empregado') },
     { id: 'cabo', at: [-9.9, 15.1], y: 0.9, reach: 1.7, label: 'Descarnar o cabo do microfone', hold: 1.8, once: true, mark: 'Amplificador', run: (m) => m.note('O próximo madié que pegar naquele microfone apanha com a corrente toda.') },
+    { id: 'bloco', at: [-22.6, 3.6], y: 1.2, reach: 1.8, label: 'Passar o lápis no bloco de pedidos', hold: 1.6, plain: true, once: true, when: (m) => m.notes.some((n) => n.title === 'Bloco de pedidos, no balcão') && !m.near('barman', 2.6), run: (m) => m.read('Marcas no bloco de pedidos', `Com o lápis deitado, aparece o que se escreveu na folha de antes: «Canto, D. F. Mesa ${m.s.secret.mesa}. Gin, copo dele.»`) },
+    { id: 'teclas', at: [-26.3, 18.3], y: 0.5, reach: 1.7, key: 'X', label: 'Ver as teclas do cofre de lado', hold: 0.4, once: false, when: (m) => !m.done.has('cofre') && !m.notes.some((n) => n.title === 'Teclas do cofre'), run: cases.look('Há dedadas frescas') },
     { id: 'peixe', at: [6.2, -45.9], y: 0.95, reach: 1.7, label: 'Comprar peixe grelhado', hold: 0.5, plain: true, once: true, run: (m) => m.read('Vendedora', '«O patrão da casa? Todas as noites vai sozinho à ponta do pontão, falar ao telefone. Fica lá um bom bocado.»') },
-    { id: 'quadro', at: [-9.3, -14.6], y: 1.6, reach: 1.7, label: 'Ler o quadro da cozinha', hold: 0.3, plain: true, mark: 'Quadro da cozinha', run: (m) => m.read('Quadro', '«Sr. Dário: gin no VIP, copo dele, NÃO trocar. Discurso no palco. Escritório: não incomodar. Cartão suplente: aqui, no gancho. Cofre, código novo: os anos da casa lidos ao contrário, depois a mesa dele a dobrar. Quem escrever isto por extenso vai para a rua.»') },
+    { id: 'quadro', at: [-9.3, -14.6], y: 1.6, reach: 1.7, label: 'Ler o quadro da cozinha', hold: 0.3, plain: true, mark: 'Quadro da cozinha', run: (m) => m.read('Quadro da cozinha', '«Sr. Dário: gin no VIP, copo dele, NÃO trocar. Discurso no palco. Escritório: não incomodar. Cartão suplente: aqui, no gancho.» E por baixo, noutra letra: «Os anos da casa ao espelho. Depois a minha mesa, a dobrar. Não apagar. Não perguntar. D. F.»') },
   ],
   secrets: (r) => { const anos = pick(r, [12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24]), mesa = 3 + Math.floor(r() * 7); return { vez: String(Math.floor(r() * 4)), anos: String(anos), mesa: String(mesa), cofre: String(anos).split('').reverse().join('') + two(mesa * 2), nomes: mix(r, [...DONAS, 'Matilde']).join() }; },
   locks: [
-    { id: 'cofre', model: 'cofre', at: [-26.3, 18.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Dário', puzzle: (s) => ({ kind: 'code', title: 'Cofre do Dário', about: 'Quatro algarismos.', keys: [s.cofre] }) },
+    { id: 'cofre', model: 'cofre', at: [-26.3, 18.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Dário', case: cases.luanda, puzzle: (s) => ({ kind: 'code', title: 'Cofre do Dário', about: 'Quatro algarismos. Pensa antes de carregar.', keys: [s.cofre] }) },
     { id: 'convite', at: [6.8, 13.4], reach: 2.4, plain: true, label: 'Dizer com quem vens', mark: 'Segurança do VIP', when: (m) => m.suit === 'festa' && !m.free.has('Zona VIP') && !!m.near('vip', 4.5), puzzle: (s) => ({ kind: 'word', title: 'Com quem vens?', about: 'O segurança do VIP mede-te de cima a baixo.', words: s.nomes.split(','), keys: [DONAS[Number(s.vez)]] }), run: (m, ok) => { if (ok) { m.free.add('Zona VIP'); m.tellAs('vip', VIP[0]); } else { m.tellAs('vip', VIP[1]); if (m.slip('convite') >= 2) m.near('vip', 6)?.warn(m.where, m.world); } } },
   ],
   signs: [
     { at: [4.6, 1.75, -26.18], turn: Math.PI, size: [1.0, 1.42], look: 'cartaz', text: (s) => [`${s.anos} ANOS`, 'CLUBE MARÉ ALTA', 'Hoje, noite de aniversário', 'Entrada com revista'], note: (s) => ({ title: 'Cartaz à entrada do clube', text: `O clube faz ${s.anos} anos.` }) },
-    { at: [21.3, 1.31, 14.55], turn: -2.5, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: (s) => [`MESA ${s.mesa}`, 'Reservada: D. Fontes'], note: (s) => ({ title: 'Mesa do Dário, no VIP', text: `É a mesa ${s.mesa}.` }), reach: 3.0 },
+    { at: [21.3, 1.31, 14.55], turn: -2.5, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: ['MESA ▒▒', 'Reservada: D. Fontes'], note: { title: 'Chapa na mesa do Dário', text: 'Reservada a D. Fontes. O número foi riscado com uma chave, até não se ler. Quem é que tem vergonha do número de uma mesa?' }, reach: 3.0 },
+    { at: [16.42, 1.31, 14.98], turn: Math.PI, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: (s) => [`MESA ${Number(s.mesa) - 1}`, 'Clube Maré Alta'], note: (s) => ({ title: 'Mesa da entrada do VIP', text: `É a mesa ${Number(s.mesa) - 1}.` }), reach: 3.0 },
+    { at: [21.2, 1.31, 11.98], turn: -Math.PI / 2, size: [0.24, 0.15], look: 'placa', tilt: 0.25, text: (s) => [`MESA ${Number(s.mesa) + 1}`, 'Clube Maré Alta'], note: (s) => ({ title: 'Mesa do fundo do VIP', text: `É a mesa ${Number(s.mesa) + 1}.` }), reach: 3.0 },
+    { at: [-17.9, 1.60, -25.84], turn: 0, size: [0.36, 0.44], look: 'papel', text: (s) => ['Pastelaria Lurdes', 'Bolo da meia-noite:', 'creme, sem nozes,', `${s.anos} velas.`, 'Uma por cada ano.'], note: (s) => ({ title: 'Encomenda do bolo, na cozinha', text: `Bolo da meia-noite com ${s.anos} velas, uma por cada ano da casa.` }) },
+    { at: [-27.16, 1.62, -15.6], turn: -Math.PI / 2, size: [0.86, 1.18], look: 'cartaz', worn: true, text: (s) => [`${Number(s.anos) - 1} ANOS`, 'CLUBE MARÉ ALTA', 'Noite de aniversário', '(do ano passado)'], note: (s) => ({ title: 'Cartaz rasgado, no beco', text: `Um cartaz velho, da festa do ano passado: ${Number(s.anos) - 1} anos.` }) },
+    { at: [-9.12, 1.60, -18.9], turn: -Math.PI / 2, size: [0.42, 0.5], look: 'papel', text: ['PARA OS NOVOS', 'As mesas do VIP', 'vão seguidas, a contar', 'da entrada.', 'Quem troca, paga.'], note: { title: 'Regra da sala, na cozinha', text: 'As mesas do VIP vão seguidas, a contar da entrada.' } },
+    { at: [-22.6, 1.165, 3.55], turn: 0.3, size: [0.15, 0.20], look: 'papel', tilt: Math.PI / 2, reach: 2.2, text: ['PEDIDOS', '', '', ''], note: { title: 'Bloco de pedidos, no balcão', text: 'A folha de cima está em branco. Mas quem escreveu na anterior carregou com força, e o papel ficou marcado. Passava-se um lápis por cima, se o Abílio olhasse para outro lado.' } },
+    { at: [-25.35, 0.02, 17.35], turn: 0.7, size: [0.22, 0.28], look: 'papel', tilt: Math.PI / 2, reach: 2.6, text: ['68  ><  86', 'mãe: 68. filhos: 3', '3 + 3 = 06', '8606', '(já não serve)'], note: { title: 'Papel amarrotado, no escritório', text: '«A idade da mãe ao espelho: 68, 86. Os filhos a dobrar: 3, 06. 8606.» Está tudo riscado, com a data da semana passada.' } },
   ],
   cams: [{ at: [-14.25, 2.62, 18.6], turn: -2.75, sweep: 0.45, reach: 10 }, { at: [-27.35, 2.55, -8.8], turn: -Math.PI / 2, sweep: 0.95, reach: 13 }],
   checks: [{ id: 'porta', at: [0, -28.6], r: 3.4, from: [0, -1], men: ['porta1', 'porta2'], opens: ['Entrada'], known: ['seguranca', 'empregado'], warn: 'À porta do clube revistam toda a gente. Com armas não entras: esconde-as com B, ou procura outra entrada no mapa (M).' }],
@@ -296,6 +309,8 @@ const luanda: MissionDef = {
   ],
 };
 
+/** The six containers whose numbers can be read, and which way each of them faces. */
+const YARD: [number, number, number][] = [[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]];
 const benguela: MissionDef = {
   id: 'benguela', map: 'porto', n: 3, province: 'Benguela', title: 'Porto', place: 'Cais comercial', when: 'Quinta-feira, 17:15',
   brief: [
@@ -369,18 +384,21 @@ const benguela: MissionDef = {
     { id: 'colete', at: [9.6, -41.9], y: 1.5, reach: 1.9, label: 'Vestir o colete e o capacete', key: 'X', hold: 1.8, once: true, mark: 'Colete no camião', run: (m) => m.wear('estivador') },
     { id: 'gancho', at: [-16.4, 27.9], y: 1.35, reach: 1.6, label: 'Soltar a carga da grua', hold: 1.2, once: true, mark: 'Quadro da grua', when: (m) => m.done.has('grua'), run: (m) => m.loosen('load') },
     { id: 'travao', at: [52.6, 23.2], y: 1.1, reach: 2.0, label: 'Tirar o travão do vagão', hold: 1.6, once: true, mark: 'Travão do vagão', run: (m) => m.loosen('wagon') },
+    ...YARD.map(([x, z, turn], i): Use => ({ id: 'selo' + i, at: [x + (turn ? -1.9 : 1.9), z + (turn ? -0.5 : 0.5)], y: 1.2, reach: 1.9, label: 'Ver o selo deste contentor', hold: 0.6, plain: true, once: true, when: (m) => m.notes.some((n) => n.title === 'Bilhete na secretária da entrada' || n.title === 'O que o escriturário vendeu'), run: (m) => { const s = m.s.secret, n = s.caixas.split(',')[i]; m.read(n === s.cofre ? 'Contentor com erva por baixo' : `Selo do contentor ${n}`, n === s.cofre ? `O ${n} tem o selo comido pela ferrugem, e erva de um palmo a crescer por baixo. Ninguém lhe mexe há anos.` : 'O selo é novo, desta semana. No chão há riscos frescos da grua.'); } })),
+    { id: 'teclas', at: [-28.05, 5.95], reach: 1.7, y: 0.5, key: 'X', label: 'Ver as teclas do cofre de lado', hold: 0.4, when: (m) => !m.done.has('cofre') && !m.notes.some((n) => n.title === 'Teclas do cofre'), run: cases.look('Há tinta de carimbo') },
     { id: 'mascaras', at: [38.6, -14.0], y: 1.0, reach: 1.8, label: 'Filmar as máscaras', hold: 1.6, plain: true, once: true, mark: 'Caixas do fundo', run: (m) => m.note('Ficou gravado: máscaras todas iguais, de ouro falso, em caixas de cenário com o carimbo do Pimenta.') },
     { id: 'quadro', at: [-15.8, 1.8], y: 1.6, reach: 1.8, label: 'Ler o quadro do refeitório', hold: 0.3, plain: true, mark: 'Quadro do refeitório', run: (m) => m.read('Quadro', '«Dr. Pimenta: café na varanda, papéis, armazém, linha, grua, porão. NÃO passar debaixo da carga. Falta a corrente na escotilha do porão. O vagão da linha 2 só tem o travão de mão.»') },
   ],
   secrets: (r) => { const n: number[] = []; while (n.length < 6) { const v = 1000 + Math.floor(r() * 9000); if (!n.includes(v)) n.push(v); } const k = Math.floor(r() * 6); return { caixas: n.join(), cofre: String(n[k]), lista: mix(r, n.filter((_, i) => i !== k)).join(), grua: board(r, 4, 0b0110, 0b0011).join() }; },
   locks: [
-    { id: 'cofre', model: 'cofre', at: [-28.05, 5.95], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Pimenta', puzzle: (s) => ({ kind: 'code', title: 'Cofre do Pimenta', about: 'Quatro algarismos.', keys: [s.cofre] }) },
+    { id: 'cofre', model: 'cofre', at: [-28.05, 5.95], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Pimenta', case: cases.benguela, puzzle: (s) => ({ kind: 'code', title: 'Cofre do Pimenta', about: 'Quatro algarismos. Pensa antes de carregar.', keys: [s.cofre] }) },
     { id: 'grua', at: [-16.4, 27.9], y: 1.35, reach: 1.6, label: 'Mexer no quadro da grua', mark: 'Quadro da grua', puzzle: (s) => ({ kind: 'board', title: 'Quadro da grua', about: 'Liga o motor e o gancho, desliga o travão, e não deixes a sirene acesa. Cada botão mexe em mais do que um mambo.', lamps: ['Motor', 'Gancho', 'Travão', 'Sirene'], start: 0b0110, goal: 0b0011, alarm: 3, flips: s.grua.split(',').map(Number) }), run: (m, ok) => { if (ok) m.note('A grua está no ponto. Quando quiseres, larga a carga.'); } },
   ],
   signs: [
-    ...([[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]] as [number, number, number][]).map(([x, z, turn], i): Sign => ({ at: [x + (turn ? 1.3 : -1.3), 0, z], up: 1.78, turn, size: [2.6, 0.80], look: 'pintado', reach: 6.5, text: (s) => [s.caixas.split(',')[i]], note: (s) => ({ title: 'Contentor no pátio', text: `Número ${s.caixas.split(',')[i]}.` }) })),
+    ...YARD.map(([x, z, turn], i): Sign => ({ at: [x + (turn ? 1.3 : -1.3), 0, z], up: 1.78, turn, size: [2.6, 0.80], look: 'pintado', reach: 6.5, text: (s) => [s.caixas.split(',')[i]], note: (s) => ({ title: 'Contentor no pátio', text: `Número ${s.caixas.split(',')[i]}.` }) })),
     { at: [42.84, 1.66, -25.3], turn: -Math.PI / 2, size: [1.0, 0.78], look: 'quadro', text: (s) => ['SAEM HOJE', ...s.lista.split(',').map((n, i) => `${n}   ${['17:30', '17:40', '17:50', '18:00', '18:10'][i]}`)], note: (s) => ({ title: 'Quadro do armazém: contentores que saem hoje', text: s.lista.split(',').join(', ') + '.' }) },
-    { at: [-23.66, 1.45, -4.92], turn: 0, size: [0.34, 0.44], look: 'papel', text: ['Dr. Pimenta', 'O cofre leva o número', 'do contentor que nunca', 'sai do pátio.', 'Não me volte a perguntar.'], note: { title: 'Bilhete na secretária da entrada', text: 'O cofre leva o número do contentor que nunca sai do pátio.' } },
+    { at: [-23.66, 1.45, -4.92], turn: 0, size: [0.34, 0.44], look: 'papel', text: ['Dr. Pimenta:', 'é o número daquele que', 'nunca sai do pátio.', 'Pela última vez.', 'Não volte a perguntar.'], note: { title: 'Bilhete na secretária da entrada', text: '«Dr. Pimenta: é o número daquele que nunca sai do pátio. Pela última vez. Não volte a perguntar.»' } },
+    ...YARD.map(([x, z, turn], i): Sign => ({ at: [x, 0, z + (turn ? -0.02 : 0.02)], up: 0.17, turn, size: [5.6, 0.36], look: 'erva', text: (s) => [s.caixas.split(',')[i] === s.cofre ? 'erva' : ''] })),
   ],
   cams: [{ at: [3.5, 3.1, -30.2], turn: 0.05, sweep: 0.75, reach: 17 }, { at: [11.15, 4.2, -11.0], turn: Math.PI / 2, sweep: 0.7, reach: 15 }, { at: [-20.95, 2.75, 1.4], turn: -Math.PI / 2, sweep: 0.3, reach: 11 }],
   checks: [{ id: 'cancela', at: [0, -34.6], r: 4.6, from: [0, -1], men: ['cancela1', 'cancela2'], opens: ['Porto'], known: ['portuario'], need: ['estivador', 'marinheiro'], warn: 'Na cancela do porto revistam quem entra, e só passa quem tem colete. Com armas não passas: esconde-as com B, ou procura outro caminho no mapa (M).' }],
@@ -510,7 +528,7 @@ const huila: MissionDef = {
     { id: 'senha', at: [108, -112], label: '', puzzle: (s) => ({ kind: 'word', title: 'A senha de hoje', about: 'O segurança está à espera, e já olha de lado.', words: s.palavras.split(','), keys: [s.palavra] }), run: (m, ok) => (m.local as unknown as { answer(ok: boolean): void }).answer(ok) },
     { id: 'portao', model: 'teclado', at: [178.718, -138.621], y: -15.854, turn: 1.276, reach: 2.3, plain: true, label: 'Marcar o código do portão', mark: 'Portão da garganta', opens: 'portao', puzzle: (s, time) => ({ kind: 'code', title: 'Portão da garganta', about: 'Quatro algarismos.', keys: [turn_(s, time)] }) },
     { id: 'quadro_serra', at: [214.98, -133.1], y: -18.5, reach: 1.6, again: true, label: 'Mexer no quadro elétrico da serra', mark: 'Quadro da serra', when: (m) => m.powered, puzzle: (s) => ({ kind: 'board', title: 'Quadro elétrico da serra', about: 'Apaga tudo. Cada botão mexe em mais do que um mambo, e o alarme só aguenta três segundos ligado.', lamps: ['Estrada', 'Posto', 'Casa do VIP', 'Alarme'], start: 0b0111, goal: 0, alarm: 3, flips: s.quadro.split(',').map(Number) }), run: (m, ok) => { if (ok) { m.power(false, [214.2, -132.6]); m.note('A serra ficou às escuras. Não tarda, vem alguém espreitar o quadro.'); } } },
-    { id: 'cofre', model: 'cofre', at: [1.72, 23.5], turn: Math.PI / 2 + 0.6, label: 'Abrir o cofre', mark: 'Cofre do VIP', puzzle: (s) => { const [h, m] = s.hora.split(':').map(Number); return { kind: 'code', title: 'Cofre do VIP', about: 'Quatro algarismos.', keys: [two(h) + two(m), two(h + 12) + two(m)] }; } },
+    { id: 'cofre', model: 'cofre', at: [1.72, 23.5], turn: Math.PI / 2 + 0.6, label: 'Abrir o cofre', mark: 'Cofre do VIP', case: cases.huila, puzzle: (s) => { const [h, m] = s.hora.split(':').map(Number); return { kind: 'code', title: 'Cofre do VIP', about: 'Quatro algarismos. Pensa antes de carregar.', keys: [two(h) + two(m), two(h + 12) + two(m)] }; } },
   ],
   signs: [
     { at: [213.7, -18.32, -134.42], turn: 0, size: [0.46, 0.60], look: 'papel', text: (s) => ['ESCALA DA BARREIRA', ...shifts(s).map(([a, b], i) => `${['Lima', 'Reis', 'Matos'][i]}  ${two(a)} às ${two(b)}`), '', 'Atrasos pagam-se.'], note: (s) => ({ title: 'Escala da barreira, na casa dos cantoneiros', text: shifts(s).map(([a, b], i) => `${['Lima', 'Reis', 'Matos'][i]}: das ${two(a)} às ${two(b)}`).join('. ') + '.' }) },
@@ -536,7 +554,9 @@ const huila: MissionDef = {
     { id: 'agua', at: [276.5, 1.3], y: -108.7, reach: 1.9, label: 'Comprar água', hold: 0.5, plain: true, once: true, run: (m) => m.read('Vendedora', '«Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.»') },
     { id: 'farda', at: [-27.5, 33.5], y: 1.4, label: 'Vestir a roupa da casa, do estendal', key: 'X', hold: 1.8, once: true, mark: 'Roupa da casa', run: (m) => m.wear('pessoal') },
     { id: 'bomba', at: [4.4, 33.0], y: 0.9, reach: 1.8, label: 'Ligar o fio da bomba ao corrimão', hold: 2.0, once: true, mark: 'Bomba da piscina', run: (m) => m.note('O corrimão da piscina está com corrente. Nem lhe toques.') },
-    { id: 'agenda', at: [-2.0, 11.3], y: 1.1, label: 'Ler a agenda', hold: 0.3, plain: true, mark: 'Agenda do VIP', run: (m) => m.read('Agenda', '«05:50 café. 06:00 miradouro, a sós. 06:05 piscina. 06:10 disco. 06:15 escritório com o Dr. V. O cofre abre à hora em que a Amélia me deixou. Nesse dia parei o relógio da sala.»') },
+    { id: 'agenda', at: [-2.0, 11.3], y: 1.1, label: 'Ler a agenda', hold: 0.3, plain: true, mark: 'Agenda do VIP', run: (m) => m.read('Agenda', '«05:50 café. 06:00 miradouro, a sós. 06:05 piscina. 06:10 disco. 06:15 escritório com o Dr. V.» E na capa, a lápis: «Se me esquecer do número: a hora a que ela se foi embora.»') },
+    { id: 'carta', at: [-10.4, 22.9], y: 0.55, reach: 1.7, label: 'Abrir a gaveta da mesinha', hold: 0.9, once: true, mark: 'Mesinha do quarto', run: (m) => m.read('Carta da Amélia', cases.letter(m.s.secret.hora)) },
+    { id: 'teclas', at: [1.72, 23.5], y: 0.5, reach: 1.7, key: 'X', label: 'Ver as teclas do cofre de lado', hold: 0.4, when: (m) => !m.done.has('cofre') && !m.notes.some((n) => n.title === 'Teclas do cofre'), run: cases.look('A tinta está gasta', (s) => s.hora.split(':').map((q) => two(Number(q))).join('')) },
     { id: 'mel', at: [-16.0, -47.2], y: 1.0, reach: 1.8, label: 'Comprar mel', hold: 0.5, plain: true, once: true, run: (m) => m.read('Vendedora de mel', '«O muro acaba na falésia, para lá das pedras. Os cabritos entram por ali e ninguém os vê.»') },
   ],
   cup: { at: [-10.55, 0.925, 14.5], model: 'cup', label: 'o café do VIP', tag: 'cafe' },
@@ -630,15 +650,20 @@ const maiombe: MissionDef = {
     { id: 'cunha', at: [44.6, 60.6], label: 'Tirar a cunha da árvore', hold: 1.7, once: true, mark: 'Cunha da árvore', run: (m) => m.loosen('tree') },
     { id: 'calcos', at: [-42.4, 29.8], label: 'Soltar os calços dos troncos', hold: 1.4, once: true, mark: 'Calços dos troncos', run: (m) => m.loosen('logs') },
     { id: 'jaulas', at: [32.8, 29.9], reach: 2.4, label: 'Abrir as jaulas', hold: 2.4, once: true, mark: 'Jaulas', run: (m) => m.release() },
-    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres. Cofre: as três gigantes com chapa, pela ordem das cenas, só o último algarismo. No fim, quantos papagaios entram no filme.»') },
+    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano das filmagens', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres.» E ao canto, na letra dele: «As três gigantes, pela ordem do filme, só a ponta de cada número. No fim, os que cantam. Não mexer nisto. B. M.»') },
+    { id: 'teclas', at: [8.28, 42.3], y: 2.85, reach: 1.7, key: 'X', label: 'Ver as teclas do cofre de lado', hold: 0.4, when: (m) => !m.done.has('cofre') && !m.notes.some((n) => n.title === 'Teclas do cofre'), run: cases.look('Há tinta dourada') },
     { id: 'radio', at: [9.25, 41.2], y: 3.2, label: 'Ligar o rádio', hold: 0.6, plain: true, when: (m) => m.has.has('livro'), once: true, run: (m) => m.read('Rádio', '«Porto chama estúdio. O navio sai quinta-feira. O homem da Casa quer tudo a bordo.»') },
   ],
   secrets: (r) => {
     const d = mix(r, [1, 2, 3, 4, 6, 7, 8, 9]).slice(0, 3), age = mix(r, [90 + d[0], 160 + d[1], 240 + d[2]]), aves = 3 + Math.floor(r() * 3);
     return { a: String(age[0]), b: String(age[1]), c: String(age[2]), aves: String(aves), cofre: [...age].sort((x, y) => x - y).map((v) => v % 10).join('') + aves };
   },
-  locks: [{ id: 'cofre', model: 'cofre', at: [8.28, 42.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Moreira', puzzle: (s) => ({ kind: 'code', title: 'Cofre do Moreira', about: 'Quatro algarismos.', keys: [s.cofre] }) }],
-  signs: ([['a', 'LIMBA', 17, -30, 2.9, Math.PI], ['b', 'TOLA', 52, 14, 2.9, 0.9], ['c', 'MOABI', 44, 58, 3.3, -Math.PI / 2 - 0.35]] as [string, string, number, number, number, number][]).map(([k, name, x, z, r, turn]): Sign => ({ at: [x + Math.sin(turn) * r, 0, z + Math.cos(turn) * r], up: 1.25, stake: true, turn, size: [0.72, 0.44], look: 'placa', reach: 4.2, text: (s) => [name, `CENA ${s[k]}`, 'Local de filmagem'], note: (s) => ({ title: `Chapa numa árvore: ${name.toLowerCase()}`, text: `Está marcada para a cena ${s[k]}.` }) })),
+  locks: [{ id: 'cofre', model: 'cofre', at: [8.28, 42.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Moreira', case: cases.maiombe, puzzle: (s) => ({ kind: 'code', title: 'Cofre do Moreira', about: 'Quatro algarismos. Pensa antes de carregar.', keys: [s.cofre] }) }],
+  signs: [
+    { at: [10.2, 3.115, 41.62], turn: Math.PI + 0.25, size: [0.22, 0.30], look: 'papel', tilt: Math.PI / 2, reach: 2.4, text: ['OUTRO FILME', 'cenas 14, 27, 65', 'e dois cães', '4 7 5 2', '(cofre velho)'], note: { title: 'Folha de outro filme', text: '«Cenas 14, 27 e 65, e dois cães: 4752.» É a letra do Moreira, de há quatro anos.' } },
+    { at: [33.6, 0, 31.25], up: 1.05, stake: true, turn: 0.35, size: [0.62, 0.46], look: 'placa', reach: 3.6, text: (s) => ['PAPAGAIOS', '2 punhados por bico', `Hoje: ${Number(s.aves) * 2} punhados`], note: (s) => ({ title: 'Ração das jaulas', text: `Dois punhados de milho por bico. Hoje: ${Number(s.aves) * 2} punhados.` }) },
+    ...([['a', 'LIMBA', 17, -30, 2.9, Math.PI], ['b', 'TOLA', 52, 14, 2.9, 0.9], ['c', 'MOABI', 44, 58, 3.3, -Math.PI / 2 - 0.35]] as [string, string, number, number, number, number][]).map(([k, name, x, z, r, turn]): Sign => ({ at: [x + Math.sin(turn) * r, 0, z + Math.cos(turn) * r], up: 1.25, stake: true, turn, size: [0.72, 0.44], look: 'placa', reach: 4.2, text: (s) => [name, `CENA ${s[k]}`, 'Local de filmagem'], note: (s) => ({ title: `Chapa numa árvore: ${name.toLowerCase()}`, text: `Está marcada para a cena ${s[k]}.` }) })),
+  ],
   checks: [{ id: 'ponte', at: [-36, -27.4], r: 4.2, from: [0, -1], men: ['ponte'], opens: ['Ponte'], known: ['guarda'], need: ['trabalhador'], warn: 'Na ponte revistam quem passa, e só passa quem é da equipa do filme. Com armas não vais: esconde-as com B, ou atravessa o rio noutro sítio (M).' }],
   trails: [
     { name: 'Tronco caído', path: [[8, -66], [7.9, -52], [7.9, -36], [5.9, -20], [4.3, -14.9], [5.1, -12.1], [7.1, -6.5], [8.3, -3.7], [9.1, 0]] },

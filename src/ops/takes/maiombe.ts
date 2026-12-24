@@ -20,7 +20,7 @@ export const maiombe: Shot[] = [
     take: { from: [1.75, 1.14, 0.80], to: [1.02, 1.09, 0.42], at: [0.02, 1.00, 0.28], at2: [0.0, 1.05, 0.22], fov: 32, look: 'luar', key: 1.15, blur: 10, focus: [0, 1.05, 0.25], open: 1.9 },
     set: (s) => {
       s.slab(6, 2.8, 0.08, 'madeira', 0, 1.38, -0.04, 0, '#a08a74', 0.6);
-      const boy = s.man('operario2', 0.02, 0.30, 180, { child: true, act: 'carry', size: 1.0 }), tray = s.slab(0.36, 0.035, 0.24, 'madeira', 0, 0.74, 0.55, 0, '#b8926a');
+      const boy = s.man('candengue', 0.02, 0.30, 180, { child: true, act: 'carry', size: 1.0 }), tray = s.slab(0.36, 0.035, 0.24, 'madeira', 0, 0.74, 0.55, 0, '#b8926a');
       // peanuts in paper cones
       const cones = [-0.13, -0.065, 0, 0.065, 0.13].map((x) => s.slab(0.030, 0.062, 0.030, 'papel', x, 0.80, 0.55, 45, '#c8a878'));
       const film = s.light(0.0, 1.06, 0.10, 3.2, 0xcfe2ff, 0.0, 2.4), hole = s.glow(0.10, 0xd8e8ff, 1.6);
@@ -60,7 +60,7 @@ export const maiombe: Shot[] = [
     take: { from: [-5.2, 6.4, 9.6], to: [-2.9, 1.65, 7.6], at: [0.3, 1.4, -1.6], at2: [0.5, 1.35, 1.4], fov: 38, look: 'antigo', key: 0.95, blur: 5, focus: [0.4, 1.2, 1.5] },
     set: (s) => {
       const truck = s.put('camiao', 0, 0, -10), chief = s.man('baltazar', 1.75, 0.6, 0, { act: 'talk' }), cam = s.put('filmadora', 0, 0, 0, 0, 1.15);
-      const kids = [['menino', -3.0, 9.4, 0], ['operario2', -1.7, 8.8, 0.3], ['estivador2', 1.4, 9.2, 0.55], ['menino', 2.4, 7.8, 0.9]].map(([m, x, z, w]) => ({ m: s.man(m as string, x as number, z as number, 180, { child: true, size: 0.94 + 0.05 * (w as number) }), w: w as number }));
+      const kids = [['menino', -3.0, 9.4, 0], ['candengue', -1.7, 8.8, 0.3], ['menino', 1.4, 9.2, 0.55], ['candengue', 2.4, 7.8, 0.9]].map(([m, x, z, w]) => ({ m: s.man(m as string, x as number, z as number, 180, { child: true, size: 0.94 + 0.05 * (w as number) }), w: w as number }));
       s.man('cozinheira', -4.4, 3.4, 120, { act: 'talk' }); s.man('convidada2', -5.0, 4.5, 130, { act: 'cross' });
       s.on(0.2, () => s.studio.snd.horn(s.w(0, 2, -6), true));
       return (t) => {
@@ -82,7 +82,7 @@ export const maiombe: Shot[] = [
     set: (s) => {
       for (const x of [-2.35, 2.35]) s.slab(0.11, 3.9, 0.11, 'madeira', x, 1.95, -0.04, 0, '#6e5844');
       s.page(4.4, 2.48, 145, (g, t) => movie(g, t), 0, 2.02, 0, { shine: 3.4, live: true });
-      const rows: [string, number, number, boolean][] = [['menino', -1.5, 2.7, true], ['operario2', -0.55, 2.5, true], ['estivador2', 0.45, 2.7, true], ['menino', 1.35, 2.55, true], ['cozinheira', -1.9, 4.3, false], ['jardineiro', -0.95, 4.35, false], ['convidada2', 0.15, 4.3, false], ['operario', 1.15, 4.35, false], ['estivador2', 2.05, 4.3, false], ['conferente', -1.35, 5.9, false], ['marinheiro', 1.6, 5.9, false]];
+      const rows: [string, number, number, boolean][] = [['menino', -1.5, 2.7, true], ['candengue', -0.55, 2.5, true], ['menino', 0.45, 2.7, true], ['candengue', 1.35, 2.55, true], ['cozinheira', -1.9, 4.3, false], ['jardineiro', -0.95, 4.35, false], ['convidada2', 0.15, 4.3, false], ['operario', 1.15, 4.35, false], ['estivador2', 2.05, 4.3, false], ['conferente', -1.35, 5.9, false], ['marinheiro', 1.6, 5.9, false]];
       for (const [m, x, z, child] of rows) { const q = s.man(m, x, z, 180 + x * 5, { child, act: 'sit', y: child ? -0.16 : -0.04 }); q.eyes = s.w(x * 0.3, 1.9, 0); if (!child) s.slab(0.7, 0.34, 0.34, 'madeira', x, 0.17, z + 0.12, 0, '#6e5a48'); }
       const box = s.slab(0.5, 1.05, 0.4, 'madeira', 1.05, 0.52, 8.7, 0, '#7c6450'), eye = s.put('filmadora', 1.05, 1.05, 8.7, 187), beam = ray(s, s.w(1.02, 1.16, 8.46), s.w(0, 2.0, 0.1), 0.03, 1.9, 0xdfe9ff, 0.42);
       void box; void eye;
@@ -135,7 +135,7 @@ export const maiombe: Shot[] = [
   },
   {
     id: 'HM-08', at: [-23.4, 37.4], tunes: { calma: 0.35 }, hear: [],
-    take: { from: [0.55, 1.22, -1.75], to: [0.95, 1.50, -2.75], at: [0, 0.98, 0], at2: [0.05, 1.32, 0.1], fov: 36, look: 'tarde', key: 0.9, blur: 7, focus: [0, 1.0, 0], focus2: [0, 1.4, 0.4] },
+    take: { from: [0.62, 1.66, -1.45], to: [0.95, 1.56, -2.65], at: [0.04, 1.00, 0.08], at2: [0.05, 1.32, 0.1], fov: 36, look: 'tarde', key: 0.9, blur: 7, focus: [0, 1.0, 0], focus2: [0, 1.4, 0.4] },
     set: (s) => {
       table(s, 0, 0, 1.5, 0.7, 0.88);
       const m = bare(s.put('mascara', 0.02, 0.89, -0.05, 170, 0.95), 0x7e5c32), a = s.man('operario2', 0, 0.62, 180, { act: 'work' }), b = s.man('baltazar', 1.35, -0.25, -62), tool = s.slab(0.022, 0.018, 0.24, 'tinta', 0.12, 0.96, 0.02, 30, '#8d9296'), sheet = s.small('folha', 1, 1, 0, 0, 1.0);
@@ -158,14 +158,14 @@ export const maiombe: Shot[] = [
   },
   {
     id: 'HM-09', at: [33.4, -53.0], tunes: { calma: 0.4 }, hear: [{ kind: 'chuva', at: [0, 1, -4], r: 16 }],
-    take: { from: [-2.35, 1.62, 2.45], to: [-1.85, 1.50, 1.85], at: [-0.15, 0.86, -1.5], fov: 38, look: 'frio', key: 0.85, blur: 7, focus: [0.2, 1.2, -1.7], focus2: [-0.95, 0.8, 0.2] },
+    take: { from: [-2.30, 1.74, 2.40], to: [-1.90, 1.62, 1.95], at: [-0.42, 0.78, -1.05], fov: 40, look: 'frio', key: 0.85, blur: 7, focus: [0.2, 1.2, -1.7], focus2: [-0.95, 0.8, 0.2] },
     set: (s) => {
       const j = s.man('convidada2', 0.30, -1.45, 176, { act: 'cross' });
       // the bed, and the boy under his blanket
       s.slab(0.95, 0.40, 1.75, 'madeira', -0.95, 0.20, -0.25, 0, '#8e7660'); s.slab(0.92, 0.12, 1.72, 'pano', -0.95, 0.46, -0.25, 0, '#cfc6b4'); s.slab(0.62, 0.12, 0.34, 'pano', -0.95, 0.56, 0.41, 0, '#e6e0d2');
       const boy = s.man('menino', -0.95, -0.66, 180, { child: true, y: 0.65 });
       boy.root.rotation.order = 'YXZ'; boy.root.rotation.x = -Math.PI / 2; boy.lids = 0.8;
-      s.slab(0.88, 0.16, 0.98, 'pano', -0.95, 0.66, -0.56, 0, '#b4603c');
+      s.slab(0.88, 0.16, 0.98, 'pano', -0.95, 0.70, -0.60, 0, '#b4603c'); s.slab(0.70, 0.10, 0.80, 'pano', -0.95, 0.80, -0.62, 0, '#b4603c');
       return (t) => { j.eyes = s.w(0.6 + 0.6 * Math.sin(t * 0.4), 1.4, -12); boy.lids = 0.75 + 0.2 * Math.sin(t * 0.9); };
     },
   },
@@ -222,10 +222,10 @@ export const maiombe: Shot[] = [
         for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(96,84,60,${Math.random() * 0.07})`; g.beginPath(); g.ellipse(Math.random() * W, Math.random() * H, Math.random() * 60, Math.random() * 26, Math.random() * 3, 0, 7); g.fill(); }
         // torn from below
         g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(W * 0.62, H + 2); g.lineTo(W * 0.65, H * 0.45); g.lineTo(W * 0.665, H * 0.66); g.lineTo(W * 0.70, H * 0.30); g.lineTo(W * 0.73, H * 0.58); g.lineTo(W * 0.80, H + 2); g.fill(); for (let x = 0; x < W; x += 9) { g.beginPath(); g.moveTo(x, H + 2); g.lineTo(x + 4.5, H * (0.985 - Math.random() * 0.06)); g.lineTo(x + 9, H + 2); g.fill(); }
-      }, 0, 2.55, 0, { sway: 1 }), me = s.man('palanca', -0.5, -7.4, 4, { speed: 1.18 });
+      }, 0, 2.55, 0, { sway: 1, clear: true }), me = s.man('palanca', -0.5, -7.4, 4, { speed: 1.18 });
       (cloth.material as THREE.MeshStandardMaterial).alphaTest = 0.4;
       return () => { me.eyes = s.w(0.4, 1.4, 30); };
     },
   },
 ];
-export const needs = ['people/menino', 'people/palanca', 'people/varela', 'people/baltazar', 'people/operario', 'people/operario2', 'people/estivador2', 'people/cozinheira', 'people/convidada2', 'people/jardineiro', 'people/conferente', 'people/marinheiro', ...['camiao', 'filmadora', 'mascara'].map((n) => 'props/' + n)];
+export const needs = ['people/menino', 'people/candengue', 'people/palanca', 'people/varela', 'people/baltazar', 'people/operario', 'people/operario2', 'people/estivador2', 'people/cozinheira', 'people/convidada2', 'people/jardineiro', 'people/conferente', 'people/marinheiro', ...['camiao', 'filmadora', 'mascara'].map((n) => 'props/' + n)];

@@ -1276,10 +1276,12 @@ function options() {
   void speak(save.tongue);
   taste();
   hud.subtitles = save.subs;
+  hud.pinned = save.pin;
   snd.volume(save.vol);
   if (ready) choose();
 }
 hud.subtitles = save.subs;
+hud.pinned = save.pin;
 
 canvas.addEventListener('webglcontextlost', () => { release(); menu.open('erro', { error: 'A placa gráfica reiniciou. Pode acontecer quando o computador acorda ou atualiza. Recarrega a página para continuar.' }); });
 
@@ -1339,7 +1341,7 @@ addEventListener('mousemove', (e) => {
 riddle.pocket = () => mission?.pocket ?? [];
 addEventListener('mousedown', (e) => { if (menu.visible) return; if (chart.open && mission && playing()) { chart.click(mission, e.button === 2); snd.tick(); return; } if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) { if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (player.away && playing()) player.hide(false); else keys.fire = true; } if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
 addEventListener('mouseup', (e) => { if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
-addEventListener('wheel', (e) => { if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
+addEventListener('wheel', (e) => { if (playing() && riddle.reading) return riddle.scroll(e.deltaY); if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (film) film.halt(true); else if (drag) pause(); });
 addEventListener('keydown', (e) => {
@@ -1363,9 +1365,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') mission?.stash();
   if (e.code === 'KeyT') mission?.scan();
   if (e.code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
-  if (e.code === 'KeyN' && mission) riddle.toggle(mission.notes);
+  if (e.code === 'KeyN' && mission) riddle.toggle(mission.notes, mission.cases);
   if (e.code === 'KeyO') mission?.story.choose();
-  if (e.code === 'Tab') mission?.goals(true);
+  if (e.code === 'Tab' && mission) { save.pin = hud.fold(); store(save); mission.goals(save.pin); }
   if (e.code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 });
 addEventListener('keyup', (e) => { if (fresh.has(e.code)) brief.add(e.code); else down.delete(e.code); if (e.code === 'KeyG') release_(); });

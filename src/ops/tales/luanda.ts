@@ -131,7 +131,7 @@ export const LUANDA: Tale = {
       ] },
       tasks: [
         { id: 'cartao', text: 'Arranja maneira de abrir o escritório', at: 'cartao', done: (m) => m.has.has('cartao') || m.zone.name === 'Escritório do Dário' || m.done.has('cofre'), hints: ['A cópia de uma chave fica sempre onde toda a gente passa e ninguém repara.'] },
-        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Quem tem má memória faz contas com o que vê todos os dias.', 'A casa faz anos, e a mesa dele tem número. O resto está na cozinha.', 'Lê a idade da casa num espelho.'] },
+        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Quem tem má memória faz contas com o que vê todos os dias.', 'A casa faz anos, e a mesa dele tem número. O resto está na cozinha.', 'Lê a idade da casa num espelho.'] },
         { id: 'agenda', text: 'Lê a agenda do Dário', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['Quem tem má memória aponta tudo. Até as perguntas que lhe vão fazer.'] },
         { id: 'prepara', text: 'Descobre onde é que o Dário fica a jeito', at: 'barman', done: (m) => !!m.story.plan, hints: ['Um copo que ninguém troca. Um microfone que só ele usa. Um pontão onde não deixa ninguém chegar.', 'Pergunta a quem o vê todas as noites do outro lado da rua.'] },
         { id: 'p_copo', plan: 'copo', text: 'Saca o raticida que está no beco', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['A cozinheira queixa-se do que guardam ao pé das grades. Com razão.'] },

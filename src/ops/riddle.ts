@@ -1,3 +1,4 @@
+import type { Reasoning } from './cases';
 import type { Sound } from './sound';
 
 /** What was drawn by lot for this round: codes, names, numbers on walls. */
@@ -34,34 +35,54 @@ export class Riddle {
     this.root.className = 'riddle';
     this.root.hidden = true;
     this.lock = el('lock', this.root, 'section');
-    this.notes = el('notes', this.root, 'section');
+    this.notes = el('page', el('notes', this.root, 'section'));
+    this.notes.addEventListener('scroll', () => this.more(), { passive: true });
     to.append(this.root);
   }
   get open() { return !!this.now; }
+  /** Is there something to read, longer than the page perhaps? */
+  get reading() { return !this.root.hidden; }
+  /** Moves the page of the notebook. */
+  scroll(dy: number) { this.notes.scrollTop += Math.sign(dy) * Math.min(160, Math.abs(dy)); this.more(); }
+  /** Says whether something still lies below. */
+  private more() { const n = this.notes; n.classList.toggle('more', n.scrollHeight - n.clientHeight - n.scrollTop > 12); }
 
   /** Puts a lock before the player. `done` hears whether it opened, and for switches where they were left. */
   /** What is in the pockets, listed before the notes. */
   pocket: () => Clue[] = () => [];
-  show(p: Puzzle, clues: Clue[], done: (ok: boolean, state: number) => void, ring?: () => void) {
-    this.now = p;
+  show(p: Puzzle, clues: Clue[], done: (ok: boolean, state: number) => void, ring?: () => void, cases: Reasoning[] = []) {
+    this.now = { ...p };
     this.book = false;
     this.done = done;
     this.ring = ring ?? null;
     this.typed = '';
     this.wrong = this.bell = 0;
     this.state = p.kind === 'board' ? p.start : 0;
-    this.list(clues);
+    this.list(clues, cases);
     this.root.classList.toggle('chat', p.kind === 'talk');
     this.draw();
     this.root.hidden = false;
+    this.more();
   }
   close() { this.now = null; this.book = false; this.root.hidden = true; this.root.classList.remove('chat'); }
+  /** Another line below the title of the lock. */
+  remark(t: string) { if (this.now && 'about' in this.now) { this.now.about = t; this.heard = true; this.draw(); } }
+  private heard = false;
   /** Opens or shuts the notebook. */
-  toggle(clues: Clue[]) { if (this.now) return; this.book = !this.book; this.root.hidden = !this.book; if (this.book) { this.list(clues); this.lock.hidden = true; } }
+  toggle(clues: Clue[], cases: Reasoning[] = []) { if (this.now) return; this.book = !this.book; this.root.hidden = !this.book; if (this.book) { this.list(clues, cases); this.lock.hidden = true; this.notes.scrollTop = 0; this.more(); } }
 
-  private list(clues: Clue[]) {
+  private list(clues: Clue[], cases: Reasoning[]) {
     this.lock.hidden = false;
+    this.heard = false;
     this.notes.replaceChildren();
+    // what follows from what: the questions first, and below them whatever was written down
+    for (const c of cases) if (!c.over) {
+      const box = el('case', this.notes), h = el('', box, 'h3');
+      h.textContent = c.title;
+      el('', h, 'small').textContent = c.got === c.all ? 'já tens tudo, é só pensar' : `${c.got} de ${c.all}`;
+      const ol = el('', box, 'ol');
+      for (const r of c.rows) { const li = el(`${r.ok ? 'ok' : ''} ${r.side ? 'side' : ''}`, ol, 'li'); el('', li, 'b').textContent = r.ask; if (r.text) el('', li, 'span').textContent = r.text; }
+    }
     const has = this.pocket();
     if (has.length) { el('', this.notes, 'h3').textContent = 'No bolso'; const ul = el('things', this.notes, 'ul'); for (const c of has) { const li = el('', ul, 'li'); el('', li, 'b').textContent = c.title; el('', li, 'span').textContent = c.text; } }
     const h = el('', this.notes, 'h3');
@@ -86,7 +107,7 @@ export class Riddle {
     }
     L.className = 'lock ' + p.kind + (this.wrong > 0 ? ' wrong' : '');
     el('', L, 'h2').textContent = p.title;
-    if (p.about) el('about', L, 'p').textContent = p.about;
+    if (p.about) el('about' + (this.heard ? ' heard' : ''), L, 'p').textContent = p.about;
     if (p.kind === 'code') {
       const n = p.keys[0].length, box = el('digits', L);
       for (let i = 0; i < n; i++) { const d = el(i === this.typed.length ? 'on' : '', box, 'i'); d.textContent = this.typed[i] ?? ''; }
@@ -122,7 +143,7 @@ export class Riddle {
     if (p.kind === 'code') {
       if (code === 'Backspace') { this.typed = this.typed.slice(0, -1); this.snd.click(0, 1700, 0.25); }
       else if (d !== undefined && this.typed.length < p.keys[0].length) { this.typed += d; this.snd.key(Number(d)); }
-      if (this.typed.length === p.keys[0].length) this.answer(p.keys.includes(this.typed));
+      if (this.typed.length === p.keys[0].length) this.answer(p.keys.includes(this.typed), Math.max(...p.keys.map((k) => [...k].filter((c, i) => c === this.typed[i]).length)));
       else this.draw();
     } else if (d === undefined) return true;
     else if (p.kind === 'word') { const w = p.words[Number(d) - 1]; if (w) this.answer(p.keys.includes(w)); }
@@ -133,14 +154,14 @@ export class Riddle {
     }
     return true;
   }
-  private answer(ok: boolean) {
+  private answer(ok: boolean, hits = 0) {
     const f = this.done, s = this.state;
     if (ok) { this.snd.unlock(); this.close(); f?.(true, s); return; }
     this.snd.refuse();
     this.wrong = 0.7;
     this.draw();
     this.typed = '';
-    f?.(false, s);
+    f?.(false, this.now?.kind === 'code' ? hits : s);
   }
   update(dt: number) {
     if (!this.now) return;

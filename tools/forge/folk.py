@@ -431,6 +431,7 @@ CAST = dict(
     # the stories: the grandfather, the boy with the lantern, and the older one with the glasses. Boys are made in full size and made small in the game
     avo=dict(top='nu', bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='descalco', hair='curto', hairc=(.40, .39, .37), beard=1., moustache=1, age=1, skin=(.080, .038, .021)),
     menino=dict(top='tee', topc=(.33, .185, .040), bottom='calcoes', bottomc=(.040, .044, .052), shoe='descalco', hair='curto', skin=(.098, .047, .027), belt=False),
+    candengue=dict(top='regata', topc=(.17, .25, .27), bottom='calcoes', bottomc=(.115, .085, .055), shoe='descalco', hair='rapado', skin=(.078, .037, .021), nose=1.05, belt=False),
     tomas=dict(top='camisa', topc=(.56, .55, .51), bottom='calcoes', bottomc=(.045, .055, .085), shoe='chinelo', shoec=(.05, .03, .02), hair='curto', glasses=True, skin=(.150, .083, .050), belt=False),
     palanca=dict(top='manga', topc=(.20, .30, .42), sleevesup=True, bottom='jeans', shoe='bota', shoec=(.060, .032, .018), hair='curto', watch=True, skin=(.098, .047, .027), jaw=1.02, belt=2, hem=.98),  # seen from behind only
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),

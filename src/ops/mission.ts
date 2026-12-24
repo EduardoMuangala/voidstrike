@@ -1,10 +1,11 @@
+import type { Fact, Reasoning } from './cases';
 import * as THREE from 'three';
 import { Checks, type CheckDef } from './checks';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
 import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
 import type { Goal, Hud, Mark, Prompt } from './hud';
 import type { Level } from './level';
-import { CONTROL_LINES, ENDINGS, LEVELS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type MissionDef, type Zone } from './missions';
+import { CONTROL_LINES, ENDINGS, LEVELS, SCOLDS, TRADE, VOICES, short, type Bark, type Difficulty, type Line, type Lock, type MissionDef, type Zone } from './missions';
 import type { Player } from './player';
 import type { Clue, Riddle, Secret } from './riddle';
 import type { Sound } from './sound';
@@ -485,11 +486,27 @@ export class Mission {
     this.s.snd.pencil();
     this.s.hud.say('', `Apontado: ${c.title}. N abre o caderno.`, 3.4);
   }
+  // ---- what he has worked out about the locks that want thinking
+  knows(f: Fact) { return f.known ? f.known(this) : !!f.told?.some((t) => this.notes.some((n) => n.title === t)); }
+  /** The questions of a lock that have come up so far, in their order. */
+  asked(l: Lock) { const c = l.case!, has = new Set(c.facts.filter((f) => this.knows(f)).map((f) => f.id)); return c.facts.filter((f) => has.has(f.id) || (f.after ?? []).every((a) => has.has(a))); }
+  /** Every lock he has begun to think about, as it stands in the notebook. */
+  get cases(): Reasoning[] {
+    const lead = this.level.id === 'facil', bare = this.level.id === 'dificil', s = this.s.secret;
+    return (this.def.locks ?? []).filter((l) => l.case && (this.done.has('caso:' + l.id) || this.story.about(l.id) || l.case.facts.some((f) => !f.side && this.knows(f)))).map((l) => {
+      const main = l.case!.facts.filter((f) => !f.side);
+      return {
+        title: l.case!.title, over: this.done.has(l.id), got: main.filter((f) => this.knows(f)).length, all: main.length,
+        rows: this.asked(l).map((f) => { const ok = this.knows(f); return { ask: f.ask, ok, side: !!f.side, text: ok ? f.say(s, this) : bare ? '' : `${typeof f.think === 'function' ? f.think(this) : f.think}${lead && f.where ? ` ${f.where}` : ''}` }; }),
+      };
+    });
+  }
   /** Works on a lock. */
   work(id: string) {
     const l = this.def.locks!.find((q) => q.id === id)!, { riddle, things, snd, player } = this.s, p = l.puzzle(this.s.secret, this.time);
     player.vel.set(0, 0, 0);
-    riddle.show(p, this.notes, (ok) => {
+    if (l.case) this.done.add('caso:' + l.id);
+    riddle.show(p, this.notes, (ok, hits) => {
       if (ok) {
         if (!this.done.has(l.id)) this.stats.codes++;
         this.done.add(l.id);
@@ -502,9 +519,11 @@ export class Mission {
       this.stats.wrongs++;
       if (p.kind !== 'code') return;
       const n = this.slip(id);
+      // a good ear hears which wheels have fallen into place
+      if (n % 3) { const left = 3 - (n % 3); riddle.remark(`${this.level.id === 'dificil' ? 'Não abriu.' : hits ? `Não abriu. Mas ouviste ${hits === 1 ? 'um estalido' : `${['', '', 'dois', 'três'][hits]} estalidos`}: ${hits === 1 ? 'há um algarismo' : `há ${['', '', 'dois', 'três'][hits]} algarismos`} no sítio certo.` : 'Não abriu. Nem um estalido: não há um único algarismo no sítio.'} ${left === 1 ? 'Mais um erro, e toca o alarme.' : 'Ao terceiro erro toca o alarme.'}`); for (let i = 0; i < hits; i++) snd.click(0.25 + i * 0.22, 900, 0.8); }
       // three guesses are as good as a shout
       if (n % 3 === 0) { snd.siren(player.eye); this.s.noise(player.pos, 34, false); this.note('Três códigos ao calhas, e o alarme do cofre disparou.'); riddle.close(); }
-    }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme tocou tempo a mais. Vem aí alguém ver.'); l.ring?.(this); });
+    }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme tocou tempo a mais. Vem aí alguém ver.'); l.ring?.(this); }, this.cases);
   }
   /** A camera has the player in its picture. */
   filmed(at: THREE.Vector3) {

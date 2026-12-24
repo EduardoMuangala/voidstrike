@@ -13,7 +13,9 @@ export interface Sign {
   /** Which way it looks. */
   turn: number;
   size: [number, number];
-  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro' | 'letreiro';
+  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro' | 'letreiro' | 'erva';
+  /** Has been out in the rain for a year. */
+  worn?: boolean;
   /** The first line is the largest. */
   text: string[] | ((s: Secret) => string[]);
   /** What goes into the notebook once it has been read from close by. */
@@ -80,6 +82,13 @@ function paint(s: Sign, lines: string[]) {
     for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, H * (0.80 + i * 0.045) + Math.sin(x / W * 9 + i) * H * 0.012); g.stroke(); }
     const [b, m] = fit(H * 0.26, H * 0.085);
     text(PLAIN, '#fff4e0', H * 0.10, b, m);
+    if (s.worn) {
+      // faded, torn at the corners and glued over
+      g.fillStyle = 'rgba(196,186,164,.42)'; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '214,204,182' : '70,56,44'},${rnd() * 0.16})`; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, rnd() * W * 0.13, rnd() * W * 0.05, rnd() * 3, 0, 7); g.fill(); }
+      g.fillStyle = '#8f8878';
+      for (const [x, y, a] of [[0, 0, 0.34], [W, H, 0.42], [W, 0, 0.16]] as const) { g.beginPath(); g.moveTo(x, y); let k = 0; for (; k <= 6; k++) { const q = (k / 6) * (Math.PI / 2), r = W * a * (0.7 + rnd() * 0.5); g.lineTo(x + (x ? -1 : 1) * Math.cos(q) * r, y + (y ? -1 : 1) * Math.sin(q) * r); } g.fill(); }
+    }
   } else if (s.look === 'letreiro') {
     // by hand, with two brushes: a rim, thick letters, and their shadow
     const paper = s.paper ?? '#17406b', ink = s.ink ?? '#fff3d6', b = H * (lines.length > 1 ? 0.56 : 0.66), side = s.icon ? H * 1.05 : H * 0.3;
@@ -97,6 +106,8 @@ function paint(s: Sign, lines: string[]) {
     if (s.icon) for (const x of [H * 0.58, W - H * 0.58]) { g.save(); g.translate(x - H * 0.3, H * 0.2); g.scale((H * 0.6) / 24, (H * 0.6) / 24); g.fill(new Path2D(ICONS[s.icon]), 'evenodd'); g.restore(); }
     // sun, salt and years
     for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '225,215,195' : '70,45,25'},${rnd() * 0.16})`; g.beginPath(); g.arc(rnd() * W, rnd() < 0.5 ? H - rnd() * H * 0.12 : rnd() * H, rnd() * H * 0.035, 0, 7); g.fill(); }
+  } else if (s.look === 'erva') {
+    if (lines[0]) for (let i = 0; i < 260; i++) { const x = rnd() * W, l = H * (0.25 + rnd() * 0.72) * (0.6 + 0.4 * Math.sin(x * 0.03)), b = (rnd() - 0.5) * H * 0.5; g.strokeStyle = `rgb(${70 + rnd() * 70},${96 + rnd() * 70},${34 + rnd() * 26})`; g.lineWidth = 1.2 + rnd() * 1.6; g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + b * 0.2, H - l * 0.6, x + b, H - l); g.stroke(); }
   } else if (s.look === 'pintado') {
     const [b, m] = fit(H * 0.62, H * 0.24);
     text(PLAIN, s.ink ?? '#f2f2ee', (H - tall(b, m)) / 2, b, m);
@@ -136,7 +147,8 @@ export class Signs {
     this.clear();
     for (const q of signs) {
       const s = q.up === undefined ? q : { ...q, at: [q.at[0], level.ground(q.at[0], q.at[2]) + q.up, q.at[2]] as [number, number, number] };
-      const lines = typeof s.text === 'function' ? s.text(secret) : s.text, see = s.look === 'pintado' || s.look === 'relogio';
+      const lines = typeof s.text === 'function' ? s.text(secret) : s.text, see = s.look === 'pintado' || s.look === 'relogio' || s.look === 'erva';
+      if (s.look === 'erva' && !lines[0]) continue;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(...s.size), new THREE.MeshBasicMaterial({ map: paint(s, lines), transparent: see, alphaTest: see ? 0.35 : 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.position.set(...s.at);
       m.rotation.set(-(s.tilt ?? 0), s.turn, 0, 'YXZ');
@@ -149,7 +161,7 @@ export class Signs {
   /** Takes on the light of the place. */
   light(level: Level, amb: (p: THREE.Vector3) => THREE.Color) {
     void level;
-    for (const { s, m, post } of this.list) { const c = amb(V(s.at[0] + Math.sin(s.turn) * 0.35, s.at[1], s.at[2] + Math.cos(s.turn) * 0.35)); m.material.color.copy(c); post?.material.color.set(0.16, 0.10, 0.055).multiply(c); }
+    for (const { s, m, post } of this.list) { const c = amb(V(s.at[0] + Math.sin(s.turn) * 0.35, s.at[1], s.at[2] + Math.cos(s.turn) * 0.35)); m.material.color.copy(c); if (s.look === 'papel') m.material.color.multiplyScalar(1.45); post?.material.color.set(0.16, 0.10, 0.055).multiply(c); }
   }
   /** Whatever has been looked at long enough to be read. */
   update(dt: number, eye: THREE.Vector3, dir: THREE.Vector3, clear: (a: THREE.Vector3, b: THREE.Vector3) => boolean): Clue | null {
@@ -161,7 +173,8 @@ export class Signs {
       q.m.visible = d < 30 + Math.max(...q.s.size) * 600;
       if (q.read || !q.note || d > (q.s.reach ?? 1.6 + q.s.size[1] * 3.4)) continue;
       const to = q.m.position.clone().sub(eye).divideScalar(d), k = to.dot(dir);
-      if (k < off || to.x * Math.sin(q.s.turn) + to.z * Math.cos(q.s.turn) > -0.15) continue;
+      // what lies flat can be read from all sides
+      if (k < off || ((q.s.tilt ?? 0) < 1.2 && to.x * Math.sin(q.s.turn) + to.z * Math.cos(q.s.turn) > -0.15)) continue;
       off = k;
       best = q;
     }

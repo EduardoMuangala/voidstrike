@@ -48,9 +48,9 @@ export const benguela: Shot[] = [
   },
   {
     id: 'HB-03', at: [-34, -50.7, 90], tunes: { calma: 0.4 }, hear: [{ kind: 'gente', at: [0, 1, 6], r: 16 }],
-    take: { from: [0.95, 0.20, 3.7], to: [1.05, 0.34, 3.9], at: [0.05, 0.42, 0.6], at2: [0.0, 0.62, 2.4], fov: 34, look: 'antigo', blur: 10, focus: 2.6, focus2: 1.7, hand: 0.004 },
+    take: { from: [0.95, 0.20, 3.7], to: [1.05, 0.34, 3.9], at: [0.05, 0.44, 0.6], at2: [0.0, 0.76, 2.4], fov: 40, look: 'antigo', blur: 10, focus: 2.6, focus2: 1.7, hand: 0.004 },
     set: (s) => {
-      const boy = s.man('estivador2', 0, -1.4, 0, { child: true, speed: 0.62 }), sack = s.put('saca', 0, 1, 0, 0, 1.0);
+      const boy = s.man('candengue', 0, -1.4, 0, { child: true, speed: 0.62 }), sack = s.put('saca', 0, 1, 0, 0, 1.0);
       return (t) => {
         boy.st.pitch = 0.30; boy.speed = 0.62 + 0.16 * Math.sin(t * 3.3); boy.yaw = s.turn + 0.10 * Math.sin(t * 1.7);
         const c = boy.joint('chest', [0, 0.06, -0.40]); sack.position.copy(c).y -= 0.36; sack.rotation.set(0.16, boy.yaw, 0.08 * Math.sin(t * 3.3), 'YXZ');
@@ -63,9 +63,9 @@ export const benguela: Shot[] = [
     id: 'HB-04', at: [-16.6, -38.6, 180], tunes: { calma: 0.65 }, hear: [{ kind: 'gente', at: [4, 1, 6], r: 16 }],
     take: { from: [2.25, 1.12, 3.3], to: [1.55, 1.05, 2.3], at: [0.05, 0.98, 0.2], fov: 34, look: 'antigo', blur: 8, focus: [0, 1.0, 0.4] },
     set: (s) => {
-      const r = rosa(s, 0.05, -1.25, 0), boy = s.man('estivador2', -0.12, 1.02, 172, { child: true }), b = banana(s);
+      const r = rosa(s, 0.05, -1.25, 0), boy = s.man('candengue', -0.12, 1.02, 172, { child: true }), b = banana(s);
       return (t) => {
-        const give = ramp(t, 0.8, 2.2), eats = t > 2.9, p = eats ? boy.palm('R') : s.w(-0.02, 1.10, mix(-0.55, 0.42, give));
+        const give = ramp(t, 0.8, 2.2), eats = t > 2.2, p = eats ? boy.palm('R') : s.w(-0.02, 1.10, mix(-0.55, 0.42, give));
         b.position.copy(p); b.rotation.set(0.3, s.turn + 1.2, 1.1, 'YXZ');
         r.touch('R', eats ? null : p.clone().add(V(0, 0.02, 0)), 1, { pole: [-0.7, -0.8, -0.2] }); if (eats) r.act({ cross: 0, talk: 0.4 });
         boy.touch('R', t < 1.4 ? null : t < 3.2 ? p : t < 4.6 ? boy.joint('head', [-0.03, 0.035, 0.13]) : s.w(-0.22, 0.90, 0.72), 1, { pole: [-0.8, -0.9, -0.1] });
@@ -112,7 +112,7 @@ export const benguela: Shot[] = [
   },
   {
     id: 'HB-08', at: [29.5, -13], tunes: { tensao: 0.75 }, hear: [],
-    take: { from: [0.75, 2.0, -1.75], to: [0.22, 1.75, -0.62], at: [0, 0.72, 0.05], at2: [0, 0.42, 0.10], fov: 38, look: 'frio', key: 0.9, blur: 8, focus: [0, 0.65, 0] },
+    take: { from: [0.75, 2.0, -1.75], to: [0.22, 1.75, -0.62], at: [0, 0.72, 0.05], at2: [0, 0.42, 0.10], fov: 38, look: 'hoje', key: 0.72, blur: 8, focus: [0, 0.65, 0] },
     set: (s) => {
       const w = 1.5, d = 0.95, h = 0.72, c = '#c79f74';
       s.slab(w, h, 0.03, 'madeira', 0, h / 2, -d / 2, 0, c); s.slab(w, h, 0.03, 'madeira', 0, h / 2, d / 2, 0, c); s.slab(0.03, h, d, 'madeira', -w / 2, h / 2, 0, 0, c); s.slab(0.03, h, d, 'madeira', w / 2, h / 2, 0, 0, c);
@@ -123,13 +123,13 @@ export const benguela: Shot[] = [
       for (let i = 0; i < 620; i++) { const x = (Math.random() - 0.5) * (w - 0.12), z = (Math.random() - 0.5) * (d - 0.12), y = Math.random() * 0.10, a = Math.random() * 6.3, l = 0.07 + Math.random() * 0.10, e = 0.0028, u = Math.cos(a), v = Math.sin(a), r = (Math.random() - 0.5) * 0.10; parts.push(x - u * l, y, z - v * l, x + u * l - v * e, y + r, z + v * l + u * e, x + u * l, y + r, z + v * l, x - u * l, y, z - v * l, x - u * l - v * e, y, z - v * l + u * e, x + u * l - v * e, y + r, z + v * l + u * e); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(parts, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(parts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((parts.length / 3) * 2).fill(0.5), 2)); straw.geometry.dispose(); straw.geometry = g; (straw.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
       [-0.52, -0.17, 0.18, 0.53].forEach((x, i) => { const m = s.put('mascara', x, 0.43, -0.16 + (i % 2) * 0.05, 180 + (i - 1.5) * 5, 0.92); m.rotation.x = 0.14; });
-      const lid = s.slab(w + 0.04, 0.035, d + 0.04, 'madeira', 0, h + 0.02, 0, 0, c), bar = s.slab(0.022, 0.022, 0.75, 'tinta', 0, 0.9, 0, 0, '#22262a'), man = s.man('operario', 0.55, 1.12, 204);
-      const l = s.light(0.2, 2.6, -0.4, 0.5, 0xfff0d8, 0.02, 8);
+      const lid = s.slab(w + 0.04, 0.035, d + 0.04, 'madeira', 0, h + 0.02, 0, 0, c), bar = s.slab(0.022, 0.022, 0.75, 'tinta', 0, 0.9, 0, 0, '#22262a'), man = s.man('operario', 0.52, 0.94, 190);
+      const l = s.light(0.2, 2.6, -0.4, 0.5, 0xffcf8c, 0.02, 8);
       s.on(1.6, () => s.studio.snd.creak(s.w(0, 1, 0), 0.8));
       return (t) => {
         const k = ramp(t, 1.4, 2.6), off = ramp(t, 2.8, 4.4);
         lid.position.copy(s.w(0, h + 0.02 + 0.10 * k + 0.55 * off, d * 0.04 * k + 0.95 * off)); lid.rotation.set(-0.22 * k - 1.05 * off, s.turn, 0, 'YXZ');
-        l.power = mix(0.8, 3.4, off);
+        l.power = mix(0.3, 1.1, off);
         const e = s.w(0.48, h + 0.05 + 0.10 * k, -0.38); bar.position.copy(s.w(0.50, mix(1.05, 0.90, k), -0.05)); bar.lookAt(e); bar.visible = t < 3.0;
         man.touch('R', t < 3 ? s.w(0.46, mix(1.20, 0.98, k), 0.42) : s.w(0.30, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [-0.7, -0.3, -0.3] }); man.touch('L', t < 3 ? s.w(0.56, mix(1.14, 0.94, k), 0.30) : s.w(0.72, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [0.7, -0.3, -0.3] });
         man.eyes = s.w(0.1, 0.5, 0);
@@ -149,7 +149,7 @@ export const benguela: Shot[] = [
     id: 'HB-10', at: [-31, -48.2, 90], tunes: { calma: 0.6 }, hear: [{ kind: 'vento', at: [0, 1, 3], r: 24 }, { kind: 'mar', at: [0, 0, 60], r: 90 }],
     take: { from: [0.9, 1.45, -3.2], to: [1.15, 1.75, -5.6], at: [0.2, 1.1, 4], fov: 40, look: 'tarde', key: 0.9, blur: 6, focus: [0, 1.1, 0.4] },
     set: (s) => {
-      const r = rosa(s, 1.15, 1.1, -58); r.act('back', true); const b = s.man('operario2', -0.45, 0.5, -68, { child: true, act: 'sit', y: -0.22 });
+      const r = rosa(s, 1.15, 1.1, -58); r.act('back', true); const b = s.man('candengue', -0.45, 0.5, -68, { child: true, act: 'sit', y: -0.22 });
       r.eyes = s.w(-9, 1.5, 9); b.eyes = s.w(-9, 1.0, 8); s.put('cesto', 1.75, 0, 1.3, 0, 0.95);
     },
   },
@@ -169,7 +169,7 @@ export const benguela: Shot[] = [
         names.forEach((_, i) => { const k = Math.min(1, Math.max(0, (t - 0.5 - i * 1.9) / 1.35)); if (!k) return; g.save(); g.beginPath(); g.rect(W * 0.60, 0, W * 0.36 * k, H); g.clip(); g.fillText('Palanca', W * 0.62, H * 0.16 + W * 0.058 * 1.75 * (i + 1) - W * 0.02); g.restore(); });
       }, 0, 0.765, 0, { tilt: -90, live: true });
       void at;
-      const d = s.man('duarte', 0.12, -0.66, 0, { act: 'sit' }), pen = s.slab(0.010, 0.010, 0.145, 'tinta', 0, 0.85, 0, 0, '#141820'); pen.scale.set(0.62, 0.62, 0.9); s.lantern(-0.52, 0.76, -0.22, 4.6);
+      const d = s.man('duarte', 0.12, -0.66, 0, { act: 'sit' }), pen = s.slab(0.010, 0.010, 0.145, 'tinta', 0, 0.85, 0, 0, '#141820'); pen.scale.set(0.48, 0.48, 0.9); s.lantern(-0.52, 0.76, -0.22, 4.6);
       const door = s.slab(3, 3, 0.05, 'tinta', 0, 1.2, 0.9, 0, '#0a0b0c'); door.visible = false;
       return (t) => {
         const i = Math.min(3, Math.floor((t - 0.5) / 1.9)), q = Math.min(1, Math.max(0, (t - 0.5 - i * 1.9) / 1.35)), W = W0, x = (0.62 + 0.30 * q - 0.5) * W, z = (0.16 + (0.058 * 1.75 * (i + 1) - 0.02) * (W0 / H0) - 0.5) * H0, tip = s.w(x, 0.768 + (q >= 1 || q <= 0 ? 0.02 : 0), z + 0.004 * Math.sin(t * 22));
@@ -184,4 +184,4 @@ export const benguela: Shot[] = [
     set: (s) => { const me = s.man('palanca', 0.0, 0, 3); me.eyes = s.w(0.5, 7, 14); s.on(4.6, () => s.studio.snd.horn(s.w(4, 6, 10), true)); return () => { for (const sd of ['L', 'R'] as const) me.touch(sd, me.joint('hips', [sd === 'L' ? 0.17 : -0.17, -0.03, 0.06]), 1, { pole: [sd === 'L' ? 0.9 : -0.9, 0, -0.7] }); }; },
   },
 ];
-export const needs = ['people/menino', 'people/palanca', 'people/marinheiro', 'people/estivador', 'people/estivador2', 'people/cozinheira', 'people/portuario', 'people/duarte', 'people/operario', 'people/operario2', 'people/jardineiro', 'people/conferente', ...['saca', 'cesto', 'load', 'caixa', 'camiao', 'carrinho', 'mascara'].map((n) => 'props/' + n)];
+export const needs = ['people/menino', 'people/candengue', 'people/palanca', 'people/marinheiro', 'people/estivador', 'people/estivador2', 'people/cozinheira', 'people/portuario', 'people/duarte', 'people/operario', 'people/operario2', 'people/jardineiro', 'people/conferente', ...['saca', 'cesto', 'load', 'caixa', 'camiao', 'carrinho', 'mascara'].map((n) => 'props/' + n)];

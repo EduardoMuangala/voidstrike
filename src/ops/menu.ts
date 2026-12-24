@@ -5,6 +5,7 @@ import type { Counts } from './skills';
 import { WORD } from './logo';
 import { Music } from './music';
 import { ANGOLA, PINS } from './atlas';
+import { FILMS, span as takes } from './films';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
@@ -15,10 +16,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save { /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, level: 'medio', climbed: false, films: [], run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, level: 'medio', climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -82,7 +83,7 @@ const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
   ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['G', 'atirar granada (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas, e o que levas no bolso'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver o que falta fazer']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['N', 'caderno com as pistas, e o que levas no bolso'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'esconder ou mostrar os objetivos, que estão sempre no ecrã']]],
   ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
@@ -324,7 +325,8 @@ export class Menu {
     side.append(this.pickLevel(), this.pickGun());
     const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
-    else row.append(this.button('Ouvir a história', 'go', () => this.open('abertura', { mission: m }), 'play'));
+    else row.append(this.button('Jogar', 'go', () => this.open('abertura', { mission: m }), 'play'));
+    if (this.save.films.includes(m.id)) row.append(this.button('Rever a história', 'ghost', () => this.calls.story(m), 'again'));
     row.append(this.button('Voltar às missões', 'link', () => this.open('missoes')));
     return [h(`<p class="kicker">${m.n}. ${m.province}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
   }
@@ -346,7 +348,9 @@ export class Menu {
       tale.append(h(`<p class="kicker">Missão ${m.n}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), ...(i?.story ?? m.brief).map((t) => h(`<p>${t}</p>`)));
       if (min) clock_(min, `É o tempo que tens, e nem mais um minuto. ${m.limit!.why}`);
       if (i) facts([['Porquê tu', i.you], ['O que tens de fazer', i.goal], ['Por onde começar', i.lead]]);
-      row.append(this.start(m, 'Começar a missão'));
+      const f = FILMS[m.id], known = this.save.films.includes(m.id);
+      row.append(this.start(m, f && !known ? 'Ver a história' : 'Começar a missão'));
+      if (f) side.append(h(`<p class="limit film-note">${ring(1, Math.round(f.told.reduce((n, q) => n + takes(q.say), 0) / 60), 'min')}<span><b>${f.title}.</b> ${known ? 'A história passa primeiro. Já a viste, por isso podes saltá-la com a tecla Espaço.' : 'Primeiro vês a história, até ao fim: diz-te quem são eles e porque é que tens de ir. A missão começa logo a seguir.'}</span></p>`));
     }
     row.append(this.button('Voltar', 'link', () => this.open('missao', { mission: m })));
     return [box, row];
@@ -414,13 +418,14 @@ export class Menu {
       <label><span>Campo de visão</span><span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
       <label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
+      <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, escondes e mostras com Tab.</small></span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
       <label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label></section>
       <section class="panel credits"><h3>Créditos</h3><p>Lugares, pessoas, objetos e música foram feitos para este jogo. As fotografias da entrada são de sítios verdadeiros, com a luz e a cor ajustadas:</p><ul>${PLACES.map((p) => `<li>${link(p.from, p.name)}, de ${p.by}. ${link(p.law, p.terms)}</li>`).join('')}</ul></section></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
-    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol', 'music'] as const, checks = ['toggle', 'fast', 'dot', 'invert', 'raw', 'subs'] as const;
+    const ranges = ['sens', 'soft', 'aim', 'fov', 'vol', 'music'] as const, checks = ['toggle', 'fast', 'dot', 'pin', 'invert', 'raw', 'subs'] as const;
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];

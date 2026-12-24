@@ -36,6 +36,8 @@ export interface Task {
   extra?: boolean;
   /** Only for whoever has settled on one of these plans, separated by spaces. */
   plan?: string;
+  /** A lock that wants thinking: its open questions stand below the task. */
+  lock?: string;
 }
 /**
  * One way to go about a part of the story. Clues make it known; the player picks one and lives with it: what comes next, what it
@@ -406,10 +408,14 @@ export class Story {
     if (j) out.push(...(j.porter?.goals() ?? j.service?.goals() ?? [{ text: `Procura ${(j.d as Gather).what}: ${j.n} de ${j.d.n}`, done: false }]));
     if (this.torn) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
     // what is done stays on the list for a moment, and then makes room
-    for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done, extra: t.extra }); }
+    for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done, extra: t.extra }); if (t.lock && !done) out.push(...this.open_(t.lock).slice(0, 3).map((f) => ({ text: f.ask, done: false, sub: true }))); }
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
     return out;
   }
+  /** Is a lock being worked on in this part of the story? */
+  about(lock: string) { return !!this.chapter?.tasks.some((t) => t.lock === lock && this.mine(t) && !t.done(this.m)); }
+  /** What is still to be found out about a lock, one question after the other. */
+  private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
   /** What is marked for the tasks at hand, and what people have spoken of. With `known` only what he can know of: what he has been told, whom he has met, and what anybody can see from the street. */
   marks(known = false): Mark[] {
     const { m, s } = this, out: Mark[] = [], j = this.job, y = (q: [number, number]) => s.level.ground(...q), at = (q: [number, number], h = 1.3) => V(q[0], y(q) + h, q[1]);
@@ -425,6 +431,8 @@ export class Story {
         if (q && (!known || q.known) && (!several(t.at) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
       }
     }
+    // whoever asked to be led sees where to look
+    if (m.level.id === 'facil') for (const t of this.chapter?.tasks ?? []) if (t.lock && this.mine(t) && !t.done(m)) for (const f of this.open_(t.lock)) if (f.at) { const q = this.where(f.at); if (q && free(q.p)) out.push({ p: q.p, text: q.text || f.ask, kind: 'task', icon: q.icon }); }
     for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
     return out;
   }

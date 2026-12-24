@@ -167,7 +167,7 @@ export const PORTO: Tale = {
       ] },
       tasks: [
         { id: 'chega', text: 'Espera que o Pimenta chegue', done: (m) => m.done.has('chegou') },
-        { id: 'codigo', text: 'Descobre o número do cofre', extra: true, at: [-34, -25], done: (m) => m.done.has('cofre'), hints: ['Ele escolheu um número que vê todos os dias da janela. Um que nunca sai do sítio.', 'O quadro do armazém diz quais saem hoje. O que interessa é o que lá falta.'] },
+        { id: 'codigo', text: 'Descobre o número do cofre', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Ele escolheu um número que vê todos os dias da janela. Um que nunca sai do sítio.', 'O quadro do armazém diz quais saem hoje. O que interessa é o que lá falta.'] },
       ] },
   ],
   talks: [
