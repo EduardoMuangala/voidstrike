@@ -11,7 +11,7 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.json`). Correr sempre depois de refazer uma pessoa ou arma, senão aparecem rasgadas |
 | `leaves.py <pasta>` | folhas para as plantas |
 | `logo.py <pasta>` | o nome do jogo desenhado, com dois chifres de palanca cruzados no lugar do X (`logo.ts`, para `src/ops/`), e o ícone. *Mukixi* é uma palavra dos Cokwe, de Angola: o espírito que dança com outra cara |
-| `capa.py palanca\|serra\|foto\|luz <pasta> …` | a imagem da página do ranking: uma palanca negra na Serra da Leba, de manhã. Esculpe o animal e o pelo, tira a serra de `leba.py`, desenha com Cycles (uns 15 minutos em 2560 de largura) e junta o céu e a neblina |
+| `capa.py palanca\|serra\|foto\|luz <pasta> …` | a imagem que aparece quando alguém envia a ligação do jogo (`public/ops/partilha.jpg`): uma palanca negra na Serra da Leba, de manhã. Esculpe o animal e o pelo, tira a serra de `leba.py`, desenha com Cycles (uns 15 minutos em 2560 de largura) e junta o céu e a neblina |
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
 | `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
 | `node lines.mjs > falas.json` e `voices.py falas.json <pasta do modelo> <pasta> [grupos]` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts`, já como saem de um rádio |

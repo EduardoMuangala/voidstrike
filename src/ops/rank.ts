@@ -30,8 +30,8 @@ const words = (b: Badge, n: number) => { const t = b.what.replace('{n}', num(n))
 /** All badges with how far each of them is from its next step. */
 export function shelf(c: Counts): HTMLElement {
   return h(`<ul class="badges">${BADGES.map((b) => {
-    const t = tier(c, b), n = many(c, b), next = b.at[Math.min(3, t)], from = t ? b.at[t - 1] : 0, k = t === 4 ? 1 : (n - from) / (next - from);
-    return `<li class="t${t}">${coin(b.id, t, true)}<div><b>${b.name}</b><small>${t === 4 ? 'Mais alto não há.' : `${words(b, next)}.`}</small><span class="bar" style="--k:${k.toFixed(3)}"></span><em>${t ? TIERS[t - 1] : 'Por ganhar'}<span>${num(Math.min(n, next))} de ${num(next)}</span></em></div></li>`;
+    const t = tier(c, b), n = many(c, b), next = b.at[Math.min(3, t)], k = Math.min(1, n / next);
+    return `<li class="t${t}">${coin(b.id, t, true)}<div><b>${b.name}</b><small>${t === 4 ? 'Mais alto não há.' : `${words(b, next)}.`}</small><span class="gauge" style="--k:${k.toFixed(3)}"></span><em>${t ? TIERS[t - 1] : 'Por ganhar'}<span>${num(Math.min(n, next))} de ${num(next)}</span></em></div></li>`;
   }).join('')}</ul>`);
 }
 
@@ -99,7 +99,9 @@ export function ranking(host: Host): HTMLElement[] {
   if (cloud.account() && !cloud.known()) void cloud.me().then(() => { mine(); tools(); void draw(); }).catch(() => undefined);
   const grid = h('<div class="ranks"></div>'), main = h('<div></div>');
   main.append(what, extra, list); grid.append(main, side);
-  return [h('<h2>Ranking</h2>'), bar, boards, grid];
+  const head = h('<header class="rankhead"><h2>Ranking</h2></header>');
+  head.append(bar);
+  return [head, boards, grid];
 }
 
 /** Who one is in the ranking: making an account, coming back to it, and leaving. */
@@ -124,7 +126,8 @@ export function account(host: Host): HTMLElement[] {
       if (!gone.dataset.sure) { gone.dataset.sure = '1'; gone.lastElementChild!.textContent = 'Apagar tudo? Não há volta a dar'; return; }
       void busy(gone, () => cloud.vanish(), () => host.open('ranking'));
     }), row = h('<div class="row"></div>');
-    row.append(leave, gone); return [h('<h2>A minha conta</h2>'), out, row];
+    row.append(leave, gone);
+    return [h('<h2>A minha conta</h2>'), out, row];
   } else {
     let fresh = true;
     const f = h('<form class="panel form"></form>') as HTMLFormElement, why = h(`<section class="panel why"><h3>O que ganhas com a conta</h3><ul>${([['star', 'O teu lugar em Angola, ou no país onde estiveres, e no mundo.'], ['plan', 'Oito rankings: estratégia, abates, menor tempo, sem tiros, sem rasto, visão, inteligência e o geral.'], ['word', 'Vinte badges, cada uma com quatro passos, do bronze ao diamante.'], ['mind', 'Só se vê o teu nome e o país. O email fica guardado e ninguém o vê.']] as [Icon, string][]).map(([k, t]) => `<li>${sign(k)}<span>${t}</span></li>`).join('')}</ul></section>`);
@@ -138,6 +141,8 @@ export function account(host: Host): HTMLElement[] {
       f.onsubmit = (e) => { e.preventDefault(); void busy(b, () => cloud.enter(read(f, 'email'), read(f, 'senha'), fresh ? read(f, 'nome') : undefined), () => (cloud.known() ? done() : host.open('conta'))); };
     };
     form(); out.append(f, why);
+    // nobody should make an account for something that is not there yet
+    void cloud.countries().catch((e: cloud.Trouble) => { if (e.code === 'closed') f.replaceChildren(h('<h3>Ainda não abriu</h3>'), h(`<p>${e.message}</p>`)); });
   }
   return [h(`<h2>${now ? 'A minha conta' : 'Entra no ranking'}</h2>`), out];
 }
@@ -145,7 +150,7 @@ export function account(host: Host): HTMLElement[] {
 const SKILLS: [keyof Score, string][] = [['strategy', 'Estratégia'], ['shadow', 'Sem rasto'], ['wits', 'Inteligência'], ['vision', 'Visão'], ['speed', 'Rapidez']];
 /** What a mission has brought: points, new badges, and what has become of one's place. */
 export function harvest(s: Score, fresh: { id: string; tier: number }[], sent: Promise<cloud.Verdict> | null, host: Host): HTMLElement {
-  const e = h(`<section class="panel harvest"><div class="sum"><i class="ring" style="--k:${Math.min(1, s.points / 1400).toFixed(3)}">${num(s.points)}<small>pontos</small></i><ul>${SKILLS.map(([k, t]) => `<li><span>${t}</span><b>${s[k]}</b><span class="bar" style="--k:${(s[k] / 100).toFixed(2)}"></span></li>`).join('')}</ul></div><div class="new"></div><p class="where" role="status"></p></section>`), show = (l: { id: string; tier: number }[]) => {
+  const e = h(`<section class="panel harvest"><div class="sum"><i class="ring" style="--k:${Math.min(1, s.points / 1400).toFixed(3)}">${num(s.points)}<small>pontos</small></i><ul>${SKILLS.map(([k, t]) => `<li><span>${t}</span><b>${s[k]}</b><span class="gauge" style="--k:${(s[k] / 100).toFixed(2)}"></span></li>`).join('')}</ul></div><div class="new"></div><p class="where" role="status"></p></section>`), show = (l: { id: string; tier: number }[]) => {
     e.querySelector('.new')!.innerHTML = l.length ? `<h3>${l.length === 1 ? 'Badge nova' : `${l.length} badges novas`}</h3><ul>${l.sort((a, b) => b.tier - a.tier).slice(0, 8).map((b) => `<li>${coin(b.id, b.tier, true)}<b>${BADGES.find((q) => q.id === b.id)?.name}</b><small>${TIERS[b.tier - 1]}</small></li>`).join('')}</ul>` : '';
   }, where = e.querySelector('.where')!;
   show(fresh);
@@ -153,8 +158,8 @@ export function harvest(s: Score, fresh: { id: string; tier: number }[], sent: P
   where.textContent = 'A pôr-te no ranking…';
   sent.then((v) => {
     show(v.badges);
-    const c = cloud.known()?.country ?? cloud.guess, ups = BOARDS.flatMap((b) => { const q = v.after?.[b.id], o = v.before?.[b.id]; return q?.home && (!o?.home || q.home < o.home) ? [{ b, n: q.home, was: o?.home }] : []; }).sort((a, b) => a.n - b.n), g = v.after?.geral;
-    where.innerHTML = `${g?.home ? `Estás em <b>${place(g.home)}</b> ${`de ${cloud.land(c)}`} e em <b>${place(g.world)}</b> no mundo.` : ''}${ups.length ? ` ${ups.slice(0, 3).map((u) => (u.n === 1 ? `<b>N.º 1 em ${u.b.name}</b>` : `${u.b.name}: ${u.was ? `de ${place(u.was)} para ` : ''}<b>${place(u.n)}</b>`)).join('. ')}.` : ''}`;
+    const c = cloud.known()?.country ?? cloud.guess, ups = BOARDS.flatMap((b) => { const q = v.after?.[b.id], o = v.before?.[b.id]; return b.id !== 'geral' && q?.home && (o?.home ? q.home < o.home : q.home < 11) ? [{ b, n: q.home, was: o?.home }] : []; }).sort((a, b) => a.n - b.n), g = v.after?.geral;
+    where.innerHTML = `${g?.home ? `${g.home === 1 ? `És o <b>N.º 1 de ${cloud.land(c)}</b>` : `Estás em <b>${place(g.home)}</b> lugar em ${cloud.land(c)}`}, e em <b>${place(g.world)}</b> no mundo.` : ''}${ups.length ? ` ${ups.slice(0, 3).map((u) => (u.n === 1 ? `<b>N.º 1 em ${u.b.name}</b>` : `${u.b.name}: ${u.was ? `de ${place(u.was)} para ` : ''}<b>${place(u.n)}</b>`)).join('. ')}.` : ''}`;
   }, (x: cloud.Trouble) => { where.textContent = x.code === 'offline' ? 'Não há ligação. O resultado fica guardado e segue para o ranking da próxima vez que abrires o jogo.' : x.code === 'relogio' || x.code === 'incompleto' ? 'O ranking não aceitou esta partida: o tempo não bate certo com o relógio dele.' : x.message; });
   return e;
 }

@@ -56,13 +56,15 @@ const call = async <T>(fn: string, args: object = {}) => ask('/rest/v1/rpc/' + f
 
 /** The country by the clock of the computer, for when the network does not say. */
 const ZONES: Record<string, string> = { 'Africa/Luanda': 'AO', 'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT', 'Atlantic/Azores': 'PT', 'America/Sao_Paulo': 'BR', 'America/Bahia': 'BR', 'America/Fortaleza': 'BR', 'America/Manaus': 'BR', 'Africa/Maputo': 'MZ', 'Atlantic/Cape_Verde': 'CV', 'Africa/Bissau': 'GW', 'Africa/Sao_Tome': 'ST', 'Africa/Windhoek': 'NA', 'Africa/Johannesburg': 'ZA', 'Africa/Kinshasa': 'CD', 'Africa/Brazzaville': 'CG', 'Europe/Paris': 'FR', 'Europe/London': 'GB', 'Europe/Madrid': 'ES' };
-export const guess = (() => { try { return ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? navigator.language.split('-')[1]?.toUpperCase() ?? ''; } catch { return ''; } })();
+export const guess = (() => { try { return ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? ''; } catch { return ''; } })();
 const names = (() => { try { return new Intl.DisplayNames(['pt'], { type: 'region' }); } catch { return null; } })();
 export const land = (c: string) => { try { return c && c !== 'ZZ' ? names?.of(c) ?? c : 'Sem país'; } catch { return c; } };
 
 // ---- the account
 export async function enter(email: string, pass: string, name?: string) {
   const body = { email: email.trim(), password: pass };
+  // the account is there already, only the name was not to be had
+  if (name !== undefined && seat && !seat.guest && seat.email === body.email) return join(name);
   // who has been playing as a guest keeps what he has won
   if (name !== undefined && seat?.guest) { const u = await ask('/auth/v1/user', body, 'PUT', await key()) as { email?: string }; sit({ ...seat!, email: u.email ?? body.email, guest: false }); }
   else take(await ask(name === undefined ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', name === undefined ? body : { ...body, data: { username: name } }));
