@@ -112,10 +112,13 @@ def _pool(model):
     return get_context('fork').Pool(os.cpu_count())
 
 def _sdf(P): return _model.sdf(P)[0]
+# A model with parts that come as plain meshes (see `extra` in build) answers for three things: 0 what is sculpted, 1 those
+# parts, None everything together. Each surface is read from its own, so that a lid is never taken for the eye behind it.
+def _only(k): _model.layer = k
 def _blk(a):
     P, = a
     if not hasattr(_model, 'warp'): return _sdf(P)
-    P = _model.unwarp(P).astype(F); _model.meshing = True; d = _sdf(P) * _model.stretch(P); _model.meshing = False; return d
+    P = _model.unwarp(P).astype(F); _only(0); d = _sdf(P) * _model.stretch(P); _only(None); return d
 
 def _normals(P):
     e = 0.0006
@@ -124,17 +127,17 @@ def _normals(P):
     for d in k: n += d * _sdf(P + d * e)[:, None]
     return norm(n)
 
-def _surf(P):
+def _surf(P, layer=None):
     """Push onto the true surface, then read normal, occlusion and paint."""
+    _only(layer)
     for _ in range(getattr(_model, 'settle', 2)):
         n = _normals(P); d = _sdf(P)
         P = P - n * np.clip(d, -0.006, 0.006)[:, None]
-    n = _normals(P)
+    n = _normals(P); _, part = _model.sdf(P); _only(None)
     ao = np.zeros(len(P), F); w = 1.0; tot = 0
     for h in (0.006, 0.015, 0.035, 0.07):
         ao += w * np.clip(_sdf(P + n * h) / h, 0, 1); tot += w; w *= 0.75
     ao /= tot
-    _, part = _model.sdf(P)
     col, rough, mask = _model.paint(P, n, part, ao)
     return n, ao, col, rough, mask
 
@@ -178,9 +181,12 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
         # outward winding
         q = (V - V.mean(0)).astype(float)
         if np.einsum('ij,ij->', q[T[:, 0]], np.cross(q[T[:, 1]], q[T[:, 2]])) < 0: T = T[:, ::-1].copy()
+        own = len(V)
         if hasattr(model, 'extra'):  # parts too thin to sculpt come as plain meshes
             for Ve, Te in model.extra(): T = np.concatenate([T, (Te + len(V)).astype(np.uint32)]); V = np.concatenate([V, Ve.astype(F)])
-        N = _par(pool, _wrapn, V)
+        plain = np.arange(len(V)) >= own; N = np.zeros_like(V)
+        for k in (0, 1):
+            if (plain == k).any(): N[plain == k] = _par(pool, _wrapn, V[plain == k], k if hasattr(model, 'extra') else None)
         # a model can ask for more texture where people look
         atlas = xatlas.Atlas(); atlas.add_mesh(model.focus(V).astype(F) if hasattr(model, 'focus') else V, T, N)
         co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 1.2
@@ -189,7 +195,7 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
         vm, T2, UV = atlas[0]
         V, N, T = V[vm], N[vm], T2.astype(np.uint32); UV = UV.astype(F)
         print('mesh', len(T), 'tris', len(V), 'verts, atlas use %.2f' % atlas.utilization)
-        maps = _texture(pool, V, N, T, UV, tex)
+        maps = _texture(pool, V, N, T, UV, tex, plain[vm] if hasattr(model, 'extra') else None)
     prims = dict(POSITION=V, NORMAL=N, TEXCOORD_0=UV)
     if bones is not None:
         J, W = model.weights(V)
@@ -197,14 +203,14 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
     glb(out, prims, T, maps, bones)
     print(out, os.path.getsize(out) // 1024, 'KB')
 
-def _wrapn(a): return _normals(a[0])
-def _wraps(a): return _surf(a[0])
-def _par(pool, fn, P):
-    return np.concatenate(pool.map(fn, [(c.astype(F),) for c in np.array_split(P, max(1, len(P) // 20000))]))
+def _wrapn(a): _only(a[1]); n = _normals(a[0]); _only(None); return n
+def _wraps(a): return _surf(*a)
+def _par(pool, fn, P, layer):
+    return np.concatenate(pool.map(fn, [(c.astype(F), layer) for c in np.array_split(P, max(1, len(P) // 20000))]))
 
-def _texture(pool, V, N, T, UV, S):
+def _texture(pool, V, N, T, UV, S, plain=None):
     """Rasterise the atlas, then evaluate the sculpt at every texel."""
-    tid = np.full((S, S), -1, np.int32); bar = np.zeros((S, S, 3), F)
+    tid = np.full((S, S), -1, np.int32); bar = np.zeros((S, S, 3), F); small = []
     uvp = UV * S - 0.5
     for t, tri in enumerate(T):
         a, b, c = uvp[tri]
@@ -217,21 +223,32 @@ def _texture(pool, V, N, T, UV, S):
         w1 = ((c[1] - a[1]) * (xx - c[0]) + (a[0] - c[0]) * (yy - c[1])) / den
         w2 = 1 - w0 - w1
         m = np.minimum(np.minimum(w0, w1), w2) >= -0.02
+        if not m.any(): small.append(t); continue
         tid[y0:y1, x0:x1][m] = t
         bar[y0:y1, x0:x1][m] = np.stack([w0, w1, w2], -1)[m]
+    # what is smaller than a dot gets the dot it lies on, if nobody else has it: otherwise it would show its neighbour's paint
+    for t in small:
+        x, y = np.clip(np.round(uvp[T[t]].mean(0)).astype(int), 0, S - 1)
+        if tid[y, x] < 0: tid[y, x] = t; bar[y, x] = 1 / 3
     ok = tid >= 0; tt = T[tid[ok]]; bb = bar[ok][:, :, None]
     P = (V[tt] * bb).sum(1).astype(F); n0 = norm((N[tt] * bb).sum(1))
-    res = pool.map(_wraps, [(c,) for c in np.array_split(P, len(P) // 12000 + 1)], chunksize=2)
-    n, ao, col, rough, mask = (np.concatenate(x) for x in zip(*res))
+    n, ao, col, rough, mask = np.zeros((len(P), 3), F), np.zeros(len(P), F), np.zeros((len(P), 3), F), np.zeros(len(P), F), np.zeros(len(P), F)
+    kind = np.zeros(len(P), bool) if plain is None else plain[tt[:, 0]]
+    for k in (0, 1):
+        w = np.where(kind == k)[0]
+        if not len(w): continue
+        res = pool.map(_wraps, [(P[c], None if plain is None else k) for c in np.array_split(w, len(w) // 12000 + 1)], chunksize=2)
+        for a, x in zip((n, ao, col, rough, mask), zip(*res)): a[w] = np.concatenate(x)
     # tangent frame identical to three.js' derivative based one
     q0, q1 = V[tt[:, 1]] - V[tt[:, 0]], V[tt[:, 2]] - V[tt[:, 0]]
     s0, s1 = UV[tt[:, 1]] - UV[tt[:, 0]], UV[tt[:, 2]] - UV[tt[:, 0]]
-    flip = np.sign(s0[:, 0] * s1[:, 1] - s1[:, 0] * s0[:, 1])[:, None]
     p1, p0 = np.cross(q1, n0), np.cross(n0, q0)
-    Tn = (p1 * s0[:, :1] + p0 * s1[:, :1]) * flip; Bn = (p1 * s0[:, 1:] + p0 * s1[:, 1:]) * flip
+    Tn = p1 * s0[:, :1] + p0 * s1[:, :1]; Bn = p1 * s0[:, 1:] + p0 * s1[:, 1:]
     k = 1 / np.sqrt(np.maximum(np.maximum((Tn ** 2).sum(1), (Bn ** 2).sum(1)), 1e-20))[:, None]
-    tn = np.stack([(n * Tn * k).sum(1), (n * Bn * k).sum(1), np.maximum((n * n0).sum(1), 0.15)], -1)
-    tn = norm(tn)
+    # where the picture is stretched or slanted the two are neither as long nor square to each other, so they are solved for
+    Tn, Bn = Tn * k, Bn * k; tt_, tb, bb_ = (Tn * Tn).sum(1), (Tn * Bn).sum(1), (Bn * Bn).sum(1); a, b = (n * Tn).sum(1), (n * Bn).sum(1); de = tt_ * bb_ - tb * tb; fine = de > .02; de = np.where(fine, de, 1)
+    tn = np.stack([np.where(fine, (a * bb_ - b * tb) / de, a), np.where(fine, (b * tt_ - a * tb) / de, b), np.maximum((n * n0).sum(1), 0.15)], -1)
+    tn = norm(tn) * v(1, -1, 1)  # green points up in a glb, against the way the rows of the picture run
     from scipy.ndimage import distance_transform_edt
     ij = distance_transform_edt(~ok, return_distances=False, return_indices=True)
     def img(vals):

@@ -142,7 +142,7 @@ export class Menu {
     document.body.append(this.root);
     glass(this.root);
     addEventListener('resize', () => { if (this.visible) this.settle(); });
-    this.open('inicio');
+    this.open(cloud.returned ? 'conta' : 'inicio');
   }
   get visible() { return !this.root.hidden; }
   /** Does a picture of its own cover the whole screen? Then nothing has to be drawn behind it. */

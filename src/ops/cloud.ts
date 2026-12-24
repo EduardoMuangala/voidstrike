@@ -22,6 +22,7 @@ const SAID: Record<string, string> = {
   nome_ocupado: 'Já há um mano com esse nome. Escolhe outro.', nome_mau: 'O nome tem de ter entre 2 e 18 letras ou números.', sem_conta: 'Entra na tua conta primeiro.', devagar: 'Começaste demasiadas partidas numa hora. Descansa um bocado.',
   invalid_credentials: 'O email ou a palavra-passe não estão certos.', user_already_exists: 'Já há uma conta com esse email. Entra com ela.', email_exists: 'Já há uma conta com esse email. Entra com ela.', weak_password: 'Essa palavra-passe é fraca. Usa pelo menos 6 letras e números.',
   validation_failed: 'Esse email não está bem escrito.', email_address_invalid: 'Esse email não está bem escrito.', over_request_rate_limit: 'Tentaste muitas vezes seguidas. Espera um minuto.', over_email_send_rate_limit: 'Tentaste muitas vezes seguidas. Espera uns minutos.', same_password: 'Escolhe uma palavra-passe diferente.',
+  sem_partida: 'Esta partida começou noutra conta, por isso não conta para esta.', ja_contou: 'Esta partida já tinha contado para o ranking.',
   closed: 'O ranking ainda não está aberto. O jogo continua na mesma, e as badges contam neste computador.', offline: 'Não há ligação. Vê se tens internet e tenta outra vez.',
 };
 export class Trouble extends Error { code: string; constructor(code: string) { super(SAID[code] ?? 'Não deu. Tenta outra vez daqui a bocado.'); this.code = code; } }
@@ -75,6 +76,16 @@ export async function visit(name: string) { if (!seat) take(await ask('/auth/v1/
 export async function join(name: string) { mine = await call<Me>('mukixi_join', { p_name: name, p_guess: guess }); return mine; }
 export async function away() { const t = seat && !seat.guest ? seat.access : ''; sit(null); mine = null; if (t) await ask('/auth/v1/logout?scope=local', undefined, 'POST', t).catch(() => undefined); }
 export async function vanish() { await call('mukixi_leave'); await away(); }
+/** Sends a letter with a way back in. */
+export async function forgot(email: string) { await ask(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email: email.trim() }); }
+/** Whoever comes back by that letter is let in, and has to choose a new password. */
+export const returned = (() => {
+  const q = new URLSearchParams(location.hash.slice(1)), t = q.get('access_token');
+  if (!t || q.get('type') !== 'recovery') return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { const who = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); sit({ access: t, refresh: q.get('refresh_token') ?? '', until: Date.now() + (Number(q.get('expires_in')) - 60) * 1000, id: who.sub, email: who.email ?? '', guest: false }); return true; } catch { return false; }
+})();
+export async function repass(pass: string) { await ask('/auth/v1/user', { password: pass }, 'PUT', await key()); return me(); }
 let mine: Me | null = null;
 /** What is known about oneself, without asking again. */
 export const known = () => (seat ? mine : null);

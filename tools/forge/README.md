@@ -5,6 +5,7 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | Script | Produz |
 |---|---|
 | `folk.py <nome> <saida.glb>` | toda a gente da campanha: alvos, guardas, trabalhadores, convidados. Os nomes e a roupa de cada um estão em `CAST`. `bracos` faz os braços do jogador, `cabeca:<nome>` só a cabeça, para ver depressa |
+| `node retratos.mjs [nomes]` | as fotografias dos alvos na ficha de cada missão (`public/ops/people/<nome>.webp`), tiradas aos próprios modelos com luz de estúdio. Precisa do jogo a correr (`LUGAR=http://localhost:5173/`) |
 | `people.py guard <saida.glb>` | os guardas do treino, e o esqueleto que todos partilham |
 | `carbine.py gun\|mag`, `guns.py ak\|pistol\|shotgun\|marksman\|frag\|smoke\|flash` | armas e granadas |
 | `props.py <nome> <saida.glb>` | objetos: carros, comboio, lancha, bois, portas, copos… (`all` com `%` no nome faz todos) |
@@ -15,6 +16,13 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
 | `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
 | `node lines.mjs > falas.json` e `voices.py falas.json <pasta do modelo> <pasta> [grupos]` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts`, já como saem de um rádio |
+
+Depois de refazer uma pessoa, uma arma ou um objeto: `node slim.mjs <ficheiro>` e `node lod.mjs`.
+
+**Caras.** A cabeça é uma só, medida de frente e de perfil a cada altura (tabelas no princípio de `folk.py`), e cada pessoa tem a sua
+cara nas linhas `who(...)`: `face` e `jaw` (largura), `chin`, `bone` (maçãs do rosto), `nose`, `bridge` (cana do nariz), `lips`, `mouth`,
+`smile`, `eye`, `open_` e `slant` (olhos), `brow`, `thick` e `frown` (sobrancelhas e testa franzida), `age` (rugas e papos), `fat`, `beard`,
+`moustache`, `hair` e `tuft`. O 1 é a medida normal, ou o 0 nas que podem ir para os dois lados. Os olhos são malhas próprias, para as pálpebras não se colarem a eles.
 
 | Missão | Lugar | O que fica onde |
 |---|---|---|
