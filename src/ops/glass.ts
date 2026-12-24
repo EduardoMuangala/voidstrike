@@ -1,16 +1,14 @@
 /**
  * Everything in the menu that can be pressed is a drop of glass: light gathers where the hand is, a press sends a ring through
- * it, and at the rim it bends what lies behind. Small computers get the same shapes without the bending and the blur.
+ * it, and at the rim it bends what lies behind. Weak computers get the same shapes without the bending and the blur.
  */
 const LIT = '.go, .ghost, .link, .tab, .who, .poster, .stop, .slots li, .seg label, .orb';
-const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
 /** Only this family of browsers can bend what is behind an element. */
-const bends = 'userAgentData' in navigator && memory > 4 && CSS.supports('backdrop-filter', 'url(#a) blur(1px)');
+const bends = 'userAgentData' in navigator && CSS.supports('backdrop-filter', 'url(#a) blur(1px)');
 const NS = 'http://www.w3.org/2000/svg';
 let shelf: SVGSVGElement | null = null;
 
 export function glass(root: HTMLElement) {
-  root.classList.toggle('plain', memory <= 4);
   const at = (e: PointerEvent) => (e.target as Element | null)?.closest?.<HTMLElement>(LIT) ?? null;
   root.addEventListener('pointermove', (e) => {
     const b = at(e);
@@ -32,7 +30,7 @@ export function glass(root: HTMLElement) {
 
 /** Bends the picture behind an element along its rim, as thick glass does. One lens for each size, made once. */
 export function lens(el: HTMLElement, radius = 1e3) {
-  if (!bends) return;
+  if (!bends || el.closest('.plain')) return;
   const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), r = Math.min(radius, w / 2, h / 2), id = `lens-${w}-${h}-${Math.round(r)}`;
   if (w < 20 || h < 20 || w * h > 5e5) return;
   if (!document.getElementById(id)) {
@@ -54,4 +52,24 @@ export function lens(el: HTMLElement, radius = 1e3) {
     shelf.append(f);
   }
   el.style.setProperty('backdrop-filter', `url(#${id}) blur(2.5px) saturate(165%) brightness(1.08)`);
+}
+
+const seen = new Map<string, Promise<string>>();
+/** A picture so far out of focus that only its colours are left. Made once and very small, and then the browser just stretches it. */
+export function haze(url: string) {
+  let p = seen.get(url);
+  if (!p) seen.set(url, (p = new Promise((ok, no) => {
+    const im = new Image(), few = document.createElement('canvas'), out = document.createElement('canvas');
+    im.onload = () => {
+      few.width = 48; few.height = 27; out.width = 192; out.height = 108;
+      few.getContext('2d')!.drawImage(im, 0, 0, 48, 27);
+      const g = out.getContext('2d')!;
+      g.filter = 'blur(6px) saturate(1.25)';
+      g.drawImage(few, -14, -8, 220, 124);
+      ok(out.toDataURL('image/jpeg', 0.92));
+    };
+    im.onerror = no;
+    im.src = url;
+  })));
+  return p;
 }

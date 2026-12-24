@@ -1,8 +1,7 @@
 """The name of the game, drawn: `python logo.py <folder>` writes the word and the sign as SVG, and the paths for src/ops/logo.ts.
 
-MUKIXI is what the Cokwe of Angola call a mask and the spirit in it: whoever puts it on is somebody else. The X of the word
-is a pair of sable horns, crossed; the sign is the mask itself, seen from the front, in a ring of dots like those that
-are pressed into the sand before a drawing is begun."""
+MUKIXI is a word of the Cokwe of Angola for whoever dances as somebody else. The X of the word is a pair of sable horns, crossed,
+and the same horns alone are the sign."""
 import math, sys, os
 
 def bez(p, t): a, b, c, d = p; u = 1 - t; return tuple(u**3 * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t**3 * d[i] for i in (0, 1))
@@ -55,21 +54,13 @@ def word():
     front = horn(c, 25, 4.6, cuts=rings, power=.85); back = horn(d, 25, 4.6, cuts=rings, power=.85, over=(c, 25, 4.6, .85)); horns += [(x, front), (x, back)]; x += W + 6
     put([[(0, 0), (S, 0), (S, H), (0, H)]], S, 0)
     return letters, horns, x
-def sign():
-    """The mask in 100 by 100, horns and all."""
-    face = 'M50 97C39 92 31.5 78 31.5 63C31.5 52 39.5 46.5 50 46.5C60.5 46.5 68.5 52 68.5 63C68.5 78 61 92 50 97Z'
-    c = ((43.5, 49), (33, 34), (22, 22), (31, 3)); a = horn(c, 8.6, 2.2, cuts=(.30, .39, .475, .555, .63, .70), gap=.02, power=.8)
-    eyes = 'M35.6 66.2Q41 61.6 46.2 66.6Q41 69.6 35.6 66.2ZM64.4 66.2Q59 61.6 53.8 66.6Q59 69.6 64.4 66.2Z'; nose = 'M48.7 60H51.3L53 77.5H47Z'; mouth = 'M44 84.4Q50 81.2 56 84.4Q50 89.6 44 84.4Z'; mark = 'M50 50.4A2.9 2.9 0 1 0 50 56.2A2.9 2.9 0 1 0 50 50.4Z'
-    return face, a, mirror(a, 100), eyes + nose + mouth + mark
-def dots(n=30, R=48.4): return [(50 + R * math.sin(2 * math.pi * i / n), 50 - R * math.cos(2 * math.pi * i / n)) for i in range(n)]
-
 if __name__ == '__main__':
     out = sys.argv[1]; st, fi, w = word(); f = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
     letters = ''.join(f'<path d="{d}" transform="translate({f(x)})"/>' for x, d in st); horns = ''.join(f'<path d="{d}" transform="translate({f(x)})"/>' for x, d in fi)
     box = f'-3 -73 {f(w + 6)} {H + 82}'; svg = f'<g fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round">{letters}</g><g class="horn">{horns}</g>'
-    face, a, b, cut = sign(); ring = ''.join(f'<circle cx="{f(x)}" cy="{f(y)}" r="1.15"/>' for x, y in dots())
-    mask = f'<path fill-rule="evenodd" d="{face}{cut}"/><path d="{a}{b}"/>'
+    horns_ = ''.join(f'<path d="{d}"/>' for _, d in fi); hbox = '-46 -74 196 196'
     open(os.path.join(out, 'word.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" color="#fff" fill="#f0b13a">{svg}</svg>')
-    open(os.path.join(out, 'sign.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#f0b13a">{mask}</svg>')
-    open(os.path.join(out, 'logo.ts'), 'w').write(f"/** Drawn by tools/forge/logo.py: the word with its horns, and the mask from the front. */\nexport const WORD = {{ box: '{box}', svg: '{svg}' }};\nexport const SIGN = '{mask}', RING = '{ring}';\n")
-    print(box, len(svg), len(mask))
+    tile = '<defs><radialGradient id="g" cx=".3" cy=".08" r="1.15"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".45" stop-color="#f3b640"/><stop offset="1" stop-color="#d4830f"/></radialGradient></defs>'
+    open(os.path.join(out, 'sign.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{hbox}">{tile}<rect x="-46" y="-74" width="196" height="196" rx="50" fill="url(#g)"/><g fill="#1c1206" transform="translate(5.2 2.4) scale(.9)">{horns_}</g></svg>')
+    open(os.path.join(out, 'logo.ts'), 'w').write(f"/** Drawn by tools/forge/logo.py: the word, with a pair of crossed horns for its X. */\nexport const WORD = {{ box: '{box}', svg: '{svg}' }};\n")
+    print(box, len(svg))

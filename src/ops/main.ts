@@ -505,6 +505,7 @@ function choose() {
     while (best.cost(l) > n * ms * 0.9 && (n + 1) * ms < 17.5) n++;
     pacer.set(l, 1, n);
   }
+  menu.simple(!press.fine || software || pacer.look === 0);
   apply();
 }
 function showFps() {
@@ -512,7 +513,7 @@ function showFps() {
   hud.fps(`${pacer.fps ? Math.round(pacer.fps) : '--'} fps · ecrã ${Math.round(1 / pacer.period)} Hz · ${q.name} ${Math.round(pacer.scale * 100)}%${pacer.gpu ? ` · placa ${pacer.gpu.toFixed(1)} ms` : ''}`);
   // laptops with two cards often give the browser the weak one
   const weak = best.look < 2 && /intel|radeon(\(tm\))? graphics/i.test(card);
-  menu.machine(warning || `Placa gráfica: ${card}. Qualidade: ${q.name}.${weak ? ' Se este computador tiver uma segunda placa, escolhe-a para o navegador nas definições gráficas do sistema.' : ''}`);
+  menu.machine(warning || `Placa gráfica: ${card}. Qualidade: ${q.name}.${weak ? ' Se este computador tiver uma segunda placa, escolhe-a para o navegador nas definições gráficas do sistema.' : ''}`, !!warning);
 }
 
 /** Points at whoever is about to notice the player. */

@@ -10,8 +10,8 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `props.py <nome> <saida.glb>` | objetos: carros, comboio, lancha, bois, portas, copos… (`all` com `%` no nome faz todos) |
 | `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.json`). Correr sempre depois de refazer uma pessoa ou arma, senão aparecem rasgadas |
 | `leaves.py <pasta>` | folhas para as plantas |
-| `logo.py <pasta>` | o nome do jogo desenhado (`logo.ts`, para `src/ops/`) e o sinal da máscara. *Mukixi* é a máscara dos Cokwe, em Angola, e quem a veste |
-| `capa.py mesh <m.npz>` e depois `capa.py <m.npz> <saida.png> [largura] [amostras]` | a imagem da página de entrada: a máscara no meio das cópias |
+| `logo.py <pasta>` | o nome do jogo desenhado, com dois chifres de palanca cruzados no lugar do X (`logo.ts`, para `src/ops/`), e o ícone. *Mukixi* é uma palavra dos Cokwe, de Angola: o espírito que dança com outra cara |
+| `capa.py palanca\|serra\|foto\|luz <pasta> …` | a imagem da página do ranking: uma palanca negra na Serra da Leba, de manhã. Esculpe o animal e o pelo, tira a serra de `leba.py`, desenha com Cycles (uns 15 minutos em 2560 de largura) e junta o céu e a neblina |
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
 | `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
 | `node lines.mjs > falas.json` e `voices.py falas.json <pasta do modelo> <pasta> [grupos]` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts`, já como saem de um rádio |
@@ -85,3 +85,7 @@ Os resultados estão em `public/ops/`, por isso o jogo compila sem Python. `leve
 (luz em bruto) na pasta de saída; não é preciso publicá-lo. Valores usados: 64 amostras e 1400 no edifício, 8 ou 9 amostras e 1400 a 1500 nos lugares grandes.
 
 O contorno de Angola no menu vem da Natural Earth (domínio público).
+
+As fotografias da entrada (`public/ops/fundo/`) são as únicas imagens de fora: Serra da Leba (Tubarones Photography, licença Pexels), Quedas de Kalandula
+(L. Willms, CC BY-SA 3.0), Marginal de Luanda (Iamdelcioborges, CC BY 4.0), Ilha de Luanda (Carlos César, licença Pexels) e Baía de Luanda (Dm Photography, licença Pexels).
+A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esquerda. O nome e a licença aparecem no menu (`PLACES` em `src/ops/menu.ts`), e têm de lá ficar.

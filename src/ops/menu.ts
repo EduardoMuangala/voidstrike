@@ -1,5 +1,5 @@
-import { glass, lens } from './glass';
-import { SIGN, WORD } from './logo';
+import { glass, haze, lens } from './glass';
+import { WORD } from './logo';
 import { ANGOLA, PINS } from './atlas';
 import { ARSENAL, PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, type Difficulty, type MissionDef } from './missions';
@@ -57,6 +57,15 @@ export interface Calls {
   loose(): number;
 }
 
+/** Real places, behind the hall: the mountain first, and another one each time somebody comes back. Their photographers are named wherever they are seen. */
+const PLACES: { id: string; name: string; by: string; from: string; terms: string; law: string }[] = [
+  { id: 'leba', name: 'Serra da Leba, Huíla', by: 'Tubarones Photography', from: 'https://www.pexels.com/photo/30964860/', terms: 'Pexels', law: 'https://www.pexels.com/license/' },
+  { id: 'kalandula', name: 'Quedas de Kalandula, Malanje', by: 'L. Willms', from: 'https://commons.wikimedia.org/wiki/File:Quedas-Kalandula_08_queda_LWS-2011-08_QD19.jpg', terms: 'CC BY-SA 3.0', law: 'https://creativecommons.org/licenses/by-sa/3.0/' },
+  { id: 'marginal', name: 'Marginal de Luanda', by: 'Iamdelcioborges', from: 'https://commons.wikimedia.org/wiki/File:Marginal_de_Luanda_HD_Dji_Mavic_3_Classic_-_By_D%C3%A9lcio_Geovany_Borges.jpg', terms: 'CC BY 4.0', law: 'https://creativecommons.org/licenses/by/4.0/' },
+  { id: 'ilha', name: 'Ilha de Luanda', by: 'Carlos César', from: 'https://www.pexels.com/photo/aerial-photo-of-buildings-near-coast-2767923/', terms: 'Pexels', law: 'https://www.pexels.com/license/' },
+  { id: 'baia', name: 'Baía de Luanda', by: 'Dm Photography', from: 'https://www.pexels.com/photo/view-of-a-waterfront-in-a-city-7909269/', terms: 'Pexels', law: 'https://www.pexels.com/license/' },
+];
+const link = (url: string, t: string) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
@@ -83,7 +92,7 @@ const span = (s: number) => (s < 30 ? '0 min' : s < 3600 ? `${Math.max(1, Math.r
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** The word with its horns, in gold that catches some light. */
 const WORDMARK = `<svg viewBox="${WORD.box}" role="img" aria-label="Mukixi"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#f3b640"/><stop offset="1" stop-color="#b9720f"/></linearGradient></defs>${WORD.svg}</svg>`;
-const LOGO = `<svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${SIGN}</svg><svg class="word" viewBox="${WORD.box}" aria-hidden="true">${WORD.svg}</svg>`;
+const LOGO = `<svg class="word" viewBox="${WORD.box}" aria-hidden="true">${WORD.svg}</svg>`;
 /** Small pictures for the drops that carry them. */
 const ICON = {
   play: 'M7.2 4.1c0-1 1.1-1.6 2-1.1l11 6.9c.8.5.8 1.7 0 2.2l-11 6.9c-.9.5-2-.1-2-1.1z', map: 'M9 3 3.7 5A1 1 0 0 0 3 6v13.600c0 .7.7 1.200 1.300.9L9 18.700l6 2.300 5.300-2a1 1 0 0 0 .700-1V4.400c0-.7-.7-1.200-1.300-.9L15 5.300zm.900 2.400 4.200 1.600v11.600L9.900 17z', back: 'M14.800 4.300a1.500 1.500 0 0 1 0 2.100L9.200 12l5.600 5.600a1.500 1.500 0 1 1-2.100 2.100l-6.700-6.600a1.500 1.500 0 0 1 0-2.200l6.700-6.600a1.500 1.500 0 0 1 2.100 0z',
@@ -97,7 +106,7 @@ const ring = (k: number, text: string | number, small = '') => `<i class="ring" 
 export class Menu {
   /** Languages in which the voices have been recorded, by folder. */
   tongues: Record<string, string> = { ao: 'Português de Angola' };
-  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Mukixi, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><footer></footer></div>`);
+  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Mukixi, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><span class="warn"></span><span class="by"></span></footer></div>`);
   save: Save;
   page: Page = 'inicio';
   private calls: Calls;
@@ -138,13 +147,21 @@ export class Menu {
   get covers() { return this.visible && !this.inGame && this.page !== 'erro'; }
   get level(): Difficulty { return LEVELS.find((l) => l.id === this.save.level)!; }
   close() { this.root.hidden = true; }
-  /** One line about the machine, at the foot of the menu. */
-  machine(t: string) { this.info = t; this.root.querySelector('footer')!.textContent = t; const o = this.main.querySelector('output'); if (o) o.textContent = t; }
+  /** One line about the machine. It stands in the settings, and at the foot of every page when something is wrong. */
+  machine(t: string, bad = false) { this.info = t; this.root.querySelector('.warn')!.textContent = bad ? t : ''; const o = this.main.querySelector('output'); if (o) o.textContent = t; }
 
   private get stars() { return MISSIONS.reduce((n, m) => n + (this.save.best[m.id]?.stars ?? 0), 0); }
   private get rank() { return RANKS.filter(([n]) => this.stars >= n).at(-1)![1]; }
-  /** Shows the place of a mission behind everything. */
-  private art(m: MissionDef | null) { const a = this.root.querySelector<HTMLElement>('.art')!, u = `url("${this.base}arte/${m?.map ?? 'capa'}.webp")`; if (a.style.backgroundImage !== u) a.style.backgroundImage = u; }
+  /** What is behind everything: the place of a mission, or the mountain. Sharp where there is something to see, out of focus where one reads. */
+  private art(m: MissionDef | null) { this.scene = m ? `${this.base}arte/${m.map}.webp` : `${this.base}fundo/${PLACES[this.place].id}${devicePixelRatio > 1.3 && !this.root.classList.contains('plain') ? '-2' : ''}.webp`; }
+  private place = PLACES.length - 1;
+  private scene = '';
+  private paint() {
+    const a = this.root.querySelector<HTMLElement>('.art')!, u = this.scene, sharp = this.page === 'inicio' || this.page === 'abertura', show = (x: string) => { if (this.scene === u) a.style.backgroundImage = `url("${x}")`; };
+    if (sharp) show(u); else void haze(u).then((x) => { if (this.page !== 'inicio' && this.page !== 'abertura') show(x); }).catch(() => undefined);
+  }
+  /** Weak computers do without blur and lenses. */
+  simple(on: boolean) { if (this.root.classList.toggle('plain', on) === on && !on) this.settle(); }
 
   open(page: Page, o: { result?: Result; mission?: MissionDef | null; error?: string; keep?: Keep } = {}) {
     this.page = page;
@@ -164,13 +181,19 @@ export class Menu {
     for (const b of this.nav.querySelectorAll<HTMLElement>('.tab')) if (b.dataset.id === here) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     this.who.innerHTML = `<span><b>${esc(this.save.name || 'Mano sem nome')}</b><small>${this.rank}</small></span>${ring(this.stars / (MISSIONS.length * 5), this.stars)}`;
     this.who.setAttribute('aria-label', `Perfil. ${this.stars} estrelas`);
-    if (page === 'inicio') this.art(null); else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
+    if (page === 'inicio') { this.place = (this.place + 1) % PLACES.length; this.art(null); } else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
+    if (!this.scene) this.art(null);
+    this.paint();
+    const at = PLACES[this.place];
+    this.root.querySelector('.by')!.innerHTML = page === 'inicio' ? `${at.name}. Foto: ${link(at.from, at.by)}, ${link(at.law, at.terms)}` : '';
     const draw: Record<Page, () => HTMLElement[]> = {
       inicio: () => this.home(), missoes: () => this.campaign(), missao: () => this.briefing(o.mission ?? this.mission!), abertura: () => this.opening(o.mission ?? this.mission!, o.keep), guardados: () => this.shelf(), perfil: () => this.profile(), treino: () => this.training(), definicoes: () => this.settings(), comandos: () => this.controls(),
       pausa: () => this.paused(), resultado: () => this.results(o.result!), erro: () => [h(`<h2>O jogo não abriu</h2>`), h(`<p class="lead">${o.error}</p>`)],
     };
     this.main.replaceChildren(...draw[page]());
     this.main.scrollTop = 0;
+    // what leads on from here stays in sight, under whatever there is to read
+    this.root.querySelector('.bar')!.replaceChildren(...this.main.querySelectorAll('.dock'));
     this.settle();
   }
   /** Puts the drop under the right word, and the lenses where there is glass to look through. */
@@ -201,7 +224,7 @@ export class Menu {
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
-    return [h(`<header class="title">${WORDMARK}<p>A Máscara da Palanca</p><small>Mukixi é a máscara. Quem a põe deixa de ser quem era.</small></header>`), hero, ol];
+    return [h(`<header class="title">${WORDMARK}<p>A Máscara da Palanca</p><small>Em cokwe, mukixi é o espírito que dança com outra cara.</small></header>`), hero, ol];
   }
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
@@ -364,7 +387,8 @@ export class Menu {
       <label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
-      <label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label></section></form>`) as HTMLFormElement;
+      <label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label></section>
+      <section class="panel credits"><h3>Créditos</h3><p>Lugares, pessoas, objetos e música foram feitos para este jogo. As fotografias da entrada são de sítios verdadeiros, com a luz e a cor ajustadas:</p><ul>${PLACES.map((p) => `<li>${link(p.from, p.name)}, de ${p.by}. ${link(p.law, p.terms)}</li>`).join('')}</ul></section></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
