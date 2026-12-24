@@ -4,7 +4,7 @@ import type { Bark } from './missions';
 import { aim, sight } from './sight';
 import { Body, Ragdoll, Rig, rest, type Act, type Hands, type Stance } from './rig';
 
-const at_ = new THREE.Vector3(), step_ = new THREE.Vector3();
+const at_ = new THREE.Vector3(), step_ = new THREE.Vector3(), gaze_ = new THREE.Quaternion();
 /** Between suspicion and a fight there is a warning: someone unarmed in the wrong place is told to leave first. */
 export type Mood = 'patrol' | 'suspect' | 'escort' | 'combat' | 'panic' | 'held' | 'dead';
 export type Role = 'guard' | 'chief' | 'target' | 'civil';
@@ -63,6 +63,8 @@ export interface GuardWorld {
   /** Player eye position. */
   eye: THREE.Vector3;
   alive: boolean;
+  /** How loud the voice in the room is at this moment, 0 to 1. */
+  murmur(): number;
   /** 0..1: how easy the player is to notice (light, movement, torch, posture). */
   visible: number;
   /** How sharp everybody's senses are. */
@@ -270,6 +272,43 @@ export class Guard {
     this.body.pose(this.st);
     this.rig.root.updateMatrixWorld(true);
   }
+  /** The face, as the material is told: how far the lids are shut, how far the mouth is open, and where the eyes look, sideways and up. */
+  face = new THREE.Vector4();
+  private clock = Math.random() * 9;
+  private felt = 0;
+  private blink = 1 + Math.random() * 4;
+  private glance = 0;
+  private seeks = false;
+  private idle = new THREE.Vector2();
+  /** Blinks, looks at people and moves the lips. Only who is near enough to show it, since nobody else would notice. */
+  private feel(d: number, eye: THREE.Vector3, w: GuardWorld) {
+    const f = this.face, s = this.st, t = this.clock, dt = Math.min(0.1, Math.max(0, t - this.felt)), h = s.hands;
+    this.felt = t;
+    if (d > 13) { f.set(0, 0, 0, 0); s.look = s.nod = 0; return; }
+    if (t > this.blink + 0.2) this.blink = t + (Math.random() < 0.12 ? 0.1 : 1.6 + Math.random() * 4.2);
+    const b = t - this.blink, shut = b < 0 ? 0 : b < 0.06 ? b / 0.06 : Math.max(0, 1 - (b - 0.06) / 0.13);
+    f.x = Math.max(shut, this.sick > 3 ? 0.4 : this.mood === 'combat' || this.mood === 'suspect' ? 0.16 : 0);
+    // the voice moves the lips; words that nobody recorded move them just the same
+    const loud = this.saying > 0 ? Math.max(w.murmur(), Math.max(0, 0.42 + 0.5 * Math.sin(t * 29) * Math.sin(t * 7.3 + 1)) * (Math.sin(t * 2.9) > -0.8 ? 0.7 : 0)) : this.mood === 'panic' ? 0.35 + 0.2 * Math.sin(t * 11) : 0;
+    f.y += (Math.min(0.8, loud) - f.y) * Math.min(1, dt * 24);
+    // where the player's eyes are, seen from this head: first by the body, then by the head as it is turned now
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = 1 / this.rig.root.scale.x, x = (eye.x - this.pos.x) * k, z = (eye.z - this.pos.z) * k, o = this.rig.at.head;
+    at_.set(x * c - z * n - o.x, (eye.y - this.pos.y) * k - o.y - 0.09, x * n + z * c - o.z);
+    const side = Math.atan2(at_.x, at_.z), up = Math.atan2(at_.y, Math.hypot(at_.x, at_.z)), busy = h ? Math.max(h.read, h.work, h.phone, h.throat, h.dance) : 0;
+    if ((this.glance -= dt) <= 0) {
+      this.seeks = this.chat !== null ? Math.random() < 0.88 : this.mood !== 'patrol' ? this.mood !== 'dead' && this.sees : d < 5 && Math.abs(side) < 1.3 && busy < 0.5 && Math.random() < 0.4;
+      this.glance = this.seeks ? 1.2 + Math.random() * 2.6 : 0.4 + Math.random() * 1.8;
+      this.idle.set((Math.random() - 0.5) * 0.36, (Math.random() - 0.5) * 0.16 - 0.02);
+    }
+    const on = this.seeks && Math.abs(side) < 1.35, turned = on && s.aim < 0.5 && busy < 0.5 ? 1 : 0, r = Math.min(1, dt * 4);
+    s.look = (s.look ?? 0) + (Math.max(-0.7, Math.min(0.7, side * 0.8)) * turned - (s.look ?? 0)) * r;
+    s.nod = (s.nod ?? 0) + (Math.max(-0.3, Math.min(0.3, up * 0.6)) * turned - (s.nod ?? 0)) * r;
+    let gx = this.idle.x, gy = this.idle.y;
+    if (on) { at_.applyQuaternion(gaze_.copy(this.rig.rot.head).invert()); gx = Math.atan2(at_.x, at_.z); gy = Math.atan2(at_.y, Math.hypot(at_.x, at_.z)); }
+    const q = Math.min(1, dt * 22);
+    f.z += (Math.max(-0.3, Math.min(0.3, gx)) - f.z) * q;
+    f.w += (Math.max(-0.2, Math.min(0.18, gy)) - f.w) * q;
+  }
   /** Before every picture: poses and draws only who can be seen, or whose shadow can. */
   show(eye: THREE.Vector3, shades: boolean, tick: number, w: GuardWorld) {
     if (this.hidden) return;
@@ -294,6 +333,7 @@ export class Guard {
     if (!root.visible) { this.lost = true; return; }
     // light of the place, wherever it may have changed
     if (this.lit.distanceToSquared(this.pos) > 0.02 || (tick + this.n) % 20 === 0) { this.lit.copy(this.pos); w.level.probe(at_.copy(this.pos).setY(this.pos.y + 1.1), this.probe); }
+    if (k > 0) this.feel(d, eye, w);
     if (this.lost || (tick + this.n) % (d < 16 ? 1 : d < 36 ? 2 : 3) === 0) this.pose();
     this.lost = false;
   }
@@ -412,6 +452,7 @@ export class Guard {
     if (this.mood === 'dead') return;
     this.pose();
     this.mood = 'dead';
+    this.face.set(fate === 'ko' ? 1 : 0.78, 0.3, 0, 0.1);
     this.fate = fate;
     this.path = [];
     this.world_ = w.level;
@@ -788,6 +829,7 @@ export class Guard {
     this.blind = Math.max(0, this.blind - dt);
     this.dry -= dt;
     this.saying -= dt;
+    this.clock += dt;
     if (this.chat !== null && this.mood === 'patrol') {
       const h = s.hands;
       if (h) for (const k in h) { const a = k as keyof Hands; h[a] += ((a === 'talk' && this.saying > 0 ? 1 : a === 'sit' ? h.sit && this.stop.act === 'sit' ? 1 : 0 : 0) - h[a]) * Math.min(1, dt * 5); }

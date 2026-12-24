@@ -184,7 +184,7 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
         own = len(V)
         if hasattr(model, 'extra'):  # parts too thin to sculpt come as plain meshes
             for Ve, Te in model.extra(): T = np.concatenate([T, (Te + len(V)).astype(np.uint32)]); V = np.concatenate([V, Ve.astype(F)])
-        plain = np.arange(len(V)) >= own; N = np.zeros_like(V)
+        count = len(V); plain = np.arange(count) >= own; N = np.zeros_like(V)
         for k in (0, 1):
             if (plain == k).any(): N[plain == k] = _par(pool, _wrapn, V[plain == k], k if hasattr(model, 'extra') else None)
         # a model can ask for more texture where people look
@@ -199,8 +199,10 @@ def build(model, lo, hi, voxel, tris, tex, out, bones=None):
     prims = dict(POSITION=V, NORMAL=N, TEXCOORD_0=UV)
     if bones is not None:
         J, W = model.weights(V)
+        # eyes are told from the skin around them by having the same joint four times
+        if getattr(model, '_ne', 0): e = vm >= count - model._ne; J[e] = list(bones).index('head'); W[e] = (1, 0, 0, 0)
         prims['JOINTS_0'] = J.astype(np.uint8); prims['WEIGHTS_0'] = W.astype(F)
-    glb(out, prims, T, maps, bones)
+    glb(out, prims, T, maps, bones, model.traits() if hasattr(model, 'traits') else None)
     print(out, os.path.getsize(out) // 1024, 'KB')
 
 def _wrapn(a): _only(a[1]); n = _normals(a[0]); _only(None); return n
@@ -258,7 +260,7 @@ def _texture(pool, V, N, T, UV, S, plain=None):
     return dict(color=img(srgb), normal=img(tn * 0.5 + 0.5), orm=img(np.stack([ao, rough, mask], -1)))
 
 # ------------------------------------------------------------------ glb writer
-def glb(path, prims, idx, maps, bones=None):
+def glb(path, prims, idx, maps, bones=None, traits=None):
     from PIL import Image
     buf = bytearray(); views, acc = [], []
     def view(b, target=None):
@@ -284,6 +286,7 @@ def glb(path, prims, idx, maps, bones=None):
                              metallicRoughnessTexture=dict(index=tex['orm'])), normalTexture=dict(index=tex['normal']),
                              occlusionTexture=dict(index=tex['orm']))],
              meshes=[dict(primitives=[dict(attributes=attr, indices=ind, material=0)])], nodes=[dict(mesh=0, name='mesh')])
+    if traits: g['nodes'][0]['extras'] = traits
     if bones:
         order = list(bones)
         ibm = np.zeros((len(order), 16), F)

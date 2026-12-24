@@ -96,16 +96,19 @@ class Folk:
             c = L(zc, y); w = np.maximum(L(xs, y), .004); dz = Z - c; front = dz >= 0; a = np.where(front, L(zf, y) - c, c - L(zb, y)); a = np.maximum(a, .004); p = np.where(front, L(pf, y), 2.05); u, v_ = X / w, np.abs(dz) / a; r = np.hypot(X, dz) + 1e-6; rho = (u ** p + v_ ** p + 1e-9) ** (1 / p); return r, r / rho
         r, R = radius(Y); e = .004; s = (radius(Y + e)[1] - radius(Y - e)[1]) / (2 * e); d = (r - R) / np.sqrt(1 + np.minimum(s * s, 9)); return d
     def eyes(self): return np.array([.0312, 1.7000, .0674]), .0125
+    def traits(self):
+        """What the game needs to move the lids and the lips (FACE in src/ops/surface.ts)."""
+        f = self.fem; return dict(lid=[.0135 * self.eye, (.0054 if f else .0047) * self.open_, (.0050 if f else .0047) * (.85 + .15 * self.open_), .0013 + .0012 * self.slant + (.0006 if f else 0)], lip=[.0255 * self.mouth * (.94 if f else 1.), .0028 * self.smile])
     def flesh(self, m): return ell(m, (.0186, 1.6990, .0724), (.0042, .0028, .0044))
     def globe(self, m):
         """The eyeball with the bulge of the cornea, and a little flesh in the inner corner."""
         c, r = self.eyes(); return np.minimum(np.minimum(np.linalg.norm(m - c, axis=1) - r, self.flesh(m)), np.linalg.norm(m - c - v(-.0006, -.0004, .0052), axis=1) - .0080)
     def lids(self, X, Y):
         """Upper and lower edge of the eye at a place across it, and how far across that is."""
-        f = self.fem; a = .0135 * self.eye; t = (X - .0296) / a; hu, hl = (.0054 if f else .0047) * self.open_, (.0050 if f else .0047) * (.85 + .15 * self.open_); tilt = (.0013 + .0012 * self.slant + (.0006 if f else 0)) * t
+        a, hu, hl, k = self.traits()['lid']; t = (X - .0296) / a; tilt = k * t
         return 1.7000 + tilt + hu * (1 - np.clip(np.abs(t + .12), 0, 1) ** 2.3) ** .75, 1.7000 + tilt - hl * (1 - np.clip(np.abs(t - .10), 0, 1) ** 2.2) ** .85, t
     def lipline(self, X):
-        a = .0255 * self.mouth * (.94 if self.fem else 1.); t = np.clip(X / a, 0, 1.4); ym = 1.6368 + .0006 * np.cos(np.pi * np.clip(t, 0, 1)) + .0028 * self.smile * t ** 2 - .0004; hu, hl = .0118 * self.lips, .0134 * self.lips
+        a, up = self.traits()['lip']; t = np.clip(X / a, 0, 1.4); ym = 1.6364 + .0006 * np.cos(np.pi * np.clip(t, 0, 1)) + up * t ** 2; hu, hl = .0118 * self.lips, .0134 * self.lips
         body = np.clip(1 - np.clip(t, 0, 1) ** 2.4, 0, 1); yu = ym + hu * body ** .8 * (1 - .13 * g1(X, 0, .0030) + .05 * g1(X, .0062, .0035)); yl = ym - hl * np.clip(1 - np.clip(t, 0, 1) ** 2.1, 0, 1) ** .75; return ym, yu, yl, t
     def head(self, P, M, add):
         x, y, z = P.T; near = y > 1.40; f = self.fem
@@ -183,7 +186,7 @@ class Folk:
         elif k == 'lenco':
             s = ell(P, (0, 1.7430, -.018), (.0880, .1040, .1090)); s += .0050 * np.sin((y + .55 * z + .35 * x) * 150 + 2.4 * noise(P * 16)) * sm(.02, -.01, s); s = smax(s, 1.7430 - .010 * sm(.06, .03, z) - .066 * sm(.02, -.09, z) - y, .005); kn = smin(smin(ell(P, (.016, 1.8130, .0600), (.040, .019, .024), rot(z=24)), ell(P, (-.024, 1.8210, .0540), (.036, .017, .021), rot(z=-34)), .006), ell(P, (.050, 1.8330, .0480), (.016, .030, .008), rot(z=-38)), .006) + .0035 * noise(P * 42); add(smin(s, kn, .007), HAT)
         elif k == 'palha':
-            r = np.hypot(x, z + .012); br = np.maximum(np.abs(y - 1.7560 - .10 * np.clip(r - .10, 0, 1) - 1.3 * x * x * (r > .1)) - .0035, r - .190); cr = np.maximum(np.maximum(np.hypot(x / .094, (z + .012) / .112) * .1 - .1, y - 1.8560 + 5.0 * x * x), 1.754 - y); cr = smax(cr, -np.maximum(np.maximum(np.hypot(x / .088, (z + .012) / .106) * .1 - .1, y - 1.849 + 5.0 * x * x), 1.74 - y), .003); w = .0012 * np.sin(np.arctan2(x, z + .012) * 90 + r * 400) ; add(smin(br, cr, .010) + w * .15, HAT); add(np.maximum(np.maximum(np.abs(np.hypot(x / .094, (z + .012) / .112) - 1.015) * .1 - .0022, np.abs(y - 1.7760) - .0125), -9 + 0 * x), STRAP)
+            r = np.hypot(x, z + .012); br = np.maximum(np.abs(y - 1.7560 - .10 * np.clip(r - .10, 0, 1) - 1.8 * x * x * np.clip(1 - (.1 / np.maximum(r, .1)) ** 2, 0, 1)) - .0035, r - .190); cr = np.maximum(np.maximum(np.hypot(x / .094, (z + .012) / .112) * .1 - .1, y - 1.8560 + 5.0 * x * x), 1.754 - y); cr = smax(cr, -np.maximum(np.maximum(np.hypot(x / .088, (z + .012) / .106) * .1 - .1, y - 1.849 + 5.0 * x * x), 1.74 - y), .003); w = .0012 * np.sin(np.arctan2(x, z + .012) * 90 + r * 400) ; add(smin(br, cr, .010) + w * .15, HAT); add(np.maximum(np.maximum(np.abs(np.hypot(x / .094, (z + .012) / .112) - 1.015) * .1 - .0022, np.abs(y - 1.7760) - .0125), -9 + 0 * x), STRAP)
 
     # ------------------------------------------------------------ body
     def limbs(self, P, M):

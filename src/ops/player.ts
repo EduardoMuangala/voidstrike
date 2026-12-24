@@ -117,6 +117,9 @@ export class Player {
   wading = 0;
   private tossV = 0;
   private fov = 86;
+  /** Somebody is being talked to, so the picture closes in on the two. */
+  talks = false;
+  private near = 0;
   private level: Level;
   private snd: Sound;
 
@@ -229,6 +232,12 @@ export class Player {
     this.pos.z += (p.z - this.pos.z) * k;
     this.yaw += Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * k;
     this.pitch += (0.12 - this.pitch) * k;
+  }
+  /** Turns the eyes gently to a place. */
+  regard(p: THREE.Vector3, dt: number) {
+    const x = p.x - this.eye.x, z = p.z - this.eye.z, yaw = Math.atan2(x, z), k = 1 - Math.exp(-dt * 6);
+    this.yaw += Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * k;
+    this.pitch += (Math.max(-0.7, Math.min(0.7, Math.atan2(this.eye.y - p.y, Math.hypot(x, z)))) - this.pitch) * k;
   }
 
   reload() {
@@ -380,7 +389,7 @@ export class Player {
     this.rig.root.visible = !tube && (this.stow < 0.985 || this.free || !!this.reach || !!this.seat || this.tossV > 0.02);
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
-    const z = this.magnification, wide = this.taste.fov + this.run * 4, narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
+    const z = this.magnification, close = (this.near += ((this.talks ? 1 : 0) - this.near) * (1 - Math.exp(-dt * 3.2))), wide = (this.taste.fov + this.run * 4) * (1 - 0.42 * close), narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
     const want = wide + (narrow - wide) * a;
     this.fov = tube || Math.abs(this.fov - want) > 25 ? want : damp(this.fov, want, 22, dt);
     const fov = this.fov + (tube ? 0 : Math.min(1.2, this.jar) * 2.6);

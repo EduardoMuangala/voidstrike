@@ -190,10 +190,13 @@ export class Story {
 
   // ---- talks
   private guard(id: string) { return this.s.guards.find((g) => g.id === id && g.alive && !g.hidden); }
+  /** For a moment the player's eyes go to whoever he talks to. After that they are his own again. */
+  private turning = 0;
   talk(t: Talk) {
     const g = this.guard(t.who);
     if (!g) return;
     this.s.player.vel.set(0, 0, 0);
+    this.turning = 0.8;
     const first = typeof t.start === 'string' ? t.start : t.start(this.m);
     this.met.add('=' + t.who);
     // what was called out a moment ago is not said twice
@@ -337,8 +340,9 @@ export class Story {
 
   update(dt: number) {
     const { m, s } = this, p = s.player, j = this.job;
+    p.talks = !!this.now && !p.seat;
     this.hail(dt);
-    if (this.now) { const g = this.guard(this.now.t.who); if (!s.riddle.open || !g || !g.calm || m.hot > 0) { if (s.riddle.open) s.riddle.close(); this.hush(); } }
+    if (this.now) { const g = this.guard(this.now.t.who); if (g && this.turning > 0) { this.turning -= dt; const h = g.head; p.regard(h.setY(h.y - 0.13), dt); } if (!s.riddle.open || !g || !g.calm || m.hot > 0) { if (s.riddle.open) s.riddle.close(); this.hush(); } }
     // ---- whoever has something to say stops when the player walks up
     else if (m.hot <= 0 && !p.seat && !(j?.hand && j.d.kind === 'haul')) for (const t of m.def.talks ?? []) {
       const g = this.guard(t.who);

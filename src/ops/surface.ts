@@ -187,18 +187,53 @@ export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMap
   return m;
 }
 
+/**
+ * A face that lives: lids, eyes and jaw are moved where the sculpt says they are (`traits` in tools/forge/folk.py), before the bones move everything.
+ * uFace: lids shut, mouth open, eyes to the side and up. uLid: half width of an eye, its height above and below the middle, its slant. uLip: half width of the mouth, its smile.
+ * All four weights of an eye go to the head, and that is how its corners are known from those of the skin.
+ */
+export const FACE = `
+  vGap = vec2( 0. );
+  if ( position.y > 1.55 && uFace != vec4( 0. ) ) {
+    float sd = position.x < 0. ? -1. : 1.; vec3 m = vec3( position.x * sd, position.yz ), e = m - vec3( .0312, 1.7000, .0674 );
+    if ( skinIndex.x == skinIndex.y ) {
+      // the flesh in the inner corner stays where it is
+      vec2 a = vec2( uFace.z * sd, uFace.w ) * smoothstep( .0180, .0225, m.x ), c = cos( a ), n = sin( a ); e.xz = vec2( e.x * c.x + e.z * n.x, e.z * c.x - e.x * n.x ); e.yz = vec2( e.y * c.y + e.z * n.y, e.z * c.y - e.y * n.y );
+      transformed = vec3( ( e.x + .0312 ) * sd, e.yz + vec2( 1.7000, .0674 ) );
+    } else if ( uFace.x > 0. && e.z > -.004 && dot( e, e ) < .00050 ) {
+      float t = ( m.x - .0296 ) / uLid.x, mid = 1.7 + uLid.w * t, u = mid + uLid.y * pow( max( 0., 1. - pow( min( abs( t + .12 ), 1. ), 2.3 ) ), .75 ), l = mid - uLid.z * pow( max( 0., 1. - pow( min( abs( t - .10 ), 1. ), 2.2 ) ), .85 );
+      float h = ( u - l ) * uFace.x, r = dot( e.yz, e.yz ); e.y += m.y * 2. > u + l ? -.93 * h * ( 1. - smoothstep( .0004, .0090, m.y - u ) ) : .13 * h * ( 1. - smoothstep( .0004, .0060, l - m.y ) );
+      transformed = vec3( position.x, e.y + 1.7000, .0674 + sqrt( max( r - e.y * e.y, e.z * e.z * .3 ) ) );
+    } else if ( m.y < 1.660 && uFace.y > 0. ) {
+      float t = m.x / uLip.x, ym = 1.6364 + .0006 * cos( 3.1416 * min( t, 1. ) ) + uLip.y * t * t, inn = 1. - smoothstep( .66, 1.04, t ), low = step( .045, m.z ) * ( 1. - smoothstep( ym - .0008, ym + .0004, m.y ) );
+      float d = mix( 1. - smoothstep( ym - .018, ym + .012, m.y ), low, inn ) * smoothstep( 1.556, 1.600, m.y ) * smoothstep( -.02, .045, m.z ) * uFace.y;
+      transformed.yz -= vec2( .0085, .0032 ) * d; vGap = vec2( low, inn );
+    }
+  }`;
+/** Between the lips it is dark, and the upper teeth show when the mouth is wide open. */
+export const MOUTH = `
+  if ( uFace.y > .02 && vGap.y > .01 ) {
+    float g = smoothstep( .10, .40, vGap.x * ( 1. - vGap.x ) * 4. ) * min( 1., uFace.y * 2.6 ) * smoothstep( .0, .5, vGap.y );
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( .022, .007, .006 ), vec3( .27, .24, .20 ), smoothstep( .06, .12, vGap.x ) * ( 1. - smoothstep( .20, .32, vGap.x ) ) * smoothstep( .25, .55, uFace.y ) * smoothstep( .45, .95, vGap.y ) ), g ); orm.g = mix( orm.g, 1., g );
+  }`;
+
 /** People and weapons: lit by the baked probe grid instead of a lightmap. */
-export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean }) {
+export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean; /** People with lids and lips that move, see FACE. */ face?: { now: { value: THREE.Vector4 }; lid: number[]; lip: number[] } }) {
   const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
   m.onBeforeCompile = (s) => {
     base(s, 0.30, `uniform vec3 uProbe[ 6 ];${o.tint ? ' uniform vec3 uTint[ 2 ];' : ''}${o.weave ? ' uniform sampler2D uWeave;' : ''}`);
     s.uniforms.uProbe = o.probe;
     if (o.tint) s.uniforms.uTint = o.tint;
     if (o.weave) s.uniforms.uWeave = { value: o.weave };
+    if (o.face) {
+      Object.assign(s.uniforms, { uFace: o.face.now, uLid: { value: new THREE.Vector4(...o.face.lid) }, uLip: { value: new THREE.Vector2(...o.face.lip) } });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFace, uLid; uniform vec2 uLip; varying vec2 vGap;').replace('#include <begin_vertex>', '#include <begin_vertex>' + FACE);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFace; varying vec2 vGap;');
+    }
     s.fragmentShader = s.fragmentShader
       // the sensor lifts dark kit out of the murk
       .replace('#include <map_fragment>', `vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>\n${o.tint ? 'diffuseColor.rgb *= orm.b > .75 ? uTint[ 0 ] : orm.b > .25 ? uTint[ 1 ] : vec3( 1. );' : ''}
-        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}`)
+        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}${o.face ? MOUTH : ''}`)
       .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment))
       // cloth uses the metal channel to say which parts take the uniform's colour
       .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
@@ -210,7 +245,7 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
       'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
   };
-  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false].join();
+  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face].join();
   return m;
 }
 /** Things that stand still: the light around each one travels with it, so all of a kind share one draw. */

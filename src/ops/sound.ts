@@ -419,6 +419,17 @@ export class Sound {
     for (const r of this.reels.values()) for (const w of who) { const q = r.at[`${w}|${text}`]; if (q) return q[3] ?? text; }
     return text;
   }
+  /** Listens to whoever speaks in the room, so that the lips can follow. */
+  private near: AnalyserNode | null = null;
+  private wave = new Float32Array(256);
+  /** How loud that voice is at this moment, 0 to 1. */
+  murmur() {
+    if (!this.near) return 0;
+    this.near.getFloatTimeDomainData(this.wave);
+    let s = 0;
+    for (const v of this.wave) s += v * v;
+    return Math.min(1, Math.sqrt(s / this.wave.length) * 5);
+  }
   /** Lines that were heard lately. */
   private ready = new Map<string, AudioBuffer>();
   /**
@@ -431,7 +442,7 @@ export class Sound {
       if (!q) continue;
       const a = this.ac, is: [number, string] = [q[2], q[3] ?? text];
       if (!a || !q[1]) return is;
-      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); src.start(); }, had = this.ready.get(key);
+      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); if (!o.radio) src.connect((this.near ??= new AnalyserNode(a, { fftSize: 256 }))); src.start(); }, had = this.ready.get(key);
       if (had) play(had);
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
       return is;

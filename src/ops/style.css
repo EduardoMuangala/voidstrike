@@ -221,6 +221,10 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .plan .goal { --c: #ffd23f; } .plan .way { --c: #4db2ff; } .mark.way i { background: #4db2ff; } .mark.way span { color: #bfe2ff; } .mark.off i { rotate: 0deg; border-radius: 50%; } .mark.off span { opacity: .85; }
 
 /* a decision, and what speaks for each way */
+/* a talk lies low and wide, so that the face above it can be seen */
+.riddle.chat .lock:not(.choice) { width: min(1040px, 92vw); padding: 15px 20px 17px; border-radius: 30px; } .riddle.chat .lock:not(.choice) h2 { justify-content: start; gap: 12px; min-height: 30px; padding: 0 330px 0 6px; } .riddle.chat .lock:not(.choice) .about { margin: 5px 6px 12px; }
+.riddle.chat .lock:not(.choice) .help { position: absolute; top: 15px; right: 20px; margin: 0; font-size: 13px; } .riddle.chat .lock:not(.choice) .help kbd { min-width: 26px; height: 26px; font-size: 13px; }
+@media (min-width: 860px) { .riddle.chat .lock:not(.choice) .words:has(li:nth-child(3)) { grid-template-columns: 1fr 1fr; } }
 .riddle.chat .choice { width: min(900px, 92vw); } .riddle.chat .choice h2 { font-size: 24px; color: #fff; } .riddle.chat .choice .words { gap: 9px; } .riddle.chat .choice .words li { padding: 11px 20px 12px 12px; border-radius: 28px; } .riddle.chat .choice .words kbd { min-width: 38px; height: 38px; font-size: 17px; } .riddle.chat .choice .words span { font-weight: 700; font-size: 17px; } .riddle.chat .choice .words small { display: block; font-weight: 400; font-size: 14.5px; line-height: 1.4; color: #c5cec7; margin-top: 1px; } .riddle.chat .choice .words em { max-width: 17ch; text-wrap: balance; }
 .osd.tight { color: #ff8468; opacity: 1; } .kept { position: absolute; right: 5%; top: calc(5.2% + 4.3em); font-size: .92em; color: #8ce3a4; opacity: 0; transition: opacity .3s; text-shadow: 0 0 2px #000, 1px 1px 0 #000a; } .kept.on { opacity: 1; }
 /* while there is something to decide, nothing else is on the screen */

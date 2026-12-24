@@ -96,18 +96,18 @@ const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean } = {}) {
-  const m = ((src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh).material as THREE.MeshStandardMaterial).clone();
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4 } = {}) {
+  const own = src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh, m = (own.material as THREE.MeshStandardMaterial).clone(), { lid, lip } = own.userData as { lid?: number[]; lip?: number[] };
   // gun metal reads the third channel as real metalness, people as a tint mask
   m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift });
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
 }
 /** Materials outlive a round, so starting again builds nothing the graphics card has to wait for. */
 type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; tint: THREE.Color[] };
 let hands: Kit, sharp: THREE.Texture[] = [];
 /** Everybody the chosen place needs. */
-interface Actor { who: Person; src: GLTF; probe: THREE.Vector3[]; skin: THREE.Material; tint: THREE.Color[]; gun: { src: GLTF; mat: THREE.MeshStandardMaterial }[] }
+interface Actor { who: Person; src: GLTF; probe: THREE.Vector3[]; face: THREE.Vector4; skin: THREE.Material; tint: THREE.Color[]; gun: { src: GLTF; mat: THREE.MeshStandardMaterial }[] }
 let cast: Actor[] = [];
 /** The guns only the player has. */
 const rack: Partial<Record<GunId, { src: GLTF; mat: THREE.MeshStandardMaterial }>> = {};
@@ -208,6 +208,7 @@ function reset() {
     const set = [lods.attach(man, who.model), ...parts.map((p, k) => lods.attach(p, k ? 'mag' : who.gun === 'ak' ? 'ak' : who.gun ? 'pistol' : 'carbine'))];
     g.detail = (d) => { for (const f of set) f(d); };
     g.probe = a.probe;
+    g.face = a.face.set(0, 0, 0, 0);
     g.voice = who.voice;
     if (who.safe) g.safe = who.safe;
     if (def) g.exit = def.flee;
@@ -391,6 +392,7 @@ function lightAt(p: THREE.Vector3) { level.probe(p, box); return amb(box); }
 
 const world: GuardWorld = {
   get level() { return level; }, eye: new THREE.Vector3(), alive: true, bare: false, visible: 0.5, acuity: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
+  murmur: () => snd.murmur(),
   hazy: (a, b) => throws.blocks(a, b),
   grave: (g) => (mission ? mission.grave(g) : true),
   veil: (a, b) => level.flora?.veil(a, b) ?? 1,
@@ -934,9 +936,9 @@ async function visit(m: MissionDef | null) {
   if (ak && !rack.ak) rack.ak = { src: ak, mat: material(ak, hands.probe, { metal: true }) };
   for (const a of cast) for (const x of [a.skin, ...a.gun.map((g) => g.mat)]) x.dispose();
   cast = folk.map((who) => {
-    const src = people[kinds.indexOf(who.model)], probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)], old = who.model === 'guard';
+    const src = people[kinds.indexOf(who.model)], probe = cube(), face = new THREE.Vector4(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)], old = who.model === 'guard';
     const guns = who.role === 'civil' || who.role === 'target' ? [] : who.gun === 'ak' ? [ak!] : who.gun === 'pistola' ? [arms_[0]] : [models.gun, models.mag];
-    return { who, src, probe, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
+    return { who, src, probe, face, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false, face }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
   });
   heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }

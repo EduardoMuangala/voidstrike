@@ -137,6 +137,8 @@ export interface Stance {
   jab?: number;
   /** Barely on his feet. */
   daze?: number;
+  /** The head alone, turned to the side and lifted, in radians. */
+  look?: number; nod?: number;
 }
 export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number; talk: number; work: number; dance: number; sit: number; cross: number; carry: number }
 export type Act = keyof Hands;
@@ -195,9 +197,10 @@ export class Body {
     r.place('chest');
     r.rot.chest.setFromEuler(E(0.05 + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.03, -turn + s.yaw - Math.sin(ph) * 0.09 * mv - Math.sin(bt * 0.5) * 0.16 * dn, s.flinch * 0.12 - sway * 0.07, 'YXZ'));
     r.place('neck');
-    r.rot.neck.setFromEuler(E(0.12 * s.aim + s.pitch * 0.8, s.yaw - turn * 0.3, -0.06 * s.aim, 'YXZ'));
+    const look = s.look ?? 0, nod = s.nod ?? 0;
+    r.rot.neck.setFromEuler(E(0.12 * s.aim + s.pitch * 0.8 - nod * 0.4, s.yaw - turn * 0.3 + look * 0.45, -0.06 * s.aim, 'YXZ'));
     r.place('head');
-    r.rot.head.setFromEuler(E(0.10 * s.aim + s.pitch - 0.02 + s.reload * 0.3 - s.held * 0.35 + dip * 0.10 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 + h.work * 0.34 + h.talk * 0.05 * Math.sin(this.t * 2.3) : 0), s.yaw + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
+    r.rot.head.setFromEuler(E(0.10 * s.aim + s.pitch - nod - 0.02 + s.reload * 0.3 - s.held * 0.35 + dip * 0.10 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 + h.work * 0.34 + h.talk * 0.05 * Math.sin(this.t * 2.3) : 0), s.yaw + look + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
 
     // weapon: low ready -> shouldered
     const c = r.at.chest, cq = R().setFromEuler(E(0, s.yaw, 0));

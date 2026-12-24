@@ -10,8 +10,8 @@ const POSE = {
   dario: { yaw: 24, turn: -10, tilt: 2, nod: -2, key: [1.5, 1.1, 1.6], map: 'ilha', warm: 0xffd2a0, rim: 0xff8f5a, y: 1.645, at: .3 },
   duarte: { yaw: -22, turn: 12, tilt: -1, nod: 1, key: [-1.4, 1.2, 1.6], map: 'porto', at: .35, power: 28, warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.645 },
   vip: { yaw: 26, turn: -14, tilt: 0, nod: 0, key: [1.5, 1.3, 1.5], map: 'leba', at: .62, power: 30, warm: 0xffe2bd, rim: 0xffc98a, y: 1.645 },
-  varela: { yaw: -26, turn: 12, tilt: 1, nod: 2, key: [-1.6, 1.0, 1.5], map: 'ilha', warm: 0xe8f0ff, rim: 0x7fb4ff, y: 1.645, at: .75, power: 40 },
-  baltazar: { yaw: 22, turn: -8, tilt: -2, nod: 0, key: [1.4, 0.7, 1.7], map: 'maiombe', warm: 0xfff2d8, rim: 0xc8ffb0, y: 1.665, at: .5, power: 40 },
+  varela: { yaw: -26, turn: 12, tilt: 1, nod: 2, key: [-1.6, 1.0, 1.5], map: 'leba', warm: 0xfff4e6, rim: 0x9cc8ff, y: 1.645, at: .2, power: 36 },
+  baltazar: { yaw: 22, turn: -8, tilt: -2, nod: 0, key: [1.4, 0.7, 1.7], map: 'maiombe', warm: 0xfff2d8, rim: 0xf0f4dc, y: 1.665, at: .5, power: 40 },
 };
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(POSE), W = 720, H = 900;
 const page = (n) => { const q = POSE[n] ?? { yaw: 20, turn: -8, tilt: 0, nod: 0, key: [1.4, 1.1, 1.6], map: 'porto', warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.60 }; return `<!doctype html><body style="margin:0;background:#222"><canvas id="c" width="${W}" height="${H}" style="display:block"></canvas>
