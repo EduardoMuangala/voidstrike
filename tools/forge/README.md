@@ -10,6 +10,8 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `props.py <nome> <saida.glb>` | objetos: carros, comboio, lancha, bois, portas, copos… (`all` com `%` no nome faz todos) |
 | `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.json`). Correr sempre depois de refazer uma pessoa ou arma, senão aparecem rasgadas |
 | `leaves.py <pasta>` | folhas para as plantas |
+| `logo.py <pasta>` | o nome do jogo desenhado (`logo.ts`, para `src/ops/`) e o sinal da máscara. *Mukixi* é a máscara dos Cokwe, em Angola, e quem a veste |
+| `capa.py mesh <m.npz>` e depois `capa.py <m.npz> <saida.png> [largura] [amostras]` | a imagem da página de entrada: a máscara no meio das cópias |
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
 | `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
 | `node lines.mjs > falas.json` e `voices.py falas.json <pasta do modelo> <pasta> [grupos]` | todas as falas do jogo, a partir dos textos em `src/ops/missions.ts`, já como saem de um rádio |

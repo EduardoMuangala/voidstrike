@@ -80,7 +80,7 @@ export class Riddle {
       if (p.purse) el('purse', h, 'i').textContent = p.purse;
       el('about', L, 'p').textContent = p.plan ? p.about : `«${p.about}»`;
       const ol = el('words', L, 'ol');
-      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); t.textContent = r.text; if (r.note) el('', t, 'small').textContent = r.note; if (r.tag) el('', li, 'em').textContent = r.tag; });
+      p.replies.forEach((r, i) => { const li = el(r.off ? 'off' : '', ol, 'li'); el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); t.textContent = r.text; if (r.note) el('', t, 'small').textContent = r.note; if (r.tag) el('', li, 'em').textContent = r.tag.replace(/(\d) (?=\d{3})/g, '$1\u00a0').replace(/ Kz/g, '\u00a0Kz'); });
       el('help', L, 'p').innerHTML = `<kbd>1</kbd>–<kbd>${p.replies.length}</kbd> ${p.plan ? 'escolher <kbd>X</kbd> decidir depois' : 'responder <kbd>X</kbd> ir embora'}`;
       return;
     }
