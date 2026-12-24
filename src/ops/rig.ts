@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { Digits, HAND, HOLDS, PISTOL_L, type Clasp, type Hold, type Side } from './hands';
 import type { Level } from './level';
+
+export type { Clasp, Side };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
@@ -11,21 +14,11 @@ const T = (x = 0, y = 0, z = 0) => ringV[(iv = (iv + 1) & 511)].set(x, y, z);
 const C = (v: THREE.Vector3) => ringV[(iv = (iv + 1) & 511)].copy(v);
 const R = () => ringQ[(iq = (iq + 1) & 63)].identity();
 const E = (x: number, y: number, z: number, o: THREE.EulerOrder = 'XYZ') => euler.set(x, y, z, o);
-export type Side = 'L' | 'R';
-
-/** Canonical hand frame shared with tools/forge/people.py. */
-const FORE = V(0.177, -0.18, 0.027).normalize();
-const THUMB = V(0, 0, 1).addScaledVector(FORE, -FORE.z).normalize();
-const BACK = V().crossVectors(FORE, THUMB).negate();
-const HAND = {
-  L: { f: FORE.clone(), t: THUMB.clone(), b: BACK.clone(), c: [0.088, 0, -0.038] },
-  R: { f: FORE.clone().setX(-FORE.x), t: THUMB.clone().setX(-THUMB.x), b: BACK.clone().setX(-BACK.x), c: [0.09, 0, -0.034] },
-};
 /** Where each hand holds the carbine, in weapon space (muzzle +Z). */
 const tilt = (17 * Math.PI) / 180, wrap = 0.42;
 const GR = V(0, Math.cos(tilt), Math.sin(tilt));
 const GF = V(0, -Math.sin(tilt), Math.cos(tilt)).applyAxisAngle(GR, wrap);
-export const GRIP = {
+export const GRIP: Record<Side, Clasp> = {
   R: { p: V(0, -0.046, -0.034), f: GF, t: GR },
   L: { p: V(0, 0.040, 0.262), f: V(-0.88, -0.47, 0).normalize(), t: V(0, 0, 1) },
 };
@@ -54,7 +47,8 @@ export class Rig {
   constructor(scene: THREE.Object3D) {
     this.root.add(scene);
     scene.traverse((o) => {
-      if (!(o as THREE.Bone).isBone) return;
+      // fingers look after themselves, see hands.ts
+      if (!(o as THREE.Bone).isBone || o.name.startsWith('f_')) return;
       this.bones[o.name] = o as THREE.Bone;
       this.order.push(o.name);
       const p = o.parent && this.rest[o.parent.name];
@@ -95,15 +89,19 @@ export class Rig {
     this.rot[bone].setFromUnitVectors(from, C(want).normalize()).multiply(base);
   }
 
-  hand(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, off?: THREE.Vector3, blend = 1, g = GRIP[s]) {
-    const h = HAND[s];
+  /** Where the wrist is and how the hand is turned when it holds a thing that is at wp and turned by wq. */
+  clasp(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, g: Clasp, off?: THREE.Vector3): [THREE.Vector3, THREE.Quaternion] {
+    const h = HAND[s], c = g.c ?? h.c;
     const f = C(g.f).applyQuaternion(wq), t = C(g.t).applyQuaternion(wq);
     const q = R().setFromRotationMatrix(basis(f, t, ringM[(im = (im + 1) & 7)]).multiply(handRest[s]));
     const p = C(g.p).applyQuaternion(wq).add(wp);
     if (off) p.add(off);
-    const w = p.sub(T().addScaledVector(h.f, h.c[0]).addScaledVector(h.t, h.c[1]).addScaledVector(h.b, h.c[2]).applyQuaternion(q));
-    const sg = s === 'L' ? 1 : -1;
-    this.limb('arm' + s, 'fore' + s, 'hand' + s, w, T(sg * 0.75, -0.9, -0.25));
+    const w = p.sub(T().addScaledVector(h.f, c[0]).addScaledVector(h.t, c[1]).addScaledVector(h.b, c[2]).applyQuaternion(q));
+    return [w, q];
+  }
+  /** Turns the hand, and the forearm a part of the way with it. */
+  turn(s: Side, q: THREE.Quaternion, blend = 1) {
+    const h = HAND[s];
     // share the wrist's roll with the forearm
     const ax = C(h.f).applyQuaternion(this.rot['fore' + s]);
     const d = R().copy(q).multiply(R().copy(this.rot['fore' + s]).invert());
@@ -112,6 +110,11 @@ export class Rig {
     if (tw < -Math.PI) tw += 2 * Math.PI;
     this.rot['fore' + s].premultiply(R().setFromAxisAngle(ax, tw * 0.55 * blend));
     this.rot['hand' + s].copy(q);
+  }
+  hand(s: Side, wq: THREE.Quaternion, wp: THREE.Vector3, off?: THREE.Vector3, blend = 1, g: Clasp = GRIP[s]) {
+    const [w, q] = this.clasp(s, wq, wp, g, off), sg = s === 'L' ? 1 : -1;
+    this.limb('arm' + s, 'fore' + s, 'hand' + s, w, T(sg * 0.75, -0.9, -0.25));
+    this.turn(s, q, blend);
   }
 
   apply() {
@@ -144,8 +147,13 @@ export interface Hands { phone: number; drink: number; read: number; back: numbe
 export type Act = keyof Hands;
 export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat: 0, up: 0, talk: 0, work: 0, dance: 0, sit: 0, cross: 0, carry: 0 });
 
-/** Where the hands go on a pistol. */
-const SMALL = { p: V(0.006, -0.056, 0.004), f: V(-0.90, -0.30, 0.10).normalize(), t: V(0.05, 0.30, 0.95).normalize() };
+/** What people have in their hands, in the space of the thing itself: a glass stands on its bottom, a phone has its screen towards -X and its top at +Y, a board lies with its top away from the reader. */
+export type Thing = 'drink' | 'phone' | 'read';
+const TAKE: Record<Thing, { hold: Hold } & Partial<Record<Side, Clasp>>> = {
+  drink: { hold: HOLDS.glass, R: { p: V(0, 0.058, 0), f: V(0.8, 0, 0.6), t: V(0, 1, 0), c: [0.077, 0, -0.050] } },
+  phone: { hold: HOLDS.phone, L: { p: V(0, -0.012, 0), f: V(0, 0.5, 0.866), t: V(0, 0.866, -0.5), c: [0.070, 0, -0.025] } },
+  read: { hold: HOLDS.edge, L: { p: V(0.105, 0, -0.03), f: V(-1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] }, R: { p: V(-0.105, 0, -0.03), f: V(1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] } },
+};
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
 export class Body {
   /** Seconds of music, so that everybody dances to the same beat. */
@@ -158,7 +166,12 @@ export class Body {
   private v = new THREE.Vector2();
   private dir = new THREE.Vector2();
   rig: Rig;
-  constructor(rig: Rig) { this.rig = rig; }
+  /** Fingers, for those who have them, and what this person owns to hold in them. */
+  digits: Digits;
+  kit: Partial<Record<Thing, THREE.Object3D>> = {};
+  /** Is anybody close enough to see his hands? */
+  close = false;
+  constructor(rig: Rig) { this.rig = rig; this.digits = new Digits(rig.root); }
 
   /** Time passes and feet move on, seen or not. */
   tick(s: Stance, dt: number) {
@@ -217,7 +230,8 @@ export class Body {
       this.weapon.quaternion.copy(wq);
       r.hand('R', wq, p);
       const rl = Math.sin(Math.min(1, s.reload) * Math.PI);
-      r.hand('L', wq, p, rl > 0 ? T(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined, 1, H0 ? SMALL : undefined);
+      r.hand('L', wq, p, rl > 0 ? T(0.10, -0.24, -0.16).multiplyScalar(rl).applyQuaternion(wq) : undefined, 1, H0 ? PISTOL_L : undefined);
+      if (this.close && this.digits.any) { this.digits.set('R', HOLDS.gun, 0.4); this.digits.set('L', rl > 0.1 ? HOLDS.bar : H0 ? PISTOL_L.hold : HOLDS.fore, 0.4); }
     }
     if (h || (s.held > 0.01 && !small)) for (const sd of ['L', 'R'] as const) {
       const sg = sd === 'L' ? 1 : -1, H = r.at.head, hr = r.rot.head, C = r.at.chest, cr = r.rot.chest, tr = Math.sin(this.t * 23 + sg) * 0.012;
@@ -229,12 +243,22 @@ export class Body {
         at.lerp(T(x, y, z).applyQuaternion(q).add(o), e);
         pole.lerp(T(px, py, pz), e);
       };
+      let grasp: { q: THREE.Quaternion; e: number; hold: Hold; o: THREE.Object3D; g: Clasp; oq: THREE.Quaternion } | null = null, hold: Hold = HOLDS.easy;
+      // a thing that is really there: the arm goes where the hand has to be to hold it
+      const take = (what: Thing, k: number, x: number, y: number, z: number, oq: THREE.Quaternion, q: THREE.Quaternion, o: THREE.Vector3, px: number, py: number, pz: number) => {
+        const g = TAKE[what][sd], obj = this.kit[what];
+        if (k < 0.01 || !g) return;
+        const e = k * k * (3 - 2 * k), [w, hq] = r.clasp(sd, oq, T(x, y, z).applyQuaternion(q).add(o), g);
+        at.lerp(w, e);
+        pole.lerp(T(px, py, pz), e);
+        if (obj) { grasp = { q: hq, e, hold: TAKE[what].hold, o: obj, g, oq }; hold = TAKE[what].hold; }
+      };
       if (h) {
         const sip = THREE.MathUtils.smoothstep(Math.sin(this.t * 1.25), 0.25, 0.8);
         to(h.back, sg * 0.05, -0.30, -0.185, cr, C, sg, 0, -0.5);
-        to(h.read, sg * 0.115, -0.11 + 0.004 * br, 0.32, cr, C, sg * 0.7, -1, -0.1);
-        if (sd === 'L') to(h.phone, 0.105, 0.035, 0.035, hr, H, 0.9, -0.7, 0.35);
-        else to(h.drink, -0.10 + 0.075 * sip, -0.33 + 0.33 * sip, 0.27 - 0.09 * sip, hr, H, -0.9, -0.8, 0.1);
+        if (h.read > 0.01) take('read', h.read, 0, -0.115 + 0.004 * br, 0.315, R().copy(cr).multiply(R().setFromAxisAngle(X, -0.62)), cr, C, sg * 0.7, -1, -0.1);
+        if (h.phone > 0.01) take('phone', h.phone, 0.093, 0.052, 0.026, R().copy(hr).multiply(R().setFromEuler(E(-0.62, 0.10, -0.16, 'YXZ'))), hr, H, 0.9, -0.9, 0.15);
+        if (h.drink > 0.01) take('drink', h.drink, -0.13 + 0.125 * sip, -0.38 + 0.325 * sip, 0.27 - 0.115 * sip, R().copy(hr).multiply(R().setFromAxisAngle(X, -0.95 * sip)), hr, H, -0.9, -0.8, 0.1);
         to(h.up, sg * 0.21, 0.06 + tr, 0.16, hr, H, sg, -0.6, 0.1);
         to(h.throat, sg * 0.045, -0.095 + tr, 0.10, hr, H, sg * 0.8, -0.8, 0.2);
         to(h.sit, sg * 0.15, -0.40, 0.30, cr, C, sg, -0.4, -0.4);
@@ -253,7 +277,17 @@ export class Body {
       to(s.held, sg * 0.05, -0.085 + tr, 0.13, hr, H, sg * 0.8, -0.7, 0.3);
       r.limb('arm' + sd, 'fore' + sd, 'hand' + sd, at, pole);
       r.rot['hand' + sd].copy(r.rot['fore' + sd]);
+      const G = grasp as { q: THREE.Quaternion; e: number; o: THREE.Object3D; g: Clasp; oq: THREE.Quaternion } | null;
+      if (G) {
+        r.turn(sd, R().copy(r.rot['fore' + sd]).slerp(G.q, G.e), G.e);
+        // it stays in the hand, wherever the arm has got to
+        const hq = r.rot['hand' + sd], c = G.g.c!, F = HAND[sd];
+        G.o.quaternion.copy(hq).multiply(R().copy(G.q).invert()).multiply(G.oq);
+        G.o.position.copy(r.at['hand' + sd]).add(T().addScaledVector(F.f, c[0]).addScaledVector(F.t, c[1]).addScaledVector(F.b, c[2]).applyQuaternion(hq)).sub(T().copy(G.g.p).applyQuaternion(G.o.quaternion));
+      }
+      if (this.close && this.digits.any) this.digits.set(sd, G ? hold : h ? (h.up > 0.4 ? HOLDS.open : h.throat > 0.4 || h.carry > 0.4 ? HOLDS.hook : h.work > 0.4 ? HOLDS.glass : jab > 0.05 ? HOLDS.fist : h.talk > 0.4 ? (Math.sin(this.t * 2.1 + this.own * 9 + sg) > 0 ? HOLDS.open : HOLDS.easy) : HOLDS.easy) : HOLDS.fist, 0.25);
     }
+    for (const k in this.kit) { const o = this.kit[k as Thing]!; o.visible = this.close && !!h && h[k as Thing] > 0.3; }
 
     for (const sd of ['L', 'R'] as const) {
       const sg = sd === 'L' ? 1 : -1;

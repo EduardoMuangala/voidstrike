@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Goal, Mark } from './hud';
 import type { Level } from './level';
 import type { Action, Mission, Stage } from './mission';
+import type { Guard } from './guard';
+import { shape } from './kit';
 import { Trolley } from './porter';
 import { smallMaterial } from './surface';
 
@@ -99,7 +101,7 @@ export class Tableware {
   clear() { this.begin(); this.tray.visible = false; }
 }
 
-interface Table { at: THREE.Vector3; /** Is there a table top to put anything on? */ top: boolean; name: string; who: string; taste: number[]; want: number[] | null; t: number; most: number; rest: number; fresh: boolean; glasses: { k: number; full: number; pace: number }[] }
+interface Table { /** Whoever sits there. */ folk: Guard[]; at: THREE.Vector3; /** Is there a table top to put anything on? */ top: boolean; name: string; who: string; taste: number[]; want: number[] | null; t: number; most: number; rest: number; fresh: boolean; glasses: { k: number; full: number; pace: number }[] }
 
 /**
  * Waiting at tables. Nobody walks to the counter for one glass: the slips say what every table wants, the tray holds a round for all
@@ -146,7 +148,7 @@ export class Service {
     const y = (x: number, z: number) => s.level.ground(x, z), top = (x: number, z: number, lo: number, hi: number) => { const g = y(x, z), h = s.level.raycast(V(x, g + 1.75, z), DOWN, 1.7), t = h ? 1.75 - h.t : 0; return t > lo && t < hi ? g + t : null; };
     this.tables = d.seats.map((q, i) => {
       const t = q.top !== undefined ? y(...q.at) + q.top : top(q.at[0], q.at[1], 0.28, 1.3), heads = q.heads ?? 2, usual = Math.floor(Math.random() * d.drinks.length);
-      return { at: V(q.at[0], t ?? y(...q.at) + 0.9, q.at[1]), top: t !== null, name: q.name ?? `Mesa ${i + 1}`, who: q.who ?? '', taste: Array.from({ length: heads }, (_, k) => (k ? Math.floor(Math.random() * d.drinks.length) : usual)), want: null, t: 0, most: 1, rest: 0.8 + i * 1.7, fresh: true, glasses: [] };
+      return { folk: s.guards.filter((g) => g.role === 'civil' && !g.hidden && Math.hypot(g.pos.x - q.at[0], g.pos.z - q.at[1]) < 1.2), at: V(q.at[0], t ?? y(...q.at) + 0.9, q.at[1]), top: t !== null, name: q.name ?? `Mesa ${i + 1}`, who: q.who ?? '', taste: Array.from({ length: heads }, (_, k) => (k ? Math.floor(Math.random() * d.drinks.length) : usual)), want: null, t: 0, most: 1, rest: 0.8 + i * 1.7, fresh: true, glasses: [] };
     });
     this.taps = d.drinks.map((q) => {
       const g = q.y ?? y(...q.at) + 1.1;
@@ -291,15 +293,23 @@ export class Service {
     return out;
   }
 
+  private t = 0;
   update(dt: number) {
     const { m, s, d } = this, p = s.player;
+    this.t += dt;
     if (m.hot > 0) { this.drop(); this.draw(dt); return; }
     for (const t of this.tables) {
       // everybody drinks at his own pace, and calls when there is nothing left
       let dry = true;
       for (const g of t.glasses) { g.full = Math.max(0, g.full - dt * g.pace); if (g.full > 0.05) dry = false; }
       const g = this.guest(t.who);
-      if (g) g.stop.also = dry || t.want ? 'talk' : Math.floor(performance.now() / 5200 + t.at.x) % 2 ? 'drink' : 'talk';
+      // whoever has something in front of him takes it up now and then, and drinks what he was given
+      t.folk.forEach((q, i) => {
+        const mine = t.glasses.find((x, j) => j % t.folk.length === i && x.full > 0.05), l = mine && look(this.d.drinks[mine.k].name), up = !!l && l.in !== 'plate' && Math.floor(this.t / 5.2 + i * 0.53 + t.at.x) % 2 === 1;
+        q.stop.also = up ? 'drink' : 'talk';
+        const o = q.body.kit.drink as THREE.Mesh | undefined;
+        if (o && l && (q.doing?.drink ?? 0) < 0.05) o.geometry = l.in === 'cup' ? shape('chavena') : shape('copo', l.c);
+      });
       if (t.want) {
         if ((t.t -= dt) > 0) continue;
         t.want = null;
@@ -331,14 +341,18 @@ export class Service {
     const { ware: w, s, d } = this, p = s.player;
     w.begin();
     d.drinks.forEach((q, i) => { const at = this.taps[i].shelf; if (at) for (let k = 0; k < 3; k++) w.put(q.name, V(at.x + (k - 1) * 0.1 * (at.z === this.taps[i].at.z ? 0 : 1), at.y, at.z + (k - 1) * 0.1 * (at.z === this.taps[i].at.z ? 1 : 0)), 1); });
-    for (const t of this.tables) if (t.top) t.glasses.forEach((g, i) => { const a = (i / Math.max(3, t.glasses.length)) * Math.PI * 2 + t.at.x; w.put(d.drinks[g.k].name, V(t.at.x + Math.cos(a) * 0.19, t.at.y, t.at.z + Math.sin(a) * 0.19), g.full); });
+    for (const t of this.tables) if (t.top) t.glasses.forEach((g, i) => {
+      const own = t.folk[i % (t.folk.length || 1)];
+      if (own && i < t.folk.length && (own.doing?.drink ?? 0) > 0.35 && own.body.kit.drink?.visible) return;
+      // each stands before whoever drinks it
+      const a = own ? Math.atan2(own.pos.z - t.at.z, own.pos.x - t.at.x) + Math.floor(i / t.folk.length) * 0.7 : (i / Math.max(3, t.glasses.length)) * Math.PI * 2 + t.at.x; w.put(d.drinks[g.k].name, V(t.at.x + Math.cos(a) * 0.19, t.at.y, t.at.z + Math.sin(a) * 0.19), g.full); });
     if (this.held && this.pushing) {
       // it rides on top of the ice
       const o = this.cart!.o, c = V(0, 0.93, 0.05).applyMatrix4(o.matrixWorld);
       w.tray.visible = true; w.tray.position.copy(c); w.tray.quaternion.copy(o.quaternion);
       this.lay(c, o.quaternion);
     } else if (this.held) {
-      const f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)), l = V(f.z, 0, -f.x), c = p.eye.clone().addScaledVector(f, 0.52).addScaledVector(l, 0.23).add(V(0, -0.47 - Math.max(0, p.pitch) * 0.08 + Math.sin(this.bob) * 0.006, 0));
+      const f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)), l = V(f.z, 0, -f.x), c = p.eye.clone().addScaledVector(f, 0.47).addScaledVector(l, 0.21).add(V(0, -0.45 - Math.max(0, p.pitch) * 0.08 + Math.sin(this.bob) * 0.006, 0));
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.lean.y + Math.sin(this.bob * 0.5) * 0.01, p.yaw, this.lean.x, 'YXZ'));
       w.tray.visible = true;
       w.tray.position.copy(c);
@@ -347,7 +361,7 @@ export class Service {
       const n = this.load;
       // one hand under it, the other at the rim while he stands, or at his side
       const still = Math.hypot(p.vel.x, p.vel.z) < 0.6 && n > 4;
-      p.reach = { L: c.clone().add(V(0, -0.035, 0)), R: still ? c.clone().addScaledVector(l, -0.2).add(V(0, -0.01, 0)) : p.eye.clone().addScaledVector(l, -0.27).addScaledVector(f, 0.12).add(V(0, -0.66, 0)) };
+      p.reach = { L: c.clone().add(V(0, -0.012, 0)), R: still ? c.clone().addScaledVector(l, -0.2).add(V(0, -0.01, 0)) : p.eye.clone().addScaledVector(l, -0.27).addScaledVector(f, 0.12).add(V(0, -0.66, 0)), how: ['tray', still ? 'rim' : 'easy'] };
     }
     w.end(s.level, this.held ? w.tray.position : this.tables[0]?.at ?? p.eye, dt);
   }

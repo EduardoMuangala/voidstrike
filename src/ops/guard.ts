@@ -193,6 +193,8 @@ export class Guard {
   private thin = 1;
   pace = 1.15;
   private bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.3);
+  /** What the hands are at, each 0..1. */
+  get doing() { return this.st.hands; }
   private st: Stance = { vx: 0, vz: 0, aim: 0, yaw: 0, pitch: 0, crouch: 0, flinch: 0, reload: 0, kick: 0, held: 0 };
   private path: THREE.Vector3[] = [];
   private wait = Math.random() * 2;
@@ -315,7 +317,7 @@ export class Guard {
     const root = this.rig.root, dead = this.mood === 'dead', c = dead ? this.chest : this.pos, y = c.y + (dead ? 0 : 0.95), d = Math.hypot(c.x - eye.x, y - eye.y, c.z - eye.z);
     if (!this.skins) {
       this.skins = [];
-      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o.layers.isEnabled(0) ? this.skins! : this.shades).push(o as THREE.Mesh); });
+      root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.name !== 'kit') (o.layers.isEnabled(0) ? this.skins! : this.shades).push(o as THREE.Mesh); });
       // the bones are only sent to the card after they have moved
       for (const m of [...this.skins, ...this.shades]) {
         const k = (m as THREE.SkinnedMesh).skeleton as THREE.Skeleton | undefined;
@@ -334,6 +336,7 @@ export class Guard {
     // light of the place, wherever it may have changed
     if (this.lit.distanceToSquared(this.pos) > 0.02 || (tick + this.n) % 20 === 0) { this.lit.copy(this.pos); w.level.probe(at_.copy(this.pos).setY(this.pos.y + 1.1), this.probe); }
     if (k > 0) this.feel(d, eye, w);
+    this.body.close = k > 0 && d < 15 * sight.near;
     if (this.lost || (tick + this.n) % (d < 16 ? 1 : d < 36 ? 2 : 3) === 0) this.pose();
     this.lost = false;
   }

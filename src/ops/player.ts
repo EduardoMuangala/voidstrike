@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARSENAL, type GunId, type Weapon } from './arsenal';
 import { MOVING, SHADE, type Level } from './level';
+import { Digits, HOLDS, WAYS, type How, type Side } from './hands';
 import { Rig } from './rig';
 import type { Sound } from './sound';
 
@@ -48,7 +49,7 @@ export class Player {
   /** Both hands off the gun, which then hangs on its sling. */
   free = false;
   /** Where the free hands go, in the world. */
-  reach: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
+  reach: { L: THREE.Vector3; R: THREE.Vector3; /** How they take hold of it: both alike, or left and right. */ how?: How | [How, How] } | null = null;
   /** The gun is out of sight, under the shirt or on the back. */
   away = false;
   /** Neither walks nor turns. */
@@ -132,6 +133,7 @@ export class Player {
     this.level = level;
     this.snd = snd;
     this.rig = new Rig(arms);
+    this.digits = new Digits(arms);
     this.gear = gear;
     for (const k in gear) {
       const g = gear[k as GunId]!, w = ARSENAL[k as GunId];
@@ -267,6 +269,7 @@ export class Player {
   update(k: Keys, cam: THREE.PerspectiveCamera, dt: number) {
     const w = this.weapon, alive = this.hp > 0;
     this.t += dt;
+    this.grabT = Math.max(0, this.grabT - dt);
     this.hurtT += dt;
     if (alive && this.hurtT > 5) this.hp = Math.min(100, this.hp + dt * this.regen);
 
@@ -391,7 +394,7 @@ export class Player {
     const tube = this.scoped;
     if (tube !== this.tube) { this.tube = tube; this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; }); }
     // hands that hang at his sides are never in the picture
-    this.rig.root.visible = !tube && (this.stow < 0.985 || this.free || !!this.reach || !!this.seat || this.tossV > 0.02);
+    this.rig.root.visible = !tube && (this.stow < 0.985 || this.free || !!this.reach || !!this.seat || this.tossV > 0.02 || this.grabT > 0);
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
     const z = this.magnification, close = (this.near += ((this.talks ? 1 : 0) - this.near) * (1 - Math.exp(-dt * 3.2))), wide = (this.taste.fov + this.run * 4) * (1 - 0.42 * close), narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
@@ -465,12 +468,20 @@ export class Player {
     this.onFire?.(w, m, dirs);
   }
 
+  /** Something is taken with the hand that is free for it. */
+  grab(at: THREE.Vector3) { if (this.busy || this.reach || this.load || this.seat || this.grabT > 0) return; this.grabT = 0.42; this.grabAt.copy(at); }
+  private grabT = 0;
+  private stoop = 0;
+  private grabAt = V();
+  private digits: Digits;
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
     const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.id === 'pistol' ? 0.35 : 1), 0));
     if (this.seat) bq.copy(this.seat.q);
     r.root.quaternion.copy(bq);
-    r.root.position.copy(this.eye).add(V(0.0, -1.63, -0.13).applyQuaternion(bq));
+    // whoever carries something leans over it, or his arms would be too short
+    { const how = this.reach?.how; this.stoop += ((how && how !== 'wheel' && how !== 'fist' ? 1 : 0) - this.stoop) * 0.18; }
+    r.root.position.copy(this.eye).add(V(0.0, -1.63 - 0.05 * this.stoop, -0.13 + 0.15 * this.stoop).applyQuaternion(bq));
     r.root.updateMatrixWorld(true);
     const inv = r.root.matrixWorld.clone().invert(), iq = bq.clone().invert();
     const gq = iq.multiply(this.gunQ), gp = this.gun.position.clone().applyMatrix4(inv);
@@ -497,11 +508,31 @@ export class Player {
       r.limb('armL', 'foreL', 'handL', p, V(1, -0.4, -0.3));
       r.rot.handL.copy(r.rot.foreL);
     }
+    // the frame of whoever looks ahead: left, up, and where he is going
+    const ahead = bq.clone().invert().multiply(this.seat ? this.seat.q : new THREE.Quaternion().setFromAxisAngle(V(0, 1), this.yaw)), D = this.digits, idle = this.stow > 0.5;
     if (this.stow > 0.02) for (const s of ['L', 'R'] as const) {
-      const sg = s === 'L' ? 1 : -1, p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : V(sg * 0.24, 1.02, 0.16);
+      const sg = s === 'L' ? 1 : -1, how = this.reach?.how, k = how ? (typeof how === 'string' ? how : how[s === 'L' ? 0 : 1]) : 'easy', way = WAYS[k][s], was = r.rot['hand' + s].clone();
+      let p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : V(sg * 0.24, 1.02, 0.16), q: THREE.Quaternion | null = null;
+      if (this.reach && way.f) { const [a, b] = r.clasp(s, ahead, p, { p: V(), f: way.f, t: way.t!, c: way.c }); p = a.clone(); q = b.clone(); }
       p.lerp(r.at['hand' + s], 1 - this.stow);
       r.limb('arm' + s, 'fore' + s, 'hand' + s, p, V(sg * 0.7, -1, -0.25));
       r.rot['hand' + s].copy(r.rot['fore' + s]);
+      if (q) r.turn(s, was.slerp(q, this.stow), 1);
+      if (idle) D.set(s, way.hold, 0.3);
+    }
+    if (!idle) {
+      const o = HOLDS.gun, pull = this.sinceShot < 0.09 ? 1 : 0;
+      D.set('R', { i: [o.i[0] + 12 * pull, o.i[1] + 26 * pull, o.i[2] + 14 * pull], r: o.r, t: o.t }, 0.5);
+      D.set('L', this.tossV > 0.3 ? HOLDS.fist : this.reloadT > 0 ? HOLDS.bar : w.holdL ?? HOLDS.fore, 0.35);
+    }
+    // a hand goes out, closes round something, and comes back with it
+    if (this.grabT > 0) {
+      const s: Side = idle ? 'R' : 'L', sg = s === 'L' ? 1 : -1, t = 1 - this.grabT / 0.42, k = Math.sin(Math.min(1, t * 1.05) * Math.PI) ** 0.8, sh = r.at['arm' + s].clone(), to = this.grabAt.clone().applyMatrix4(inv).sub(sh);
+      to.setLength(Math.min(0.60, to.length())).add(sh);
+      const p = r.at['hand' + s].clone().lerp(to, k), was = r.rot['hand' + s].clone();
+      r.limb('arm' + s, 'fore' + s, 'hand' + s, p, V(sg * 0.7, -1, -0.25));
+      r.rot['hand' + s].copy(was.slerp(r.rot['fore' + s], k));
+      D.set(s, t < 0.42 ? HOLDS.open : HOLDS.glass, 0.4);
     }
     r.apply();
   }

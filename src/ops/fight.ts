@@ -88,7 +88,7 @@ export class Fists {
       }
       return c;
     };
-    p.reach = { L: at(1), R: at(-1) };
+    p.reach = { L: at(1), R: at(-1), how: 'fist' };
     this.mine = true;
     if (this.t < 0) return;
     this.t += dt;

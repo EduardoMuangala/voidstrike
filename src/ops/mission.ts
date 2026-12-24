@@ -589,6 +589,8 @@ export class Mission {
     p.free = p.busy = true;
     if (how === 'drowned' || how === 'fell') this.s.snd.rustle(); else this.s.snd.choke();
   }
+  /** The hand goes to what is taken, opened or handed over; not to people one talks to, nor to a car across the road. */
+  private reachFor(b: Action) { const p = this.s.player; if (!b.last && b.at !== p.pos && flat(b.at, p.pos) < 1.9) p.grab(b.at.y > p.pos.y + 0.2 ? b.at : b.at.clone().setY(p.pos.y + 0.9)); }
   private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = false; p.load = 0; p.reach = null; }
 
   power(on: boolean, at = this.def.power.at) {
@@ -732,9 +734,9 @@ export class Mission {
           if (this.hold.id !== held) this.hold = { id: held, t: 0, plain: !!b.plain };
           this.hold.t += dt;
           q = this.hold.t / b.hold;
-          if (q >= 1) { this.down[k] = true; held = ''; b.run(); }
+          if (q >= 1) { this.down[k] = true; held = ''; this.reachFor(b); b.run(); }
         }
-      } else if (hit) { this.down[k] = true; this.rep[k] = 0.42; b.run(); } else if (now && b.again && this.rep[k] > 0 && (this.rep[k] -= dt) <= 0) { this.rep[k] = b.again; b.run(); }
+      } else if (hit) { this.down[k] = true; this.rep[k] = 0.42; this.reachFor(b); b.run(); } else if (now && b.again && this.rep[k] > 0 && (this.rep[k] -= dt) <= 0) { this.rep[k] = b.again; b.run(); }
       if (!now) this.rep[k] = 0;
       show.push({ key: k, label: b.label, k: Math.min(1, q) });
       if (now) this.down[k] = true;
@@ -798,7 +800,7 @@ export class Mission {
       if (player.hp <= 0 || flat(g.chest, player.pos) > 2.2) this.drop();
       else {
         g.carry(p);
-        player.reach = { L: g.joint('armL'), R: g.joint('armR') };
+        player.reach = { L: g.joint('armL'), R: g.joint('armR'), how: 'box' };
         if (player.speed > 0.3 && (this.scrapeT -= dt) < 0) { this.scrapeT = 0.62; snd.scrape(); }
       }
     }

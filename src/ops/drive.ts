@@ -439,7 +439,7 @@ export class Drive {
     p.seat = { eye, yaw: this.yaw, pitch: -up * Math.cos(rel), roll: lean * Math.cos(rel) - up * Math.sin(rel) * 0.6, q: this.q };
     p.pos.copy(this.pos);
     const grip_ = (x: number) => { const f = clamp(this.steer * 4.2, -0.95, 0.95), h = V(x * 0.176, 0.055, -0.012).applyAxisAngle(V(0, 0, 1), -f); return h.applyQuaternion(TILT).add(HUB).applyQuaternion(this.q).add(this.pos); };
-    p.reach = { L: grip_(1), R: this.t % 14 > 12.9 && going > 6 ? this.spot(V(0.03, 1.0, 0.09)) : grip_(-1) };
+    { const shift = this.t % 14 > 12.9 && going > 6; p.reach = { L: grip_(1), R: shift ? this.spot(V(0.03, 1.0, 0.09)) : grip_(-1), how: ['wheel', shift ? 'bar' : 'wheel'] }; }
     this.lights = p.torch;
     p.beam(p.torch ? { at: this.spot(V(0, 0.95, 2.35)), to: this.spot(V(0, -0.55, 16)) } : null);
 

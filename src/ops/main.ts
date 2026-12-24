@@ -5,6 +5,8 @@ import './style.css';
 import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import { Fx } from './fx';
+import { fingers } from './hands';
+import { kit } from './kit';
 import { Ghost } from './ghost';
 import { Throws } from './grenade';
 import { Guard, Squad, type GuardWorld, type Stop } from './guard';
@@ -124,6 +126,7 @@ const fetchModel = (path: string) => {
   asked.add(path);
   let p = cache.get(path);
   if (!p) cache.set(path, (p = gltf.loadAsync(`${BASE}${path}.glb`).then((g) => {
+    if (/^(people\/|bracos$)/.test(path)) fingers(g.scene);
     // hands are in every picture, and seen from close by
     press.model(g.scene, press.fine ? (/^(bracos|carbine)/.test(path) ? 2048 : 1024) : /^(bracos|carbine|guns)/.test(path) ? 1024 : 512);
     Reflect.deleteProperty(g, 'parser'); // it keeps the whole file
@@ -166,6 +169,15 @@ function dress(o: THREE.Object3D, m: THREE.Material) {
     k.frustumCulled = false;
   });
   return o;
+}
+/** What somebody drinks, what he reads and what he talks into: the things his day needs, and no others. */
+function equip(g: Guard, who: Person, probe: THREE.Vector3[], n: number) {
+  const acts = new Set(who.stops.flatMap((s) => [s.act, s.also])), tags = who.stops.map((s) => s.tag), k = g.body.kit;
+  const guest = def?.jobs?.some((j) => j.kind === 'serve' && who.stops[0].act === 'sit' && j.seats.some((q) => Math.hypot(q.at[0] - who.stops[0].x, q.at[1] - who.stops[0].z) < 1.3));
+  if (acts.has('drink') || guest) k.drink = tags.includes('cafe') || tags.includes('vinho') ? kit('chavena', probe) : tags.includes('copo') ? kit('copo', probe, '#c3e6ea') : n % 3 === 0 ? kit('garrafa', probe, n % 2 ? '#1c4a22' : '#5a2a0c') : kit('copo', probe, n % 3 === 1 ? '#d07f0a' : '#d9400f');
+  if (acts.has('phone')) k.phone = kit('telemovel', probe);
+  if (acts.has('read')) k.read = kit(who.role === 'civil' && who.suit !== 'escritorio' ? 'prancheta' : 'folha', probe);
+  for (const o of Object.values(k)) g.rig.root.add(o);
 }
 /** Only the shadow maps see this copy, made of the lightest mesh. */
 function caster(o: THREE.Object3D, layer = MOVING) {
@@ -213,6 +225,7 @@ function reset() {
     g.probe = a.probe;
     g.face = a.face.set(0, 0, 0, 0);
     g.voice = who.voice;
+    equip(g, who, a.probe, i);
     if (who.safe) g.safe = who.safe;
     if (def) g.exit = def.flee;
     g.depth = who.y ?? null;

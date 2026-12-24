@@ -268,6 +268,7 @@ class Folk:
         # ---- the skin that shows
         b = t.copy(); hide = low - .0015
         if k in ('tee', 'polo', 'regata', 'camisa', 'vestido') or self.sleevesup: add(np.maximum(b, np.where((y < 1.22) & (al < .02), .02, -9)), SKIN)
+        elif k == 'nu': add(np.maximum(self.cloth(P, low, .0004, 5), .93 - y), SKIN)  # nothing but himself
         else: add(np.maximum(b, 1.485 - y), SKIN)
         # ---- things worn over it
         if self.vest == 'refletor':
@@ -318,7 +319,8 @@ class Folk:
         else:  # bare feet in flip-flops
             foot = smin(cap(M, (.125, .11, -.026), (.127, .055, -.030), .034, .034), smin(ell(M, (.127, .040, -.035), (.032, .030, .040)), ell(M, (.133, .034, .060), (.042, .024, .088)), .03), .03); foot = smax(foot, .017 - y, .004)
             for i in range(5): foot = smin(foot, ell(M, (.109 + i * .0135, .026, .138 - .0065 * i - .010 * (i == 0) * 0), (.0085 if i else .0120, .0095, .018)), .005)
-            add(foot, SKIN); add(np.maximum((np.hypot((mx - .132) / .048, np.abs((z - .042) / .135) ** 1.3) - 1) * .045, np.abs(y - .009) - .009), SOLE); add(np.minimum(cap(M, (.120, .036, .112), (.092, .052, .040), .0055), cap(M, (.120, .036, .112), (.172, .046, .040), .0055)), SHOE)
+            add(foot, SKIN)
+            if s != 'descalco': add(np.maximum((np.hypot((mx - .132) / .048, np.abs((z - .042) / .135) ** 1.3) - 1) * .045, np.abs(y - .009) - .009), SOLE); add(np.minimum(cap(M, (.120, .036, .112), (.092, .052, .040), .0055), cap(M, (.120, .036, .112), (.172, .046, .040), .0055)), SHOE)
         if s in ('bota', 'fino', 'tenis'): c2 = np.abs((z - .032) / .144); w2 = (.046 if s == 'bota' else .043) + .007 * sm(-.02, .08, z) - .006 * sm(.0, -.08, z); so = (np.hypot((mx - .131) / w2, c2 ** 1.6) - 1) * .044; h = .016 if s != 'fino' else .011; so = smax(so, np.abs(y - h) - h, .004); add(np.maximum(so, -(np.abs((z / .02) % 1 - .5) * .02 - .003 + np.maximum(y - .008, 0))) if s == 'bota' else so, SOLE)
 
     # ------------------------------------------------------------ paint
@@ -343,7 +345,7 @@ class Folk:
             p, q = M[s], col[s]; pp = P[s]; q *= (1 + .10 * f[s] + .09 * g[s])[:, None]; face = p[:, 1] > 1.56
             warm = .25 * np.clip(1 - np.linalg.norm(p - WR - FORE * .11, axis=1) / .05, 0, 1); q *= 1 + warm[:, None] * v(.22, .02, -.06)
             # palms and soles are lighter
-            hand_ = np.linalg.norm(p - WR - FORE * .07, axis=1) < .13; pal = np.clip(-(np.stack([np.sign(pp[:, 0]) * n[s][:, 0], n[s][:, 1], n[s][:, 2]], 1) @ (np.asarray(HANDM)[:, 2])) * 1.4, 0, 1) * hand_; q = q + (np.minimum(self.skin * 2.3 + v(.05, .03, .02), .6) - q) * (.62 * pal)[:, None]; nails = 0
+            hand_ = sm(.135, .080, np.linalg.norm(p - WR - FORE * .07, axis=1)); pal = np.clip(-(np.stack([np.sign(pp[:, 0]) * n[s][:, 0], n[s][:, 1], n[s][:, 2]], 1) @ (np.asarray(HANDM)[:, 2])) * 1.4, 0, 1) * hand_; q = q + (np.minimum(self.skin * 2.3 + v(.05, .03, .02), .6) - q) * (.62 * pal)[:, None]; nails = 0
             q *= (.44 + .60 * np.clip(ao[s] * 1.2, 0, 1))[:, None]; col[s] = q; rough[s] = np.clip(.65 + .10 * g[s], .2, 1)
         self.face_(P, n, part, ao, col, rough)
         if self.badge: b = part == BAND; k = ((x[b] - .044) / .0136).astype(int) % 5; col[b] = np.array([(.30, .02, .02), (.03, .06, .22), (.36, .26, .05), (.05, .16, .06), (.40, .40, .38)], F)[k]
@@ -403,8 +405,8 @@ MATO = [(.085, .080, .050), (.045, .058, .026), (.080, .050, .028), (.014, .014,
 AREIA = [(.17, .135, .085), (.10, .085, .050), (.075, .050, .032), (.030, .026, .020)]
 CAST = dict(
     # Maiombe
-    guarda1=dict(top='polo', topc=(.020, .022, .026), bottom='carga', bottomc=(.030, .031, .034), hat='bone', hatc=(.012, .012, .014), radio=True, earpiece=True, grip=True, hem=1.0, belt=2, skin=(.090, .043, .024), hair='rapado'),
-    guarda2=dict(top='manga', topc=(.018, .030, .055), bottom='carga', bottomc=(.040, .040, .042), hat='bone', hatc=(.015, .022, .040), radio=True, grip=True, hem=1.0, belt=2, skin=(.130, .068, .040), beard=.5, nose=1.08, jaw=1.05),
+    guarda1=dict(top='polo', topc=(.020, .022, .026), bottom='carga', bottomc=(.030, .031, .034), hat='bone', hatc=(.012, .012, .014), radio=True, earpiece=True, hem=1.0, belt=2, skin=(.090, .043, .024), hair='rapado'),
+    guarda2=dict(top='manga', topc=(.018, .030, .055), bottom='carga', bottomc=(.040, .040, .042), hat='bone', hatc=(.015, .022, .040), radio=True, hem=1.0, belt=2, skin=(.130, .068, .040), beard=.5, nose=1.08, jaw=1.05),
     operario=dict(top='tee', topc=(.30, .28, .24), bottom='jeans', shoe='bota', hat='capacete', hatc=(.52, .33, .02), vest='refletor', vestc=(.62, .17, .01), skin=(.080, .038, .021), moustache=1),
     operario2=dict(top='regata', topc=(.40, .39, .36), bottom='calcas', bottomc=(.090, .080, .060), shoe='chinelo', hair='curto', skin=(.115, .058, .033), nose=1.1, jaw=.96),
     cozinheira=dict(sex='f', top='tee', topc=(.36, .05, .04), bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='chinelo', hat='lenco', hatc=(.50, .27, .02), apron=(.44, .42, .37), skin=(.105, .050, .028), lips=1.15, hair=None),
@@ -426,6 +428,10 @@ CAST = dict(
     jardineiro=dict(top='manga', topc=(.20, .23, .16), bottom='calcas', bottomc=(.085, .070, .048), shoe='bota', hat='palha', hatc=(.40, .29, .15), hairc=(.09, .088, .085), moustache=1, age=1, skin=(.083, .040, .023)),
     empregada=dict(sex='f', top='tee', topc=(.10, .17, .26), bottom='pano', bottomc=(.10, .17, .26), shoe='chinelo', hat='lenco', hatc=(.55, .53, .48), apron=(.58, .57, .53), skin=(.098, .047, .027), lips=1.1, hair=None),
     vip=dict(top='fato', topc=(.50, .46, .38), under=(.56, .55, .52), tie=(.10, .012, .016), bottom='fino', bottomc=(.48, .44, .36), shoe='fino', shoec=(.055, .028, .014), hair='curto', moustache=1, hairc=(.16, .155, .15), age=1, fat=.016, watch=True, skin=(.088, .042, .024), nose=1.12, jaw=1.08),
+    # the stories: the grandfather, the boy with the lantern, and the older one with the glasses. Boys are made in full size and made small in the game
+    avo=dict(top='nu', bottom='pano', bottomc=(.30, .06, .03), print_=('samakaka', (.42, .025, .015), (.55, .34, .02), (.012, .012, .012), (.60, .58, .52)), shoe='descalco', hair='curto', hairc=(.40, .39, .37), beard=1., moustache=1, age=1, skin=(.080, .038, .021)),
+    menino=dict(top='tee', topc=(.33, .185, .040), bottom='calcoes', bottomc=(.040, .044, .052), shoe='descalco', hair='curto', skin=(.098, .047, .027), belt=False),
+    tomas=dict(top='camisa', topc=(.56, .55, .51), bottom='calcoes', bottomc=(.045, .055, .085), shoe='chinelo', shoec=(.05, .03, .02), hair='curto', glasses=True, skin=(.150, .083, .050), belt=False),
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),
 )
 
@@ -454,19 +460,23 @@ who('empregada', face=1.0, open_=.98, nose=1.08, lips=1.12, brow=.8, age=.4, bon
 who('vip', face=1.03, jaw=1.06, open_=.84, slant=-.3, nose=1.14, bridge=.8, lips=.92, thick=1.3, brow=-.3, frown=.5, age=1, fat=.014, bone=1.1, chin=1.15, tuft=.011, smile=-.2)
 who('varela', face=.96, jaw=1.02, open_=.88, nose=.96, bridge=1.6, lips=.92, thick=.95, bone=1.15, frown=.3, chin=1.1, tuft=.006, smile=-.15, age=.3)
 
+who('avo', face=.95, open_=.84, slant=-.6, nose=1.16, lips=1.02, thick=1.15, brow=.6, bone=1.4, age=1, smile=.25, chin=1.0, beard=1., tuft=.007)
+who('menino', face=1.07, jaw=.84, open_=1.14, eye=1.13, nose=.86, lips=1.06, brow=1.4, thick=.72, bone=.70, chin=.72, smile=.35, fat=.004, tuft=.005)
+who('tomas', face=1.0, jaw=.90, open_=1.0, eye=1.07, nose=.90, bridge=1.3, lips=.95, thick=.80, bone=.85, chin=.85, frown=.2, smile=-.1, tuft=.006)
+
 # whoever the player looks at for long
 STARS = ('dario', 'baltazar', 'duarte', 'vip', 'varela')
 
 class Bracos(Folk):
-    """What the player sees of himself: rolled sleeves, bare forearms, a watch, hands around the gun."""
+    """What the player sees of himself: rolled sleeves, bare forearms, a watch, hands at rest."""
     headless = True
     def sdf(self, P):
         x = P[:, 0]; M = P.copy(); M[:, 0] = np.abs(x); a = self.limbs(P, M); a = smax(a, .02 - (M - SH) @ ARM, .01); d = cap(M, SH, EL, .064, .054); fl = (M - EL) @ FORE; al = (M - SH) @ ARM; d = smin(d, cap(M, EL, EL + FORE * .06, .054, .052), .02); d = d + folds(P, v(.25, .95, .05), .0026 + .0050 * gate(M, EL, .09), 13) * (np.abs(d) < .05); d = smax(smax(d, fl - .050, .005), .03 - al, .01); q = np.linalg.norm(M - EL - fl[:, None] * FORE, axis=1); d = smin(d, np.maximum(np.abs(q - .0545) - .0060, np.abs(fl - .032) - .021), .004); d = np.maximum(d, -(a - .003))
         g = np.full(len(P), 9., F); near = np.linalg.norm(M - WR, axis=1) < .24
         for right in (True, False):
             m = near & ((x < 0) == right)
-            if m.any(): g[m] = palm((M[m] - WR) @ HANDM, 1 if right else 2)
-        q = (M - WR) @ HANDM; r = np.linalg.norm(q[:, 1:], axis=1); wt = np.where(x > 0, np.minimum(cyl(q, (-.040, 0, .020), (-.040, 0, .0345), .0200, .002), np.maximum(np.abs(np.abs(np.hypot(q[:, 0] + .040, q[:, 1]) - .0185) - .0012) - .0010, np.abs(q[:, 2] - .0350) - .0015)), 9); st = np.where(x > 0, np.maximum(np.abs(r - .0268) - .0024, np.abs(q[:, 0] + .040) - .0100), 9); br = np.where(x < 0, np.maximum(np.abs(r - .0265 - .0010 * np.sin(np.arctan2(q[:, 1], q[:, 2]) * 24)) - .0024, np.abs(q[:, 0] + .030) - .0045), 9)
+            if m.any(): g[m] = palm((M[m] - WR) @ HANDM, 0)  # the game closes them, see src/ops/hands.ts
+        q = (M - WR) @ HANDM; r = np.linalg.norm(q[:, 1:], axis=1); wt = np.where(x > 0, np.minimum(cyl(q, (-.040, 0, .020), (-.040, 0, .0345), .0200, .002), np.maximum(np.abs(np.abs(np.hypot(q[:, 0] + .040, q[:, 1]) - .0185) - .0012) - .0010, np.abs(q[:, 2] - .0350) - .0015)), 9); st = np.where(x > 0, np.maximum(np.abs(np.hypot(q[:, 1] / 1.10, q[:, 2]) - .0282) - .0028, np.abs(q[:, 0] + .040) - .0100), 9); br = np.where(x < 0, np.maximum(np.abs(np.hypot(q[:, 1] / 1.10, q[:, 2]) - .0290 - .0009 * np.sin(np.arctan2(q[:, 1], q[:, 2]) * 24)) - .0032, np.abs(q[:, 0] + .034) - .0062), 9)
         d_ = np.stack([smin(a, g, .012), d, wt, st, br]).astype(F); i = d_.argmin(0); return d_[i, np.arange(len(P))], np.array([SKIN, TOP, METAL, STRAP, HAT])[i]
     def paint(self, P, n, part, ao):
         c, r, m = super().paint(P, n, part, ao); k = part == HAT; a = np.arctan2(((P[k] - 0) @ np.asarray(HANDM))[:, 1], ((P[k]) @ np.asarray(HANDM))[:, 2]); q = (np.stack([np.abs(P[k, 0]), P[k, 1], P[k, 2]], 1) - WR) @ HANDM; a = np.floor((np.arctan2(q[:, 1], q[:, 2]) / (2 * np.pi) + .5) * 24).astype(int) % 3; c[k] = np.array([(.42, .02, .015), (.012, .012, .012), (.55, .36, .03)], F)[a]; m[:] = (part == TOP) * 1.; return c, r, m

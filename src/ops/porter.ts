@@ -57,7 +57,7 @@ export class Trolley {
     const { s, o } = this, p = s.player, f = V(Math.sin(p.yaw), 0, Math.cos(p.yaw)), l = V(f.z, 0, -f.x), from = p.pos.clone().setY(p.pos.y + 0.35), v = Math.hypot(p.vel.x, p.vel.z);
     let near = 9;
     for (const q of [-0.27, 0, 0.27]) near = Math.min(near, s.level.raycast(from.clone().addScaledVector(l, q), f, 1.75)?.t ?? 9);
-    const at = p.pos.clone().addScaledVector(f, Math.max(0.42, Math.min(1.02, near - 0.6))), k = this.ease >= 1 ? 1 : 1 - Math.exp(-dt * 14);
+    const at = p.pos.clone().addScaledVector(f, Math.max(0.42, Math.min(0.95, near - 0.6))), k = this.ease >= 1 ? 1 : 1 - Math.exp(-dt * 14);
     this.ease = Math.min(1, this.ease + dt * 2.6);
     at.y = s.level.floorAt(at.x, at.z, p.pos.y + 0.4) + (v > 0.3 ? Math.abs(Math.sin(this.roll * 9)) * 0.004 : 0);
     o.position.lerp(at, k);
@@ -67,7 +67,7 @@ export class Trolley {
     this.roll += v * dt;
     if (Math.floor(this.roll / 0.9) !== was) s.snd.rattle();
     const bar = V(0, 0.985, -0.575).applyMatrix4(o.matrixWorld);
-    p.reach = { L: bar.clone().addScaledVector(l, 0.13), R: bar.clone().addScaledVector(l, -0.13) };
+    p.reach = { L: bar.clone().addScaledVector(l, 0.13), R: bar.clone().addScaledVector(l, -0.13), how: 'bar' };
   }
 }
 
@@ -221,19 +221,19 @@ export class Porter {
       this.sway = Math.max(0, Math.min(1.2, this.sway + dt * (this.bed.length > 4 && v > 3 && turn > 0.9 ? 0.9 : -0.8)));
       if (this.sway >= 1) { this.sway = 0.2; const at = this.cart!.o.position.clone().addScaledVector(l, Math.random() < 0.5 ? 0.75 : -0.75); at.y = s.level.floorAt(at.x, at.z, p.pos.y + 0.4); this.down([this.bed.pop()!], at); m.note('Caiu uma! Com a pilha alta, trava nas curvas.', 4); m.goals(); }
     } else if (this.arms.length) {
-      const b = this.box, n = this.arms.length, low = Math.max(0, p.pitch) * 0.12, c = p.eye.clone().addScaledVector(f, 0.37 + b.z * 0.5), wide = b.x > b.z * 1.8, rows = wide && n > 2 ? 2 : 1, tall = Math.ceil(n / rows) * (b.y + 0.004), up = new THREE.Quaternion().setFromAxisAngle(V(0, 1), p.yaw);
+      const b = this.box, n = this.arms.length, low = Math.max(0, p.pitch) * 0.12, c = p.eye.clone().addScaledVector(f, 0.32 + b.z * 0.5), wide = b.x > b.z * 1.8, rows = wide && n > 2 ? 2 : 1, tall = Math.ceil(n / rows) * (b.y + 0.004), up = new THREE.Quaternion().setFromAxisAngle(V(0, 1), p.yaw);
       if (d.care && v > 2.6) { if ((this.shaken += dt) > 0.7) { this.shaken = -2.5; if (this.fine < 1500) this.fine += 500; m.note(d.care, 4); } } else if (this.shaken > 0) this.shaken = Math.max(0, this.shaken - dt);
       if (d.pair) {
         // one hanging from either hand
         const hand = [1, -1].map((q) => p.eye.clone().addScaledVector(l, q * 0.33).addScaledVector(f, 0.26).add(V(0, -0.78, 0)));
         this.arms.forEach((o, i) => { const h = hand[i % 2]; this.lay(o, V(h.x, h.y - b.y * 0.94, h.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.yaw + Math.PI / 2, Math.sin(this.roll * 5 + i) * 0.03, 'YXZ'))); });
-        p.reach = { L: hand[0], R: hand[1] };
+        p.reach = { L: hand[0], R: hand[1], how: 'bag' };
       } else {
         // as high as one can carry it and still see where one goes
         const base = c.y - 0.33 + Math.min(0.13, Math.max(0, tall - 0.4) * 0.36) - tall - low + Math.sin(this.roll * 4) * 0.008;
         this.arms.forEach((o, i) => this.lay(o, V(c.x, base + Math.floor(i / rows) * (b.y + 0.004), c.z).addScaledVector(f, rows > 1 ? ((i % 2) - 0.5) * b.z : 0), up));
         const w = Math.min(0.3, b.x * 0.5 + 0.01), y = base + b.y * 0.32;
-        p.reach = { L: V(c.x, y, c.z).addScaledVector(l, w).addScaledVector(f, -0.05), R: V(c.x, y, c.z).addScaledVector(l, -w).addScaledVector(f, -0.05) };
+        p.reach = { L: V(c.x, y, c.z).addScaledVector(l, w).addScaledVector(f, -0.05), R: V(c.x, y, c.z).addScaledVector(l, -w).addScaledVector(f, -0.05), how: 'box' };
       }
     }
     this.ride();
