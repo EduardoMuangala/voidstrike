@@ -1,0 +1,713 @@
+MG-122|giving in, amused|Tens boca, ndengue. Dois mil e quinhentos, e não se fala mais nisso.|Você tem lábia, rapaz. Dois mil e quinhentos, e não se fala mais nisso.|You've got a mouth on you, boy. Two thousand five hundred, and that's the end of it.|Tens lábia, rapaz. Dois mil e quinhentos, e não se fala mais nisso.
+MG-123|firm|Amigos, amigos, negócios à parte. O preço é esse.|Amigos, amigos, negócios à parte. O preço é esse.|Friends are friends, business is business. That's the price.|Amigos, amigos, negócios à parte. O preço é esse.
+MG-124|giving in, amused|Tu és chato, mano. Mil, e bazas daqui contente.|Você é chato, mano. Mil, e vai embora contente.|You're a pain, bro. One thousand, and you leave happy.|És chato, mano. Mil, e vais daqui contente.
+MG-125|firm|Somos da mesma banda, mas a minha barriga é só minha. Não dá.|A gente é do mesmo bairro, mas a minha barriga é só minha. Não dá.|Same block, bro, but I've got my own belly to feed. No can do.|Somos do mesmo bairro, mas a minha barriga é só minha. Não dá.
+SP-101|giving in, amused|Aiué, este menino! Tá bem, dois mil e quinhentos. Mas não diz a ninguém.|Ai, esse menino! Tá bem, dois mil e quinhentos. Mas não conta pra ninguém.|Oh, this boy! All right, two thousand five hundred. But don't tell anyone.|Ai, este menino! Está bem, dois mil e quinhentos. Mas não digas a ninguém.
+SP-102|firm|Ó filho, com isso nem pago o candongueiro. O preço é esse.|Ô filho, com isso nem pago a condução. O preço é esse.|My son, that won't even pay my bus fare. The price is the price.|Ó filho, com isso nem pago o transporte. O preço é esse.
+SP-103|giving in, amused|Aiué, este menino! Tá bem, dois mil. Mas não diz a ninguém.|Ai, esse menino! Tá bem, dois mil. Mas não conta pra ninguém.|Oh, this boy! All right, two thousand. But don't tell anyone.|Ai, este menino! Está bem, dois mil. Mas não digas a ninguém.
+SP-105|giving in, amused|Aiué, este menino! Tá bem, mil e quinhentos. Mas não diz a ninguém.|Ai, esse menino! Tá bem, mil e quinhentos. Mas não conta pra ninguém.|Oh, this boy! All right, one thousand five hundred. But don't tell anyone.|Ai, este menino! Está bem, mil e quinhentos. Mas não digas a ninguém.
+RG-064|giving in, amused|Tu és chato, mano. Dois mil e quinhentos, e bazas daqui contente.|Você é chato, mano. Dois mil e quinhentos, e vai embora contente.|You're a pain, bro. Two thousand five hundred, and you leave happy.|És chato, mano. Dois mil e quinhentos, e vais daqui contente.
+MU-070|giving in, amused|Tens conversa, tu. Quatro mil, e nem mais um kwanza de desconto.|Você tem lábia. Quatro mil, e nem mais um kwanza de desconto.|Smooth talker. Four thousand, and not one kwanza less.|Tens conversa, tu. Quatro mil, e nem mais um kwanza de desconto.
+MU-071|firm|Sorriso bonito não paga renda, meu querido. O preço é esse.|Sorriso bonito não paga o aluguel, meu querido. O preço é esse.|A pretty smile doesn't pay the rent, darling. That's the price.|Sorriso bonito não paga a renda, meu querido. O preço é esse.
+LU-125|giving in, amused|Tens boca, ndengue. Sete mil, e não se fala mais nisso.|Você tem lábia, rapaz. Sete mil, e não se fala mais nisso.|You've got a mouth on you, boy. Seven thousand, and that's the end of it.|Tens lábia, rapaz. Sete mil, e não se fala mais nisso.
+LU-129|giving in, amused|Tu és chato, mano. Quatro mil e quinhentos, e bazas daqui contente.|Você é chato, mano. Quatro mil e quinhentos, e vai embora contente.|You're a pain, bro. Four thousand five hundred, and you leave happy.|És chato, mano. Quatro mil e quinhentos, e vais daqui contente.
+LU-130|giving in, amused|Aiué, este menino! Tá bem, sete mil e quinhentos. Mas não diz a ninguém.|Ai, esse menino! Tá bem, sete mil e quinhentos. Mas não conta pra ninguém.|Oh, this boy! All right, seven thousand five hundred. But don't tell anyone.|Ai, este menino! Está bem, sete mil e quinhentos. Mas não digas a ninguém.
+LU-132|giving in, amused|Fala baixo. Quatro mil, e nunca te vi.|Fala baixo. Quatro mil, e nunca te vi.|Keep it down. Four thousand, and I never saw you.|Fala baixo. Quatro mil, e nunca te vi.
+LU-133|firm|Tás a me ofender. O preço é esse, ou dá meia-volta.|Tá me ofendendo. O preço é esse, ou dá meia-volta.|You're insulting me. That's the price, or turn around.|Estás a ofender-me. O preço é esse, ou dá meia-volta.
+MA-105|giving in, amused|Tu és chato, mano. Nove mil, e bazas daqui contente.|Você é chato, mano. Nove mil, e vai embora contente.|You're a pain, bro. Nine thousand, and you leave happy.|És chato, mano. Nove mil, e vais daqui contente.
+MA-107|giving in, amused|Tens boca, ndengue. Dois mil, e não se fala mais nisso.|Você tem lábia, rapaz. Dois mil, e não se fala mais nisso.|You've got a mouth on you, boy. Two thousand, and that's the end of it.|Tens lábia, rapaz. Dois mil, e não se fala mais nisso.
+MA-109|giving in, amused|Tens boca, ndengue. Quatro mil e quinhentos, e não se fala mais nisso.|Você tem lábia, rapaz. Quatro mil e quinhentos, e não se fala mais nisso.|You've got a mouth on you, boy. Four thousand five hundred, and that's the end of it.|Tens lábia, rapaz. Quatro mil e quinhentos, e não se fala mais nisso.
+MA-110|giving in, amused|Tens boca, ndengue. Três mil, e não se fala mais nisso.|Você tem lábia, rapaz. Três mil, e não se fala mais nisso.|You've got a mouth on you, boy. Three thousand, and that's the end of it.|Tens lábia, rapaz. Três mil, e não se fala mais nisso.
+MA-112|giving in, amused|Tu és chato, mano. Sete mil e quinhentos, e bazas daqui contente.|Você é chato, mano. Sete mil e quinhentos, e vai embora contente.|You're a pain, bro. Seven thousand five hundred, and you leave happy.|És chato, mano. Sete mil e quinhentos, e vais daqui contente.
+PO-108|giving in, amused|Aiué, este menino! Tá bem, onze mil e quinhentos. Mas não diz a ninguém.|Ai, esse menino! Tá bem, onze mil e quinhentos. Mas não conta pra ninguém.|Oh, this boy! All right, eleven thousand five hundred. But don't tell anyone.|Ai, este menino! Está bem, onze mil e quinhentos. Mas não digas a ninguém.
+PO-110|giving in, amused|Tu és chato, mano. Quatro mil, e bazas daqui contente.|Você é chato, mano. Quatro mil, e vai embora contente.|You're a pain, bro. Four thousand, and you leave happy.|És chato, mano. Quatro mil, e vais daqui contente.
+PO-114|giving in, amused|Tu és chato, mano. Dois mil, e bazas daqui contente.|Você é chato, mano. Dois mil, e vai embora contente.|You're a pain, bro. Two thousand, and you leave happy.|És chato, mano. Dois mil, e vais daqui contente.
+PO-116|giving in, amused|Tu és chato, mano. Sete mil, e bazas daqui contente.|Você é chato, mano. Sete mil, e vai embora contente.|You're a pain, bro. Seven thousand, and you leave happy.|És chato, mano. Sete mil, e vais daqui contente.
+PO-117|giving in, amused|Tens boca, ndengue. Quatro mil, e não se fala mais nisso.|Você tem lábia, rapaz. Quatro mil, e não se fala mais nisso.|You've got a mouth on you, boy. Four thousand, and that's the end of it.|Tens lábia, rapaz. Quatro mil, e não se fala mais nisso.
+PO-120|giving in, amused|Fala baixo. Seis mil, e nunca te vi.|Fala baixo. Seis mil, e nunca te vi.|Keep it down. Six thousand, and I never saw you.|Fala baixo. Seis mil, e nunca te vi.
+SL-132|giving in, amused|Aiué, este menino! Tá bem, quatro mil e quinhentos. Mas não diz a ninguém.|Ai, esse menino! Tá bem, quatro mil e quinhentos. Mas não conta pra ninguém.|Oh, this boy! All right, four thousand five hundred. But don't tell anyone.|Ai, este menino! Está bem, quatro mil e quinhentos. Mas não digas a ninguém.
+SL-138|giving in, amused|Tens boca, ndengue. Seis mil, e não se fala mais nisso.|Você tem lábia, rapaz. Seis mil, e não se fala mais nisso.|You've got a mouth on you, boy. Six thousand, and that's the end of it.|Tens lábia, rapaz. Seis mil, e não se fala mais nisso.
+EU-001|in pain, annoyed|Porra! Esses gajos também são chatos!|Porra! Esses caras são chatos demais!|Damn! These guys are a pain!|Porra! Estes gajos também são chatos!
+EU-002|in pain, annoyed|Aiué! Essa doeu, pá!|Ai! Essa doeu, cara!|Ow! That one hurt!|Ai! Essa doeu, pá!
+EU-003|in pain, annoyed|Xé! Me acertaram, porra!|Ei! Me acertaram, porra!|Hey! They got me, damn it!|Eh! Acertaram-me, porra!
+EU-004|in pain, annoyed|Tás maluco ou quê? A minha camisa, muadiê!|Tá maluco, é? A minha camisa, cara!|Are you crazy? My shirt, man!|Estás maluco ou quê? A minha camisa, homem!
+EU-005|in pain, annoyed|Mas esse gajo não se cansa?|Mas esse cara não cansa?|Doesn't this guy ever get tired?|Mas este gajo não se cansa?
+EU-006|in pain, annoyed|Porra, pá! Ganha juízo!|Porra, cara! Toma juízo!|Damn, man! Get some sense!|Porra, pá! Ganha juízo!
+EU-007|weak, breathless|Tou mal, tou mal. Tenho de me esconder.|Tô mal, tô mal. Tenho que me esconder.|I'm in bad shape. I have to hide.|Estou mal, estou mal. Tenho de me esconder.
+EU-008|weak, breathless|Aiué, minha mãe. Mais uma e fico aqui.|Ai, minha mãe. Mais uma e eu fico aqui.|Oh, mother. One more and I'm done.|Ai, minha mãe. Mais uma e fico aqui.
+EU-009|weak, breathless|Respira, Palanca. Respira.|Respira, Palanca. Respira.|Breathe, Palanca. Breathe.|Respira, Palanca. Respira.
+EU-010|tense|Pronto. Já há maka.|Pronto. Deu confusão.|Here we go. Trouble.|Pronto. Já há sarilho.
+EU-011|tense|Eu só queria conversar, porra!|Eu só queria conversar, porra!|I only wanted to talk, damn it!|Eu só queria conversar, porra!
+EU-012|tense|Querem maka? Bora!|Querem confusão? Bora!|You want trouble? Come on!|Querem sarilhos? Vamos!
+EU-013|dry|Menos um. Ele é que escolheu.|Menos um. Ele que escolheu.|One less. That was his choice.|Menos um. Ele é que escolheu.
+EU-014|dry|Podia ter ficado em casa.|Podia ter ficado em casa.|He could have stayed home.|Podia ter ficado em casa.
+EU-015|whispering, amused|Dorme bem, brada.|Dorme bem, irmão.|Sleep well, brother.|Dorme bem, irmão.
+EU-016|whispering, amused|Descansa só. Amanhã te dói a cabeça.|Descansa. Amanhã a cabeça dói.|Rest now. Your head will hurt tomorrow.|Descansa. Amanhã dói-te a cabeça.
+EU-017|whispering, amused|Desculpa lá, kota. Não é nada pessoal.|Foi mal, aí. Não é nada pessoal.|Sorry, friend. Nothing personal.|Desculpa lá. Não é nada pessoal.
+EU-018|alarmed|Tou seco! Porra, logo agora!|Tô sem bala! Porra, logo agora!|I'm out! Damn, of all times!|Estou sem balas! Porra, logo agora!
+EU-019|alarmed|Acabou! E agora, Palanca?|Acabou! E agora, Palanca?|Empty! Now what, Palanca?|Acabou! E agora, Palanca?
+EU-020|tense|Calma só, tou a carregar.|Calma, tô carregando.|Easy now, I'm reloading.|Calma, estou a carregar.
+EU-021|tense|Vai, vai, entra lá!|Vai, vai, entra aí!|Come on, come on, go in!|Vai, vai, entra lá!
+EU-022|whispering|Ih. Aquele tá a olhar bué.|Ih. Aquele tá olhando demais.|Uh-oh. That one's staring.|Ih. Aquele está a olhar muito.
+EU-023|whispering|Faz cara de nada, Palanca.|Faz cara de paisagem, Palanca.|Look like nothing's wrong, Palanca.|Faz cara de nada, Palanca.
+EU-024|relieved|Bazaram. Ufa.|Foram embora. Ufa.|They're gone. Phew.|Foram-se embora. Ufa.
+EU-025|relieved|Perderam-me. Assim é que é.|Me perderam. Assim que é bom.|They lost me. That's how it's done.|Perderam-me. Assim é que é.
+EU-026|out of breath|Já não tenho idade pra isso.|Não tenho mais idade pra isso.|I'm too old for this.|Já não tenho idade para isto.
+EU-027|out of breath|Calma, Palanca. Isso não é corrida.|Calma, Palanca. Isso não é corrida.|Easy, Palanca. It's not a race.|Calma, Palanca. Isto não é uma corrida.
+EU-028|cocky|Toma! Essa foi de borla.|Toma! Essa foi de graça.|Take that! It's on the house.|Toma! Essa foi de graça.
+EU-029|cocky|Queres mais? Tem mais!|Quer mais? Tem mais!|Want more? There's more!|Queres mais? Há mais!
+EU-030|shouting|Olha o presente!|Olha o presente!|Here's a present!|Olha o presente!
+EU-031|shouting|Segura isso!|Segura isso!|Catch!|Segura isso!
+EU-032|embarrassed|Tou liso, pá. Preciso de fazer uns trocos.|Tô duro, cara. Preciso fazer uns trocados.|I'm broke. I need to make some money.|Estou sem dinheiro, pá. Preciso de fazer uns trocos.
+EU-033|startled|Essa passou perto!|Essa passou perto!|That was close!|Essa passou perto!
+EU-034|startled|Xé! Quase!|Ei! Quase!|Whoa! Almost!|Eh! Quase!
+EU-035|relieved|Tou melhor. Bora lá.|Tô melhor. Bora lá.|I'm better. Let's go.|Estou melhor. Vamos lá.
+EU-036||Fechado. Toma lá.|Fechado. Toma.|Deal. Here you go.|Fechado. Aqui tem.
+EU-037||Já agora, outro mambo.|Aproveitando, outra coisa.|While I'm here, something else.
+EU-038||Tá bem. Valeu.|Tá bem. Valeu.|All right. Thanks.
+EU-039||Valeu, mãe.|Obrigado, mãe.|Thank you, ma'am.
+EU-040||Bom saber.|Bom saber.|Good to know.
+EU-041||Vou já nessa.|Vou nessa.|I'm on it.
+EU-042||Fica pra depois.|Fica pra depois.|Later, then.
+EU-043||Já venho.|Já volto.|Be right back.
+EU-044||Hoje não, mano.|Hoje não, mano.|Not today, bro.
+EU-045||Fica pra depois, mãe.|Fica pra depois, mãe.|Later, mother.
+EU-046||Valeu, mestre.|Obrigado, mestre.|Thank you.
+EU-047||Ainda não.|Ainda não.|Not yet.
+EU-048||Bom salo.|Bom trabalho.|Have a good one.
+EU-049||Nada, valeu.|Nada, obrigado.|Nothing, thanks.
+EU-050||Passa pra cá o avental.|Passa pra cá o avental.|Hand me the apron.
+EU-051||Uma gasosa bem gelada.|Um refrigerante bem gelado.|A soda, nice and cold.
+EU-052||Fico por aqui. Paga-me só o que já fiz.|Fico por aqui. Paga só o que já fiz.|I'll stop here. Just pay me for what I've done.
+EU-053||Ainda aguento mais umas mesas.|Ainda aguento mais umas mesas.|I can do a few more tables.
+EU-054||Olha que mambo.|Olha só que coisa.|Well, how about that.
+EU-055||Vou pensar nesse mambo.|Vou pensar nisso.|I'll think about it.
+EU-056||Afinal prefiro pagar.|Pensando bem, prefiro pagar.|On second thoughts, I'll pay.
+EU-057||Valeu, mestre.|Valeu, mestre.|Thanks, sir.
+EU-058||Um maço de cigarros, mano.|Um maço de cigarros, mano.|A pack of cigarettes, bro.
+EU-059||E gazua, tens aí?|E gazua, tem aí?|Got any lockpicks?
+EU-060||Tou só a ver as montras.|Só estou olhando as vitrines.|Just window shopping.
+EU-061||É só isso, mano.|É só isso, mano.|That's all, bro.
+EU-062||Fica pra depois.|Fica pra depois.|Later, then.
+EU-063||Boa viagem, mano.|Boa viagem, mano.|Safe trip, bro.
+EU-064||É já, chefe.|É já, chefe.|Right away, boss.
+EU-065||Aguenta só mais um bocado.|Aguenta só mais um pouco.|Hold on a bit longer.
+EU-066||Fica pra próxima.|Fica pra próxima.|Next time.
+EU-067||Trouxe-te uns cigarritos, mano.|Te trouxe uns cigarrinhos, mano.|Brought you some smokes, bro.
+EU-068||Valeu, mãe.|Valeu, mãe.|Thanks, mother.
+EU-069||Bora nessa.|Bora nessa.|Let's do it.
+EU-070||Agora não dá.|Agora não dá.|Not now.
+EU-071||Olha que bom saber.|Olha, bom saber.|Well, that's good to know.
+EU-072||Uma água fresca, mãe.|Uma água gelada, mãe.|A cold water, please.
+EU-073||Força aí, mano.|Força aí, mano.|Hang in there, bro.
+EU-074||Pão e peixe seco, pra matar a fome.|Pão e peixe seco, pra matar a fome.|Bread and dried fish, to keep me going.
+EU-075||Já tou a bazar.|Já estou indo.|I'm leaving.
+E1-001||Vim por causa do bilhete, mãe.|Vim por causa do bilhete, mãe.|I'm here about the note, ma'am.
+E1-002||Me mandaram ajudar. Me chamam Palanca.|Me mandaram ajudar. Me chamam de Palanca.|I was sent to help. They call me Palanca.
+E1-003||E adiar, mãe? Não dá?|E adiar, mãe? Não dá?|What about putting it off? No?
+E1-004||Quem é que sabia da hora?|Quem sabia da hora?|Who knew the time?
+E1-005||E quem é que sabia da hora?|E quem sabia da hora?|And who knew the time?
+E1-006||Então vai ser hoje. Deixa comigo.|Então vai ser hoje. Deixa comigo.|Then it's today. Leave it to me.
+E1-007||E o cofre, tá onde?|E o cofre, onde está?|And the safe, where is it?
+E1-008||Vou dar um giro no largo.|Vou dar uma volta pelo largo.|I'll take a walk round the square.
+E1-009||E lá dentro tem mais o quê, além do kumbu?|E o que tem lá dentro, além do dinheiro?|What else is in there, besides the money?
+E1-010||Posso ir ver?|Posso ir ver?|Can I go and look?
+E1-011||Não mostra a mais ninguém.|Não mostre pra mais ninguém.|Don't show anyone else.
+E1-012||Fica descansada, mãe.|Fique tranquila.|Don't you worry.
+E1-013||O cofre tá onde?|Onde está o cofre?|Where's the safe?
+E1-014||E quem lhe ajudou com o cofre, foi quem mesmo?|E quem ajudou a senhora com o cofre, quem foi mesmo?|Who helped you with the safe, again?
+E1-015||Ainda não, mãe. Mas já falta pouco.|Ainda não, mãe. Mas já falta pouco.|Not yet. But we're close.
+E1-016||Eles já sabem onde tá. O que não sabem é que nós sabemos.|Eles já sabem onde está. O que eles não sabem é que a gente sabe.|They know where it is. What they don't know is that we know.
+E1-017||Fica no bar, na cara de toda a gente. É onde ninguém procura.|Fica no bar, na frente de todo mundo. É onde ninguém procura.|It goes in the bar, in front of everyone. Nobody looks there.
+E1-018||Me passa só os rolos.|Me passa os rolos.|Hand me the rolls.
+E1-019||Já venho buscar.|Já venho buscar.|I'll come back for them.
+E1-020||Vou já levar.|Vou levar já.|I'll take them now.
+E1-021||Tou a ir, mãe.|Estou indo, mãe.|I'm going, I'm going.
+E1-022||Coitado de quem for contar isso.|Coitado de quem for contar isso.|Pity the man who has to count them.
+E1-023||A caixinha do seu marido.|A caixinha do seu marido.|Your husband's little box.
+E1-024||Isso vale o quê, mãe?|O que isso vale, mãe?|What's it worth?
+E1-025||Eu lhe encontro, mãe.|Eu encontro ele, mãe.|I'll find him.
+E1-026||O kota viu mais caras novas hoje?|O senhor viu mais caras novas hoje?|Seen any more new faces today, sir?
+E1-027||Quem é que anda na casa da Dona Luzia?|Quem anda pela casa da Dona Luzia?|Who's been round Dona Luzia's house?
+E1-028||Aquela jante na árvore é pra quê?|Pra que serve aquele aro na árvore?|What's that wheel rim on the tree for?
+E1-029||Bom jogo, kota.|Bom jogo.|Enjoy the game.
+E1-030||E aquela jante na árvore, é o quê?|E o que é aquele aro na árvore?|And that wheel rim on the tree?
+E1-031||O kota vê tudo.|O senhor vê tudo.|You see everything.
+E1-032||Tá apontado, kota.|Está anotado.|Got it.
+E1-033||E o cofre, sabe quem lhe carregou?|E o cofre, sabe quem carregou?|The safe, do you know who carried it?
+E1-034||Valeu, kota.|Obrigado.|Thank you, sir.
+E1-035||O kota devia escrever um livro.|O senhor devia escrever um livro.|You should write a book.
+E1-036||O kota. Joga o 1-5, e o 2-2 entra logo a seguir.|O senhor. Joga o 1-5, e o 2-2 entra logo em seguida.|You do. You play the one-five, and the two-two goes in right after.
+E1-037||Eu. O kota só pode pôr o 1-5. Depois as duas pontas são minhas, e o 2-2 lhe fica na mão.|Eu. O senhor só pode pôr o 1-5. Depois as duas pontas são minhas, e o 2-2 fica na sua mão.|I do. You can only play the one-five. Then both ends are mine, and you're stuck with the two-two.
+E1-038||Nenhum dos dois. O jogo tranca.|Nenhum dos dois. O jogo tranca.|Neither. The game's blocked.
+E1-039||Espero até ele entrar.|Espero até ele entrar.|I'll wait till he's inside.
+E1-040||Uma gasosa, tio.|Um refrigerante, tio.|A soda, uncle.
+E1-041||O tio se dá bem com a Dona Luzia?|O tio se dá bem com a Dona Luzia?|You get on with Dona Luzia?
+E1-042||O tio não me empresta só aquela corrente da geleira?|O tio não me empresta aquela corrente da geladeira?|Would you lend me that chain on the fridge?
+E1-043||Preciso dum favor grande, tio.|Preciso de um favor grande, tio.|I need a big favour, uncle.
+E1-044||Tá tudo, tio.|Está tudo, tio.|That's all, uncle.
+E1-045||E tem salo pra mim, tio?|E tem trabalho pra mim, tio?|Any work for me, uncle?
+E1-046||Então me empresta só a corrente da geleira.|Então me empresta a corrente da geladeira.|Then lend me the fridge chain.
+E1-047||E se um dia eu precisar do largo todo?|E se um dia eu precisar do largo inteiro?|What if one day I need the whole square?
+E1-048||Valeu, tio.|Valeu, tio.|Thanks, uncle.
+E1-049||Toma lá os três paus.|Tome os três mil.|Here's the three thousand.
+E1-050|charming|Ó kota, dois mil e ficamos amigos. A vida tá cara, pá.|Ô mestre, dois mil e a gente fica amigo. A vida tá cara.|Come on, old man, two thousand and we're friends. Life's expensive.|Ó mestre, dois mil e ficamos amigos. A vida está cara.
+E1-051||Vou buscar as grades.|Vou buscar os engradados.|I'll get the crates.
+E1-052||O tio disse que agora era só pedir e ter.|O tio disse que agora era só pedir.|You said I only had to ask.
+E1-053||Lhe trago amanhã, tio.|Trago amanhã, tio.|I'll bring it back tomorrow.
+E1-054||Eu lhe trago as grades.|Eu trago os engradados.|I'll bring you the crates.
+E1-055||O tio já me viu a bumbar.|O tio já me viu trabalhar.|You've seen me work.
+E1-056||É pela Dona Luzia.|É pela Dona Luzia.|It's for Dona Luzia.
+E1-057||Vão assaltar a kixikila. Quando ouvir a jante, traz gente.|Vão assaltar a kixikila. Quando ouvir o aro, traz gente.|They're going to rob the kixikila. When you hear the rim, bring people.
+E1-058||Depois lhe explico.|Depois explico.|I'll explain later.
+E1-059||Só depois dele entrar, tio.|Só depois que ele entrar, tio.|Only after he goes in.
+E1-060||Me conta tudo, e ninguém fica a saber.|Me conta tudo, e ninguém fica sabendo.|Tell me everything, and nobody finds out.
+E1-061||Porquê, tio? Na Luzia?|Por quê, tio? Com a Luzia?|Why, uncle? To Luzia?
+E1-062||Uma caixinha? Com o quê lá dentro?|Uma caixinha? Com o que dentro?|A little box? What's in it?
+E1-063||Ainda tens maneira de falar com ele?|Ainda tem como falar com ele?|Can you still reach him?
+E1-064||Não sai daqui. E bico calado.|Não sai daqui. E bico calado.|Stay here. And not a word.
+E1-065||E ainda tens maneira de falar com ele?|E ainda tem como falar com ele?|And can you still reach him?
+E1-066||Tá bem. Bico calado.|Tá bem. Bico calado.|All right. Not a word.
+E1-067||Espera pelo meu sinal.|Espera o meu sinal.|Wait for my signal.
+E1-068||Agora sim, ficámos quites.|Agora sim, estamos quites.|Now we're even.
+E1-069||Liga no Faísca. Lhe diz que o cofre tá no pátio das grades.|Liga pro Faísca. Diz que o cofre está no pátio das grades.|Call Faísca. Tell him the safe's in the yard with the railings.
+E1-070||Passa pra cá a corrente da geleira.|Passa pra cá a corrente da geladeira.|Hand over the fridge chain.
+E1-071||Quando ouvir a jante, traz gente.|Quando ouvir o aro, traz gente.|When you hear the rim, bring people.
+E1-072||Falta pouco.|Falta pouco.|Nearly there.
+E1-073||Só a conversa. Ali na oficina, tá a se passar o quê?|Só a conversa. O que está acontecendo ali na oficina?|Just the talk. What's going on in that workshop?
+E1-074||Então vá, apara só os lados.|Então vai, apara só os lados.|Go on then, just the sides.
+E1-075|charming|Mano, baixa só pra mil. Somos da mesma banda.|Mano, baixa pra mil. A gente é do mesmo bairro.|Bro, bring it down to one thousand. We're from the same block.|Mano, baixa lá para mil. Somos do mesmo bairro.
+E1-076||Fica pra outro dia.|Fica pra outro dia.|Another day.
+E1-077||Ali na oficina, tá a se passar o quê?|O que está acontecendo ali na oficina?|What's going on in that workshop?
+E1-078||Apara só os lados.|Apara só os lados.|Just the sides.
+E1-079||Essa conversa valeu o preço do corte.|Essa conversa valeu o preço do corte.|That talk was worth the haircut.
+E1-080||Vendeste a Dona Luzia por quanto?|Vendeu a Dona Luzia por quanto?|How much did you sell Dona Luzia for?
+E1-081||E tu, bumbas aqui há quanto tempo?|E você, trabalha aqui há quanto tempo?|And you, how long have you worked here?
+E1-082||Viste alguém estranho por aqui?|Viu alguém estranho por aqui?|Seen anyone strange around?
+E1-083||Lhe trata bem.|Trata bem dela.|Take good care of her.
+E1-084||Bumbas aqui há quanto tempo?|Trabalha aqui há quanto tempo?|How long have you worked here?
+E1-085||Claro que sim.|Claro que sim.|Of course.
+E1-086||Ela te tratou como filha.|Ela te tratou como uma filha.|She treated you like a daughter.
+E1-087||Tens os números de toda a gente do largo?|Você tem os números de todo mundo do largo?|You've got everyone's number in the square?
+E1-088||E tão a comprar muitos telefones, hoje?|E andam comprando muito celular, hoje?|Selling many phones today?
+E1-089||O meu ainda bumba, mano.|O meu ainda funciona, mano.|Mine still works, bro.
+E1-090||Tão a comprar muitos telefones, hoje?|Andam comprando muito celular, hoje?|Selling many phones today?
+E1-091||Nada, mano.|Nada, mano.|Nothing, bro.
+E1-092||E te deram o quê, mano?|E o que te deram, mano?|And what did they give you, bro?
+E1-093||Duas, mãe.|Duas, mãe.|Two, please.
+E1-094||A mãe também tá na kixikila?|A mãe também está na kixikila?|Are you in the kixikila too?
+E1-095||Já cá venho.|Já volto.|I'll be back.
+E1-096||Vão tentar levar a kixikila. Preciso da mãe.|Vão tentar levar a kixikila. Preciso da senhora.|They're going to try and take the kixikila. I need you.
+E1-097||Vim só cumprimentar, mãe.|Só vim cumprimentar, mãe.|Just came to say hello.
+E1-098||Quando ouvir a jante, vai nas traseiras da Dona Luzia.|Quando ouvir o aro, vai pros fundos da Dona Luzia.|When you hear the rim, go round the back of Dona Luzia's.
+E2-001||Trago um mambo que é dele.|Trago uma coisa que é dele.|I've got something of his.
+E2-002||A banca tá fechada há quanto tempo?|Há quanto tempo a banca está fechada?|How long has the stall been shut?
+E2-003||Bom dia, então.|Bom dia, então.|Good day, then.
+E2-004||Já lá vou.|Já vou.|I'm going.
+E2-005||O que é que aconteceu no Mestre?|O que aconteceu com o Mestre?|What happened to the Mestre?
+E2-006||E eu lhe encontro como?|E como é que eu encontro ele?|And how do I find him?
+E2-007||E começa onde?|E onde começa?|Where does it start?
+E2-008||Já apanhei. Valeu, mestre.|Já entendi. Obrigado, mestre.|Got it. Thank you.
+E2-009||As marcas se leem como, outra vez?|Como se leem as marcas, de novo?|How do you read the marks, again?
+E2-010||Preciso de entrar na banca do Mestre.|Preciso entrar na banca do Mestre.|I need to get into the Mestre's stall.
+E2-011||O Mestre gosta mais de qual peça?|De que peça o Mestre mais gosta?|Which piece does the Mestre love most?
+E2-012||Nada, mestre. O tempo que me puder dar.|Nada, mestre. O tempo que puder me dar.|Nothing. Whatever time you can give me.
+E2-013||E ele gosta mais de qual peça?|E de que peça ele mais gosta?|And which piece does he love most?
+E2-014||Vou pelas traseiras.|Vou pelos fundos.|I'll go round the back.
+E2-015||Tou a procurar um puto, o Nando.|Procuro um rapaz, o Nando.|I'm looking for a boy, Nando.
+E2-016||Tou a procurar uma chave prum cadeado.|Procuro uma chave pra um cadeado.|I'm looking for a padlock key.
+E2-017||Ninguém, valeu.|Ninguém, obrigado.|Nobody, thanks.
+E2-018||Precisa de braços, mãe?|Precisa de braços, mãe?|Need a pair of arms?
+E2-019||Preciso duma guia pra seis sacas.|Preciso de uma guia pra seis sacas.|I need a slip for six sacks.
+E2-020||Um puto magro, de camisola verde. Lhe viu?|Um rapaz magro, de camiseta verde. Viu ele?|A skinny boy in a green shirt. Seen him?
+E2-021||Bom negócio, mãe.|Bom negócio, mãe.|Good deal.
+E2-022||Vou já buscar.|Vou buscar já.|I'll go and get them.
+E2-023||Por acaso, preciso agora.|Por acaso, preciso agora.|As it happens, I need it now.
+E2-024||Não me esqueço, mãe.|Não esqueço, mãe.|I won't forget it.
+E2-025||Toma lá os três e quinhentos.|Tome os três e quinhentos.|Here's the three thousand five hundred.
+E2-026|charming|Tia, faz só por dois mil. Já me entendes, né?|Tia, faz por dois mil. A senhora me entende, né?|Auntie, make it two thousand. You know how it is.|Tia, faça-me isso por dois mil. Já me entende, não é?
+E2-027||Eu acarto.|Eu carrego.|I'll carry them.
+E2-028||Já acartei, mãe.|Já carreguei, mãe.|I already did.
+E2-029||A mãe é um perigo.|A senhora é um perigo.|You're dangerous.
+E2-030||O homem do portão de carga não pita peixe?|O homem do portão de carga não come peixe?|Doesn't the man at the loading gate eat fish?
+E2-031||Quando toca aquele sino, acontece o quê?|O que acontece quando toca aquele sino?|What happens when that bell rings?
+E2-032||Uma trouxa bem grande, pra levar na cabeça.|Uma trouxa bem grande, pra levar na cabeça.|A big bundle, to carry on the head.
+E2-033|charming|Tia, faz só por mil e quinhentos. Já me entendes, né?|Tia, faz por mil e quinhentos. A senhora me entende, né?|Auntie, make it one thousand five hundred. You know how it is.|Tia, faça-me isso por mil e quinhentos. Já me entende, não é?
+E2-034||Já cá volto.|Já volto.|I'll be back.
+E2-035||Uma tigela, mãe.|Uma tigela, mãe.|A bowl, please.
+E2-036||Aquele da camisa de flores vem cá bué?|Aquele da camisa florida vem muito aqui?|That one in the flowery shirt, does he come often?
+E2-037||Quando eu fizer sinal, leva uma tigela no homem que ronda o cais.|Quando eu fizer sinal, leva uma tigela pro homem que ronda o cais.|When I signal, take a bowl to the man patrolling the dock.
+E2-038||Já volto, mãe.|Já volto, mãe.|Be right back.
+E2-039||Tá aqui, mãe.|Aqui está, mãe.|Here you are.
+E2-040|charming|Tia, faz só por mil. Já me entendes, né?|Tia, faz por mil. A senhora me entende, né?|Auntie, make it one thousand. You know how it is.|Tia, faça-me isso por mil. Já me entende, não é?
+E2-041||É pelo aprendiz do Mestre Firmino.|É pelo aprendiz do Mestre Firmino.|It's for Mestre Firmino's apprentice.
+E2-042||É agora, mãe.|É agora, mãe.|Now.
+E2-043||Vai lá, lhes dá um trato.|Vai lá, dá um trato neles.|Go on, give them a shine.
+E2-044||Já engraxaste os da malta do Candimba?|Já engraxou os da turma do Candimba?|Have you shined Candimba's men's shoes?
+E2-045||Hoje não, wi.|Hoje não, irmão.|Not today, man.
+E2-046||Quando eu disser, vais no portão de carga engraxar os italianos. Demora bué.|Quando eu disser, vai no portão de carga engraxar os italianos. Demora bastante.|When I say, go to the loading gate and shine the Italians. Take your time.
+E2-048||Já venho, wi.|Já volto, irmão.|Be right back, man.
+E2-049||Vai, e demora.|Vai, e demora.|Go, and take your time.
+E2-050||E três toques, quer dizer o quê?|E três toques, quer dizer o quê?|And three rings, what's that mean?
+E2-051||O senhor é que manda aqui.|O senhor é que manda aqui.|You're in charge here, sir.
+E2-052||Tem um camião atravessado no cais. Tão todos a perguntar quem é que manda.|Tem um caminhão atravessado no cais. Estão todos perguntando quem manda.|There's a truck blocking the dock. They're all asking who's in charge.
+E2-053||Me deixa tocar só uma vez.|Me deixa tocar só uma vez.|Let me ring it just once.
+E2-054||Dez paus, e o senhor vai tomar um café.|Dez mil, e o senhor vai tomar um café.|Ten thousand, and you go for a coffee.
+E2-055||Vai descansado.|Vá tranquilo.|Off you go, don't worry.
+E2-056||O Tobias. Trago o punção do teu Mestre.|O Tobias. Trago o punção do seu Mestre.|Tobias. I've got your Mestre's punch.
+E2-057||Venho da parte da Dona Luzia.|Venho da parte da Dona Luzia.|Dona Luzia sent me.
+E2-058||«Feito em Luanda, 1974.»|«Feito em Luanda, 1974.»|“Made in Luanda, 1974.”
+E2-059||«Firmino e Abel, São Paulo.»|«Firmino e Abel, São Paulo.»|“Firmino and Abel, São Paulo.”
+E2-060||Por baixo não tá nada escrito.|Embaixo não está nada escrito.|There's nothing written underneath.
+E2-061||Tás vivo. Isso já é fazer alguma coisa.|Você está vivo. Isso já é fazer alguma coisa.|You're alive. That's doing something.
+E2-062||E eles querem o quê de ti?|E o que eles querem de você?|And what do they want from you?
+E2-063||Eu lhe trago. Não sai daqui.|Eu trago ele. Não sai daqui.|I'll bring him back. Stay here.
+E2-064||Não sai daqui.|Não sai daqui.|Stay here.
+E2-065||Me diz outra vez, sobre a gaveta.|Me diz de novo, sobre a gaveta.|Tell me again about the drawer.
+E2-066||Falta pouco. Aguenta só.|Falta pouco. Aguenta.|Not long now. Hang on.
+E2-067||A sério. Não espirra.|Sério. Não espirra.|Seriously. Don't sneeze.
+E2-068||Espera só mais um minuto.|Espera só mais um minuto.|Just one more minute.
+E2-069||Agora. Vai direito no portão, sem correr.|Agora. Vai direto pro portão, sem correr.|Now. Straight to the gate, don't run.
+E2-070||Ainda não. Espera.|Ainda não. Espera.|Not yet. Wait.
+E2-071||Agora me conta. Viste o quê naquela noite?|Agora me conta. O que você viu naquela noite?|Now tell me. What did you see that night?
+E2-072||Então vou no Rangel.|Então vou pro Rangel.|Then I'm going to Rangel.
+E2-073||Fica com o Nelo. E pita qualquer coisa.|Fica com o Nelo. E come alguma coisa.|Stay with Nelo. And eat something.
+E3-001||É por causa da luz, doutora.|É por causa da luz, doutora.|It's about the power, doctor.
+E3-002||Quem é que percebe de geradores, por aqui?|Quem entende de geradores, por aqui?|Who knows about generators round here?
+E3-003||Eu trato do gerador.|Eu cuido do gerador.|I'll see to the generator.
+E3-004||Acredito eu.|Eu acredito.|I believe him.
+E3-005||Tá quase, doutora.|Está quase, doutora.|Nearly there, doctor.
+E3-006||É pra isso que eu tou aqui.|É pra isso que eu estou aqui.|That's what I'm here for.
+E3-007||Que tá constipada?|Que está resfriada?|That she's got a cold?
+E3-008||Que já respira sozinha.|Que já respira sozinha.|That she's breathing by herself.
+E3-009||É um bom nome.|É um bom nome.|It's a good name.
+E3-010||A luz falta sempre na mesma hora?|A luz cai sempre na mesma hora?|Does the power always go at the same time?
+E3-011||Tou fixe, valeu.|Estou bem, obrigado.|I'm fine, thanks.
+E3-012||Vinte litros de gasolina, pro posto médico.|Vinte litros de gasolina, pro posto de saúde.|Twenty litres of petrol, for the clinic.
+E3-013||Toma lá os três paus.|Toma os três mil.|Here's three thousand.
+E3-014|charming|Mano, baixa só pra dois mil. Somos da mesma banda.|Mano, baixa pra dois mil. A gente é do mesmo bairro.|Bro, bring it down to two thousand. We're from the same block.|Mano, baixa lá para dois mil. Somos do mesmo bairro.
+E3-015||Tou liso. Não dá pra trocar por salo?|Estou duro. Não dá pra trocar por trabalho?|I'm broke. Can I work for it?
+E3-016||Já volto.|Já volto.|Be right back.
+E3-017||Te trago antes de bazar.|Trago pra você antes de ir embora.|I'll bring it before I leave.
+E3-018||Vou na farinha primeiro.|Vou na farinha primeiro.|I'll do the flour first.
+E3-019||E não escorregou?|E não escorregou?|And you didn't slip?
+E3-020||Preciso duma vela pro gerador do posto.|Preciso de uma vela pro gerador do posto.|I need a spark plug for the clinic's generator.
+E3-021||Preciso duma vela nova.|Preciso de uma vela nova.|I need a new spark plug.
+E3-022||Naquela noite, no poste, aconteceu o quê?|O que aconteceu naquela noite, no poste?|What happened that night, on the pole?
+E3-023||Tá quase.|Está quase.|Nearly there.
+E3-024||E a perna, foi como?|E a perna, como foi?|And the leg, how did it happen?
+E3-025||Eu acredito no kota.|Eu acredito em você.|I believe you.
+E3-026||Me ensina.|Me ensina.|Teach me.
+E3-027||E no último poste de cada linha?|E no último poste de cada linha?|And the last pole on each line?
+E3-028||Apanhei. Volto com um poste.|Entendi. Volto com um poste.|Got it. I'll be back with a pole.
+E3-029||A conta é como, outra vez?|Como é a conta, de novo?|How does the sum go, again?
+E3-030||Vou medir.|Vou medir.|I'll go and measure.
+E3-031||Um mambo que corte aquele cabo.|Uma coisa que corte aquele cabo.|Something that'll cut that cable.
+E3-032||Aquele forno nunca vai abaixo?|Aquele forno nunca cai?|Does that furnace never trip?
+E3-033||Me empresta o teu fato, e uma ordem de serviço.|Me empresta o seu macacão, e uma ordem de serviço.|Lend me your overalls, and a work order.
+E3-034||Por agora, nada.|Por enquanto, nada.|Nothing for now.
+E3-035||E aquele forno nunca vai abaixo?|E aquele forno nunca cai?|And does that furnace never trip?
+E3-036||Então me empresta o teu fato.|Então me empresta o seu macacão.|Then lend me your overalls.
+E3-037||É uma ideia.|É uma ideia.|That's an idea.
+E3-038||Vou honrar o fato, mestre.|Vou honrar o macacão, mestre.|I'll do them proud.
+E3-039||Vende pra bué de gente, a esta hora?|Vende pra muita gente, a esta hora?|Do you sell to many people at this hour?
+E3-040||Precisa de braços?|Precisa de braços?|Need a hand?
+E3-041||Me deixa ser eu a levar o pão na serralharia.|Deixa eu levar o pão pra serralheria.|Let me take the bread to the metal shop.
+E3-042||Vou buscar elas.|Vou buscar.|I'll get them.
+E3-043||Já lhe trouxe.|Já trouxe.|I've brought it already.
+E3-044||Vou buscar.|Vou buscar.|I'll go and get it.
+E3-045||É por causa da menina do posto.|É por causa da menina do posto.|It's for the baby at the clinic.
+E3-046||Fica combinado.|Combinado.|It's a deal.
+E3-047||Isto acontece há bué de tempo?|Isso acontece faz muito tempo?|Has this been going on long?
+E3-048||O kota joga no escuro?|O senhor joga no escuro?|You play in the dark?
+E3-049||Bom jogo.|Bom jogo.|Enjoy the game.
+E4-001||Apanho depressa, mestre.|Aprendo rápido, mestre.|I learn fast.
+E4-002||Quer quanto por ele?|Quanto quer por ele?|How much do you want for it?
+E4-003||E o motor, se porta bem?|E o motor, se comporta?|And the engine, does it behave?
+E4-004||E se eu desconseguir?|E se eu não conseguir?|And if I can't?
+E4-005||Desligar, limpar, puxar a corda. Apanhei.|Desligar, limpar, puxar a corda. Entendi.|Switch off, clean, pull the cord. Got it.
+E4-006||O motor era como, outra vez?|Como era o motor, de novo?|How was the engine, again?
+E4-007||Até já, mestre.|Até já, mestre.|See you soon.
+E4-008||Um bidão de gasolina, pro barco do Mestre Adão.|Um galão de gasolina, pro barco do Mestre Adão.|A can of petrol, for Mestre Adão's boat.
+E4-009||Quem é que manda naquela festa?|Quem manda naquela festa?|Who runs that party?
+E4-010||Só conversa.|Só conversa.|Just the chat.
+E4-011||E a gasolina?|E a gasolina?|And the petrol?
+E4-012||Nunca vi, não.|Nunca vi, não.|No, I never have.
+E4-013||Tá aqui.|Aqui está.|Here you are.
+E4-014||Queria uma pulseira, e roupa branca.|Queria uma pulseira, e roupa branca.|I'd like a wristband, and white clothes.
+E4-015||Porquê que vai toda a gente de branco?|Por que vai todo mundo de branco?|Why does everyone wear white?
+E4-016||Valeu.|Obrigado.|Thanks.
+E4-017||Fico com isso.|Fico com isso.|I'll take it.
+E4-018|charming|Mana, faz só por três mil. Tu também sabes como é que a vida tá.|Mana, faz por três mil. Você também sabe como tá a vida.|Sister, make it three thousand. You know how life is.|Mana, faz lá por três mil. Tu também sabes como está a vida.
+E4-019||Tou liso. Volto já.|Estou duro. Já volto.|I'm broke. I'll be back.
+E4-020||Tenho. E se fosse eu a ajudar lá do outro lado?|Tenho. E se eu fosse ajudar lá do outro lado?|I have. What if I helped out on the other side?
+E4-021||Tenho. Pagas quanto?|Tenho. Quanto paga?|I have. What do you pay?
+E4-022||Hoje não.|Hoje não.|Not today.
+E4-023||Fica bem.|Fica bem.|Take care.
+E4-024||O dono da casa também bebe?|O dono da casa também bebe?|Does the owner drink too?
+E4-025||Essa ordem, quem é que te deu?|Quem te deu essa ordem?|Who gave you that order?
+E4-026||Manda bala, DJ.|Manda bala, DJ.|Keep it going, DJ.
+E4-027||E os do Capitão, tão lá?|E os do Capitão, estão lá?|And the Captain's, are they there?
+E4-028||A mãe tá ao pé da cerca. Lá atrás tem o quê?|A senhora está perto da cerca. O que tem lá atrás?|You're right by the fence. What's back there?
+E4-029||Mais logo, mãe.|Mais tarde, mãe.|Later, mother.
+E4-030||Eu descubro qual é.|Eu descubro qual é.|I'll find out which one.
+E4-031||Boa festa.|Boa festa.|Enjoy the party.
+E4-032||Sou neto do Domingos. Da taça.|Sou neto do Domingos. Da taça.|I'm Domingos's grandson. The cup.
+E4-033||E essa taça foi pra onde?|E pra onde foi essa taça?|And where did that cup go?
+E4-034||Fica aqui. Eu venho lhe dizer quando.|Fique aqui. Eu venho dizer quando.|Stay here. I'll tell you when.
+E4-035||Agora. Pela praia, até no pontão.|Agora. Pela praia, até o píer.|Now. Along the beach, to the jetty.
+E5-001||A tia conhece alguém lá dentro do clube?|A tia conhece alguém lá dentro do clube?|Auntie, know anyone inside the club?
+E5-002||Há salo pra mim nas mesas?|Tem trabalho pra mim nas mesas?|Any work for me on the tables?
+E5-003||Tava só a passar, tia.|Só estava passando, tia.|Just passing by, auntie.
+E5-004||E a tia conhece alguém lá dentro?|E a tia conhece alguém lá dentro?|And do you know anyone in there?
+E5-005||Valeu, Tia Guida.|Valeu, Tia Guida.|Thanks, Tia Guida.
+E5-006||E achas que ela me contratava?|E acha que ela me contratava?|Think she'd hire me?
+E5-007||Bom saber, tia.|Bom saber, tia.|Good to know, auntie.
+E5-008||Então aprecia só o meu serviço.|Então aprecia só o meu serviço.|Then watch me work.
+E5-009||E há mais quem me ajude, nesta rua?|E tem mais alguém que me ajude, nesta rua?|Anyone else who could help me, on this street?
+E5-010||Já apanhei o esquema.|Já peguei o esquema.|I get how it works.
+E5-011||Tia, vales ouro.|Tia, você vale ouro.|Auntie, you're worth gold.
+E5-012||Passa pra cá o avental, tia.|Passa pra cá o avental, tia.|Hand me the apron, auntie.
+E5-013||Fico a dever-te uma, tia.|Fico te devendo uma, tia.|I owe you one, auntie.
+E5-014||E o dono do clube, é como?|E o dono do clube, como é?|And the owner, what's he like?
+E5-015||Tou já a bazar.|Já estou indo.|I'm off.
+E5-016||Mestre, preciso de uma camisa branca, e é pra já.|Mestre, preciso de uma camisa branca, e é pra já.|I need a white shirt, and I need it now.
+E5-017||O mestre trabalha pro clube?|O mestre trabalha pro clube?|Do you work for the club?
+E5-018||Boa noite, kota.|Boa noite, mestre.|Good evening, sir.
+E5-019||E uma camisa pra mim, não se arranja?|E uma camisa pra mim, não se arruma?|Could you find me a shirt?
+E5-020||E com o café que te levei, kota? Seis paus.|E com o café que te levei, mestre? Seis mil.|And with that coffee I brought you? Six thousand.
+E5-021||Toma lá os nove paus.|Toma os nove mil.|Here's nine thousand.
+E5-022|charming|Ó kota, cinco mil e quinhentos e ficamos amigos. A vida tá cara, pá.|Ô mestre, cinco mil e quinhentos e a gente fica amigo. A vida tá cara.|Come on, old man, five thousand five hundred and we're friends. Life's expensive.|Ó mestre, cinco mil e quinhentos e ficamos amigos. A vida está cara.
+E5-023||Tou liso, kota. Não dá pra trocar por salo?|Estou duro, mestre. Não dá pra trocar por trabalho?|I'm broke, sir. Can I work for it?
+E5-024||Quatro rolos? Vou já nessa.|Quatro rolos? Vou nessa.|Four rolls? I'm on it.
+E5-026|charming|Mano, baixa só pra três mil e quinhentos. Somos da mesma banda.|Mano, baixa pra três mil e quinhentos. A gente é do mesmo bairro.|Bro, bring it down to three thousand five hundred. We're from the same block.|Mano, baixa lá para três mil e quinhentos. Somos do mesmo bairro.
+E5-027||Então solta lá um conselho.|Então solta um conselho.|Then give me some advice.
+E5-028||E tens mais quê?|E o que mais você tem?|What else have you got?
+E5-029||Esse conselho cuiou.|Esse conselho foi bom.|That was good advice.
+E5-030||E vendes o quê?|E vende o quê?|What do you sell?
+E5-031||Tou fobado. Um peixe, mãe.|Estou com fome. Um peixe, mãe.|I'm starving. One fish, please.
+E5-032||A mãe topa quem entra e quem sai?|A mãe repara em quem entra e quem sai?|Do you notice who goes in and out?
+E5-033||E a gasosa que te levei, mãe? Também solta.|E o refrigerante que te levei, mãe? Também solta a língua.|And that soda I brought you? That loosens tongues too.
+E5-034||Então venha de lá esse peixe.|Então me vê esse peixe.|Let's have that fish, then.
+E5-035||E ali, entra-se por onde?|E ali, se entra por onde?|How do you get in there?
+E5-036||Este peixe tava a cuiar bué.|Este peixe estava bom demais.|That fish was amazing.
+E5-037||Fico. Levas bué de gente do clube?|Fico. Leva muita gente do clube?|I'm staying. Drive many people from the club?
+E5-038||E que mambo é esse que levas aí atrás?|E o que é isso que você leva aí atrás?|What's that you've got in the back?
+E5-039||Toma lá um pau, e não se fala mais nisso.|Toma mil, e não se fala mais nisso.|Here's a thousand, and that's the end of it.
+E5-040||Xé, o Fernando tá à espera dele há dois anos, e tu sabes.|Ei, o Fernando está esperando isso há dois anos, e você sabe.|Hey, Fernando's been waiting for it for two years, and you know it.
+E5-041||E se eu voltar com as duas?|E se eu voltar com as duas?|What if I come back with both?
+E5-042||E se eu deixar aqui dez paus, a chefe fecha os olhos?|E se eu deixar aqui dez mil, a chefe fecha os olhos?|What if I left ten thousand here, would you close your eyes?
+E5-043|charming|Tia, faz só por seis mil. Já me entendes, né?|Tia, faz por seis mil. A senhora me entende, né?|Auntie, make it six thousand. You know how it is.|Tia, faça-me isso por seis mil. Já me entende, não é?
+E5-044||Desculpa lá, chefe.|Desculpa aí, chefe.|Sorry, boss.
+E5-045||Tou a tratar disso, chefe.|Estou cuidando disso, chefe.|I'm on it, boss.
+E5-046||Sem maka, chefe. Vai cuiar.|Sem problema, chefe. Vai ficar bom.|No problem, boss. It'll be great.
+E5-047||Boca fechada, chefe.|Boca fechada, chefe.|My lips are sealed, boss.
+E5-048||E o boss, chega a que horas?|E o patrão, chega que horas?|What time does the big boss get here?
+E5-049||Vou já ao gelo.|Vou já buscar o gelo.|I'll get the ice.
+E5-050||E o boss, vem mesmo hoje?|E o patrão, vem mesmo hoje?|Is the big boss really coming tonight?
+E5-051||Tá bem, chefe.|Tá bem, chefe.|All right, boss.
+E5-052||Liga lá, chefe. A malta já perguntou por ele.|Liga lá, chefe. O pessoal já perguntou por ele.|Call him, boss. People are asking for him.
+E5-053||Passa pra cá a bandeja.|Passa pra cá a bandeja.|Hand me the tray.
+E5-054||E o copo do boss, é qual?|E o copo do patrão, qual é?|Which one's the boss's glass?
+E5-055||Já venho, mano.|Já volto, mano.|Be right back, bro.
+E5-056||Nem lhe chego perto.|Nem chego perto dele.|I won't go near it.
+E5-057||Dá-me mais uma volta, mano.|Me dá mais uma rodada, mano.|Give me another round, bro.
+E5-058||E no escritório, há o quê?|E no escritório, tem o quê?|What's in the office?
+E5-059||Agora vou tchilar um bocado.|Agora vou descansar um pouco.|I'm going to take a break.
+E5-060||Que disco é esse, DJ?|Que disco é esse, DJ?|What record's that, DJ?
+E5-061||E a música do boss, chama-se como?|E a música do patrão, como se chama?|What's the boss's song called?
+E5-062||Deixa comigo, que eu saco-lho.|Deixa comigo, que eu consigo pra você.|Leave it to me, I'll get it.
+E5-063||Tá fixe. Eu dou-te o sinal.|Beleza. Eu te dou o sinal.|Cool. I'll give you the signal.
+E5-064||E a terceira faixa, chama-se como?|E a terceira faixa, como se chama?|And the third track, what's it called?
+E5-065||É agora, DJ. Mete a música dele.|É agora, DJ. Põe a música dele.|Now, DJ. Put his song on.
+E5-066||Ainda não, mano.|Ainda não, mano.|Not yet, bro.
+E5-067||Maré cheia.|Maré cheia.|High tide.
+E5-068||Lua nova.|Lua nova.|New moon.
+E5-069||Vento sul.|Vento sul.|South wind.
+E5-070||Areia quente.|Areia quente.|Hot sand.
+E5-071||Diz-lhe que tá entregue.|Diz pra ele que está entregue.|Tell him it's delivered.
+E5-072||Calma, deixa-me puxar pela cabeça.|Calma, deixa eu puxar pela memória.|Hang on, let me think.
+E5-073||Toma cinco paus de gasosa, e vai ver o mar.|Toma cinco mil pro café, e vai ver o mar.|Here's five thousand, go and look at the sea.
+E5-074|charming|Boss, com três mil já pagas o jantar. Pensa só.|Chefe, com três mil já paga a janta. Pensa bem.|Boss, three thousand buys you dinner. Think about it.|Chefe, com três mil já paga o jantar. Pense bem.
+E5-075||Tou a descarregar, chefe.|Estou descarregando, chefe.|I'm unloading, boss.
+E6-001||Mãe Bia, ando à procura de salo no filme.|Mãe Bia, estou procurando trabalho no filme.|Mãe Bia, I'm looking for work on the film.
+E6-002||E aqui, não há salo pra mim?|E aqui, não tem trabalho pra mim?|Any work for me here?
+E6-003||Uma birra bem gelada.|Uma cerveja bem gelada.|A beer, nice and cold.
+E6-004||Vim só ver quem anda por cá.|Só vim ver quem anda por aqui.|Just came to see who's around.
+E6-005||E do outro lado, há salo?|E do outro lado, tem trabalho?|Is there work on the other side?
+E6-006||E o marido, que maka é que teve?|E o marido, que problema ele teve?|And her husband, what happened to him?
+E6-007||E sem crachá, não há mesmo outra maneira?|E sem crachá, não tem mesmo outro jeito?|And without a badge, there's really no other way?
+E6-008||Vou bater um papo com eles.|Vou bater um papo com eles.|I'll go and have a chat with them.
+E6-009||Tá apontado, mãe.|Está anotado, mãe.|Got it.
+E6-010||E ninguém lhe dá uma mão?|E ninguém dá uma mão pra ela?|And nobody's helping her?
+E6-011||Aiué, que maka.|Ai, que confusão.|Oh, what a mess.
+E6-012||Hoje não dá, mãe.|Hoje não dá, mãe.|Not today, mother.
+E6-013||E o madié bebe o quê?|E o cara bebe o quê?|What does the guy drink?
+E6-014||Fica bem, Mãe Bia.|Fica bem, Mãe Bia.|Take care, Mãe Bia.
+E6-015||E com doze paus na mão, já te lembro alguém?|E com doze mil na mão, já te lembro alguém?|And with twelve thousand in my hand, do I remind you of someone?
+E6-016|charming|Mano, baixa só pra sete mil. Somos da mesma banda.|Mano, baixa pra sete mil. A gente é do mesmo bairro.|Bro, bring it down to seven thousand. We're from the same block.|Mano, baixa lá para sete mil. Somos do mesmo bairro.
+E6-017||E então, é preciso o quê?|E então, precisa de quê?|So, what does it take?
+E6-018||Esquece lá isso, mano.|Deixa pra lá, mano.|Forget it, bro.
+E6-019||Um kandando à família, primo.|Um abraço na família, primo.|Hug the family for me, cousin.
+E6-020||E se eu não vier pra comprar nada?|E se eu não vim pra comprar nada?|What if I'm not here to buy?
+E6-021||Dou-te dez paus por ele.|Te dou dez mil por ele.|I'll give you ten thousand for it.
+E6-022||Desculpa lá, mana.|Desculpa aí, mana.|Sorry, sister.
+E6-023||Então diz-me o que é que te faz falta.|Então me diz o que te faz falta.|Then tell me what you need.
+E6-024||Vou eu. Aguenta firme, mana.|Vou eu. Aguenta firme, mana.|I'll go. Hang in there, sister.
+E6-025||Tou a tratar disso, mana.|Estou cuidando disso, mana.|I'm on it, sister.
+E6-026||Vai lá, eu fico aqui.|Vai lá, eu fico aqui.|Go on, I'll stay here.
+E6-027||Esse recado dou eu com gosto.|Esse recado eu dou com gosto.|I'll be glad to pass that on.
+E6-028||E lá dentro, quem é que manda?|E lá dentro, quem manda?|Who's in charge in there?
+E6-029||Assim é que é. Candengue forte!|É assim que se faz. Menino forte!|That's the way. Strong boy!
+E6-030||É pro candengue da Joana, mãe.|É pro menino da Joana, mãe.|It's for Joana's boy.
+E6-031||E nesses frascos, há o quê?|E nesses frascos, tem o quê?|What's in those jars?
+E6-032||Tá certa, mãe.|Está certa, mãe.|You're right.
+E6-033||E pra febre do candengue?|E pra febre do menino?|And for the boy's fever?
+E6-034||Vou andando, mãe.|Vou andando, mãe.|I'll be on my way.
+E6-035||Vou já nessa, mãe.|Vou já, mãe.|I'll go right now.
+E6-036||Bênção, Mãe Zefa.|Bênção, Mãe Zefa.|Bless me, Mãe Zefa.
+E6-037||Não tens aí um crachá do filme, por acaso?|Não tem aí um crachá do filme, por acaso?|You wouldn't have a film badge, would you?
+E6-038||Uma garrafa de vinho, kota.|Uma garrafa de vinho, meu velho.|A bottle of wine, old man.
+E6-039|charming|Ó kota, mil e quinhentos e ficamos amigos. A vida tá cara, pá.|Ô mestre, mil e quinhentos e a gente fica amigo. A vida tá cara.|Come on, old man, one thousand five hundred and we're friends. Life's expensive.|Ó mestre, mil e quinhentos e ficamos amigos. A vida está cara.
+E6-040||E gazua, tens?|E gazua, tem?|Got any lockpicks?
+E6-041|charming|Ó kota, três mil e quinhentos e ficamos amigos. A vida tá cara, pá.|Ô mestre, três mil e quinhentos e a gente fica amigo. A vida tá cara.|Come on, old man, three thousand five hundred and we're friends. Life's expensive.|Ó mestre, três mil e quinhentos e ficamos amigos. A vida está cara.
+E6-042||Mostra lá o resto, kota.|Mostra o resto, meu velho.|Show me the rest.
+E6-043||É só isso.|É só isso.|That's all.
+E6-044||Olha a birra que te levei, kota. Onze, e fica feito.|Olha a cerveja que te levei. Onze, e fica feito.|Remember that beer I brought you. Eleven, and we're done.
+E6-045||Fechado. Dá cá isso.|Fechado. Me dá isso.|Deal. Hand it over.
+E6-046||Xé, kota, isso é bué.|Ei, meu velho, isso é demais.|Hey, old man, that's a lot.
+E6-047||Vinte e sete. Tá na cabeça.|Vinte e sete. Está na cabeça.|Twenty-seven. It's in my head.
+E6-048||Mais velho, há outro caminho pro lado de lá?|Meu velho, tem outro caminho pro lado de lá?|Is there another way across, old man?
+E6-049||Preciso de passar um saco pro lado de lá, na calada.|Preciso passar um saco pro lado de lá, na surdina.|I need to get a bag across, quietly.
+E6-050||E do Moreira, o kota sabe o quê?|E do Moreira, o que o senhor sabe?|What do you know about Moreira?
+E6-051||Bom dia, mais velho.|Bom dia, meu velho.|Good morning, old man.
+E6-052||E a nado, passa-se?|E a nado, dá pra passar?|Can you swim it?
+E6-053||Valeu, mais velho.|Valeu, meu velho.|Thanks, old man.
+E6-054||E há outro caminho pro lado de lá?|E tem outro caminho pro lado de lá?|Is there another way across?
+E6-055||E com o café que te levei, kota? Dois paus.|E com o café que te levei? Dois mil.|And with that coffee I brought you? Two thousand.
+E6-056||Toma lá quatro paus.|Toma os quatro mil.|Here's four thousand.
+E6-057|charming|Ó kota, dois mil e quinhentos e ficamos amigos. A vida tá cara, pá.|Ô mestre, dois mil e quinhentos e a gente fica amigo. A vida tá cara.|Come on, old man, two thousand five hundred and we're friends. Life's expensive.|Ó mestre, dois mil e quinhentos e ficamos amigos. A vida está cara.
+E6-058||Fica com o vinho, kota.|Fica com o vinho, meu velho.|Keep the wine, old man.
+E6-059||Vinte e sete, chefe.|Vinte e sete, chefe.|Twenty-seven, boss.
+E6-060||Epá, varreu-se-me.|Epa, deu branco.|Oops, it's gone.
+E6-061||E então, qual é o salo?|E então, qual é o trabalho?|So, what's the job?
+E6-062||Cinco latas? É já, chefe.|Cinco latas? É pra já, chefe.|Five cans? Right away, boss.
+E6-063||Trouxe-vos um mambo que andava guardado.|Trouxe uma coisa que estava guardada.|I've brought you something that was locked away.
+E6-064||E o kumbu, tem caído?|E o dinheiro, tem caído?|And the pay, is it coming in?
+E6-065||E o produtor, aparece quando?|E o produtor, aparece quando?|When does the producer show up?
+E6-066||Tou a ir, chefe.|Estou indo, chefe.|I'm going, boss.
+E6-067||Isso não se faz à malta.|Isso não se faz com o pessoal.|You don't do that to people.
+E6-068||Tamos juntos, mestre.|Tamo junto, mestre.|We're in this together.
+E6-069||Espetáculo? Tou a ver.|Espetáculo? Estou vendo.|A show? I see.
+E6-070||Passa pra cá, mãe.|Passa pra cá, mãe.|Hand it here.
+E6-071||É a mãe que lhe leva o jantar?|É a mãe que leva o jantar dele?|Do you take him his dinner?
+E6-072||E o que é que ele guarda lá em cima, de tão especial?|E o que ele guarda lá em cima, de tão especial?|What does he keep up there that's so special?
+E6-073||Este funje tava a cuiar bué.|Este funje estava bom demais.|That funje was delicious.
+E6-074||Tá certo, mãe.|Tá certo, mãe.|All right.
+E6-075||Ela quem, mano?|Ela quem, mano?|Who's she, bro?
+E6-076||Foi mal.|Foi mal.|My bad.
+E6-077||E ele fica onde, a ver?|E ele fica onde, olhando?|And where does he stand to watch?
+E6-078||Xé, parece mesmo a sério.|Ei, parece de verdade mesmo.|Wow, it really looks real.
+E6-079||É agora, mano. Larga a árvore!|É agora, mano. Larga a árvore!|Now, bro. Drop the tree!
+E6-080||Dez paus, e largas tu a cunha quando eu disser.|Dez mil, e você solta a cunha quando eu disser.|Ten thousand, and you knock the wedge out when I say.
+E6-081|charming|Mano, baixa só pra seis mil. Somos da mesma banda.|Mano, baixa pra seis mil. A gente é do mesmo bairro.|Bro, bring it down to six thousand. We're from the same block.|Mano, baixa lá para seis mil. Somos do mesmo bairro.
+E6-082||Fica bem, mano.|Fica bem, mano.|Take care, bro.
+E6-083||E de noite, faz-se aqui o quê?|E de noite, o que se faz aqui?|What goes on here at night?
+E6-084||E o gerador, tá onde?|E o gerador, onde está?|Where's the generator?
+E6-085||Nada, nada, kota.|Nada, nada, meu velho.|Nothing, nothing.
+E7-001||Mãe, preciso de entrar no porto.|Mãe, preciso entrar no porto.|I need to get into the port.
+E7-002||E ali dentro, quem é que manda?|E ali dentro, quem manda?|Who's in charge in there?
+E7-003||Ainda tou na mesma: preciso de entrar no porto.|Ainda estou na mesma: preciso entrar no porto.|Still the same: I need to get into the port.
+E7-004||Vim só dar um kandando.|Só vim dar um abraço.|Just came to say hello.
+E7-005||Valeu, Mãe Rosa.|Valeu, Mãe Rosa.|Thanks, Mãe Rosa.
+E7-006||E pra entrar, faz-se como?|E pra entrar, como se faz?|And how do you get in?
+E7-007||Tá anotado, mãe.|Está anotado, mãe.|Noted.
+E7-008||E a mãe entra como?|E a mãe entra como?|And how do you get in?
+E7-009||E mais ninguém arranja maneira?|E mais ninguém dá um jeito?|Can nobody else sort it out?
+E7-010||Então fica pra outro dia.|Então fica pra outro dia.|Another day, then.
+E7-011||E a mãe, entra como?|E a mãe, entra como?|And you, how do you get in?
+E7-012||Boca fechada, mãe.|Boca fechada, mãe.|My lips are sealed.
+E7-013||Vende-me esse passe, mãe.|Me vende esse passe, mãe.|Sell me that pass.
+E7-014||Empresta-mo só hoje. Faço-te um favor.|Me empresta só hoje. Te faço um favor.|Lend it to me just for today. I'll do you a favour.
+E7-015||Passa pra cá o passe, senão há maka.|Passa pra cá o passe, senão vai dar problema.|Hand over the pass, or there'll be trouble.
+E7-016||E a gasosa que te levei, mãe? Faz lá isso por dez.|E o refrigerante que te levei, mãe? Faz por dez.|And that soda I brought you? Make it ten.
+E7-017||Toma lá os quinze paus.|Toma os quinze mil.|Here's fifteen thousand.
+E7-018|charming|Tia, faz só por nove mil. Já me entendes, né?|Tia, faz por nove mil. A senhora me entende, né?|Auntie, make it nine thousand. You know how it is.|Tia, faça-me isso por nove mil. Já me entende, não é?
+E7-019||Xé, mãe! Dez paus, e já é bué.|Ei, mãe! Dez mil, e já é muito.|Come on! Ten thousand, and that's plenty.
+E7-020||Tou liso. E se for um favor?|Estou duro. E se for um favor?|I'm broke. What about a favour?
+E7-021||Doze, fechado.|Doze, fechado.|Twelve, deal.
+E7-022||Prefiro fazer-te um favor, mãe.|Prefiro te fazer um favor, mãe.|I'd rather do you a favour.
+E7-023||Vou atrás desse kumbu.|Vou atrás desse dinheiro.|I'll go after that money.
+E7-024||Tá fechado. Vou-lhe já ao encontro.|Fechado. Vou já falar com ele.|Deal. I'll go and find him.
+E7-025||Tou a tratar disso, mãe.|Estou cuidando disso, mãe.|I'm on it.
+E7-026||Afinal compro-te o passe.|Pensando bem, compro o passe.|On second thoughts, I'll buy the pass.
+E7-027||Isto fica entre nós, mãe.|Isso fica entre nós, mãe.|This stays between us.
+E7-028||E se isto der maka, há outra saída?|E se isso der problema, tem outra saída?|And if it goes wrong, is there another way out?
+E7-029||Eu dou-te uma mão. Pagas quanto?|Eu te dou uma mão. Paga quanto?|I'll give you a hand. What do you pay?
+E7-030||E o kilapi que tens com a Dona Rosa?|E a dívida que você tem com a Dona Rosa?|What about what you owe Dona Rosa?
+E7-031||E aquele colete ali no camião?|E aquele colete ali no caminhão?|And that vest in the truck?
+E7-032||Tá fechado. As caixas tão onde?|Fechado. Onde estão as caixas?|Deal. Where are the boxes?
+E7-033||Com o café que te levei, ficam três paus.|Com o café que te levei, ficam três mil.|With that coffee I brought you, that's three thousand.
+E7-034||Toma lá os cinco paus.|Toma os cinco mil.|Here's five thousand.
+E7-035|charming|Mano, baixa só pra três mil. Somos da mesma banda.|Mano, baixa pra três mil. A gente é do mesmo bairro.|Bro, bring it down to three thousand. We're from the same block.|Mano, baixa lá para três mil. Somos do mesmo bairro.
+E7-036||Esse recado dou eu.|Esse recado eu dou.|I'll pass that on.
+E7-037||Trabalhar. E dá quanto?|Trabalhar. E paga quanto?|Work. And what's the pay?
+E7-038||Ando atrás do Duarte Pimenta.|Estou atrás do Duarte Pimenta.|I'm looking for Duarte Pimenta.
+E7-039||Tava só a passar, mana.|Só estava passando, mana.|Just passing, sister.
+E7-040||Bora. Começo por onde?|Bora. Começo por onde?|Let's go. Where do I start?
+E7-041||Hoje não dá.|Hoje não dá.|Not today.
+E7-042||E salo, há?|E trabalho, tem?|Any work?
+E7-043||Valeu, mana.|Valeu, mana.|Thanks, sister.
+E7-044||Tá apontado, mana.|Está anotado, mana.|Got it, sister.
+E7-045||E pra entrar no porto na calada, faz-se como?|E pra entrar no porto na surdina, como se faz?|How do you sneak into the port?
+E7-046||E do navio, sabes o quê?|E do navio, o que você sabe?|What do you know about the ship?
+E7-047||E aquelas chaves ali, ao pé das garrafas?|E aquelas chaves ali, perto das garrafas?|And those keys, by the bottles?
+E7-048||Fica bem, Celeste.|Fica bem, Celeste.|Take care, Celeste.
+E7-049||Não ouvi nada, mana.|Não ouvi nada, mana.|I didn't hear a thing, sister.
+E7-050||E se eu lhas for entregar?|E se eu for entregar pra ele?|What if I take them to him?
+E7-051||Coitado do madié.|Coitado do cara.|Poor guy.
+E7-053||Uma garrafa de vinho.|Uma garrafa de vinho.|A bottle of wine.
+E7-054|charming|Mano, baixa só pra mil e quinhentos. Somos da mesma banda.|Mano, baixa pra mil e quinhentos. A gente é do mesmo bairro.|Bro, bring it down to one thousand five hundred. We're from the same block.|Mano, baixa lá para mil e quinhentos. Somos do mesmo bairro.
+E7-056||E roupa de marinheiro, tens?|E roupa de marinheiro, tem?|Got any sailor's clothes?
+E7-057||Mostra lá mais mambos.|Mostra mais coisas.|Show me what else you've got.
+E7-058||Tá a cuiar. Dá cá isso.|Gostei. Me dá isso.|I like it. Hand it over.
+E7-059|charming|Mano, baixa só pra cinco mil e quinhentos. Somos da mesma banda.|Mano, baixa pra cinco mil e quinhentos. A gente é do mesmo bairro.|Bro, bring it down to five thousand five hundred. We're from the same block.|Mano, baixa lá para cinco mil e quinhentos. Somos do mesmo bairro.
+E7-060||Xé, isso é bué de kumbu.|Ei, isso é muito dinheiro.|Hey, that's a lot of money.
+E7-061||Preciso de meter um saco lá dentro, na calada.|Preciso pôr um saco lá dentro, na surdina.|I need to get a bag in there, quietly.
+E7-062||E do Estrela do Sul, o mestre sabe o quê?|E do Estrela do Sul, o que o mestre sabe?|What do you know about the Estrela do Sul?
+E7-063||Boa tarde, mestre.|Boa tarde, mestre.|Good afternoon, sir.
+E7-064||Tá fechado. Leva-o.|Fechado. Pode levar.|Deal. Take it.
+E7-065||Prefiro levá-lo eu, mestre.|Prefiro levar eu mesmo, mestre.|I'd rather take it myself.
+E7-066||E chega-se lá por onde?|E se chega lá por onde?|How do you get there?
+E7-067||Tenho aqui cinco paus que perguntam por mim.|Tenho aqui cinco mil perguntando por mim.|I've got five thousand here asking after me.
+E7-068|charming|Ó kota, três mil e ficamos amigos. A vida tá cara, pá.|Ô mestre, três mil e a gente fica amigo. A vida tá cara.|Come on, old man, three thousand and we're friends. Life's expensive.|Ó mestre, três mil e ficamos amigos. A vida está cara.
+E7-069||Kota, há maka com a carga.|Meu velho, tem problema com a carga.|There's a problem with the cargo.
+E7-070||Deves facturar bué, pra guardar tanto segredo.|Você deve ganhar muito, pra guardar tanto segredo.|You must earn a lot to keep that many secrets.
+E7-071||Foi mal, enganei-me na porta.|Foi mal, errei de porta.|My bad, wrong door.
+E7-072||Então tá tudo a andar. Bom salo, kota.|Então está tudo andando. Bom trabalho.|So it's all moving. Have a good one.
+E7-073||E o que é que tira o homem da cidade?|E o que é que tira o homem da cidade?|What would bring the man out of the city?
+E7-074||Toma lá três paus, pra ajudar no cubico.|Toma três mil, pra ajudar em casa.|Here's three thousand, to help at home.
+E7-076||Eu nunca cá pus os pés.|Eu nunca pus os pés aqui.|I was never here.
+E7-077||Vim pro salo, chefe.|Vim pro trabalho, chefe.|I'm here for the job, boss.
+E7-078||E essa lista, tem maka?|E essa lista, tem problema?|Anything wrong with that list?
+E7-079||Sem maka. Vou já.|Sem problema. Já vou.|No problem. On my way.
+E7-080||E se forem oito paus pelo cartão, e eu não suo?|E se forem oito mil pelo cartão, e eu não suo?|What about eight thousand for the card, and I don't sweat?
+E7-081|charming|Boss, com cinco mil já pagas o jantar. Pensa só.|Chefe, com cinco mil já paga a janta. Pensa bem.|Boss, five thousand buys you dinner. Think about it.|Chefe, com cinco mil já paga o jantar. Pense bem.
+E7-082||Valeu. E essa lista, bate certo?|Valeu. E essa lista, bate certo?|Thanks. Does that list add up?
+E7-083||Valeu, chefe.|Valeu, chefe.|Thanks, boss.
+E7-084||Nem eu a ti, mana.|Nem eu você, mana.|Nor I you, sister.
+E7-085||Deixa comigo. E salo, há?|Deixa comigo. E trabalho, tem?|Leave it to me. Any work?
+E7-086||Fico de olho.|Fico de olho.|I'll keep an eye out.
+E7-087||Trouxe um vinho pra malta.|Trouxe um vinho pro pessoal.|I brought some wine for you all.
+E7-088||E se este navio parasse, era por onde?|E se este navio parasse, seria por onde?|If this ship were to stop, what would do it?
+E7-089||A casa das máquinas fica onde?|A casa de máquinas fica onde?|Where's the engine room?
+E7-090||E no porão, levam o quê?|E no porão, levam o quê?|What's in the hold?
+E7-091||De roupão? Isso queria eu ver.|De roupão? Isso eu queria ver.|In a dressing gown? That I'd like to see.
+E7-092||À nossa, marujo.|À nossa, marujo.|Cheers, sailor.
+E7-093||Valeu, marujo.|Valeu, marujo.|Thanks, sailor.
+E7-094||E a casa das máquinas, fica onde?|E a casa de máquinas, fica onde?|And where's the engine room?
+E7-095||Toma dez paus, e vai apanhar ar.|Toma dez mil, e vai tomar um ar.|Here's ten thousand, go get some air.
+E7-097||O comandante tá a chamar por ti.|O comandante está te chamando.|The captain's calling for you.
+E7-098||Calma, mano. Trouxe-te uns cigarritos.|Calma, mano. Te trouxe uns cigarrinhos.|Easy, bro. I brought you some smokes.
+E7-099||Já bazei.|Já fui.|I'm gone.
+E7-100||Relaxa, mano, nem te vi. E deste porão, sabes o quê?|Relaxa, mano, nem te vi. E deste porão, o que você sabe?|Relax, bro, I never saw you. What do you know about this hold?
+E7-101||Fica na boa.|Fica tranquilo.|Stay cool.
+E7-102||Parte tudo nesse concerto, mano.|Arrebenta nesse show, mano.|Smash that concert, bro.
+E8-001||Xé, kota, e fecharam a estrada porquê?|Ei, meu velho, e por que fecharam a estrada?|Hey, old man, why's the road closed?
+E8-002||E quem é que me ajuda a subir?|E quem me ajuda a subir?|Who can help me get up there?
+E8-003||Há salo pra mim no balcão?|Tem trabalho pra mim no balcão?|Any work for me at the bar?
+E8-004||Um cafezinho, kota.|Um cafezinho, meu velho.|A coffee, old man.
+E8-005||Só entrei pra fugir do frio.|Só entrei pra fugir do frio.|I only came in from the cold.
+E8-006||E salo, há algum lá pra cima?|E trabalho, tem algum lá pra cima?|Any work up there?
+E8-007||Tás a ver, kota? Já valeu o café.|Está vendo? Já valeu o café.|See? The coffee's paid off already.
+E8-008||Todos? Olha que mambo interessante.|Todos? Olha que interessante.|All of them? How interesting.
+E8-009||O kota conhece o dono da casa grande?|O senhor conhece o dono da casa grande?|Do you know the owner of the big house?
+E8-010||Tá a cuiar, este café.|Está bom demais, este café.|This coffee's great.
+E8-011||Tou a ver a maka.|Estou vendo o problema.|I see the problem.
+E8-012||Que arca, kota?|Que baú, meu velho?|What chest, old man?
+E8-013||E o madié é como?|E o cara, como é?|What's the guy like?
+E8-014||Epá, a vida é mesmo assim.|Epa, a vida é assim mesmo.|Well, that's life.
+E8-015||Essa aldeia é a minha, kota.|Essa aldeia é a minha, meu velho.|That village is mine, old man.
+E8-016||Valeu, kota Lucas.|Valeu, Seu Lucas.|Thanks, Lucas.
+E8-017||Hoje não dá, kota.|Hoje não dá, meu velho.|Not today, old man.
+E8-018||E o madié é como, hoje em dia?|E o cara, como é, hoje em dia?|And what's he like, these days?
+E8-019||Ainda aguento mais uma volta.|Ainda aguento mais uma volta.|I can do another round.
+E8-020||É a mãe que manda a comida pra casa do VIP?|É a mãe que manda a comida pra casa do VIP?|Do you send the food up to the VIP's house?
+E8-021||Tem aí uma gazua, por acaso?|Tem aí uma gazua, por acaso?|You wouldn't have a lockpick, would you?
+E8-022|charming|Tia, faz só por três mil e quinhentos. Já me entendes, né?|Tia, faz por três mil e quinhentos. A senhora me entende, né?|Auntie, make it three thousand five hundred. You know how it is.|Tia, faça-me isso por três mil e quinhentos. Já me entende, não é?
+E8-023||Tou só a ver, mãe.|Só estou olhando, mãe.|Just looking.
+E8-024||É só isso mesmo.|É só isso mesmo.|That's all, really.
+E8-025||Sem maka: eu carrego e eu subo com elas.|Sem problema: eu carrego e eu subo com elas.|No problem: I'll load them and I'll take them up.
+E8-026||As melhoras do candengue.|Melhoras pro menino.|Hope the boy gets better.
+E8-027||Com o café que lhe levei, faz-me isso por sete, mãe.|Com o café que te levei, faz por sete, mãe.|With that coffee I brought you, make it seven.
+E8-028||Bora. Onde é que elas tão?|Bora. Onde é que elas estão?|Let's go. Where are they?
+E8-029||Dou-lhe dez paus pela guia, e ficamos assim.|Te dou dez mil pela guia, e ficamos assim.|I'll give you ten thousand for the slip, and we're even.
+E8-030||Já venho, mãe.|Já volto, mãe.|Be right back.
+E8-031||E aquele cubico, por dentro, é como?|E aquela casa, por dentro, como é?|What's that house like inside?
+E8-032||Fica descansada, mãe. Chega lá tudo.|Fica tranquila, mãe. Chega tudo lá.|Don't worry. It'll all get there.
+E8-033||Negócio fechado.|Negócio fechado.|It's a deal.
+E8-034||Tou seco, mestre. Preciso de gasolina.|Estou seco, mestre. Preciso de gasolina.|I'm dry. I need petrol.
+E8-035||O mestre costuma subir à casa do VIP?|O mestre costuma subir na casa do VIP?|Do you often go up to the VIP's house?
+E8-036||Calma, que ele ainda anda.|Calma, que ele ainda anda.|Easy, it still runs.
+E8-037||E com a birra que te levei, mestre? Seis paus.|E com a cerveja que te levei, mestre? Seis mil.|And with that beer I brought you? Six thousand.
+E8-038||Toma lá os nove paus. Tou com pressa.|Toma os nove mil. Estou com pressa.|Here's nine thousand. I'm in a hurry.
+E8-040||Nove paus? Mais vale suar. Que latas são?|Nove mil? Mais vale suar. Que latas são?|Nine thousand? I'd rather sweat. Which cans?
+E8-041||Xé, isso é assalto.|Ei, isso é assalto.|Hey, that's robbery.
+E8-042||E a casa do VIP, é como?|E a casa do VIP, como é?|What's the VIP's house like?
+E8-043||E a minha gasolina?|E a minha gasolina?|What about my petrol?
+E8-044||Olha que mambo bom de saber.|Olha que coisa boa de saber.|Now that's good to know.
+E8-045||Fica bem, mestre.|Fica bem, mestre.|Take care.
+E8-046||E na barreira, lá em cima, pedem o quê?|E na barreira, lá em cima, pedem o quê?|What do they ask for at the roadblock?
+E8-047||Passas lá bué de vezes?|Passa lá muitas vezes?|Do you go through often?
+E8-048||E pedem-te o quê?|E o que te pedem?|What do they ask you for?
+E8-049||Toma três paus, pra uma gasosa.|Toma três mil, pra um refrigerante.|Here's three thousand, buy yourself a soda.
+E8-051||Tás fobado? Trouxe pão e peixe seco.|Está com fome? Trouxe pão e peixe seco.|Hungry? I brought bread and dried fish.
+E8-052||Tá certo. Boca é pra guardar.|Tá certo. Boca é pra guardar.|Right. Mouths are for keeping shut.
+E8-053||Come à vontade. E então, a tal palavra?|Come à vontade. E então, a tal palavra?|Eat up. So, that word?
+E8-054||Já apanhei. Nunca falámos.|Já peguei. A gente nunca se falou.|Got it. We never spoke.
+E8-055||Não há outro caminho lá pra cima?|Não tem outro caminho lá pra cima?|Isn't there another way up?
+E8-056||E que números são esses?|E que números são esses?|What are those numbers?
+E8-057||Assim já gosto. Valeu.|Assim eu gosto. Valeu.|That's more like it. Thanks.
+E8-058||Tá bem, tá bem. Uma água, mãe.|Tá bem, tá bem. Uma água, mãe.|All right, all right. A water, please.
+E8-059||E eles sobem por onde, kota?|E eles sobem por onde, meu velho?|Which way do they go up?
+E8-060||E lá em cima, na casa grande, também entram?|E lá em cima, na casa grande, também entram?|Do they get into the big house too?
+E8-061||Cabritos de respeito.|Cabritos de respeito.|Those are some goats.
+E8-062||Valeu, kota.|Valeu, meu velho.|Thanks, old man.
+E8-063||E os bois tão onde, kota?|E os bois estão onde, meu velho?|Where are the oxen?
+E8-064||Isso acredito.|Nisso eu acredito.|That I believe.
+E8-065||E os seguranças deixam passar um homem com bois?|E os seguranças deixam passar um homem com bois?|Do the guards let a man with oxen through?
+E8-066||Deixa comigo, kota. Eu levo-os.|Deixa comigo, meu velho. Eu levo eles.|Leave it to me. I'll take them.
+E8-067||As melhoras desse pé.|Melhoras pra esse pé.|Hope that foot gets better.
+E8-068||Então tá fechado. Eu levo-os.|Então está fechado. Eu levo eles.|Then it's settled. I'll take them.
+E8-069||Sem maka, kota. Chegam lá os quatro.|Sem problema. Chegam lá os quatro.|No problem. All four will get there.
+E8-070||O mestre tem salo?|O mestre tem trabalho?|Got any work?
+E8-071||E uma carga destas, custa quanto?|E uma carga dessas, custa quanto?|How much is a charge like that?
+E8-072||Já cá não tou.|Já não estou mais aqui.|I'm already gone.
+E8-073||Tenho amor à vida, mestre.|Tenho amor à vida, mestre.|I'm fond of living.
+E8-074||Quero uma carga dessas.|Quero uma carga dessas.|I want one of those charges.
+E8-075||O kumbu já me chega.|O dinheiro já me basta.|The money's enough for me.
+E8-076||Apanhei a ideia, mestre.|Peguei a ideia, mestre.|I get the idea.
+E8-077||Toma lá os oito paus.|Toma os oito mil.|Here's eight thousand.
+E8-078|charming|Ó kota, cinco mil e ficamos amigos. A vida tá cara, pá.|Ô mestre, cinco mil e a gente fica amigo. A vida tá cara.|Come on, old man, five thousand and we're friends. Life's expensive.|Ó mestre, cinco mil e ficamos amigos. A vida está cara.
+E8-079||Xé, mestre, isso tá puxado. Não há salo?|Ei, mestre, isso está puxado. Não tem trabalho?|That's steep. Any work instead?
+E8-080||E preço de amigo, não há?|E preço de amigo, não tem?|No friend's price?
+E8-081||Fechado. Cinco paus.|Fechado. Cinco mil.|Deal. Five thousand.
+E8-082||Deixa-me contar o kumbu.|Deixa eu contar o dinheiro.|Let me count my money.
+E8-083||E na barreira, não me sacam isto?|E na barreira, não me tomam isso?|Won't they take it off me at the roadblock?
+E8-084||Valeu, mestre. Nunca nos vimos.|Valeu, mestre. A gente nunca se viu.|Thanks. We never met.
+E8-085||Toma lá oito paus de gasosa, e não me viste.|Toma oito mil pro café, e não me viu.|Here's eight thousand, and you never saw me.
+E8-087||Desculpa lá, mano, enganei-me no caminho.|Desculpa aí, mano, errei o caminho.|Sorry, bro, wrong way.
+E8-088||Tamos juntos, mano. Bico calado.|Tamo junto, mano. Bico calado.|We're good, bro. Not a word.
+E8-089||Mandaram-me ajudar, mas não me deram roupa.|Me mandaram ajudar, mas não me deram roupa.|They sent me to help, but gave me no clothes.
+E8-090||E a tal visita, quem é?|E a tal visita, quem é?|And this visitor, who is it?
+E8-091||Bom salo, mãe.|Bom trabalho, mãe.|Have a good day.
+E8-092||Xé, e dás-lhes o quê, pra ficarem assim?|Ei, e o que você dá pra elas, pra ficarem assim?|Wow, what do you feed them to get them like that?
+E8-093||O dono gosta assim tanto de rosas?|O dono gosta tanto assim de rosas?|Does the owner like roses that much?
+E8-094||E o patrão, de manhã, anda por onde?|E o patrão, de manhã, anda por onde?|Where does the boss go in the mornings?
+E8-095||Com licença, kota.|Com licença, meu velho.|Excuse me, sir.
+E8-096||Deixa comigo, eu levo.|Deixa comigo, eu levo.|Leave it to me, I'll take it.
+E8-097||E o patrão, onde é que anda?|E o patrão, onde anda?|Where's the boss?
+E8-098||Tá certo. O resto levo eu.|Tá certo. O resto levo eu.|Right. I'll take the rest.
+E8-099||E ele aponta as horas onde?|E ele anota as horas onde?|Where does he write down the times?
+E8-100||Nem lhe toco, mãe.|Nem encosto, mãe.|I won't touch it.
+E8-101||Vai lá, que ele não gosta de esperar.|Vai lá, que ele não gosta de esperar.|Go on, he doesn't like to wait.

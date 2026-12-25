@@ -388,8 +388,8 @@ export class Player {
     const up = this.wall * (1 - this.stow), rn = this.run, drift = 0.0035 * (1 - this.ads * (w.scope ? 0.45 : 0.75)) * (this.ads > 0.5 ? calm : 1);
     this.lead = sx * hip * 0.8;
     this.gunQ.setFromEuler(E(
-      this.pitch + sy * hip * 0.8 - this.kick * (0.8 - this.ads * 0.42) + jit(1.4, 2) * drift + Math.abs(Math.sin(ph)) * 0.010 * mv * hip - up * 1.05 + rn * 0.55 - rl * 0.32 + fall * 0.6 + low * 0.95,
-      this.yaw - sx * hip * 0.8 + jit(1.05, 7) * drift + Math.cos(ph) * 0.010 * mv * (hip + (w.scope ? 0.25 : 0)) + rn * 0.85 + up * 0.15 + rl * 0.10,
+      this.pitch + sy * hip * 0.8 - this.kick * (0.8 - this.ads * 0.42) + jit(1.4, 2) * drift + Math.abs(Math.sin(ph)) * 0.010 * mv * hip - up * 1.05 + rn * 0.55 - rl * 0.32 + fall * 0.6 + low * 0.95 - rn * 0.33,
+      this.yaw - sx * hip * 0.8 + jit(1.05, 7) * drift + Math.cos(ph) * 0.010 * mv * (hip + (w.scope ? 0.25 : 0)) + rn * 0.45 + up * 0.15 + rl * 0.10,
       cr * 0.6 + this.ads * cr * 0.4 - sx * hip + rl * -0.42 - rn * 0.25 - hip * 0.05 + this.tossV * 0.35));
     const g = this.gun;
     g.quaternion.copy(this.gunQ);
@@ -404,8 +404,8 @@ export class Player {
     // through the telescope the picture is what the gun points at
     const tube = this.scoped;
     if (tube !== this.tube) { this.tube = tube; this.gun.traverse((o) => { if (o !== this.gun && (o as THREE.Mesh).isMesh) o.visible = !tube; }); }
-    // hands that hang at his sides are never in the picture
-    this.rig.root.visible = !tube && (this.stow < 0.985 || this.free || !!this.reach || !!this.seat || this.tossV > 0.02 || this.grabT > 0);
+    // his hands are always in the picture: on the gun, on what he carries, or open in front of him
+    this.rig.root.visible = !tube;
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
     const z = this.magnification, close = (this.near += ((this.talks ? 1 : 0) - this.near) * (1 - Math.exp(-dt * 3.2))), wide = (this.taste.fov + this.run * 4) * (1 - 0.42 * close), narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
@@ -485,6 +485,12 @@ export class Player {
   private stoop = 0;
   private grabAt = V();
   private digits: Digits;
+  /** Where an empty hand is held, in the world: in front of the chest, elbow bent, following the look and the step. */
+  private open(sg: number) {
+    const w = this.stride * Math.PI, m = Math.min(1, this.speed / 2.4), rn = this.run, s = Math.sin(w) * sg, t = performance.now() * 0.0013;
+    return V(sg * (0.150 + 0.02 * rn), -0.195 + Math.abs(Math.cos(w)) * 0.012 * m + 0.05 * rn * s + Math.sin(t + sg) * 0.004, 0.45 + s * (0.018 * m + 0.07 * rn) - 0.05 * rn)
+      .applyQuaternion(new THREE.Quaternion().setFromEuler(E(Math.max(-0.75, Math.min(0.75, this.pitch)) * 0.9, this.yaw - this.lead * 0.5, 0))).add(this.eye);
+  }
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
     const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.id === 'pistol' ? 0.35 : 1), 0));
@@ -523,7 +529,7 @@ export class Player {
     const ahead = bq.clone().invert().multiply(this.seat ? this.seat.q : new THREE.Quaternion().setFromAxisAngle(V(0, 1), this.yaw)), D = this.digits, idle = this.stow > 0.5;
     if (this.stow > 0.02) for (const s of ['L', 'R'] as const) {
       const sg = s === 'L' ? 1 : -1, how = this.reach?.how, k = how ? (typeof how === 'string' ? how : how[s === 'L' ? 0 : 1]) : 'easy', way = WAYS[k][s], was = r.rot['hand' + s].clone();
-      let p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : V(sg * 0.24, 1.02, 0.16), q: THREE.Quaternion | null = null;
+      let p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : this.open(sg).applyMatrix4(inv), q: THREE.Quaternion | null = null;
       if (this.reach && way.f) { const [a, b] = r.clasp(s, ahead, p, { p: V(), f: way.f, t: way.t!, c: way.c }); p = a.clone(); q = b.clone(); }
       p.lerp(r.at['hand' + s], 1 - this.stow);
       r.limb('arm' + s, 'fore' + s, 'hand' + s, p, V(sg * 0.7, -1, -0.25));

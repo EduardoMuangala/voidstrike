@@ -37,6 +37,7 @@ import { Sail } from './sea';
 import { Serra } from './serra';
 import { Fists } from './fight';
 import { Crowd } from './crowd';
+import { Hero } from './hero';
 import { steady } from './fetching';
 import { CROWDS } from './crowds';
 import { Life } from './life';
@@ -67,7 +68,7 @@ const HALL = (import.meta.env.DEV && new URLSearchParams(location.search).get('l
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const save = load(), hud = new Hud(), chart = new Chart(hud.root);
-const menu = new Menu(save, BASE, { prepare, enter, story: (m) => void prepare(m).then(() => tell(m, () => menu.open('missao', { mission: m }))), resume, restart, quit, options, arrange: () => { menu.root.hidden = true; touch.arrange(() => { store(save); menu.open('definicoes'); }); }, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
+const menu = new Menu(save, BASE, { prepare, enter, finale: (m) => void tell(m, () => quit(), 'fim'), story: (m) => void prepare(m).then(() => tell(m, () => menu.open('missao', { mission: m }))), resume, restart, quit, options, arrange: () => { menu.root.hidden = true; touch.arrange(() => { store(save); menu.open('definicoes'); }); }, record: putAside, loose: () => (mission && state === 'play' ? Math.max(0, mission.time - safeAt) : 0) });
 THREE.DefaultLoadingManager.onProgress = (_url, got, all) => menu.progress(got, all);
 // the last pass covers every pixel, so the canvas itself needs no depth, no smoothing and no see-through
 const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' });
@@ -233,6 +234,7 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 
 /** Everybody takes their place for a new round. */
 function reset() {
+  hero.reset();
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
   yard.clear();
@@ -497,6 +499,14 @@ const world: GuardWorld = {
   },
 };
 
+/** The player says something himself: it is heard close by, and stands above the subtitles. Returns how long it takes. */
+function utter(text: string) {
+  const [len, words] = snd.line(['palanca'], text, { radio: true }), s = len || Math.min(2.6, 0.7 + words.length * 0.036);
+  hud.me(words, s + 0.5);
+  return s;
+}
+let thrown = 0;
+const hero = new Hero(utter);
 /** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
 /** What is said to the player can be heard. What they tell each other can only be read, and only when it matters. */
 const TO_PLAYER = new Set<Bark>(['who', 'leave', 'last', 'gone']), WORTH_READING = new Set<Bark>(['roll', 'door', 'body', 'dead', 'sack', 'power', 'frag']);
@@ -641,6 +651,7 @@ function release_() {
   throws.aim(null);
   player.toss = 0.55;
   letgo = 0.2;
+  thrown++;
   snd.rustle();
 }
 
@@ -815,6 +826,10 @@ function step(dt: number, real = dt) {
     if (player.hp <= 0) lens.dead = Math.min(1, overT / 1.6);
     if (overT > 2.2 && !menu.visible) { release(); hud.root.hidden = true; menu.open('resultado', { result: result! }); }
   }
+  if (state === 'play') hero.tick(dt, {
+    hp: player.hp, hot: (mission?.hot ?? 0) > 0 || (!mission && guards.some((g) => g.alive && g.mood === 'combat')), dry: !player.bare && !player.away && player.ammo <= 0, loading: player.reloading, kills: mission?.stats.kills ?? 0, kos: mission?.stats.ko ?? 0,
+    watched: guards.some((g) => g.alive && !g.hidden && g.mood === 'suspect'), winded: player.puff > 0.93, thrown, quiet: hud.speaking || riddle.open || !!mission?.story.talking,
+  });
   warnEye();
   hud.dot(state === 'play' && save.dot && player.ads < 0.4 && !player.free && !player.away && !player.reloading && !keys.run ? player.aims(dt) : null, cam);
   const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
@@ -979,7 +994,7 @@ async function speak(id: string) {
   tongue = id;
   snd.hush();
   voices = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
-  await Promise.all(['guia', 'seguranca', ...(def ? [def.id] : [])].map(recordings));
+  await Promise.all(['guia', 'seguranca', 'eu', ...(def ? [def.id, 'eu_' + def.id] : [])].map(recordings));
 }
 /** Everything that every place needs. */
 const common = (async () => {
@@ -1015,6 +1030,7 @@ async function visit(m: MissionDef | null) {
     folk.some((p) => p.gun === 'ak') ? fetchModel('guns/ak') : null,
     spread,
     m && recordings(m.id),
+    m && recordings('eu_' + m.id),
   ]);
   if (wanted !== m) { next?.dispose(); return; }
   const first = !lens;
@@ -1118,7 +1134,7 @@ function stage(drawn?: Secret) {
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1277,7 +1293,7 @@ function studio(): Studio {
   };
 }
 /** Tells the story of a mission, and then goes on. The first time it has to be heard to its end. */
-async function tell(m: MissionDef, then: (left: boolean) => void) {
+async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m.id) {
   if (film) return;
   if (touch.on) void whole();
   snd.start();
@@ -1288,7 +1304,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void) {
   document.body.append(veil);
   menu.close();
   hud.root.hidden = true;
-  await cutting(m.id);
+  await cutting(id);
   const { spot, gun, rig } = player, home = [spot.color.getHex(), spot.penumbra] as const;
   scene.add(spot, spot.target);
   gun.visible = rig.root.visible = false;
@@ -1307,16 +1323,16 @@ async function tell(m: MissionDef, then: (left: boolean) => void) {
     snd.music(level.data.music ?? null);
     things.veil(null);
     actors.visible = things_.visible = yard.visible = true;
-    if (!left && !save.films.includes(m.id)) { save.films.push(m.id); store(save); }
-    extras.delete(m.id);
-    for (const path of NEEDS[m.id] ?? []) roll.delete(path);
-    tidy(new Set([...cache.keys()].filter((k) => !(NEEDS[m.id] ?? []).includes(k) || kept.has(k))));
+    if (!left && !save.films.includes(id)) { save.films.push(id); store(save); }
+    extras.delete(id);
+    for (const path of NEEDS[id] ?? []) roll.delete(path);
+    tidy(new Set([...cache.keys()].filter((k) => !(NEEDS[id] ?? []).includes(k) || kept.has(k))));
     lens.cut();
     told = { ...secret };
     then(left);
     told = null;
   };
-  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
+  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;

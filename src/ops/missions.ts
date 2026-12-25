@@ -326,7 +326,7 @@ const luanda: MissionDef = {
 /** The six containers whose numbers can be read, and which way each of them faces. */
 const YARD: [number, number, number][] = [[-46.8, -27.36, 0], [-40, -27.36, 0], [-26.6, -27.36, 0], [-19.8, -27.36, 0], [-46.8, -22.24, Math.PI], [-26.6, -22.24, Math.PI]];
 const benguela: MissionDef = {
-  id: 'benguela', map: 'porto', n: 9, province: 'Benguela', title: 'Porto', place: 'Cais comercial', when: 'Quinta-feira, 17:15',
+  id: 'benguela', map: 'porto', n: 9, province: 'Benguela', bairro: 'Lobito', title: 'Porto do Lobito', place: 'Cais comercial do Lobito', when: 'Quinta-feira, 17:15',
   brief: [
     'Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'O navio Estrela do Sul larga hoje. O Pimenta anda de um lado para o outro para ver a carga subir: o escritório cor-de-rosa, o armazém, a grua, o navio e a linha do comboio.',
@@ -449,7 +449,7 @@ const turn_ = (s: Secret, time: number) => { const h = 5 + 40 / 60 + time / 3600
 const huila: MissionDef = {
   id: 'huila', map: 'leba', n: 10, province: 'Huíla', title: 'Serra da Leba', place: 'Casa do VIP, Serra da Leba', when: 'Sábado, 05:40, antes do sol',
   brief: [
-    'Ivo Sarmento é o VIP de quem todos falam e que ninguém vê. Colecionador, vive na maior casa da serra, à beira de um abismo de trezentos metros. A Máscara da Palanca, a verdadeira, está com ele.',
+    'Ivo Sarmento é o VIP de quem todos falam e que ninguém vê. Colecionador, vive na maior casa da serra, à beira de um abismo de trezentos metros. A Taça da Palanca, a verdadeira, está com ele.',
     'Começas lá em baixo com um jipe. Sobe como entenderes: a guiar até ao portão, ou a pé por onde ninguém olha. Na última perna da estrada há um posto com homens, uma barreira e uma senha que muda todos os dias.',
     'No cofre do escritório está o contrato que juntou o Dário, o Moreira e o Pimenta na mesma lista. Traz esse contrato. E se ouvires o VIP com a visita da cidade, ficas a saber quem o assinou. Depois disso, a decisão é tua.',
   ],
@@ -599,9 +599,9 @@ const huila: MissionDef = {
 };
 
 const maiombe: MissionDef = {
-  id: 'maiombe', map: 'maiombe', swim: true, n: 8, province: 'Maiombe', title: 'O filme que nunca acaba', place: 'Estúdio na floresta do Maiombe', when: '06:20, com neblina',
+  id: 'maiombe', map: 'maiombe', swim: true, n: 8, province: 'Cabinda', title: 'O filme que nunca acaba', place: 'Estúdio na floresta do Maiombe', when: '06:20, com neblina',
   brief: [
-    'Baltazar Moreira está há três anos a rodar um filme que ninguém viu. É na oficina de cenários dele que se fazem as cópias da Máscara da Palanca.',
+    'Baltazar Moreira está há três anos a rodar um filme que ninguém viu. É na oficina de cenários dele que se fazem as cópias da Taça da Palanca.',
     'O estúdio fica escondido na floresta, depois do rio. A equipa é gente da zona que só quer receber o ordenado: não lhe faças mal.',
     'Entras pelo mato, a sul. Na ponte revistam quem passa; o rio tem outros sítios para atravessar. Traz o caderno das cópias, que o Moreira fecha no cofre de casa.',
   ],
@@ -630,7 +630,7 @@ const maiombe: MissionDef = {
         f(33, 28.9, { face: N, act: 'back', wait: 18, tag: 'jaulas', say: 'Estes papagaios apanham o texto mais depressa do que os atores.' }),
         f(29.4, 55.2, { face: W, act: 'back', wait: 20, tag: 'arvore', say: 'Três meses a montar esta árvore, e vai cair em quatro segundos. Isto é que é cinema!' }),
         f(-28.0, 30.2, { face: 0.6, act: 'talk', wait: 17, tag: 'toros', say: 'Quero dez troncos ocos por dia. Dez, ouviram? E que pareçam cheios.' }),
-        f(24.0, -9.05, { face: S, act: 'phone', wait: 24, tag: 'pontao', say: 'Duarte, os cenários seguem hoje pro porto. As máscaras vão onde tu sabes.' }),
+        f(24.0, -9.05, { face: S, act: 'phone', wait: 24, tag: 'pontao', say: 'Duarte, os cenários seguem hoje pro porto. As taças vão onde tu sabes.' }),
       ] },
     { id: 'rocha', role: 'chief', model: 'guarda1', suit: 'guarda', voice: 'g3', name: 'Rocha', gun: 'ak', ward: 'moreira', stops: [f(8.8, 36.5, { face: S }), f(29.2, 26.2, { face: 0.4 }), f(31.8, 49.4, { face: 0.4 }), f(-22.2, 24.4, { face: -0.8 }), f(20.6, -1.4, { face: 2.6 })] },
     { id: 'cancela1', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g1', gun: 'ak', stops: [f(-57.6, -57.6, { face: S, wait: 14, say: 'Hoje só entra o camião dos cenários. Mais ninguém, nem que chore.' }), f(-52.6, -53.4, { face: 2.6, wait: 8 })] },

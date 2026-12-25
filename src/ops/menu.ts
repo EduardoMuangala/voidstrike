@@ -1,3 +1,4 @@
+import { barred, CHAPTERS, place, THREAD } from './season';
 import { glass, haze, lens } from './glass';
 import * as cloud from './cloud';
 import * as rank from './rank';
@@ -59,6 +60,8 @@ export interface Calls {
   enter(m: MissionDef | null, from?: Keep, story?: boolean): void;
   /** Tells the story of a mission once more. */
   story(m: MissionDef): void;
+  /** The last story of the season. */
+  finale(m: MissionDef): void;
   resume(): void;
   restart(): void;
   quit(): void;
@@ -181,6 +184,8 @@ export class Menu {
   /** One line about the machine. It stands in the settings, and at the foot of every page when something is wrong. */
   machine(t: string, bad = false) { this.info = t; this.root.querySelector('.warn')!.textContent = bad ? t : ''; const o = this.main.querySelector('output'); if (o) o.textContent = t; }
 
+  /** What has to be finished before this one, if anything. */
+  private bar(m: MissionDef) { return barred(MISSIONS, this.save.best, m); }
   private get stars() { return MISSIONS.reduce((n, m) => n + (this.save.best[m.id]?.stars ?? 0), 0); }
   private get rank() { return RANKS.filter(([n]) => this.stars >= n).at(-1)![1]; }
   /** What is behind everything: the place of a mission, or the mountain. Sharp where there is something to see, out of focus where one reads. */
@@ -251,36 +256,36 @@ export class Menu {
     if (last) {
       const k = last.keep, left = m.limit ? m.limit.min[rung(k.level)] * 60 - k.time : null;
       hero.append(h(`<p class="kicker">Ficaste aqui, ${when(last.at)}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">Parte ${k.act + 1}: ${m.acts![k.act].title}. ${m.acts![k.act].about}</p>`), h(`<dl class="facts"><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${left !== null ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, left))}</dd></div>` : ''}<div><dt>Kumbu</dt><dd>${kz(k.money)}</dd></div><div><dt>Nível</dt><dd>${LEVELS.find((l) => l.id === k.level)?.name ?? ''}</dd></div></dl>`));
-      row.append(this.button('Continuar', 'go', () => this.resume(last), 'play'), this.button('Outra missão', 'ghost', () => this.open('missoes'), 'map'));
+      row.append(this.button('Continuar', 'go', () => this.resume(last), 'play'), this.button('Ver a temporada', 'ghost', () => this.open('missoes'), 'map'));
     } else {
       hero.append(h(`<p class="kicker">${this.stars ? 'Missão que se segue' : 'Primeira vez aqui? Começa por esta'}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">${m.brief[0]}</p>`));
-      row.append(this.button('Jogar', 'go', () => this.open('missao', { mission: m }), 'play'), this.button('Todas as missões', 'ghost', () => this.open('missoes'), 'map'));
+      row.append(this.button('Jogar', 'go', () => this.open('missao', { mission: m }), 'play'), this.button('Ver a temporada', 'ghost', () => this.open('missoes'), 'map'));
     }
     hero.append(row);
     const ol = h('<ol class="road"></ol>');
     // the next few of them: the whole way is on the page of the missions
     const at = Math.max(0, Math.min(MISSIONS.length - 4, MISSIONS.indexOf(next) - (this.stars ? 1 : 0)));
     for (const q of MISSIONS.slice(at, at + 4)) {
-      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : ''}"><button type="button" class="stop"><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${q.n}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : 'Por jogar'}</small>`}</span></button></li>`);
+      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : 'shut'}"><button type="button" class="stop"${this.bar(q) ? ' disabled' : ''}><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${place(MISSIONS, q)}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : 'Fechada'}</small>`}</span></button></li>`);
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
-    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Os bairros de Luanda, três províncias, e uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
+    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Luanda, Cabinda, Lobito e Huíla, atrás de uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
   }
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
   private campaign() {
     const next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], town = MISSIONS.filter((m) => m.id in STREETS), land = MISSIONS.filter((m) => !(m.id in STREETS)), done = (m: MissionDef) => (this.save.best[m.id] ? ' done' : '');
     const two = h('<div class="atlas"><div class="parts"></div><div class="map"></div></div>'), parts = two.firstElementChild as HTMLElement;
-    const pin = (m: MissionDef, [x, y, left]: readonly [number, number, number?], name: string, long = 26) => `<g class="pin${done(m)}" data-id="${m.id}" transform="translate(${x} ${y})"><path d="M0 0H${left ? -long : long}"/><circle r="11"/><text y="5">${m.n}</text><text class="name${left ? ' left' : ''}" x="${left ? -long - 6 : long + 6}" y="6">${name}</text></g>`;
+    const pin = (m: MissionDef, [x, y, left]: readonly [number, number, number?], name: string, long = 26) => `<g class="pin${done(m)}" data-id="${m.id}" transform="translate(${x} ${y})"><path d="M0 0H${left ? -long : long}"/><circle r="11"/><text y="5">${place(MISSIONS, m)}</text><text class="name${left ? ' left' : ''}" x="${left ? -long - 6 : long + 6}" y="6">${name}</text></g>`;
     two.lastElementChild!.innerHTML = `<figure><svg viewBox="40 0 360 400" role="img" aria-label="Mapa de Luanda com as missões da cidade"><path class="land" d="${CITY}"/><path class="roads" d="${ROADS}"/>${town.map((m) => pin(m, STREETS[m.id], spot(m))).join('')}</svg><figcaption>Luanda</figcaption></figure>
-      <figure><svg viewBox="-30 -8 534 572" role="img" aria-label="Mapa de Angola, com o caminho da história"><path class="land" d="${ANGOLA}"/><path class="trail" d="${TRAIL}"/><g class="pin town" data-id="${town[0].id}" transform="translate(${PINS.maianga.join(' ')})"><path d="M0 0H34"/><circle r="13"/><text y="5">${town.length > 1 ? `1-${Math.max(...town.map((m) => m.n))}` : 1}</text><text class="name" x="40" y="6">Luanda</text></g>${land.map((m) => pin(m, PINS[m.id], m.province, m.id === 'maiombe' ? 34 : 26)).join('')}</svg><figcaption>Angola</figcaption></figure>`;
+      <figure><svg viewBox="-30 -8 534 572" role="img" aria-label="Mapa de Angola, com o caminho da história"><path class="land" d="${ANGOLA}"/><path class="trail" d="${TRAIL}"/><g class="pin town" data-id="${town[0].id}" transform="translate(${PINS.maianga.join(' ')})"><path d="M0 0H34"/><circle r="13"/><text y="5">${town.length > 1 ? `1-${town.length}` : 1}</text><text class="name" x="40" y="6">Luanda</text></g>${land.map((m) => pin(m, PINS[m.id], m.province, m.id === 'maiombe' ? 34 : 26)).join('')}</svg><figcaption>Angola</figcaption></figure>`;
     const light = (id: string | null) => two.querySelectorAll<SVGElement>('.pin').forEach((p) => { const w = id ?? next.id; p.classList.toggle('on', p.dataset.id === w || (p.classList.contains('town') && w in STREETS)); });
     const part = (name: string, about: string, list: MissionDef[]) => {
       const got = list.filter((m) => this.save.best[m.id]).length, box = h(`<section class="part"><header><h3>${name}</h3><p>${about}</p><small>${got} de ${list.length}</small></header><div class="cards"></div></section>`), to = box.lastElementChild!;
       for (const m of list) {
         const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
-        const c = h(`<button type="button" class="poster"><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${m.n}. ${spot(m)}</small><b>${m.title}</b><small>${m.when}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (got || list !== town ? 'A seguir' : 'Começa por aqui') : 'Por jogar'}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
+        const c = h(`<button type="button" class="poster${this.bar(m) ? ' shut' : ''}"${this.bar(m) ? ` disabled aria-label="${m.title}. Primeiro acaba ${this.bar(m)!.title}"` : ''}><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${place(MISSIONS, m)}. ${spot(m)}</small><b>${m.title}</b><small>${THREAD[m.id].day}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (place(MISSIONS, m) > 1 ? 'A seguir' : 'Começa por aqui') : `Abre depois da missão ${place(MISSIONS, m) - 1}`}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
         c.onclick = () => this.open('missao', { mission: m });
         c.onpointerenter = c.onfocus = () => light(m.id);
         c.onpointerleave = c.onblur = () => light(null);
@@ -288,10 +293,10 @@ export class Menu {
       }
       return box;
     };
-    parts.append(part('Luanda', 'Uma semana, sete bairros. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', town), part('Fora de Luanda', 'O fio sai da cidade: sobe à floresta do Maiombe, desce ao porto de Benguela, e acaba nas curvas da Serra da Leba.', land));
-    two.querySelectorAll<SVGElement>('.pin').forEach((p) => { p.onclick = () => this.open('missao', { mission: MISSIONS.find((m) => m.id === p.dataset.id)! }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
+    CHAPTERS.forEach((c, i) => parts.append(part(`${i + 1}. ${c.name}`, c.about, c.list.map((id) => MISSIONS.find((m) => m.id === id)!))));
+    two.querySelectorAll<SVGElement>('.pin').forEach((p) => { const m = MISSIONS.find((q) => q.id === p.dataset.id)!; if (this.bar(m)) p.classList.add('shut'); else p.onclick = () => this.open('missao', { mission: m }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Começa por um assalto que ainda não aconteceu, e acaba numa taça de ouro que toda a gente jura que viu. A voz que te dá as ordens sabe mais do que diz.</p>'), two];
+    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Uma história só, do princípio ao fim. Começa com uma máquina de costura em Luanda e acaba na aldeia de onde levaram a taça. Cada missão abre a seguinte.</p>'), two];
   }
 
   private pickLevel() {
@@ -363,7 +368,7 @@ export class Menu {
     else row.append(this.button('Jogar', 'go', () => this.open('abertura', { mission: m }), 'play'));
     if (this.save.films.includes(m.id)) row.append(this.button('Rever a história', 'ghost', () => this.calls.story(m), 'again'));
     row.append(this.button('Voltar às missões', 'link', () => this.open('missoes')));
-    return [h(`<p class="kicker">${m.n}. ${m.province}. ${m.place}. ${m.when}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
+    return [h(`<p class="kicker">Missão ${place(MISSIONS, m)} de ${MISSIONS.length}. ${m.place}. ${THREAD[m.id].day}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
   }
 
   /** Before a mission: who wants what, why it falls to the player, by when, and where to start. Or where he left off. */
@@ -374,13 +379,13 @@ export class Menu {
     const clock_ = (n: number, text: string) => side.append(h(`<p class="limit">${ring(n / (min ?? n), n, 'min')}<span>${text}</span></p>`)), facts = (l: [string, string][]) => side.append(h(`<dl class="why">${l.map(([a, b], k) => `<div${k === l.length - 1 ? ' class="lead"' : ''}><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`));
     if (k) {
       const a = m.acts![k.act], left = m.limit && min ? Math.max(420, min * 60 - k.time) : null, plan = a.plans?.list.find((p) => p.id === k.plans?.[String(k.act)]), note = k.notes.at(-1);
-      tale.append(h(`<p class="kicker">Missão ${m.n}. ${m.title}. Onde ficaste</p>`), h(`<h2>${a.title}</h2>`), h(`<p>${a.about}</p>`));
+      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.title}. Onde ficaste</p>`), h(`<h2>${a.title}</h2>`), h(`<p>${a.about}</p>`));
       if (plan) tale.append(h(`<p>O teu plano: <b>${plan.name}</b>. ${plan.about}</p>`));
       if (left !== null) clock_(Math.ceil(left / 60), `É o que te sobra no relógio. ${m.limit!.by}.`);
       facts([['No bolso', kz(k.money)], ['Vestido de', m.suits[k.suit]?.name ?? ''], ...(note ? [[`A última coisa que apontaste: ${note.title}`, note.text] as [string, string]] : [])]);
       row.append(this.start(m, 'Bora continuar', k));
     } else {
-      tale.append(h(`<p class="kicker">Missão ${m.n}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), ...(i?.story ?? m.brief).map((t) => h(`<p>${t}</p>`)));
+      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="thread"><b>${place(MISSIONS, m) > 1 ? 'Até aqui' : 'Como começa'}.</b> ${THREAD[m.id].before}</p>`), ...(i?.story ?? m.brief).map((t) => h(`<p>${t}</p>`)));
       if (min) clock_(min, `É o tempo que tens, e nem mais um minuto. ${m.limit!.why}`);
       if (i) facts([['Porquê tu', i.you], ['O que tens de fazer', i.goal], ['Por onde começar', i.lead]]);
       const f = FILMS[m.id], known = this.save.films.includes(m.id);
@@ -514,15 +519,17 @@ export class Menu {
     if (r.won && m) out.push(h(`<div class="rank">${stars(r.stars)}<b>${r.rank}</b><span>${clock(r.time)}${r.way ? `. ${r.way}` : ''}</span></div>`));
     const two = h('<div class="brief"><div class="story"></div><aside></aside></div>');
     for (const p of r.text) two.firstElementChild!.append(h(`<p>${p}</p>`));
+    if (r.won && m) two.firstElementChild!.append(h(`<p class="thread"><b>${next ? 'O fio continua' : 'Fim da primeira temporada'}.</b> ${THREAD[m.id].after}</p>`));
     const ticks = (l: { text: string; ok: boolean }[]) => `<ul class="checks">${l.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.text}</li>`).join('')}</ul>`;
     if (r.won && r.score) out.push(rank.harvest(r.score, r.badges ?? [], r.sent ?? null, this.host));
     if (r.won && r.checks.length) two.lastElementChild!.append(h(`<div class="tally panel">${ticks(r.checks)}${r.extra?.length ? `<h3>Desafios</h3>${ticks(r.extra)}` : ''}</div>`));
     out.push(two);
     const add = (t: string, main: boolean, run: () => void) => { const b = this.button(t, main ? 'go' : 'link', run, main ? 'play' : undefined); if (main) b.id = 'go'; row.append(b); };
+    if (!next && r.won && m && r.ending !== 'ordem') add('Ver como acaba', true, () => this.calls.finale(m));
     if (next) add(`Seguir para ${spot(next)}: ${next.title}`, true, () => this.open('missao', { mission: next }));
     const run = !r.won && m ? this.save.slots.find((q) => q.keep.id === m.id)?.keep : undefined;
     if (run) add(`Tentar outra vez: ${m!.acts![run.act].title}`, true, () => this.calls.enter(m, run));
-    add(run ? 'Começar do início' : 'Repetir', !next && !run, () => this.calls.restart());
+    add(run ? 'Começar do início' : 'Repetir', !next && !run && r.ending === 'ordem', () => this.calls.restart());
     add('Voltar ao menu', false, () => this.calls.quit());
     return [...out, row];
   }

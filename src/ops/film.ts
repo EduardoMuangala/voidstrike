@@ -171,7 +171,7 @@ export class Film {
 
   start() {
     document.body.append(this.root);
-    this.root.querySelector('.card small')!.textContent = `História ${Object.keys(FILMS).indexOf(this.name) + 1} de ${Object.keys(FILMS).length}`;
+    this.root.querySelector('.card small')!.textContent = this.name === 'fim' ? 'Fim da primeira temporada' : `História ${Object.keys(FILMS).indexOf(this.name) + 1} de ${Object.keys(FILMS).length - 1}`;
     this.root.querySelector('.card b')!.textContent = this.film.title;
     this.root.querySelector<HTMLElement>('.skip')!.hidden = !this.o.seen;
     addEventListener('keydown', this.key);

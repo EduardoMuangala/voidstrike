@@ -47,6 +47,8 @@ export interface Stage {
   keep(k: Keep): void;
   /** Somebody of the other side says one of the usual lines. */
   bark(g: Guard, kind: Bark, now?: boolean): void;
+  /** The player says something: seconds until it is said. */
+  speak(text: string): number;
 }
 export interface Result { won: boolean; title: string; text: string[]; stars: number; rank: string; checks: { text: string; ok: boolean }[]; extra?: { text: string; ok: boolean }[]; way?: string; time: number; ending?: string; /** What it is worth, the badges that came with it, and what the ranking has to say. */ score?: Score; badges?: { id: string; tier: number }[]; sent?: Promise<Verdict> | null }
 
@@ -237,6 +239,8 @@ export class Mission {
   private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Controlo', text: CONTROL_LINES[k] }, now); }
   /** Words in the subtitles. They are heard as well when they are said to the player. */
   aloud(g: Guard, text: string, now = false, heard = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Segurança', text, undefined, now, !heard ? undefined : () => this.s.snd.line([g.name, g.voice], text, { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
+  /** The player opens his mouth. Returns how long the other one has to listen. */
+  speak(text: string) { return this.s.speak(text); }
   get where() { return this.s.player.pos; }
   get world() { return this.s.world; }
   /** Someone in particular, if he is on his feet, at ease and close by. */

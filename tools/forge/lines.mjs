@@ -9,6 +9,7 @@ const { SEARCH } = await import('../../src/ops/checks.ts');
 const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
 const { MORE } = await import('../../src/ops/story.ts');
+const { CRIES, DEAL, haggle, open } = await import('../../src/ops/hero.ts');
 const { FILMS, span } = await import('../../src/ops/films.ts');
 
 const sets = { guia: [], seguranca: [] };
@@ -42,6 +43,26 @@ for (const m of MISSIONS) {
   // whoever stands at the gate the oxen are brought to
   const gate = set === 'huila' && m.people.find((q) => q.name === 'Reis');
   if (gate) for (const t of [HERD.gate, HERD.who]) add(set, gate.voice, t, 'calm', gate.name, gate.name);
+}
+// what the player says himself: his answers, by mission, and what he says anywhere. `all`: the words in every language, where the game has them
+const HOW = { hurt: 'in pain, annoyed', bad: 'weak, breathless', fight: 'tense', down: 'dry', sleep: 'whispering, amused', dry: 'alarmed', load: 'tense', seen: 'whispering', lost: 'relieved', tired: 'out of breath', punch: 'cocky', throw: 'shouting', poor: 'embarrassed', near: 'startled', better: 'relieved' };
+const me = (set, text, more = {}) => { if (!sets[set].some((l) => l.text === text)) sets[set].push({ who: 'palanca', voice: 'palanca', text, mood: 'calm', name: 'Palanca', ...more }); };
+sets.eu = [];
+for (const [k, l] of Object.entries(CRIES)) for (const all of l) me('eu', all[0], { all, how: HOW[k], mood: k === 'bad' ? 'weak' : k === 'hurt' || k === 'dry' || k === 'throw' ? 'loud' : 'calm' });
+me('eu', DEAL[0], { all: DEAL });
+for (const t of ['Já agora, outro mambo.', 'Tá bem. Valeu.']) me('eu', t);
+const answers = (m) => (m.talks ?? []).flatMap((t) => Object.values(t.nodes).flatMap((n) => (n.ask ?? []).map((r) => [t, r]))), often = {};
+for (const m of MISSIONS) for (const t of new Set(answers(m).map(([, r]) => r.text))) often[t] = (often[t] ?? 0) + 1;
+for (const m of MISSIONS) {
+  const set = 'eu_' + m.id;
+  sets[set] = [];
+  for (const [t, r] of answers(m)) {
+    me(often[r.text] > 1 ? 'eu' : set, r.text);
+    if (!open(r.pay, r.text)) continue;
+    const p = m.people.find((q) => q.id === t.who), h = haggle(p.name, r.pay);
+    me(set, h.ask[0], { all: h.ask, how: 'charming' });
+    for (const [all, how] of [[h.yes, 'giving in, amused'], [h.no, 'firm']]) if (!sets[m.id].some((l) => l.who === p.name && l.text === all[0])) sets[m.id].push({ who: p.name, voice: p.voice, text: all[0], mood: 'calm', name: p.name, all, how });
+  }
 }
 // the story before each mission: the game looks for it by the code of the picture, `say` is what is read
 for (const [id, list] of Object.entries(FILMS)) sets['filme_' + id] = list.told.map((l) => ({ who: 'narrador', voice: 'narrador', text: l.id, say: l.say, mood: 'calm', name: 'Narrador', secs: +span(l.say).toFixed(1) }));

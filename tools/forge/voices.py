@@ -19,7 +19,7 @@ def tool():
 SR = 24000
 
 # voice (or a blend of voices), pitch, pace. Chosen by how well a speech recogniser understands each of them in Portuguese
-CAST = dict(controlo=('bm_lewis', .95, 1.06), dario=('am_fenrir', .97, .98), moreira=('am_onyx', .90, .93), duarte=('im_nicola', .97, .94), vip=('bm_lewis+pm_santa', .86, .97),
+CAST = dict(palanca=('pm_alex+am_fenrir', .96, 1.05), controlo=('bm_lewis', .95, 1.06), dario=('am_fenrir', .97, .98), moreira=('am_onyx', .90, .93), duarte=('im_nicola', .97, .94), vip=('bm_lewis+pm_santa', .86, .97),
     g1=('am_liam', .90, 1.0), g2=('em_santa', .90, 1.0), g3=('em_alex', .87, .98), t1=('pm_alex', .95, .95), t2=('pm_santa', .90, .98), f1=('tuga', .96, 1.18), f2=('tuga+pf_dora', 1.06, 1.10), f3=('tuga+af_heart', .93, 1.12))
 TAKE = 4  # raise it after changing the radio, so that nothing old is used
 # pitch, pace, how hard the microphone is driven, level
@@ -76,7 +76,7 @@ def own(line):
     n = line.get('name') or line['voice']; h = hashlib.md5(n.encode()).digest(); return 1 + (h[0] / 255 - .5) * .13, 1 + (h[1] / 255 - .5) * .10
 def speak(sp, line):
     """The bare voice, as said into a good microphone."""
-    voice, pitch, pace = CAST[line['voice']]; mp, mt, _, level = MOOD[line['mood']]; a, b = own(line) if line['voice'] not in ('controlo', 'vip') else (1, 1); k = pitch * mp * a; x = trim(sp.say(line['text'], voice, pace * mt * b / k))
+    voice, pitch, pace = CAST[line['voice']]; mp, mt, _, level = MOOD[line['mood']]; a, b = own(line) if line['voice'] not in ('controlo', 'vip', 'palanca') else (1, 1); k = pitch * mp * a; x = trim(sp.say(line['text'], voice, pace * mt * b / k))
     # another throat: the whole sound a little deeper or higher, at the same pace
     if abs(k - 1) > .004: n = int(len(x) / k); x = np.interp(np.arange(n) * k, np.arange(len(x)), sosfiltfilt(butter(6, min(.95, .9 / max(k, 1)), output='sos'), x))
     x = sosfiltfilt(butter(2, 85, 'hp', fs=SR, output='sos'), x); x = peak(peak(x, 230, -2, .8), 3100, 2.5, .9); x = x / (np.percentile(np.abs(x), 99.5) + 1e-9) * .55; e = follow(x, .006, .12); x = x * np.where(e > .20, (.20 / np.maximum(e, 1e-6)) ** .45, 1); x = np.tanh(x * 1.25) / 1.25; m = min(240, len(x) // 4); x[:m] *= np.linspace(0, 1, m); x[-m:] *= np.linspace(1, 0, m); return x / (np.abs(x).max() + 1e-9) * .86 * level

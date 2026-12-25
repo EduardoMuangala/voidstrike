@@ -475,7 +475,7 @@ SL-035;Serra da Leba;208.65;211.88;2778.58;2781.81;Controlo;homem, 45 anos. O gu
 SL-036;Serra da Leba;213.33;217.23;2783.26;2787.16;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Senta-te. A estrada está fechada outra vez, por isso o bar está aberto.
 SL-037;Serra da Leba;218.98;226.08;2788.91;2796.01;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Forte, como deve ser. Este bule veio de uma feira de velharias. Andei nisso doze anos, com um sócio que hoje manda fechar estradas.
 SL-038;Serra da Leba;229.27;236.12;2799.2;2806.05;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Porque o VIP faz hoje um leilão. Só sobem convidados, e gente com a palavra do dia. A palavra muda todas as manhãs.
-SL-039;Serra da Leba;239.2;247.57;2809.13;2817.5;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;O Ivo? Fomos sócios numa banca de velharias. Um dia apareceu-nos uma máscara dentro de uma arca. Ele ficou com a arca. Eu fiquei com a banca.
+SL-039;Serra da Leba;239.2;247.57;2809.13;2817.5;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;O Ivo? Fomos sócios numa banca de velharias. Ele ficou com a arca. Eu fiquei com a banca.
 SL-040;Serra da Leba;251.34;259.88;2821.27;2829.8;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;De manhã faz tudo pela mesma ordem, como um relógio. Café, sozinho. Depois vai ver a serra, sozinho. Só depois é que deixa as pessoas aproximarem-se.
 SL-041;Serra da Leba;263.72;267.83;2833.64;2837.76;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Seis pedidos, seis mil. Os camionistas estão com pressa e não vão a lado nenhum.
 SL-042;Serra da Leba;269.69;274.15;2839.61;2844.07;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Está no balcão. A cerveja é para quem não conduz. Hoje não conduz ninguém.
@@ -540,7 +540,7 @@ SL-100;Serra da Leba;681.8;685.86;3251.73;3255.79;Dona Glória;mulher, 50 anos, 
 SL-101;Serra da Leba;687.69;693.32;3257.61;3263.24;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Ele está de mau humor. Hoje tudo está de mau humor. Faz o teu trabalho e não olhes para ele.
 SL-102;Serra da Leba;695.85;696.65;3265.78;3266.58;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;Diz lá.
 SL-103;Serra da Leba;698.05;702.23;3267.98;3272.15;Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;O teu homem calou-me o Dário, o Moreira e o Pimenta. Numa semana.
-SL-104;Serra da Leba;704.1;708.77;3274.03;3278.7;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;Calou-os por nós dois, senhor Sarmento. Sabiam demais sobre a máscara.
+SL-104;Serra da Leba;704.1;708.77;3274.03;3278.7;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;Calou-os por nós dois, senhor Sarmento.
 SL-105;Serra da Leba;710.87;713.66;3280.8;3283.58;Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;E o Palanca? Também sabe demais.
 SL-106;Serra da Leba;715.06;718.26;3284.98;3288.18;A visita;homem, 45 anos. A mesma voz de Controlo, mas na sala;natural, em conversa;O Palanca faz o que Controlo lhe diz. E Controlo sou eu.
 SL-107;Serra da Leba;;;;;Velho Lucas;homem, 66 anos, dono de um bar, nostálgico;natural, em conversa;Depende do que tens mais, meu filho: kumbu, costas ou paciência. A Marta passa guias. O Armindo sabe a palavra do dia. O Martinho tem uns bois para entregar lá em cima. E a Rita, essa, conhece os atalhos todos.
@@ -1007,3 +1007,764 @@ HS-09;Filme: Serra da Leba;;;;;Narrador;homem, 35 anos;a contar, perto do microf
 HS-10;Filme: Serra da Leba;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;O Dário, o Moreira e o Pimenta já caíram. Na lista, a seguir, estou eu. «Por fim, o Palanca.»
 HS-11;Filme: Serra da Leba;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Prometi uma coisa ao meu avô há vinte e cinco anos. Ele já não me vê chegar. Mas eu vou chegar.
 HS-12;Filme: Serra da Leba;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca?
+MG-122;Maianga;;;;;Tio Zeca;homem, 42 anos;natural, em conversa;Tens boca, ndengue. Dois mil e quinhentos, e não se fala mais nisso.
+MG-123;Maianga;;;;;Tio Zeca;homem, 42 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+MG-124;Maianga;;;;;Calisto;homem, 35 anos;natural, em conversa;Tu és chato, mano. Mil, e bazas daqui contente.
+MG-125;Maianga;;;;;Calisto;homem, 35 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+SP-101;São Paulo;;;;;Dona Chica;mulher, 45 anos;natural, em conversa;Aiué, este menino! Tá bem, dois mil e quinhentos. Mas não diz a ninguém.
+SP-102;São Paulo;;;;;Dona Chica;mulher, 45 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+SP-103;São Paulo;;;;;Dona Rosa;mulher, 55 anos;natural, em conversa;Aiué, este menino! Tá bem, dois mil. Mas não diz a ninguém.
+SP-104;São Paulo;;;;;Dona Rosa;mulher, 55 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+SP-105;São Paulo;;;;;Mãe Teresa;mulher, 75 anos;natural, em conversa;Aiué, este menino! Tá bem, mil e quinhentos. Mas não diz a ninguém.
+SP-106;São Paulo;;;;;Mãe Teresa;mulher, 75 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+SP-107;São Paulo;;;;;Zito;homem, 26 anos;natural, em conversa;Tu és chato, mano. Mil, e bazas daqui contente.
+SP-108;São Paulo;;;;;Zito;homem, 26 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+RG-064;Rangel;;;;;Man Gasosa;homem, 42 anos;natural, em conversa;Tu és chato, mano. Dois mil e quinhentos, e bazas daqui contente.
+RG-065;Rangel;;;;;Man Gasosa;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+MU-070;Mussulo;;;;;Lisete;mulher, 30 anos;natural, em conversa;Tens conversa, tu. Quatro mil, e nem mais um kwanza de desconto.
+MU-071;Mussulo;;;;;Lisete;mulher, 30 anos;natural, em conversa;Sorriso bonito não paga renda, meu querido. O preço é esse.
+LU-125;Luanda;;;;;Mestre Joaquim;homem, 68 anos;natural, em conversa;Tens boca, ndengue. Sete mil, e não se fala mais nisso.
+LU-126;Luanda;;;;;Mestre Joaquim;homem, 68 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+LU-127;Luanda;;;;;Adão;homem, 42 anos;natural, em conversa;Tu és chato, mano. Mil, e bazas daqui contente.
+LU-128;Luanda;;;;;Adão;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+LU-129;Luanda;;;;;Adão;homem, 42 anos;natural, em conversa;Tu és chato, mano. Quatro mil e quinhentos, e bazas daqui contente.
+LU-130;Luanda;;;;;Dona Alda;mulher, 45 anos;natural, em conversa;Aiué, este menino! Tá bem, sete mil e quinhentos. Mas não diz a ninguém.
+LU-131;Luanda;;;;;Dona Alda;mulher, 45 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+LU-132;Luanda;;;;;Januário;homem, 35 anos;natural, em conversa;Fala baixo. Quatro mil, e nunca te vi.
+LU-133;Luanda;;;;;Januário;homem, 35 anos;natural, em conversa;Tás a me ofender. O preço é esse, ou dá meia-volta.
+MA-105;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Tu és chato, mano. Nove mil, e bazas daqui contente.
+MA-106;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+MA-107;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Tens boca, ndengue. Dois mil, e não se fala mais nisso.
+MA-108;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+MA-109;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Tens boca, ndengue. Quatro mil e quinhentos, e não se fala mais nisso.
+MA-110;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;Tens boca, ndengue. Três mil, e não se fala mais nisso.
+MA-111;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+MA-112;Maiombe;;;;;Bernardo;homem, 40 anos;natural, em conversa;Tu és chato, mano. Sete mil e quinhentos, e bazas daqui contente.
+MA-113;Maiombe;;;;;Bernardo;homem, 40 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+PO-108;Porto;;;;;Dona Rosa;mulher, 55 anos;natural, em conversa;Aiué, este menino! Tá bem, onze mil e quinhentos. Mas não diz a ninguém.
+PO-109;Porto;;;;;Dona Rosa;mulher, 55 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+PO-110;Porto;;;;;Zeferino;homem, 42 anos;natural, em conversa;Tu és chato, mano. Quatro mil, e bazas daqui contente.
+PO-111;Porto;;;;;Zeferino;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+PO-112;Porto;;;;;Amílcar;homem, 50 anos;natural, em conversa;Tu és chato, mano. Mil, e bazas daqui contente.
+PO-113;Porto;;;;;Amílcar;homem, 50 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+PO-114;Porto;;;;;Amílcar;homem, 50 anos;natural, em conversa;Tu és chato, mano. Dois mil, e bazas daqui contente.
+PO-115;Porto;;;;;Amílcar;homem, 50 anos;natural, em conversa;Tu és chato, mano. Quatro mil e quinhentos, e bazas daqui contente.
+PO-116;Porto;;;;;Amílcar;homem, 50 anos;natural, em conversa;Tu és chato, mano. Sete mil, e bazas daqui contente.
+PO-117;Porto;;;;;Senhor Vasco;homem, 40 anos;natural, em conversa;Tens boca, ndengue. Quatro mil, e não se fala mais nisso.
+PO-118;Porto;;;;;Senhor Vasco;homem, 40 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+PO-119;Porto;;;;;Senhor Vasco;homem, 40 anos;natural, em conversa;Tens boca, ndengue. Dois mil e quinhentos, e não se fala mais nisso.
+PO-120;Porto;;;;;Dulce;mulher, 45 anos;natural, em conversa;Fala baixo. Seis mil, e nunca te vi.
+PO-121;Porto;;;;;Dulce;mulher, 45 anos;natural, em conversa;Tás a me ofender. O preço é esse, ou dá meia-volta.
+PO-122;Porto;;;;;Tomé;homem, 57 anos;natural, em conversa;Tu és chato, mano. Sete mil e quinhentos, e bazas daqui contente.
+PO-123;Porto;;;;;Tomé;homem, 57 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+SL-132;Serra da Leba;;;;;Dona Marta;mulher, 45 anos;natural, em conversa;Aiué, este menino! Tá bem, quatro mil e quinhentos. Mas não diz a ninguém.
+SL-133;Serra da Leba;;;;;Dona Marta;mulher, 45 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
+SL-134;Serra da Leba;;;;;Mestre Zeca;homem, 50 anos;natural, em conversa;Tens boca, ndengue. Sete mil, e não se fala mais nisso.
+SL-135;Serra da Leba;;;;;Mestre Zeca;homem, 50 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+SL-136;Serra da Leba;;;;;Armindo;homem, 42 anos;natural, em conversa;Tu és chato, mano. Dois mil e quinhentos, e bazas daqui contente.
+SL-137;Serra da Leba;;;;;Armindo;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+SL-138;Serra da Leba;;;;;Mestre Inácio;homem, 45 anos;natural, em conversa;Tens boca, ndengue. Seis mil, e não se fala mais nisso.
+SL-139;Serra da Leba;;;;;Mestre Inácio;homem, 45 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+SL-140;Serra da Leba;;;;;Reis;homem, 35 anos;natural, em conversa;Fala baixo. Seis mil, e nunca te vi.
+SL-141;Serra da Leba;;;;;Reis;homem, 35 anos;natural, em conversa;Tás a me ofender. O preço é esse, ou dá meia-volta.
+EU-001;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Porra! Esses gajos também são chatos!
+EU-002;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Aiué! Essa doeu, pá!
+EU-003;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé! Me acertaram, porra!
+EU-004;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tás maluco ou quê? A minha camisa, muadiê!
+EU-005;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Mas esse gajo não se cansa?
+EU-006;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Porra, pá! Ganha juízo!
+EU-007;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou mal, tou mal. Tenho de me esconder.
+EU-008;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Aiué, minha mãe. Mais uma e fico aqui.
+EU-009;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Respira, Palanca. Respira.
+EU-010;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Pronto. Já há maka.
+EU-011;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu só queria conversar, porra!
+EU-012;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Querem maka? Bora!
+EU-013;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Menos um. Ele é que escolheu.
+EU-014;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Podia ter ficado em casa.
+EU-015;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Dorme bem, brada.
+EU-016;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Descansa só. Amanhã te dói a cabeça.
+EU-017;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Desculpa lá, kota. Não é nada pessoal.
+EU-018;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou seco! Porra, logo agora!
+EU-019;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Acabou! E agora, Palanca?
+EU-020;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Calma só, tou a carregar.
+EU-021;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Vai, vai, entra lá!
+EU-022;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Ih. Aquele tá a olhar bué.
+EU-023;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Faz cara de nada, Palanca.
+EU-024;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Bazaram. Ufa.
+EU-025;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Perderam-me. Assim é que é.
+EU-026;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Já não tenho idade pra isso.
+EU-027;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Calma, Palanca. Isso não é corrida.
+EU-028;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma! Essa foi de borla.
+EU-029;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Queres mais? Tem mais!
+EU-030;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Olha o presente!
+EU-031;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Segura isso!
+EU-032;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou liso, pá. Preciso de fazer uns trocos.
+EU-033;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Essa passou perto!
+EU-034;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé! Quase!
+EU-035;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou melhor. Bora lá.
+EU-036;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fechado. Toma lá.
+EU-037;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Já agora, outro mambo.
+EU-038;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá bem. Valeu.
+EU-039;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Obrigado, mãe.
+EU-040;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom saber.
+EU-041;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou já nessa.
+EU-042;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica para depois.
+EU-043;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Já venho.
+EU-044;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não, mano.
+EU-045;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica para depois, mãe.
+EU-046;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Obrigado, mestre.
+EU-047;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda não.
+EU-048;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom trabalho.
+EU-049;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Nada, obrigado.
+EU-050;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Passa pra cá o avental.
+EU-051;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma gasosa bem gelada.
+EU-052;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fico por aqui. Paga-me só o que já fiz.
+EU-053;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda aguento mais umas mesas.
+EU-054;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Olha que mambo.
+EU-055;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou pensar nesse mambo.
+EU-056;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Afinal prefiro pagar.
+EU-057;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, mestre.
+EU-058;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Um maço de cigarros, mano.
+EU-059;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;E gazua, tens aí?
+EU-060;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou só a ver as montras.
+EU-061;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;É só isso, mano.
+EU-062;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica pra depois.
+EU-063;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Boa viagem, mano.
+EU-064;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;É já, chefe.
+EU-065;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Aguenta só mais um bocado.
+EU-066;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica pra próxima.
+EU-067;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Trouxe-te uns cigarritos, mano.
+EU-068;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, mãe.
+EU-069;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Bora nessa.
+EU-070;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora não dá.
+EU-071;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Olha que bom saber.
+EU-072;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma água fresca, mãe.
+EU-073;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Força aí, mano.
+EU-074;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Pão e peixe seco, pra matar a fome.
+EU-075;O Palanca;;;;;Palanca;homem, 35 anos;natural, em conversa;Já tou a bazar.
+E1-001;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vim por causa do bilhete, mãe.
+E1-002;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Mandaram-me ajudar. Chamam-me Palanca.
+E1-003;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E adiar, mãe? Não dá?
+E1-004;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Quem é que sabia da hora?
+E1-005;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E quem é que sabia da hora?
+E1-006;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Então vai ser hoje. Deixe comigo.
+E1-007;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E o cofre, onde está?
+E1-008;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou dar uma volta pelo largo.
+E1-009;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é que há lá dentro, além do kumbu?
+E1-010;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Posso ir ver?
+E1-011;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Não mostre a mais ninguém.
+E1-012;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Fique descansada.
+E1-013;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Onde é que está o cofre?
+E1-014;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E quem a ajudou com o cofre, foi quem, outra vez?
+E1-015;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda não, mãe. Mas já falta pouco.
+E1-016;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Eles já sabem onde está. O que eles não sabem é que nós sabemos.
+E1-017;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica no bar, à frente de toda a gente. É onde ninguém procura.
+E1-018;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Passe cá os rolos.
+E1-019;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Já venho buscá-los.
+E1-020;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou já levá-los.
+E1-021;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a ir, mãe.
+E1-022;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Coitado de quem os for contar.
+E1-023;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;A caixinha do seu marido.
+E1-024;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O que é que isto vale, mãe?
+E1-025;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu encontro-o, mãe.
+E1-026;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota viu mais caras novas hoje?
+E1-027;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Quem é que anda pela casa da Dona Luzia?
+E1-028;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Para que é aquela jante na árvore?
+E1-029;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom jogo, kota.
+E1-030;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é aquela jante na árvore?
+E1-031;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota vê tudo.
+E1-032;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá apontado, kota.
+E1-033;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E o cofre, sabe quem o carregou?
+E1-034;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Obrigado, kota.
+E1-035;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota devia escrever um livro.
+E1-036;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota. Joga o 1-5, e o 2-2 entra logo a seguir.
+E1-037;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu. O kota só pode pôr o 1-5. Depois as duas pontas são minhas, e o 2-2 fica-lhe na mão.
+E1-038;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Nenhum dos dois. O jogo tranca.
+E1-039;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Espero até ele entrar.
+E1-040;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma gasosa, tio.
+E1-041;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O tio dá-se bem com a Dona Luzia?
+E1-042;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O tio não me empresta aquela corrente da geleira?
+E1-043;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de um favor grande, tio.
+E1-044;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá tudo, tio.
+E1-045;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E há salo para mim, tio?
+E1-046;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Então empreste-me a corrente da geleira.
+E1-047;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E se um dia eu precisar do largo inteiro?
+E1-048;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, tio.
+E1-049;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tome lá os três mil.
+E1-050;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, dois mil e ficamos amigos. A vida tá cara, pá.
+E1-051;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou buscar as grades.
+E1-052;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O tio disse que agora era pedir e ter.
+E1-053;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Trago-lha amanhã, tio.
+E1-054;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu trago-lhe as grades.
+E1-055;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O tio já me viu trabalhar.
+E1-056;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;É pela Dona Luzia.
+E1-057;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vão assaltar a kixikila. Quando ouvir a jante, traga gente.
+E1-058;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Depois explico.
+E1-059;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Só depois de ele entrar, tio.
+E1-060;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Conta-me tudo, e ninguém fica a saber.
+E1-061;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Porquê, tio? À Luzia?
+E1-062;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma caixinha? Com o quê lá dentro?
+E1-063;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda tens maneira de falar com ele?
+E1-064;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Não saias daqui. E bico calado.
+E1-065;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E ainda tens maneira de falar com ele?
+E1-066;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá bem. Bico calado.
+E1-067;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Espera pelo meu sinal.
+E1-068;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora sim, ficámos quites.
+E1-069;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Liga ao Faísca. Diz-lhe que o cofre está no pátio das grades.
+E1-070;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Passe para cá a corrente da geleira.
+E1-071;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Quando ouvir a jante, traga gente.
+E1-072;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Falta pouco.
+E1-073;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Só a conversa. O que é que se passa ali na oficina?
+E1-074;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Então vá, apare só os lados.
+E1-075;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra mil. Somos da mesma banda.
+E1-076;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica para outro dia.
+E1-077;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O que é que se passa ali na oficina?
+E1-078;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Apare só os lados.
+E1-079;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Essa conversa valeu o preço do corte.
+E1-080;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vendeste a Dona Luzia por quanto?
+E1-081;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E tu, há quanto tempo trabalhas aqui?
+E1-082;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Viste alguém estranho por aqui?
+E1-083;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Trata bem dela.
+E1-084;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Há quanto tempo trabalhas aqui?
+E1-085;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Claro que sim.
+E1-086;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Ela tratou-te como uma filha.
+E1-087;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Tens os números de toda a gente do largo?
+E1-088;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E andam a comprar muitos telemóveis, hoje?
+E1-089;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;O meu ainda funciona, mano.
+E1-090;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Andam a comprar muitos telemóveis, hoje?
+E1-091;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Nada, mano.
+E1-092;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é que te deram, mano?
+E1-093;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Duas, mãe.
+E1-094;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;A mãe também está na kixikila?
+E1-095;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Já cá venho.
+E1-096;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vão tentar levar a kixikila. Preciso de si.
+E1-097;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Vim só cumprimentar, mãe.
+E1-098;O Palanca: Maianga;;;;;Palanca;homem, 35 anos;natural, em conversa;Quando ouvir a jante, vá às traseiras da Dona Luzia.
+E2-001;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Trago uma coisa que é dele.
+E2-002;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Há quanto tempo está a banca fechada?
+E2-003;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom dia, então.
+E2-004;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já lá vou.
+E2-005;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O que é que aconteceu ao Mestre?
+E2-006;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E como é que eu o encontro?
+E2-007;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E onde começa?
+E2-008;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já percebi. Obrigado, mestre.
+E2-009;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Como é que se leem as marcas, outra vez?
+E2-010;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de entrar na banca do Mestre.
+E2-011;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;De que peça é que o Mestre mais gosta?
+E2-012;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Nada, mestre. O tempo que me puder dar.
+E2-013;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E de que peça é que ele mais gosta?
+E2-014;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou pelas traseiras.
+E2-015;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Procuro um rapaz, o Nando.
+E2-016;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Procuro uma chave para um cadeado.
+E2-017;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Ninguém, obrigado.
+E2-018;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Precisa de braços, mãe?
+E2-019;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de uma guia para seis sacas.
+E2-020;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Um rapaz magro, de camisola verde. Viu-o?
+E2-021;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom negócio, mãe.
+E2-022;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou já buscá-las.
+E2-023;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Por acaso, preciso agora.
+E2-024;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Não me esqueço, mãe.
+E2-025;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tome lá os três e quinhentos.
+E2-026;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por dois mil. Já me entendes, né?
+E2-027;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu acarto.
+E2-028;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já acartei, mãe.
+E2-029;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;A mãe é um perigo.
+E2-030;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O homem do portão de carga não come peixe?
+E2-031;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O que acontece quando toca aquele sino?
+E2-032;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma trouxa bem grande, para levar à cabeça.
+E2-033;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por mil e quinhentos. Já me entendes, né?
+E2-034;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já cá volto.
+E2-035;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma tigela, mãe.
+E2-036;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Aquele da camisa de flores vem cá muito?
+E2-037;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Quando eu fizer sinal, leve uma tigela ao homem que ronda o cais.
+E2-038;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já volto, mãe.
+E2-039;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Aqui estão, mãe.
+E2-040;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por mil. Já me entendes, né?
+E2-041;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;É pelo aprendiz do Mestre Firmino.
+E2-042;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;É agora, mãe.
+E2-043;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Vá lá, dá-lhes um trato.
+E2-044;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já engraxaste os da malta do Candimba?
+E2-045;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não, wi.
+E2-046;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Quando eu disser, vais ao portão de carga engraxar os italianos. Demora-te.
+E2-047;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra mil. Somos da mesma banda.
+E2-048;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Já venho, wi.
+E2-049;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Vai, e demora-te.
+E2-050;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E três toques, quer dizer o quê?
+E2-051;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O senhor é que manda aqui.
+E2-052;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Há um camião atravessado no cais. Estão todos a perguntar por quem manda.
+E2-053;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixe-me tocar só uma vez.
+E2-054;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Dez mil, e o senhor vai tomar café.
+E2-055;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Vá descansado.
+E2-056;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O Tobias. Trago o punção do teu Mestre.
+E2-057;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Venho da parte da Dona Luzia.
+E2-058;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;«Feito em Luanda, 1974.»
+E2-059;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;«Firmino e Abel, São Paulo.»
+E2-060;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Por baixo não está nada escrito.
+E2-061;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Estás vivo. Isso já é fazer alguma coisa.
+E2-062;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é que eles querem de ti?
+E2-063;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu trago-o. Não saias daqui.
+E2-064;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Não saias daqui.
+E2-065;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Diz-me outra vez, sobre a gaveta.
+E2-066;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Falta pouco. Aguenta.
+E2-067;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;A sério. Não espirres.
+E2-068;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Espera só mais um minuto.
+E2-069;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora. Vai direito ao portão, sem correr.
+E2-070;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda não. Espera.
+E2-071;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora conta-me. O que é que viste naquela noite?
+E2-072;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Então vou ao Rangel.
+E2-073;O Palanca: São Paulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica com o Nelo. E come qualquer coisa.
+E3-001;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;É por causa da luz, doutora.
+E3-002;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Quem é que percebe de geradores, por aqui?
+E3-003;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu trato do gerador.
+E3-004;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Acredito eu.
+E3-005;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Está quase, doutora.
+E3-006;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;É para isso que eu cá estou.
+E3-007;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Que está constipada?
+E3-008;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Que já respira sozinha.
+E3-009;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;É um bom nome.
+E3-010;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;A luz falta sempre à mesma hora?
+E3-011;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Estou bem, obrigado.
+E3-012;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vinte litros de gasolina, para o posto médico.
+E3-013;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os três mil.
+E3-014;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra dois mil. Somos da mesma banda.
+E3-015;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Estou liso. Não dá para trocar por salo?
+E3-016;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Já volto.
+E3-017;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Trago-to antes de me ir embora.
+E3-018;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou à farinha primeiro.
+E3-019;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;E não escorregou?
+E3-020;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de uma vela para o gerador do posto.
+E3-021;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de uma vela nova.
+E3-022;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;O que é que aconteceu naquela noite, no poste?
+E3-023;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Está quase.
+E3-024;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;E a perna, como foi?
+E3-025;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu acredito em si.
+E3-026;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Ensine-me.
+E3-027;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;E no último poste de cada linha?
+E3-028;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Percebi. Volto com um poste.
+E3-029;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Como é a conta, outra vez?
+E3-030;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou medir.
+E3-031;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma coisa que corte aquele cabo.
+E3-032;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Aquele forno nunca vai abaixo?
+E3-033;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Empreste-me o seu fato, e uma ordem de serviço.
+E3-034;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Por agora, nada.
+E3-035;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;E aquele forno nunca vai abaixo?
+E3-036;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Empreste-me então o seu fato.
+E3-037;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;É uma ideia.
+E3-038;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou honrar o fato, mestre.
+E3-039;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vende para muita gente, a esta hora?
+E3-040;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Precisa de braços?
+E3-041;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixe-me ser eu a levar o pão à serralharia.
+E3-042;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou buscá-las.
+E3-043;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Já a trouxe.
+E3-044;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou buscá-la.
+E3-045;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;É por causa da menina do posto.
+E3-046;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica combinado.
+E3-047;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Isto acontece há muito tempo?
+E3-048;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota joga às escuras?
+E3-049;O Palanca: Rangel;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom jogo.
+E4-001;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Aprendo depressa, mestre.
+E4-002;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Quanto é que quer por ele?
+E4-003;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E o motor, porta-se bem?
+E4-004;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E se eu não conseguir?
+E4-005;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Desligar, limpar, puxar a corda. Percebi.
+E4-006;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Como era o motor, outra vez?
+E4-007;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Até já, mestre.
+E4-008;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Um bidão de gasolina, para o barco do Mestre Adão.
+E4-009;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Quem é que manda naquela festa?
+E4-010;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Só conversa.
+E4-011;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E a gasolina?
+E4-012;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Nunca vi, não.
+E4-013;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Aqui tem.
+E4-014;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Queria uma pulseira, e roupa branca.
+E4-015;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Porque é que vai toda a gente de branco?
+E4-016;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Obrigado.
+E4-017;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Fico com isso.
+E4-018;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Mana, faz só por três mil. Tu também sabes como é que a vida tá.
+E4-019;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Estou liso. Volto já.
+E4-020;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tenho. E se fosse eu a ajudar lá do outro lado?
+E4-021;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Tenho. Quanto pagas?
+E4-022;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não.
+E4-023;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica bem.
+E4-024;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;O dono da casa também bebe?
+E4-025;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Quem é que te deu essa ordem?
+E4-026;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Manda bala, DJ.
+E4-027;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E os do Capitão, estão lá?
+E4-028;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;A senhora está ao pé da cerca. O que é que há lá atrás?
+E4-029;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Mais logo, mãe.
+E4-030;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu descubro qual é.
+E4-031;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Boa festa.
+E4-032;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Sou neto do Domingos. Da taça.
+E4-033;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;E para onde foi essa taça?
+E4-034;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Fique aqui. Eu venho dizer-lhe quando.
+E4-035;O Palanca: Mussulo;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora. Pela praia, até ao pontão.
+E5-001;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;A tia conhece alguém lá dentro do clube?
+E5-002;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Há salo pra mim nas mesas?
+E5-003;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tava só a passar, tia.
+E5-004;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E a tia conhece alguém lá dentro?
+E5-005;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, Tia Guida.
+E5-006;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E achas que ela me contratava?
+E5-007;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom saber, tia.
+E5-008;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Então aprecia só o meu serviço.
+E5-009;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E há mais quem me ajude, nesta rua?
+E5-010;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Já apanhei o esquema.
+E5-011;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, vales ouro.
+E5-012;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Passa pra cá o avental, tia.
+E5-013;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Fico a dever-te uma, tia.
+E5-014;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E o dono do clube, é como?
+E5-015;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou já a bazar.
+E5-016;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Mestre, preciso de uma camisa branca, e é pra já.
+E5-017;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;O mestre trabalha pro clube?
+E5-018;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Boa noite, kota.
+E5-019;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E uma camisa pra mim, não se arranja?
+E5-020;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E com o café que te levei, kota? Seis paus.
+E5-021;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os nove paus.
+E5-022;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, cinco mil e quinhentos e ficamos amigos. A vida tá cara, pá.
+E5-023;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou liso, kota. Não dá pra trocar por salo?
+E5-024;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Quatro rolos? Vou já nessa.
+E5-025;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra mil. Somos da mesma banda.
+E5-026;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra três mil e quinhentos. Somos da mesma banda.
+E5-027;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Então solta lá um conselho.
+E5-028;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E tens mais quê?
+E5-029;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Esse conselho cuiou.
+E5-030;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E vendes o quê?
+E5-031;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou fobado. Um peixe, mãe.
+E5-032;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;A mãe topa quem entra e quem sai?
+E5-033;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E a gasosa que te levei, mãe? Também solta.
+E5-034;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Então venha de lá esse peixe.
+E5-035;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E ali, entra-se por onde?
+E5-036;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Este peixe tava a cuiar bué.
+E5-037;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Fico. Levas bué de gente do clube?
+E5-038;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E que mambo é esse que levas aí atrás?
+E5-039;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá um pau, e não se fala mais nisso.
+E5-040;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, o Fernando tá à espera dele há dois anos, e tu sabes.
+E5-041;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E se eu voltar com as duas?
+E5-042;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E se eu deixar aqui dez paus, a chefe fecha os olhos?
+E5-043;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por seis mil. Já me entendes, né?
+E5-044;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Desculpa lá, chefe.
+E5-045;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a tratar disso, chefe.
+E5-046;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Sem maka, chefe. Vai cuiar.
+E5-047;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Boca fechada, chefe.
+E5-048;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E o boss, chega a que horas?
+E5-049;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou já ao gelo.
+E5-050;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E o boss, vem mesmo hoje?
+E5-051;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá bem, chefe.
+E5-052;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Liga lá, chefe. A malta já perguntou por ele.
+E5-053;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Passa pra cá a bandeja.
+E5-054;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E o copo do boss, é qual?
+E5-055;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Já venho, mano.
+E5-056;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Nem lhe chego perto.
+E5-057;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Dá-me mais uma volta, mano.
+E5-058;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E no escritório, há o quê?
+E5-059;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Agora vou tchilar um bocado.
+E5-060;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Que disco é esse, DJ?
+E5-061;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E a música do boss, chama-se como?
+E5-062;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixa comigo, que eu saco-lho.
+E5-063;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá fixe. Eu dou-te o sinal.
+E5-064;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;E a terceira faixa, chama-se como?
+E5-065;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;É agora, DJ. Mete a música dele.
+E5-066;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda não, mano.
+E5-067;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Maré cheia.
+E5-068;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Lua nova.
+E5-069;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Vento sul.
+E5-070;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Areia quente.
+E5-071;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Diz-lhe que tá entregue.
+E5-072;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Calma, deixa-me puxar pela cabeça.
+E5-073;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma cinco paus de gasosa, e vai ver o mar.
+E5-074;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Boss, com três mil já pagas o jantar. Pensa só.
+E5-075;O Palanca: Ilha;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a descarregar, chefe.
+E6-001;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Mãe Bia, ando à procura de salo no filme.
+E6-002;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E aqui, não há salo pra mim?
+E6-003;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma birra bem gelada.
+E6-004;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vim só ver quem anda por cá.
+E6-005;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E do outro lado, há salo?
+E6-006;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o marido, que maka é que teve?
+E6-007;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E sem crachá, não há mesmo outra maneira?
+E6-008;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou bater um papo com eles.
+E6-009;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá apontado, mãe.
+E6-010;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E ninguém lhe dá uma mão?
+E6-011;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Aiué, que maka.
+E6-012;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não dá, mãe.
+E6-013;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o madié bebe o quê?
+E6-014;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica bem, Mãe Bia.
+E6-015;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E com doze paus na mão, já te lembro alguém?
+E6-016;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra sete mil. Somos da mesma banda.
+E6-017;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E então, é preciso o quê?
+E6-018;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Esquece lá isso, mano.
+E6-019;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Um kandando à família, primo.
+E6-020;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E se eu não vier pra comprar nada?
+E6-021;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Dou-te dez paus por ele.
+E6-022;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Desculpa lá, mana.
+E6-023;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Então diz-me o que é que te faz falta.
+E6-024;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou eu. Aguenta firme, mana.
+E6-025;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a tratar disso, mana.
+E6-026;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vai lá, eu fico aqui.
+E6-027;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Esse recado dou eu com gosto.
+E6-028;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E lá dentro, quem é que manda?
+E6-029;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Assim é que é. Candengue forte!
+E6-030;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;É pro candengue da Joana, mãe.
+E6-031;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E nesses frascos, há o quê?
+E6-032;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá certa, mãe.
+E6-033;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E pra febre do candengue?
+E6-034;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou andando, mãe.
+E6-035;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou já nessa, mãe.
+E6-036;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Bênção, Mãe Zefa.
+E6-037;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Não tens aí um crachá do filme, por acaso?
+E6-038;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma garrafa de vinho, kota.
+E6-039;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, mil e quinhentos e ficamos amigos. A vida tá cara, pá.
+E6-040;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E gazua, tens?
+E6-041;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, três mil e quinhentos e ficamos amigos. A vida tá cara, pá.
+E6-042;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Mostra lá o resto, kota.
+E6-043;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;É só isso.
+E6-044;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Olha a birra que te levei, kota. Onze, e fica feito.
+E6-045;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Fechado. Dá cá isso.
+E6-046;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, kota, isso é bué.
+E6-047;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vinte e sete. Tá na cabeça.
+E6-048;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Mais velho, há outro caminho pro lado de lá?
+E6-049;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de passar um saco pro lado de lá, na calada.
+E6-050;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E do Moreira, o kota sabe o quê?
+E6-051;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom dia, mais velho.
+E6-052;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E a nado, passa-se?
+E6-053;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, mais velho.
+E6-054;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E há outro caminho pro lado de lá?
+E6-055;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E com o café que te levei, kota? Dois paus.
+E6-056;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá quatro paus.
+E6-057;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, dois mil e quinhentos e ficamos amigos. A vida tá cara, pá.
+E6-058;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica com o vinho, kota.
+E6-059;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Vinte e sete, chefe.
+E6-060;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Epá, varreu-se-me.
+E6-061;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E então, qual é o salo?
+E6-062;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Cinco latas? É já, chefe.
+E6-063;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Trouxe-vos um mambo que andava guardado.
+E6-064;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o kumbu, tem caído?
+E6-065;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o produtor, aparece quando?
+E6-066;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a ir, chefe.
+E6-067;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Isso não se faz à malta.
+E6-068;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tamos juntos, mestre.
+E6-069;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Espetáculo? Tou a ver.
+E6-070;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Passa pra cá, mãe.
+E6-071;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;É a mãe que lhe leva o jantar?
+E6-072;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é que ele guarda lá em cima, de tão especial?
+E6-073;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Este funje tava a cuiar bué.
+E6-074;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá certo, mãe.
+E6-075;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Ela quem, mano?
+E6-076;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Foi mal.
+E6-077;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E ele fica onde, a ver?
+E6-078;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, parece mesmo a sério.
+E6-079;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;É agora, mano. Larga a árvore!
+E6-080;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Dez paus, e largas tu a cunha quando eu disser.
+E6-081;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra seis mil. Somos da mesma banda.
+E6-082;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica bem, mano.
+E6-083;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E de noite, faz-se aqui o quê?
+E6-084;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;E o gerador, tá onde?
+E6-085;O Palanca: Cabinda;;;;;Palanca;homem, 35 anos;natural, em conversa;Nada, nada, kota.
+E7-001;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mãe, preciso de entrar no porto.
+E7-002;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E ali dentro, quem é que manda?
+E7-003;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda tou na mesma: preciso de entrar no porto.
+E7-004;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Vim só dar um kandando.
+E7-005;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, Mãe Rosa.
+E7-006;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E pra entrar, faz-se como?
+E7-007;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá anotado, mãe.
+E7-008;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E a mãe entra como?
+E7-009;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E mais ninguém arranja maneira?
+E7-010;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Então fica pra outro dia.
+E7-011;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E a mãe, entra como?
+E7-012;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Boca fechada, mãe.
+E7-013;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Vende-me esse passe, mãe.
+E7-014;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Empresta-mo só hoje. Faço-te um favor.
+E7-015;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Passa pra cá o passe, senão há maka.
+E7-016;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E a gasosa que te levei, mãe? Faz lá isso por dez.
+E7-017;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os quinze paus.
+E7-018;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por nove mil. Já me entendes, né?
+E7-019;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, mãe! Dez paus, e já é bué.
+E7-020;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou liso. E se for um favor?
+E7-021;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Doze, fechado.
+E7-022;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Prefiro fazer-te um favor, mãe.
+E7-023;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Vou atrás desse kumbu.
+E7-024;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá fechado. Vou-lhe já ao encontro.
+E7-025;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a tratar disso, mãe.
+E7-026;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Afinal compro-te o passe.
+E7-027;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Isto fica entre nós, mãe.
+E7-028;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E se isto der maka, há outra saída?
+E7-029;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu dou-te uma mão. Pagas quanto?
+E7-030;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E o kilapi que tens com a Dona Rosa?
+E7-031;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E aquele colete ali no camião?
+E7-032;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá fechado. As caixas tão onde?
+E7-033;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Com o café que te levei, ficam três paus.
+E7-034;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os cinco paus.
+E7-035;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra três mil. Somos da mesma banda.
+E7-036;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Esse recado dou eu.
+E7-037;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Trabalhar. E dá quanto?
+E7-038;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Ando atrás do Duarte Pimenta.
+E7-039;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tava só a passar, mana.
+E7-040;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Bora. Começo por onde?
+E7-041;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não dá.
+E7-042;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E salo, há?
+E7-043;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, mana.
+E7-044;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá apontado, mana.
+E7-045;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E pra entrar no porto na calada, faz-se como?
+E7-046;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E do navio, sabes o quê?
+E7-047;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E aquelas chaves ali, ao pé das garrafas?
+E7-048;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica bem, Celeste.
+E7-049;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Não ouvi nada, mana.
+E7-050;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E se eu lhas for entregar?
+E7-051;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Coitado do madié.
+E7-052;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra mil. Somos da mesma banda.
+E7-053;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Uma garrafa de vinho.
+E7-054;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra mil e quinhentos. Somos da mesma banda.
+E7-055;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra três mil e quinhentos. Somos da mesma banda.
+E7-056;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E roupa de marinheiro, tens?
+E7-057;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mostra lá mais mambos.
+E7-058;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá a cuiar. Dá cá isso.
+E7-059;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra cinco mil e quinhentos. Somos da mesma banda.
+E7-060;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, isso é bué de kumbu.
+E7-061;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Preciso de meter um saco lá dentro, na calada.
+E7-062;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E do Estrela do Sul, o mestre sabe o quê?
+E7-063;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Boa tarde, mestre.
+E7-064;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá fechado. Leva-o.
+E7-065;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Prefiro levá-lo eu, mestre.
+E7-066;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E chega-se lá por onde?
+E7-067;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Tenho aqui cinco paus que perguntam por mim.
+E7-068;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, três mil e ficamos amigos. A vida tá cara, pá.
+E7-069;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Kota, há maka com a carga.
+E7-070;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Deves facturar bué, pra guardar tanto segredo.
+E7-071;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Foi mal, enganei-me na porta.
+E7-072;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Então tá tudo a andar. Bom salo, kota.
+E7-073;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E o que é que tira o homem da cidade?
+E7-074;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá três paus, pra ajudar no cubico.
+E7-075;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, dois mil e ficamos amigos. A vida tá cara, pá.
+E7-076;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Eu nunca cá pus os pés.
+E7-077;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Vim pro salo, chefe.
+E7-078;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E essa lista, tem maka?
+E7-079;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Sem maka. Vou já.
+E7-080;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E se forem oito paus pelo cartão, e eu não suo?
+E7-081;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Boss, com cinco mil já pagas o jantar. Pensa só.
+E7-082;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu. E essa lista, bate certo?
+E7-083;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, chefe.
+E7-084;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Nem eu a ti, mana.
+E7-085;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixa comigo. E salo, há?
+E7-086;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Fico de olho.
+E7-087;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Trouxe um vinho pra malta.
+E7-088;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E se este navio parasse, era por onde?
+E7-089;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;A casa das máquinas fica onde?
+E7-090;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E no porão, levam o quê?
+E7-091;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;De roupão? Isso queria eu ver.
+E7-092;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;À nossa, marujo.
+E7-093;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, marujo.
+E7-094;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;E a casa das máquinas, fica onde?
+E7-095;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma dez paus, e vai apanhar ar.
+E7-096;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra seis mil. Somos da mesma banda.
+E7-097;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;O comandante tá a chamar por ti.
+E7-098;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Calma, mano. Trouxe-te uns cigarritos.
+E7-099;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Já bazei.
+E7-100;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Relaxa, mano, nem te vi. E deste porão, sabes o quê?
+E7-101;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica na boa.
+E7-102;O Palanca: Lobito;;;;;Palanca;homem, 35 anos;natural, em conversa;Parte tudo nesse concerto, mano.
+E8-001;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, kota, e fecharam a estrada porquê?
+E8-002;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E quem é que me ajuda a subir?
+E8-003;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Há salo pra mim no balcão?
+E8-004;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Um cafezinho, kota.
+E8-005;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Só entrei pra fugir do frio.
+E8-006;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E salo, há algum lá pra cima?
+E8-007;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tás a ver, kota? Já valeu o café.
+E8-008;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Todos? Olha que mambo interessante.
+E8-009;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;O kota conhece o dono da casa grande?
+E8-010;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá a cuiar, este café.
+E8-011;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou a ver a maka.
+E8-012;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Que arca, kota?
+E8-013;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E o madié é como?
+E8-014;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Epá, a vida é mesmo assim.
+E8-015;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Essa aldeia é a minha, kota.
+E8-016;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, kota Lucas.
+E8-017;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Hoje não dá, kota.
+E8-018;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E o madié é como, hoje em dia?
+E8-019;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Ainda aguento mais uma volta.
+E8-020;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;É a mãe que manda a comida pra casa do VIP?
+E8-021;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tem aí uma gazua, por acaso?
+E8-022;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tia, faz só por três mil e quinhentos. Já me entendes, né?
+E8-023;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou só a ver, mãe.
+E8-024;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;É só isso mesmo.
+E8-025;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Sem maka: eu carrego e eu subo com elas.
+E8-026;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;As melhoras do candengue.
+E8-027;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Com o café que lhe levei, faz-me isso por sete, mãe.
+E8-028;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Bora. Onde é que elas tão?
+E8-029;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Dou-lhe dez paus pela guia, e ficamos assim.
+E8-030;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Já venho, mãe.
+E8-031;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E aquele cubico, por dentro, é como?
+E8-032;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica descansada, mãe. Chega lá tudo.
+E8-033;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Negócio fechado.
+E8-034;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tou seco, mestre. Preciso de gasolina.
+E8-035;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;O mestre costuma subir à casa do VIP?
+E8-036;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Calma, que ele ainda anda.
+E8-037;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E com a birra que te levei, mestre? Seis paus.
+E8-038;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os nove paus. Tou com pressa.
+E8-039;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, cinco mil e quinhentos e ficamos amigos. A vida tá cara, pá.
+E8-040;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Nove paus? Mais vale suar. Que latas são?
+E8-041;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, isso é assalto.
+E8-042;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E a casa do VIP, é como?
+E8-043;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E a minha gasolina?
+E8-044;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Olha que mambo bom de saber.
+E8-045;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Fica bem, mestre.
+E8-046;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E na barreira, lá em cima, pedem o quê?
+E8-047;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Passas lá bué de vezes?
+E8-048;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E pedem-te o quê?
+E8-049;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma três paus, pra uma gasosa.
+E8-050;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Mano, baixa só pra dois mil. Somos da mesma banda.
+E8-051;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tás fobado? Trouxe pão e peixe seco.
+E8-052;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá certo. Boca é pra guardar.
+E8-053;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Come à vontade. E então, a tal palavra?
+E8-054;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Já apanhei. Nunca falámos.
+E8-055;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Não há outro caminho lá pra cima?
+E8-056;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E que números são esses?
+E8-057;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Assim já gosto. Valeu.
+E8-058;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá bem, tá bem. Uma água, mãe.
+E8-059;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E eles sobem por onde, kota?
+E8-060;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E lá em cima, na casa grande, também entram?
+E8-061;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Cabritos de respeito.
+E8-062;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, kota.
+E8-063;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E os bois tão onde, kota?
+E8-064;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Isso acredito.
+E8-065;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E os seguranças deixam passar um homem com bois?
+E8-066;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixa comigo, kota. Eu levo-os.
+E8-067;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;As melhoras desse pé.
+E8-068;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Então tá fechado. Eu levo-os.
+E8-069;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Sem maka, kota. Chegam lá os quatro.
+E8-070;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;O mestre tem salo?
+E8-071;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E uma carga destas, custa quanto?
+E8-072;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Já cá não tou.
+E8-073;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tenho amor à vida, mestre.
+E8-074;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Quero uma carga dessas.
+E8-075;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;O kumbu já me chega.
+E8-076;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Apanhei a ideia, mestre.
+E8-077;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá os oito paus.
+E8-078;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Ó kota, cinco mil e ficamos amigos. A vida tá cara, pá.
+E8-079;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, mestre, isso tá puxado. Não há salo?
+E8-080;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E preço de amigo, não há?
+E8-081;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Fechado. Cinco paus.
+E8-082;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixa-me contar o kumbu.
+E8-083;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E na barreira, não me sacam isto?
+E8-084;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Valeu, mestre. Nunca nos vimos.
+E8-085;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Toma lá oito paus de gasosa, e não me viste.
+E8-086;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Boss, com cinco mil já pagas o jantar. Pensa só.
+E8-087;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Desculpa lá, mano, enganei-me no caminho.
+E8-088;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tamos juntos, mano. Bico calado.
+E8-089;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Mandaram-me ajudar, mas não me deram roupa.
+E8-090;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E a tal visita, quem é?
+E8-091;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Bom salo, mãe.
+E8-092;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Xé, e dás-lhes o quê, pra ficarem assim?
+E8-093;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;O dono gosta assim tanto de rosas?
+E8-094;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E o patrão, de manhã, anda por onde?
+E8-095;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Com licença, kota.
+E8-096;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Deixa comigo, eu levo.
+E8-097;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E o patrão, onde é que anda?
+E8-098;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Tá certo. O resto levo eu.
+E8-099;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;E ele aponta as horas onde?
+E8-100;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Nem lhe toco, mãe.
+E8-101;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Vai lá, que ele não gosta de esperar.
+HF-01;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado.
+HF-02;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra.
+HF-03;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.
+HF-04;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um.
+HF-05;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira.
+HF-06;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau.
+HF-07;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;A escola tem quatro salas e uma janela virada para o campo. Por cima da porta há um nome. O meu avô já pode olhar as pessoas na cara.
+HF-08;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Quem encontra o que os outros perdem nunca tem descanso. Ontem o telefone voltou a tocar. E não era o Controlo.

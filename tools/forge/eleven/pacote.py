@@ -61,16 +61,19 @@ Abre a pasta 4, escolhe a língua e a voz. Cola uma fala de cada vez em Text to 
 Guarda cada som com o código no nome, por exemplo LU-034.mp3, e manda-me a pasta.
 As palavras entre [ ] dizem ao Eleven v4 como se fala. Ele não as lê em voz alta.
 """
-NOVAS = """PALANCA: AS VOZES DAS HISTÓRIAS E DE LUANDA
+NOVAS = """PALANCA: AS VOZES DAS HISTÓRIAS, DE LUANDA E DO PRÓPRIO PALANCA
 
-São {FALAS} falas novas: a narração dos oito filmes que abrem as missões, e toda a gente da Maianga, do São Paulo, do Rangel e do Mussulo.
+Este zip substitui o anterior. Tem tudo o que ainda falta gravar.
+
+São {FALAS} falas novas: a narração dos oito filmes de abertura e do filme final, toda a gente da Maianga, do São Paulo, do Rangel e do Mussulo,
+e tudo o que o Palanca diz: quando leva um tiro, quando responde às pessoas e quando regateia o preço.
 Em quatro línguas dá {SONS} áudios. As que já gravaste estão no jogo. Não é preciso repetir nenhuma.
 
 
 COMO FAZER
 
 1. Usa as mesmas 18 vozes da primeira vez. O número é o mesmo: V06 continua a ser o velho com histórias, V11 o barulhento, e assim por diante.
-2. Há uma voz nova, a V19: o Narrador. É o Palanca a contar a história dele. Escolhe uma voz de homem quente e calma, porque é a que mais se ouve.
+2. Há uma voz nova, a V19: o Palanca. Conta a história nos filmes e fala durante o jogo. É a mesma pessoa, por isso é a mesma voz. É a que mais se ouve.
 3. As palavras entre [ ] dizem como se fala. Não são para ler em voz alta.
 4. Guarda cada som em MP3 com o código no nome, por exemplo MG-027.mp3 ou H1-01.mp3, dentro da pasta da língua:
 
@@ -81,7 +84,7 @@ COMO FAZER
 
 5. Junta as quatro pastas num zip e manda-mo aqui. Eu ponho no jogo.
 
-Podes mandar por partes. Se só tiveres tempo para uma, começa pela narração: são os códigos que começam por H.
+Podes mandar por partes. Por ordem de importância: primeiro EU (o que ele diz quando leva um tiro), depois H (a narração), depois MG, SP, RG e MU (as pessoas), e no fim E1 a E8.
 
 
 OS TEMPOS
@@ -93,8 +96,10 @@ A folha «Filmes» do guião mostra a que segundo entra cada frase, filme a film
 
 OS CÓDIGOS
 
-H1 Maianga, H2 São Paulo, H3 Rangel, H4 Mussulo, HL Luanda (Ilha), HM Maiombe, HB Benguela, HS Serra da Leba: a narração dos filmes
-MG Maianga, SP São Paulo, RG Rangel, MU Mussulo: as pessoas das missões
+H1 Maianga, H2 São Paulo, H3 Rangel, H4 Mussulo, HL Luanda (Ilha), HM Maiombe, HB Benguela, HS Serra da Leba, HF o fim da temporada: a narração dos filmes
+EU: o que o Palanca diz em qualquer missão
+E1 Maianga, E2 São Paulo, E3 Rangel, E4 Mussulo, E5 Ilha, E6 Cabinda, E7 Lobito, E8 Huíla: as respostas do Palanca
+MG Maianga, SP São Paulo, RG Rangel, MU Mussulo: as pessoas das missões. LU, MA, PO e SL são poucas: só as respostas ao regateio
 SL-131: uma fala do Velho Lucas, que mudou com a história da taça
 
 

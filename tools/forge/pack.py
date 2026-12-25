@@ -12,12 +12,14 @@ have in <outdir>, so a folder with a few new lines is enough.
 import csv, glob, json, os, subprocess, sys, textwrap
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+try: from PIL import Image, ImageDraw, ImageFont
+except ImportError: pass  # only the film needs them
 import voices as V
 FF = V.tool(); SR = V.SR
 SETS = dict(guia=('GU', 'O guia'), seguranca=('SE', 'Seguranças e pessoal'), luanda=('LU', 'Luanda'), maiombe=('MA', 'Maiombe'), benguela=('PO', 'Porto'), huila=('SL', 'Serra da Leba'),
     maianga=('MG', 'Maianga'), saopaulo=('SP', 'São Paulo'), rangel=('RG', 'Rangel'), mussulo=('MU', 'Mussulo'),
-    **{'filme_' + k: (c, 'Filme: ' + n) for k, c, n in [('maianga', 'H1', 'Maianga'), ('saopaulo', 'H2', 'São Paulo'), ('rangel', 'H3', 'Rangel'), ('mussulo', 'H4', 'Mussulo'), ('luanda', 'HL', 'Luanda'), ('maiombe', 'HM', 'Maiombe'), ('benguela', 'HB', 'Benguela'), ('huila', 'HS', 'Serra da Leba')]})
+    **{'filme_' + k: (c, 'Filme: ' + n) for k, c, n in [('maianga', 'H1', 'Maianga'), ('saopaulo', 'H2', 'São Paulo'), ('rangel', 'H3', 'Rangel'), ('mussulo', 'H4', 'Mussulo'), ('luanda', 'HL', 'Luanda'), ('maiombe', 'HM', 'Maiombe'), ('benguela', 'HB', 'Benguela'), ('huila', 'HS', 'Serra da Leba'), ('fim', 'HF', 'O fim')]},
+    eu=('EU', 'O Palanca'), **{'eu_' + k: (f'E{i}', 'O Palanca: ' + n) for i, (k, n) in enumerate([('maianga', 'Maianga'), ('saopaulo', 'São Paulo'), ('rangel', 'Rangel'), ('mussulo', 'Mussulo'), ('luanda', 'Ilha'), ('maiombe', 'Cabinda'), ('benguela', 'Lobito'), ('huila', 'Huíla')], 1)})
 # who they are, for the choice of a voice: sex and age, and what is special about them
 CAST = {
     'Controlo': 'homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular', 'A visita': 'homem, 45 anos. A mesma voz de Controlo, mas na sala', 'Sarmento': 'homem, 65 anos. O VIP. Voz grave, educada, segura de si',

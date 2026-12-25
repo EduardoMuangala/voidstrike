@@ -1,0 +1,39 @@
+import type { MissionDef } from './missions';
+
+/**
+ * The first season: one story, told in one order. It begins with a sewing machine in Luanda and ends in the village the cup was taken from.
+ * No part can be played before the one it follows from.
+ */
+export interface Chapter { name: string; about: string; list: string[] }
+export const CHAPTERS: Chapter[] = [
+  { name: 'Luanda', about: 'Uma semana na cidade. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', list: ['maianga', 'saopaulo', 'rangel', 'mussulo', 'luanda'] },
+  { name: 'Cabinda', about: 'O fio sai da cidade e sobe à floresta. É aqui que se fazem as cópias.', list: ['maiombe'] },
+  { name: 'Lobito', about: 'As cópias descem ao mar. É aqui que embarcam, em teu nome.', list: ['benguela'] },
+  { name: 'Huíla', about: 'O fim da estrada. A taça verdadeira, e quem abriu a arca.', list: ['huila'] },
+];
+/** How each part follows from the one before, and what it leaves open. */
+export const THREAD: Record<string, { day: string; before: string; after: string }> = {
+  maianga: { day: 'Dia 1, sábado', before: 'Encontras o que os outros perdem. Há vinte e cinco anos que procuras uma taça de ouro. Hoje o telefone tocou, e o trabalho parece pequeno.',
+    after: 'Os assaltantes não queriam o dinheiro. Queriam a caixinha do falecido Abel: o punção com que ele e o Mestre Firmino marcavam o ouro. Dois chifres, como os da taça da tua aldeia.' },
+  saopaulo: { day: 'Dia 3, segunda-feira', before: 'Levas no bolso o punção da Dona Luzia. O sócio do marido dela, o Mestre Firmino, tem banca neste mercado, e há três semanas que não atende o telefone.',
+    after: 'O Nando está a salvo, e tu tens o caderno do Mestre. Ele foi levado numa noite sem luz, por não querer fazer um molde. No Rangel, a luz continua a faltar sempre à mesma hora.' },
+  rangel: { day: 'Dia 4, terça-feira', before: 'O Nando viu levarem o Mestre Firmino quando a luz faltou no Rangel. Onde houver um forno a gastar tanta luz, está quem o levou.',
+    after: 'O molde é o da Taça da Palanca. E a guia da fundição diz para onde levaram o Mestre: Mussulo, Casa das Palmeiras. «Só trabalha enquanto houver música.»' },
+  mussulo: { day: 'Dia 5, quarta-feira', before: 'O Mestre Firmino está preso numa casa do Mussulo, onde há festa todas as noites para ninguém ouvir o martelo.',
+    after: 'O Mestre está livre, e contou-te que a taça que o obrigaram a marcar tem um chifre partido. Saiu de lá com um homem de óculos, para ser vendida na Ilha: no clube Maré Alta, na sexta-feira.' },
+  luanda: { day: 'Dia 7, sexta-feira', before: 'A taça do chifre partido foi parar ao clube do Dário Fontes. Ele já vendeu várias, e jura a cada cliente que a dele é a única.',
+    after: 'No telemóvel do Dário há uma morada na floresta do Maiombe, um nome, Baltazar Moreira, e três pagamentos ao Palanca. O teu nome. Dinheiro que nunca viste.' },
+  maiombe: { day: 'Dia 10, segunda-feira', before: 'O Dário só as vende. Quem as faz trabalha em Cabinda, num estúdio de cinema no meio da floresta, e paga a alguém que usa o teu nome.',
+    after: 'O caderno do Moreira diz por onde saem as cópias: o porto do Lobito, no navio Estrela do Sul, com o Duarte Pimenta. Cada carga vai assinada: Palanca.' },
+  benguela: { day: 'Dia 13, quinta-feira', before: 'As cópias descem da floresta para o Lobito, e embarcam hoje à tarde. As cargas vão assinadas com o teu nome, por alguém que te conhece.',
+    after: 'Na lista de carga, os três sócios estão riscados. Quem os riscou encomendou-te os três. Só faltam dois nomes: Ivo Sarmento, na Serra da Leba, e o teu.' },
+  huila: { day: 'Dia 15, sábado', before: 'O Controlo mandou-te atrás do Dário, do Moreira e do Pimenta. Só agora percebes que andaste a limpar o caminho a alguém. O último nome da lista é o teu.',
+    after: 'Já sabes quem abriu a arca. O que fizeste com isso está feito.' },
+};
+/** Where a mission stands in the story, beginning with 1. */
+export const place = (list: readonly MissionDef[], m: MissionDef) => list.indexOf(m) + 1;
+/** What has to be finished first, or null when the way is free. What has been won once stays open. */
+export function barred(list: readonly MissionDef[], best: Record<string, unknown>, m: MissionDef): MissionDef | null {
+  if (best[m.id]) return null;
+  return list.slice(0, list.indexOf(m)).find((q) => !best[q.id]) ?? null;
+}

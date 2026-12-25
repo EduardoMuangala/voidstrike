@@ -2,7 +2,7 @@
 
 Um filme antes de cada missão, entre 1:40 e 2:00, contado por uma só voz. Quem joga vê-o sempre na primeira vez que entra na missão.
 
-São 86 planos. Em cada um tens o que se vê, a câmara, a animação do jogo que serve, o som, o texto do narrador e um texto pronto a colar num gerador de vídeo. Nos filmes novos de Luanda há, por agora, só as falas.
+São 94 planos. Em cada um tens o que se vê, a câmara, a animação do jogo que serve, o som, o texto do narrador e um texto pronto a colar num gerador de vídeo. Nos filmes novos de Luanda há, por agora, só as falas.
 
 ## 1. Como fazer
 
@@ -164,6 +164,19 @@ Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz al
 | `HS-10` | O Dário, o Moreira e o Pimenta já caíram. Na lista, a seguir, estou eu. «Por fim, o Palanca.» |
 | `HS-11` | Prometi uma coisa ao meu avô há vinte e cinco anos. Ele já não me vê chegar. Mas eu vou chegar. |
 | `HS-12` | E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca? |
+
+### Falas do filme 9: Os bons-dias
+
+| Código | Texto |
+|---|---|
+| `HF-01` | Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado. |
+| `HF-02` | Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra. |
+| `HF-03` | Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo. |
+| `HF-04` | Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um. |
+| `HF-05` | Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira. |
+| `HF-06` | O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau. |
+| `HF-07` | A escola tem quatro salas e uma janela virada para o campo. Por cima da porta há um nome. O meu avô já pode olhar as pessoas na cara. |
+| `HF-08` | Quem encontra o que os outros perdem nunca tem descanso. Ontem o telefone voltou a tocar. E não era o Controlo. |
 
 ## 4. As pessoas
 

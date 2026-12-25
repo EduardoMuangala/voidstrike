@@ -42,6 +42,8 @@ export class Hud {
   private keys_ = el('keys', this.root);
   private goals_ = el('goals', this.root);
   private route = el('route', this.root);
+  private me_ = el('me', this.root);
+  private meT = 0;
   private state = el('state', this.root);
   private eye = el('eye', this.root);
   private marks_ = el('marks', this.root);
@@ -186,6 +188,8 @@ export class Hud {
   }
   /** What is in the pocket, for a while after it changed. */
   purse(all: string, by: number) { this.purse_.replaceChildren(); el('', this.purse_, 'b').textContent = all; el(by > 0 ? 'in' : 'out', this.purse_, 'i').textContent = (by > 0 ? '+' : '−') + Math.abs(by); this.purseT = 5; this.purse_.classList.add('on'); }
+  /** What he says himself. */
+  me(text: string, s: number) { set(this.me_, text); this.meT = this.subtitles ? s : 0; this.me_.classList.toggle('on', this.meT > 0); }
   /** The game has just been put aside. */
   saved() { set(this.kept_, 'Jogo guardado'); this.kept_.classList.add('on'); this.keptT = 2.6; }
   /** Seconds that remain, where somebody waits. */
@@ -312,6 +316,7 @@ export class Hud {
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, words || q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goalT -= dt;
+    if (this.meT > 0 && (this.meT -= dt) <= 0) this.me_.classList.remove('on');
     if (this.wayT > 0 && (this.wayT -= dt) <= 0) this.way(0);
     this.goals_.classList.toggle('on', this.pinned || this.goalT > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');

@@ -1,3 +1,4 @@
+import { DEAL, haggle, open } from './hero';
 import * as THREE from 'three';
 import type { Goal, Mark } from './hud';
 import type { Action, Mission, Stage } from './mission';
@@ -18,6 +19,8 @@ export interface Reply {
   run?: (m: Mission) => void;
 }
 /** One thing somebody says. With several versions, the lot of the round decides which. */
+/** An answer as it is offered: maybe for less, maybe an attempt to pay less. */
+interface Asked extends Reply { of?: Reply; deal?: { id: string; full: number; mid: number; yes: string; nay: string; no: boolean } }
 export interface Say { /** Places and people it speaks of: from then on they are marked, until he has been there. */ shows?: string[]; text: string | string[]; /** Heading in the notebook, if it is worth writing down. */ clue?: string; run?: (m: Mission) => void; ask?: Reply[] }
 /** Everything one person has to say. */
 export interface Talk { who: string; /** Calls out to the player when he walks by, in the words with which the talk begins. */ calls?: boolean; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
@@ -211,31 +214,49 @@ export class Story {
   }
   /** Has the player spoken with this person? */
   spoke(who: string) { return this.met.has('=' + who); }
-  private say(t: Talk, key: string, aloud: boolean, more = false) {
+  /** What the other one says next, and in how many seconds. */
+  private answer: { t: number; run: () => void } | null = null;
+  /** Prices that have been talked about, and where they stand now. */
+  private bargain = new Map<string, number>();
+  /** With every price comes the chance to talk it down, once. */
+  private haggles(list: Asked[], who: string, name: string): Asked[] {
+    return list.flatMap((r) => {
+      if (!open(r.pay, r.text)) return [r];
+      const key = `${who}/${r.text}`, now = this.bargain.get(key);
+      if (now !== undefined) return [now < r.pay! ? { ...r, of: r, pay: now, text: DEAL[0] } : r];
+      const h = haggle(name, r.pay!), luck = [...`${key}${this.s.secret.vez ?? ''}${this.m.trail}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;
+      return [r, { text: h.ask[0], deal: { id: key, full: r.pay!, mid: h.mid, yes: h.yes[0], nay: h.no[0], no: luck === 0 } }];
+    });
+  }
+  private say(t: Talk, key: string, aloud: boolean, more = false, instead = '') {
     const n = t.nodes[key], g = this.guard(t.who), { m, s } = this;
     if (!n || !g) return this.hush();
-    const text = more ? MORE : typeof n.text === 'string' ? n.text : n.text[Number(s.secret.vez ?? 0) % n.text.length];
+    const text = instead || (more ? MORE : typeof n.text === 'string' ? n.text : n.text[Number(s.secret.vez ?? 0) % n.text.length]);
+    if (instead) more = true;
     const heard = s.snd.said([g.name, g.voice], text);
     if (g.chat === null || aloud) g.chat = Math.atan2(s.player.pos.x - g.pos.x, s.player.pos.z - g.pos.z);
     this.now = { t, key };
     if (aloud) { g.saying = 0.8 + text.length * 0.06; m.aloud(g, text, true, true); if (!more) { n.run?.(m); this.point(n.shows ?? []); } if (n.clue && !more) m.jot({ title: n.clue, text: `«${heard}»` }, true); }
     const id = (r: Reply) => `${t.who}/${key}/${r.text}`;
-    const open = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
-    const list = open(n, key);
+    const open_ = (q: Say, k: string) => (q.ask ?? []).filter((r) => !(r.once && this.once.has(`${t.who}/${k}/${r.text}`)) && !(r.when && !r.when(m)));
+    const list: Asked[] = this.haggles(open_(n, key), t.who, g.name);
     // one can always come back to what one wanted to ask in the first place
-    const top = typeof t.start === 'string' ? t.start : t.start(m), back: Reply | null = key !== top && t.nodes[top] && open(t.nodes[top], top).some((r) => r.go && r.go !== key && !list.some((q) => q.go === r.go)) ? { text: 'Já agora, outro mambo.' } : null;
+    const top = typeof t.start === 'string' ? t.start : t.start(m), back: Reply | null = key !== top && t.nodes[top] && open_(t.nodes[top], top).some((r) => r.go && r.go !== key && !list.some((q) => q.go === r.go)) ? { text: 'Já agora, outro mambo.' } : null;
     if (back) list.splice(list.length && !list.at(-1)!.go && !list.at(-1)!.run ? list.length - 1 : list.length, 0, back);
     if (!list.some((r) => r !== back)) list.push({ text: 'Tá bem. Valeu.' });
-    s.riddle.show({ kind: 'talk', title: m.called(g), about: heard, purse: this.money ? kz(this.money) : '', replies: list.map((r) => ({ text: r.text, tag: r.pay ? kz(r.pay) : '', off: !!r.pay && r.pay > this.money })) }, [], (ok, i) => {
+    s.riddle.show({ kind: 'talk', title: m.called(g), about: heard, purse: this.money ? kz(this.money) : '', replies: list.map((r) => ({ text: s.snd.said(['palanca'], r.text), tag: r.pay ? kz(r.pay) : '', off: !!r.pay && r.pay > this.money })) }, [], (ok, i) => {
       if (!ok) return this.hush();
       const r = list[i];
-      if (r === back) return this.say(t, top, true, true);
+      // he says it, and the other one waits for the end of it
+      const wait = m.speak(r.text), then = (run: () => void) => { if (wait > 0) this.answer = { t: wait, run }; else run(); };
+      if (r === back) return then(() => this.say(t, top, true, true));
+      if (r.deal) return then(() => { const d = r.deal!; this.bargain.set(d.id, d.no ? d.full : d.mid); this.say(t, key, true, false, d.no ? d.nay : d.yes); });
       if (r.pay && !this.pay(r.pay)) return this.say(t, key, false);
-      this.once.add(id(r));
+      this.once.add(id(r.of ?? r));
       r.run?.(m);
       const next = typeof r.go === 'function' ? r.go(m) : r.go;
-      if (next) this.say(t, next, true); else this.hush();
       m.goals();
+      if (next) then(() => this.say(t, next, true)); else this.hush();
     });
   }
   /** What the people who sell something have called out, and when. */
@@ -262,7 +283,7 @@ export class Story {
   private hush() {
     const g = this.now && this.guard(this.now.t.who);
     if (g) g.chat = null;
-    this.now = null;
+    this.now = this.answer = null;
     this.tellNews();
   }
 
@@ -359,6 +380,12 @@ export class Story {
     const { m, s } = this, p = s.player, j = this.job;
     p.talks = !!this.now && !p.seat;
     this.hail(dt);
+    if (this.answer) {
+      const g = this.now && this.guard(this.now.t.who);
+      if (!g || !g.calm || m.hot > 0) { this.answer = null; this.hush(); }
+      else if ((this.answer.t -= dt) <= 0) { const { run } = this.answer; this.answer = null; run(); }
+      return;
+    }
     if (this.now) { const g = this.guard(this.now.t.who); if (g && this.turning > 0) { this.turning -= dt; const h = g.head; p.regard(h.setY(h.y - 0.13), dt); } if (!s.riddle.open || !g || !g.calm || m.hot > 0) { if (s.riddle.open) s.riddle.close(); this.hush(); } }
     // ---- whoever has something to say stops when the player walks up
     else if (m.hot <= 0 && !p.seat && !this.laden) for (const t of m.def.talks ?? []) {

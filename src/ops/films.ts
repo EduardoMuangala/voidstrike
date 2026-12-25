@@ -134,6 +134,20 @@ export const FILMS: Record<string, Film> = {
       { id: 'HS-12', say: 'E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca?' },
     ],
   },
+  // after the last mission
+  fim: {
+    title: 'Os bons-dias',
+    told: [
+      { id: 'HF-01', say: 'Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado.' },
+      { id: 'HF-02', say: 'Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra.' },
+      { id: 'HF-03', say: 'Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.' },
+      { id: 'HF-04', say: 'Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um.' },
+      { id: 'HF-05', say: 'Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira.' },
+      { id: 'HF-06', say: 'O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau.' },
+      { id: 'HF-07', say: 'A escola tem quatro salas e uma janela virada para o campo. Por cima da porta há um nome. O meu avô já pode olhar as pessoas na cara.' },
+      { id: 'HF-08', say: 'Quem encontra o que os outros perdem nunca tem descanso. Ontem o telefone voltou a tocar. E não era o Controlo.' },
+    ],
+  },
 };
 /** Seconds a sentence takes when it is read calmly, with a breath after it. */
 export const span = (say: string) => Math.max(4.5, say.split(/\s+/).length / 2.5 + 1.4 + (say.match(/[.?!»]\s/g)?.length ?? 0) * 0.3);
