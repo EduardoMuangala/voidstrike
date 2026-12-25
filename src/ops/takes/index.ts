@@ -5,7 +5,9 @@ import * as luanda from './luanda';
 import * as maianga from './maianga';
 import * as maiombe from './maiombe';
 import * as saopaulo from './saopaulo';
+import * as rangel from './rangel';
+import * as mussulo from './mussulo';
 
 /** The pictures of every story, by mission, and which models they ask for. */
-export const SHOTS: Record<string, Shot[]> = { maianga: maianga.maianga, saopaulo: saopaulo.saopaulo, luanda: luanda.luanda, maiombe: maiombe.maiombe, benguela: benguela.benguela, huila: huila.huila };
-export const NEEDS: Record<string, string[]> = { maianga: maianga.needs, saopaulo: saopaulo.needs, luanda: luanda.needs, maiombe: maiombe.needs, benguela: benguela.needs, huila: huila.needs };
+export const SHOTS: Record<string, Shot[]> = { maianga: maianga.maianga, saopaulo: saopaulo.saopaulo, rangel: rangel.rangel, mussulo: mussulo.mussulo, luanda: luanda.luanda, maiombe: maiombe.maiombe, benguela: benguela.benguela, huila: huila.huila };
+export const NEEDS: Record<string, string[]> = { maianga: maianga.needs, saopaulo: saopaulo.needs, rangel: rangel.needs, mussulo: mussulo.needs, luanda: luanda.needs, maiombe: maiombe.needs, benguela: benguela.needs, huila: huila.needs };

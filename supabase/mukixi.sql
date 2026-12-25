@@ -40,10 +40,14 @@ end $$;
 
 -- >>> regras do jogo, escritas por tools/ranking/regras.mjs
 insert into public.mukixi_missions (id, n, title, limits, acts, men, everybody, locks, extras, jobs, plans, suits) values
-  ('luanda', 1, 'Noite na Ilha', array[80, 65, 50]::int[], 5, 12, 49, 2, 2, 4, array['referencias', 'gasosa', 'vestiario', 'copo', 'palco', 'pontao', 'contas', 'resposta', 'calada']::text[], array['festa', 'empregado', 'seguranca']::text[]),
-  ('maiombe', 2, 'O filme que nunca acaba', array[90, 75, 58]::int[], 6, 13, 33, 1, 5, 4, array['joana', 'compra', 'nado', 'tronco', 'chave', 'luz', 'farda', 'vinho', 'arvore', 'troncos', 'pontao']::text[], array['mato', 'trabalhador', 'guarda']::text[]),
-  ('benguela', 3, 'Porto', array[85, 70, 55]::int[], 4, 14, 44, 3, 3, 3, array['passe', 'colete', 'marujo', 'buraco', 'estiva', 'marinheiro', 'maquinas', 'apagao', 'largar', 'grua', 'linha', 'porao', 'cafe']::text[], array['rua', 'estivador', 'portuario', 'marinheiro']::text[]),
-  ('huila', 4, 'Serra da Leba', array[85, 70, 55]::int[], 4, 21, 43, 4, 2, 6, array['guia', 'senha', 'gado', 'atalho', 'frente', 'boiada', 'estrondo', 'falesia', 'miradouro', 'piscina', 'cafe', 'escuta']::text[], array['campo', 'pessoal', 'guarda', 'cantoneiro']::text[])
+  ('maianga', 1, 'A hora da kixikila', array[60, 50, 38]::int[], 4, 9, 25, 1, 4, 2, array['trocar', 'cercar', 'calada', 'mentira']::text[], array['rua', 'mecanico', 'comparsa']::text[]),
+  ('saopaulo', 2, 'Dois chifres', array[65, 52, 40]::int[], 4, 8, 25, 1, 4, 5, array['sacas', 'olhos', 'fiscal', 'calada']::text[], array['rua', 'carregador', 'candimba']::text[]),
+  ('rangel', 3, 'Vinte minutos', array[70, 55, 42]::int[], 4, 8, 21, 1, 4, 1, array['fato', 'pao', 'cortar', 'calada']::text[], array['rua', 'eletricista', 'padeiro', 'fundicao']::text[]),
+  ('mussulo', 4, 'Enquanto houver música', array[80, 65, 50]::int[], 4, 9, 26, 1, 4, 1, array['convite', 'gelo', 'calada']::text[], array['rua', 'convidado', 'empregado']::text[]),
+  ('luanda', 7, 'Noite na Ilha', array[80, 65, 50]::int[], 5, 12, 51, 2, 2, 4, array['referencias', 'gasosa', 'vestiario', 'copo', 'palco', 'pontao', 'contas', 'resposta', 'calada']::text[], array['festa', 'empregado', 'seguranca']::text[]),
+  ('maiombe', 8, 'O filme que nunca acaba', array[90, 75, 58]::int[], 6, 13, 35, 1, 5, 4, array['joana', 'compra', 'nado', 'tronco', 'chave', 'luz', 'farda', 'vinho', 'arvore', 'troncos', 'pontao']::text[], array['mato', 'trabalhador', 'guarda']::text[]),
+  ('benguela', 9, 'Porto', array[85, 70, 55]::int[], 4, 14, 47, 3, 3, 3, array['passe', 'colete', 'marujo', 'buraco', 'estiva', 'marinheiro', 'maquinas', 'apagao', 'largar', 'grua', 'linha', 'porao', 'cafe']::text[], array['rua', 'estivador', 'portuario', 'marinheiro']::text[]),
+  ('huila', 10, 'Serra da Leba', array[85, 70, 55]::int[], 4, 21, 45, 4, 2, 6, array['guia', 'senha', 'gado', 'atalho', 'frente', 'boiada', 'estrondo', 'falesia', 'miradouro', 'piscina', 'cafe', 'escuta']::text[], array['campo', 'pessoal', 'guarda', 'cantoneiro']::text[])
 on conflict (id) do update set n = excluded.n, title = excluded.title, limits = excluded.limits, acts = excluded.acts, men = excluded.men, everybody = excluded.everybody, locks = excluded.locks, extras = excluded.extras, jobs = excluded.jobs, plans = excluded.plans, suits = excluded.suits;
 insert into public.mukixi_rules (badge, counter, at) values
   ('palavra', 'wins', array[1, 4, 12, 30]::int[]),

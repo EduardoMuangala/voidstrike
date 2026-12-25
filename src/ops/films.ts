@@ -40,6 +40,32 @@ export const FILMS: Record<string, Film> = {
       { id: 'H2-10', say: 'Às nove abrem os portões todos. Trago no bolso a única coisa em que ele pode acreditar.' },
     ],
   },
+  rangel: {
+    title: 'Oito e meia',
+    told: [
+      { id: 'H3-01', say: 'O Rangel sabe viver às escuras. Mas não sabia viver às escuras com hora marcada.' },
+      { id: 'H3-02', say: 'Há três semanas que a luz falta todas as noites às oito e meia. Volta às dez para as nove. A Dona Zulmira aponta num papel. Não falhou uma.' },
+      { id: 'H3-03', say: 'No posto médico há uma menina que nasceu cedo demais. Dorme numa caixa de vidro, e ainda não tem nome. A mãe tem medo de lhe dar um.' },
+      { id: 'H3-04', say: 'A caixa tem uma bateria. Aguenta doze minutos. A luz falta vinte. Faz tu a conta.' },
+      { id: 'H3-05', say: 'O Bento, o eletricista, subiu a um poste para ver o que era. Encontrou um cabo que não era dele. Depois acordou no chão, com a perna partida, e ninguém acreditou.' },
+      { id: 'H3-06', say: 'Para derreter metal é preciso muita força. Quem não quer que se saiba o que derrete, não pede contador. Rouba-a à rua inteira.' },
+      { id: 'H3-07', say: 'O Mestre Firmino recusou-se a fazer um molde. Fizeram-no sem ele. Partiram nove. O décimo saiu.' },
+      { id: 'H3-08', say: 'São dez para as oito. Daqui a quarenta minutos, o bairro apaga-se. Desta vez, há alguém à espera.' },
+    ],
+  },
+  mussulo: {
+    title: 'O que a música esconde',
+    told: [
+      { id: 'H4-01', say: 'Do embarcadouro da Ilha vê-se o Mussulo inteiro. De dia é uma linha de palmeiras. De noite, há três semanas, é uma festa.' },
+      { id: 'H4-02', say: 'Cem pessoas, todas vestidas de branco. Peixe na brasa, luzes na areia, e uma ordem que ninguém percebe: a música nunca pode parar.' },
+      { id: 'H4-03', say: 'Nem entre duas canções. Nem um segundo. O DJ acha que é mania de rico. Pagam-lhe bem, e ele não pergunta.' },
+      { id: 'H4-04', say: 'Mas atrás de uma cerca, num barracão fechado, há um homem velho que trabalha ao ritmo da festa. Quando a música toca, ele bate. Quando ela falha, ele pára.' },
+      { id: 'H4-05', say: 'Queriam a assinatura do Mestre Firmino. Têm-no preso por um tornozelo, e chamam-lhe convidado.' },
+      { id: 'H4-06', say: 'O dono da casa chama-se Capitão. Está todas as noites na pista, no meio dos outros, vestido como os outros. Ninguém sabe dizer qual deles é.' },
+      { id: 'H4-07', say: 'O Mestre Adão empresta-me o barco. Pede só uma coisa: se o motor tossir, que eu não perca tempo a rezar.' },
+      { id: 'H4-08', say: 'Cinco boias. Um motor com mau feitio. E do outro lado, o homem que fez a taça da minha aldeia.' },
+    ],
+  },
   luanda: {
     title: 'A noite em que a música parou',
     told: [

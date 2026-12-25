@@ -1,12 +1,12 @@
-# MUKIXI: as quatro histórias
+# PALANCA: as histórias das missões
 
 Um filme antes de cada missão, entre 1:40 e 2:00, contado por uma só voz. Quem joga vê-o sempre na primeira vez que entra na missão.
 
-São 48 planos. Em cada um tens o que se vê, a câmara, a animação do jogo que serve, o som, o texto do narrador e um texto pronto a colar num gerador de vídeo.
+São 86 planos. Em cada um tens o que se vê, a câmara, a animação do jogo que serve, o som, o texto do narrador e um texto pronto a colar num gerador de vídeo. Nos filmes novos de Luanda há, por agora, só as falas.
 
 ## 1. Como fazer
 
-1. **Voz primeiro.** Gera as 48 falas do narrador (capítulo 3). São elas que mandam no tempo.
+1. **Voz primeiro.** Gera as falas do narrador (capítulo 3). São elas que mandam no tempo.
 2. **Depois as imagens.** Para cada plano, cola o texto de «Para gerar» no teu gerador de vídeo. Pede 16:9 e uma duração igual ou maior do que a da fala.
 3. **Usa imagens de partida.** Se o gerador aceitar uma imagem para começar, usa sempre a mesma imagem de cada pessoa. É isso que faz com que a cara não mude de plano para plano.
 4. **Monta por ordem**, com a fala por cima da imagem. Cortes simples. Só um corte para preto, no fim.
@@ -14,13 +14,13 @@ São 48 planos. Em cada um tens o que se vê, a câmara, a animação do jogo qu
 
 Enquanto os teus vídeos não chegam, o jogo passa estes mesmos planos feitos com os cenários, as pessoas e as animações que já tem, com legendas.
 
-## 2. O fio que liga as quatro
+## 2. O fio que liga tudo
 
-A máscara verdadeira era do avô do Palanca. Uma noite desapareceu, sem a porta ter sido forçada. Cada filme dá mais uma peça:
+Uma aldeia sem banco juntou o ouro de todas as famílias numa taça, para um dia fazer a escola. Onze aldeias jogavam à bola por ela. Na noite em que chegava o ouro, a taça desapareceu, sem a porta ter sido forçada. Agora quatro sócios vendem cópias, e cada comprador julga que a dele é a única. Não há feitiço nenhum nesta história: há confiança, e quem a roubou.
 
 | Filme | O que se fica a saber |
 |---|---|
-| 1. Luanda | A máscara era da aldeia. Ao lado do menino estava o Tomás, mais velho, de óculos. |
+| 1. Luanda | A taça era da aldeia. Ao lado do menino estava o Tomás, mais velho, de óculos. |
 | 2. Maiombe | Alguém de fato escuro encomendou as cópias. |
 | 3. Benguela | As cargas vão assinadas em nome do Palanca. |
 | 4. Serra da Leba | Foi um rapaz de óculos que vendeu a arca. |
@@ -39,24 +39,82 @@ A máscara verdadeira era do avô do Palanca. Uma noite desapareceu, sem a porta
 
 Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz alta.
 
-### Falas do filme 1: A noite em que a música parou
+### Falas do filme 1: O fio
 
 | Código | Texto |
 |---|---|
-| `HL-01` | Eu tinha oito anos. E uma vez por ano, a minha aldeia não dormia. |
-| `HL-02` | O meu avô Domingos tirava uma arca de baixo da cama. Lá dentro dormia uma máscara de ouro, com dois chifres compridos. A Máscara da Palanca. |
-| `HL-03` | Ele punha a máscara e deixava de ser o meu avô. Era a palanca. Dançava, e a aldeia inteira dançava com ele. |
-| `HL-04` | Eu segurava o candeeiro, para ele não perder o caminho. Ao meu lado estava o Tomás, mais velho, de óculos. Eu queria ser como ele. |
-| `HL-05` | Até que houve uma noite em que a música parou. |
-| `HL-06` | A arca estava aberta. E vazia. A porta não tinha um risco. Quem entrou sabia onde estava a chave. |
-| `HL-07` | O meu avô não gritou. Sentou-se à porta de casa, e nunca mais dançou. Nem ele, nem ninguém. |
-| `HL-08` | Antes de partir, deu-me um nome: Palanca. E pediu-me: «Não a tragas pelo ouro, meu filho. Trá-la para eles voltarem a dançar.» |
-| `HL-09` | Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem. |
-| `HL-10` | Ontem, nesta ilha, um homem de fato branco vendeu a máscara do meu avô. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes. |
-| `HL-11` | Jura a cada cliente que a dele é a única. E aponta tudo num telemóvel, fechado no cofre do escritório. |
-| `HL-12` | Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as máscaras. Desta vez, quem pára a música sou eu. |
+| `H1-01` | Dizem que Luanda não dorme. É mentira. Dorme em pé, de olho aberto, como quem guarda a banca de outro. |
+| `H1-02` | Cheguei cá há muitos anos, com uma mala, um nome emprestado, e uma promessa feita a um velho. |
+| `H1-03` | Aprendi a cidade a pé. A Maianga ensinou-me a cumprimentar. O São Paulo, a regatear. O Rangel, a andar às escuras. |
+| `H1-04` | E foi assim que ganhei fama: o homem que encontra o que os outros perdem. Um filho. Um camião. O rádio de um pai. |
+| `H1-05` | Um dia ligou-me um homem que não disse quem era. Disse só: chama-me Controlo. E trazia sempre uma morada. |
+| `H1-06` | Nesta cidade nada acontece sozinho. Um assalto aqui. Uma luz que se apaga ali. Um ourives que não volta para casa. |
+| `H1-07` | Puxas uma ponta, e vem o bairro seguinte agarrado. Sete bairros. Sete problemas. Um fio só. |
+| `H1-08` | E ao fundo do fio, uma taça de ouro com dois chifres. A poupança de uma aldeia inteira. A minha. Procuro-a desde menino. |
+| `H1-09` | O fio não acaba em Luanda. Sobe à floresta do Maiombe, onde se roda um filme que ninguém vê. Desce ao porto de Benguela, onde se carregam caixas que ninguém abre. E acaba no alto da Serra da Leba, onde a estrada se dobra sobre si mesma. |
+| `H1-10` | Mas isso é depois. Hoje é sábado, na Maianga. E esta história começa com uma máquina de costura. |
+| `H1-11` | Vinte senhoras guardaram o ano inteiro num cofre. Chama-se kixikila. Não tem papéis, não tem banco. Só tem confiança. |
+| `H1-12` | Esta manhã, alguém enfiou um bilhete por baixo da porta. Tenho menos de uma hora para chegar primeiro do que eles. |
 
-### Falas do filme 2: O lençol branco
+### Falas do filme 2: O homem que disse não
+
+| Código | Texto |
+|---|---|
+| `H2-01` | O Mestre Firmino tem uma regra: ao ouro só se mente uma vez. Depois disso, ele nunca mais acredita em ti. |
+| `H2-02` | Há quarenta anos que marca cada peça com dois chifres. É a assinatura dele. Quem a vê, nem pergunta se é verdadeira. |
+| `H2-03` | Há três semanas, bateram-lhe à porta. Queriam a cópia de uma taça, com dois chifres no lugar das asas. Ele conhecia-a bem: foi ele que a fez. Disse que não. |
+| `H2-04` | Voltaram no dia seguinte, com mais dinheiro. Ele voltou a dizer que não. E foi a pé para casa, como todos os dias. |
+| `H2-05` | Nessa noite faltou a luz no Rangel. Quando voltou, a cama do Mestre ainda estava quente. |
+| `H2-06` | O Nando, o aprendiz, viu tudo por uma frincha. Tem dezanove anos. Correu para o único sítio onde sabe viver. |
+| `H2-07` | O mercado do São Paulo tem duzentas bancas e mil esconderijos. É um bom sítio para alguém se perder de propósito. |
+| `H2-08` | Mas ele quer ser encontrado. Risca a marca do Mestre nos pilares, para quem a souber ler. |
+| `H2-09` | Quatro homens andam de banca em banca, com a fotografia dele. Até agora, ninguém o viu. Neste mercado, ninguém ter visto é uma maneira de dizer. |
+| `H2-10` | Às nove abrem os portões todos. Trago no bolso a única coisa em que ele pode acreditar. |
+
+### Falas do filme 3: Oito e meia
+
+| Código | Texto |
+|---|---|
+| `H3-01` | O Rangel sabe viver às escuras. Mas não sabia viver às escuras com hora marcada. |
+| `H3-02` | Há três semanas que a luz falta todas as noites às oito e meia. Volta às dez para as nove. A Dona Zulmira aponta num papel. Não falhou uma. |
+| `H3-03` | No posto médico há uma menina que nasceu cedo demais. Dorme numa caixa de vidro, e ainda não tem nome. A mãe tem medo de lhe dar um. |
+| `H3-04` | A caixa tem uma bateria. Aguenta doze minutos. A luz falta vinte. Faz tu a conta. |
+| `H3-05` | O Bento, o eletricista, subiu a um poste para ver o que era. Encontrou um cabo que não era dele. Depois acordou no chão, com a perna partida, e ninguém acreditou. |
+| `H3-06` | Para derreter metal é preciso muita força. Quem não quer que se saiba o que derrete, não pede contador. Rouba-a à rua inteira. |
+| `H3-07` | O Mestre Firmino recusou-se a fazer um molde. Fizeram-no sem ele. Partiram nove. O décimo saiu. |
+| `H3-08` | São dez para as oito. Daqui a quarenta minutos, o bairro apaga-se. Desta vez, há alguém à espera. |
+
+### Falas do filme 4: O que a música esconde
+
+| Código | Texto |
+|---|---|
+| `H4-01` | Do embarcadouro da Ilha vê-se o Mussulo inteiro. De dia é uma linha de palmeiras. De noite, há três semanas, é uma festa. |
+| `H4-02` | Cem pessoas, todas vestidas de branco. Peixe na brasa, luzes na areia, e uma ordem que ninguém percebe: a música nunca pode parar. |
+| `H4-03` | Nem entre duas canções. Nem um segundo. O DJ acha que é mania de rico. Pagam-lhe bem, e ele não pergunta. |
+| `H4-04` | Mas atrás de uma cerca, num barracão fechado, há um homem velho que trabalha ao ritmo da festa. Quando a música toca, ele bate. Quando ela falha, ele pára. |
+| `H4-05` | Queriam a assinatura do Mestre Firmino. Têm-no preso por um tornozelo, e chamam-lhe convidado. |
+| `H4-06` | O dono da casa chama-se Capitão. Está todas as noites na pista, no meio dos outros, vestido como os outros. Ninguém sabe dizer qual deles é. |
+| `H4-07` | O Mestre Adão empresta-me o barco. Pede só uma coisa: se o motor tossir, que eu não perca tempo a rezar. |
+| `H4-08` | Cinco boias. Um motor com mau feitio. E do outro lado, o homem que fez a taça da minha aldeia. |
+
+### Falas do filme 5: A noite em que a música parou
+
+| Código | Texto |
+|---|---|
+| `HL-01` | Eu tinha oito anos. A minha aldeia não tinha banco, nem estrada, nem escola. Tinha uma taça. |
+| `HL-02` | Durante trinta anos, cada família deu um bocadinho de ouro. Um brinco. Um anel. Uma moeda. Um ourives de Luanda juntou tudo numa peça só, e o meu avô Domingos guardava-a debaixo da cama. |
+| `HL-03` | Uma vez por ano, onze aldeias jogavam à bola por ela. Um dia, com aquele ouro, ia fazer-se a escola. |
+| `HL-04` | Nesse ano, o ouro já chegava. E a final ganhámo-la nós. O golo foi do Tomás, mais velho, de óculos. Eu era o apanha-bolas. Queria ser como ele. |
+| `HL-05` | Festejámos até tarde. Até que, a meio da festa, a música parou. |
+| `HL-06` | A arca estava aberta. E vazia. A porta não tinha um risco. Quem entrou sabia onde estava a chave. |
+| `HL-07` | Ninguém acusou o meu avô. Foi pior: deixaram de lhe dar os bons-dias. E a escola nunca se fez. |
+| `HL-08` | Antes de partir, deu-me a chave da arca, e pediu-me uma coisa só. «Não a tragas pelo ouro, meu filho. Trá-la pela escola. E para eu poder olhar as pessoas na cara.» |
+| `HL-09` | Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem. Trabalho com o nome que tinha em campo: Palanca. |
+| `HL-10` | Ontem, nesta ilha, um homem de fato branco vendeu a taça da minha aldeia. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes. |
+| `HL-11` | Jura a cada cliente que a dele é a única. E aponta tudo num telemóvel, fechado no cofre do escritório. |
+| `HL-12` | Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as cópias. Desta vez, quem pára a música sou eu. |
+
+### Falas do filme 6: O lençol branco
 
 | Código | Texto |
 |---|---|
@@ -65,15 +123,15 @@ Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz al
 | `HM-03` | Há três anos chegou a esta floresta com uma câmara, um lençol branco e uma promessa. |
 | `HM-04` | À noite esticou o lençol entre duas árvores, e a aldeia viu cinema pela primeira vez. Os candengues nem dormiram. De manhã, toda a gente quis trabalhar para ele. |
 | `HM-05` | Cortaram, pintaram, carregaram. O filme ia contar a história deles. |
-| `HM-06` | Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria máscaras. |
-| `HM-07` | De madeira oca, pintadas de ouro. Todas iguais. Todas com a cara da Palanca. |
-| `HM-08` | O Anselmo, o melhor carpinteiro da aldeia, conhecia aquela cara. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo. |
+| `HM-06` | Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria taças. |
+| `HM-07` | De madeira e gesso, pintadas de ouro. Todas iguais. Só lhes falta uma coisa: o nome da aldeia, que a verdadeira traz gravado no pé. |
+| `HM-08` | O Anselmo, o melhor carpinteiro da aldeia, percebeu que aquilo era para enganar alguém. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo. |
 | `HM-09` | Foi para a cidade procurar pão. A Joana ficou à porta, à espera, com o filho a arder em febre. |
-| `HM-10` | As máscaras saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário. |
+| `HM-10` | As taças saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário. |
 | `HM-11` | No telemóvel do Dário havia três pagamentos ao Palanca. Palanca sou eu. E nunca vi esse dinheiro. |
 | `HM-12` | Quem anda a usar o meu nome está escrito num caderno, no cofre do Moreira. Hoje atravesso este rio. Por mim. E por um menino que ainda acredita que o filme acaba bem. |
 
-### Falas do filme 3: Trezentos e doze navios
+### Falas do filme 7: Trezentos e doze navios
 
 | Código | Texto |
 |---|---|
@@ -84,25 +142,25 @@ Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz al
 | `HB-05` | Cumpriu essa promessa. Foi a única. |
 | `HB-06` | Comprou um camião. Depois dez. Depois, o porto inteiro passou a mexer quando ele telefonava. |
 | `HB-07` | Hoje, o Duarte Pimenta já não sabe o nome de quem carrega por ele. Há quatro meses que não paga a ninguém. |
-| `HB-08` | Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a cara da minha terra, em ouro falso. |
-| `HB-09` | Esta tarde, o Estrela do Sul larga com quarenta máscaras. Se ele partir, o Duarte parte também. |
+| `HB-08` | Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a poupança da minha terra, em ouro falso, uma e outra vez. |
+| `HB-09` | Esta tarde, o Estrela do Sul larga com quarenta taças. Se ele partir, o Duarte parte também. |
 | `HB-10` | E esta avenida fica a contar navios. Como eu fiquei. |
 | `HB-11` | Numa lista, fechada no cofre, está o nome de quem encomenda tudo. E ao lado de cada carga, outra vez, o meu. |
 | `HB-12` | Eu já vi um navio levar demasiado. Este não sai. |
 
-### Falas do filme 4: O relógio parado
+### Falas do filme 8: O relógio parado
 
 | Código | Texto |
 |---|---|
 | `HS-01` | O Lucas e o Ivo tinham uma banca de velharias. Vendiam relógios parados e rádios sem pilhas. Riam-se mais do que vendiam. |
 | `HS-02` | Um dia, um rapaz de óculos trouxe-lhes uma arca. Tinha pressa, e não quis recibo. |
-| `HS-03` | Lá dentro dormia a Máscara da Palanca. A verdadeira. |
+| `HS-03` | Lá dentro estava a Taça da Palanca. A verdadeira. Dois quilos e meio de ouro, e o nome da aldeia gravado no pé. |
 | `HS-04` | O Lucas disse: «Isto tem dono.» O Ivo respondeu: «Agora tem.» |
 | `HS-05` | Nesse dia acabou a amizade, e começou a fortuna. |
-| `HS-06` | O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Essa coisa chora de noite.» |
+| `HS-06` | O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Isso não é uma taça. É a escola de alguém.» |
 | `HS-07` | Há nove anos, a meio de uma manhã, ela pegou na mala e foi-se embora. Ele nem levantou a cabeça. |
 | `HS-08` | Depois parou o relógio da sala àquela hora. E nunca mais o deixou andar. |
-| `HS-09` | Hoje, antes do sol, fecharam a estrada. Ele vai vender a máscara a quem der mais. |
+| `HS-09` | Hoje, antes do sol, fecharam a estrada. Ele vai vender a taça a quem der mais. |
 | `HS-10` | O Dário, o Moreira e o Pimenta já caíram. Na lista, a seguir, estou eu. «Por fim, o Palanca.» |
 | `HS-11` | Prometi uma coisa ao meu avô há vinte e cinco anos. Ele já não me vê chegar. Mas eu vou chegar. |
 | `HS-12` | E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca? |
@@ -113,7 +171,7 @@ Têm de ser sempre iguais. O texto em inglês já vai dentro de cada plano.
 
 | Quem | Como é |
 |---|---|
-| **Palanca, aos 8 anos** | Magro, cabelo curto, camisola ocre gasta, calções escuros, descalço. Traz sempre um candeeiro a petróleo na mão. |
+| **Palanca, aos 8 anos** | Magro, cabelo curto, camisola ocre gasta, calções escuros, descalço.  |
 | **Palanca, aos 33 anos** | Nunca se lhe vê a cara: só costas, mãos e ombros. Camisa azul-clara de mangas arregaçadas, pulseira vermelha, preta e amarela no pulso direito, relógio dourado no esquerdo. |
 | **Avô Domingos** | Uns 70 anos, seco e direito, cabelo e barba brancos, tronco nu, pano samakaka atado à cintura. |
 | **Tomás, aos 14 anos** | Óculos redondos, camisa branca abotoada até ao pescoço. Sorri pouco e olha muito. |
@@ -130,20 +188,20 @@ Têm de ser sempre iguais. O texto em inglês já vai dentro de cada plano.
 | **Ivo Sarmento** | Bigode farto, fato de linho claro. Na banca ainda anda de camisa e suspensórios. |
 | **Amélia** | Tranças, vestido vermelho, uma mala pequena. Costas direitas. |
 
-**A máscara:** ouro velho, cara comprida e serena, dois chifres muito compridos e curvados para trás, com anéis, como os da palanca. As cópias são iguais, só que brilham de mais.
+**A taça:** ouro velho, com dois chifres compridos e com anéis no lugar das asas, como os da palanca. A verdadeira tem o nome da aldeia gravado no pé. As cópias não.
 
 ## 5. Filme 1: A noite em que a música parou
 
-Missão: **Noite na Ilha**. Duração: **2:01**.
+Missão: **Noite na Ilha**. Duração: **2:17**.
 
-- **O que se deve sentir:** Saber quem é o Palanca, de onde vem a máscara, e porque é que esta festa é pessoal.
+- **O que se deve sentir:** Saber quem é o Palanca, de onde vem a taça, e porque é que esta festa é pessoal.
 - **O que a missão pede a seguir:** Entrar no clube, sacar o telemóvel das contas do cofre e travar o Dário.
 
-### HL-01 · 0:00 a 0:07
+### HL-01 · 0:00 a 0:09
 
-> Eu tinha oito anos. E uma vez por ano, a minha aldeia não dormia.
+> Eu tinha oito anos. A minha aldeia não tinha banco, nem estrada, nem escola. Tinha uma taça.
 
-- **Vê-se:** Praia à noite. Ao longe, uma fogueira e gente à volta. Ouve-se o mar e, por cima, tambores.
+- **Vê-se:** Praia à noite. Ao longe, uma fogueira e gente à volta. Em cima de um caixote brilha uma taça.
 - **Câmara:** Começa longe, junto à água, e avança devagar para o lume.
 - **Animação do jogo:** Pessoas a dançar (dance) na areia, vistas de longe.
 - **Som:** Mar, tambores baixos, uma kissange sozinha.
@@ -152,60 +210,60 @@ Missão: **Noite na Ilha**. Duração: **2:01**.
 **Para gerar:**
 
 ```text
-Night on an Angolan beach. Far away a bonfire with villagers dancing around it. The camera slowly moves over the wet sand towards the fire. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+Night on an Angolan beach. Villagers dance around a bonfire. On a wooden crate stands an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope. The camera slowly moves over the sand towards it. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-02 · 0:07 a 0:20
+### HL-02 · 0:09 a 0:25
 
-> O meu avô Domingos tirava uma arca de baixo da cama. Lá dentro dormia uma máscara de ouro, com dois chifres compridos. A Máscara da Palanca.
+> Durante trinta anos, cada família deu um bocadinho de ouro. Um brinco. Um anel. Uma moeda. Um ourives de Luanda juntou tudo numa peça só, e o meu avô Domingos guardava-a debaixo da cama.
 
 - **Vê-se:** Dentro de casa, à luz do candeeiro. O avô abre a arca. Sai de lá uma luz dourada que lhe bate na cara.
 - **Câmara:** Por cima do ombro do menino, a descer para dentro da arca.
-- **Animação do jogo:** O avô a trabalhar com as mãos (work) sobre a arca. A máscara de ouro do jogo lá dentro.
+- **Animação do jogo:** O avô a trabalhar com as mãos (work) sobre a arca. A taça de ouro do jogo lá dentro.
 - **Som:** A arca range. O mar fica lá fora.
-- **Tom de voz:** Com respeito. Pausa antes de «A Máscara da Palanca».
+- **Tom de voz:** Com respeito. Pausa antes de «A Taça da Palanca».
 
 **Para gerar:**
 
 ```text
-Inside a small wooden house lit by a lantern, a lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist opens an old chest. Golden light rises from it onto his face: inside lies an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope. An 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern watches over his shoulder. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+Inside a small wooden house lit by a lantern, a lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist opens an old chest. Golden light rises from it onto his face: inside lies an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope. An 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern watches over his shoulder. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-03 · 0:20 a 0:31
+### HL-03 · 0:25 a 0:35
 
-> Ele punha a máscara e deixava de ser o meu avô. Era a palanca. Dançava, e a aldeia inteira dançava com ele.
+> Uma vez por ano, onze aldeias jogavam à bola por ela. Um dia, com aquele ouro, ia fazer-se a escola.
 
-- **Vê-se:** O avô, já com a máscara, dança à volta do lume. A aldeia bate palmas e dança com ele.
-- **Câmara:** Anda à volta dele, baixa, com o fogo entre a câmara e a máscara.
-- **Animação do jogo:** O avô a dançar (dance) com a máscara na cabeça, e oito pessoas em roda.
-- **Som:** Tambores no máximo, palmas, vozes.
+- **Vê-se:** Jogo de bola na praia, à noite, à luz dos faróis de uma carrinha e de um jipe. A taça está em primeiro plano. O avô guarda-a.
+- **Câmara:** Da taça para o jogo, depois do meio do público, e outra vez para a taça.
+- **Animação do jogo:** Quatro jogadores a correr, gente a festejar (dance), o avô de braços cruzados (cross).
+- **Som:** Gritos do jogo, mar, tambores.
 - **Tom de voz:** A subir, com orgulho.
 
 **Para gerar:**
 
 ```text
-A lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist, now wearing an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope, dances around a big bonfire at night while villagers clap and dance in a circle. Sparks in the air. The camera circles him close to the ground. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A village football match on a beach at night, lit only by the headlights of a van and a jeep. Players run as dark shapes with long shadows. In the foreground stands an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope, guarded by a lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-04 · 0:31 a 0:43
+### HL-04 · 0:35 a 0:49
 
-> Eu segurava o candeeiro, para ele não perder o caminho. Ao meu lado estava o Tomás, mais velho, de óculos. Eu queria ser como ele.
+> Nesse ano, o ouro já chegava. E a final ganhámo-la nós. O golo foi do Tomás, mais velho, de óculos. Eu era o apanha-bolas. Queria ser como ele.
 
-- **Vê-se:** O menino com o candeeiro. Ao lado, o Tomás, de óculos. O lume brilha-lhe nas lentes. O Tomás não olha para a dança: olha para a casa.
-- **Câmara:** Parada nos dois rapazes. No fim, foca só nos óculos do Tomás.
-- **Animação do jogo:** Dois rapazes de pé (back e cross), vistos de frente.
-- **Som:** Tambores um pouco mais longe.
+- **Vê-se:** O golo do Tomás. Depois os dois rapazes: o menino com a bola nos braços, a olhar para ele. O Tomás olha para a taça.
+- **Câmara:** Atrás da baliza. Corta para os dois, e foca nos óculos.
+- **Animação do jogo:** Um rapaz a correr e a rematar, um guarda-redes, e dois rapazes de pé.
+- **Som:** O remate, um grito, tambores mais longe.
 - **Tom de voz:** Carinho. Sem dar pista nenhuma na voz.
 
 **Para gerar:**
 
 ```text
-An 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern stands at the edge of the firelight. Next to him stands a 14-year-old Angolan boy with round glasses and a neat white shirt buttoned up to the neck, serious eyes. The fire is reflected in the glasses. The little boy looks at the dance; the older boy looks away, towards the dark house. Slow push in on the glasses. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A 14-year-old Angolan boy with round glasses and a neat white shirt buttoned up to the neck, serious eyes scores a goal in a beach football match at night. Then an 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern holds the ball and looks up at him with admiration, while the older boy looks away, towards something golden. Slow push in on the glasses. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-05 · 0:43 a 0:48
+### HL-05 · 0:49 a 0:55
 
-> Até que houve uma noite em que a música parou.
+> Festejámos até tarde. Até que, a meio da festa, a música parou.
 
 - **Vê-se:** A roda pára. As pessoas baixam os braços e olham todas para o mesmo lado. O lume continua.
 - **Câmara:** Parada. O único movimento é o do fogo.
@@ -219,13 +277,13 @@ An 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shor
 Around the bonfire the dancers suddenly stop. All of them lower their arms and turn their heads towards the same dark house. Only the fire keeps moving. Still camera. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-06 · 0:48 a 0:58
+### HL-06 · 0:55 a 1:05
 
 > A arca estava aberta. E vazia. A porta não tinha um risco. Quem entrou sabia onde estava a chave.
 
 - **Vê-se:** A arca aberta e vazia. A tampa ainda balança. Ao lado, a chave, no sítio de sempre.
 - **Câmara:** Desce devagar para dentro da arca vazia.
-- **Animação do jogo:** A arca do jogo, sem a máscara. O avô de joelhos.
+- **Animação do jogo:** A arca do jogo, sem a taça. O avô de joelhos.
 - **Som:** Vento. A tampa a ranger.
 - **Tom de voz:** Seco, frase a frase. A última é a mais importante do filme: di-la devagar.
 
@@ -235,28 +293,28 @@ Around the bonfire the dancers suddenly stop. All of them lower their arms and t
 An old wooden chest stands open and empty in a small dark house. Its lid still sways slightly. A key hangs untouched on its nail. The camera slowly sinks into the empty chest. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-07 · 0:58 a 1:07
+### HL-07 · 1:05 a 1:15
 
-> O meu avô não gritou. Sentou-se à porta de casa, e nunca mais dançou. Nem ele, nem ninguém.
+> Ninguém acusou o meu avô. Foi pior: deixaram de lhe dar os bons-dias. E a escola nunca se fez.
 
-- **Vê-se:** O avô sentado à porta de casa, de dia. O menino senta-se ao lado. Passam as horas: a sombra anda, ele não.
+- **Vê-se:** O avô sentado à porta de casa, de dia, com o menino ao lado. Passam vizinhos e ninguém os cumprimenta.
 - **Câmara:** Parada, de frente para a porta.
-- **Animação do jogo:** O avô sentado (sit), o menino sentado ao lado (sit).
+- **Animação do jogo:** O avô e o menino sentados (sit), duas pessoas a passar.
 - **Som:** Galinhas ao longe. Nenhum tambor.
 - **Tom de voz:** Triste, sem chorar.
 
 **Para gerar:**
 
 ```text
-A lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist sits motionless at the door of his small house. An 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern sits down beside him without the lantern lit. Time passes: shadows move across the wall, the old man does not. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A lean, upright 70-year-old Angolan grandfather with white hair and a short white beard, bare-chested, wearing a red, yellow and black samakaka cloth around his waist sits at the door of his small house with an 8-year-old Angolan boy, thin, very short hair, faded ochre T-shirt, dark shorts, barefoot, holding an old kerosene lantern beside him. Two neighbours walk past and look straight ahead. The old man lowers his eyes. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-08 · 1:07 a 1:18
+### HL-08 · 1:15 a 1:30
 
-> Antes de partir, deu-me um nome: Palanca. E pediu-me: «Não a tragas pelo ouro, meu filho. Trá-la para eles voltarem a dançar.»
+> Antes de partir, deu-me a chave da arca, e pediu-me uma coisa só. «Não a tragas pelo ouro, meu filho. Trá-la pela escola. E para eu poder olhar as pessoas na cara.»
 
-- **Vê-se:** As mãos do avô passam o candeeiro para as mãos do menino. O menino segura-o com as duas mãos.
-- **Câmara:** Muito perto, só as mãos e a chama.
+- **Vê-se:** A mão do avô passa uma chave antiga para a mão do menino, à luz do candeeiro.
+- **Câmara:** Muito perto, só as mãos e a chave.
 - **Animação do jogo:** O avô a entregar (work), o menino a receber (carry).
 - **Som:** A kissange volta, muito baixa.
 - **Tom de voz:** A frase do avô mais lenta e mais rouca. Não imitar outra pessoa, só lembrar-se dela.
@@ -264,12 +322,12 @@ A lean, upright 70-year-old Angolan grandfather with white hair and a short whit
 **Para gerar:**
 
 ```text
-Close-up of the wrinkled hands of an old Angolan man giving a lit kerosene lantern to the small hands of a boy. The flame trembles. The boy holds it with both hands. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+Close-up of the wrinkled hand of an old Angolan man giving an old key to the small hand of a boy, by the light of a kerosene lantern. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-09 · 1:18 a 1:26
+### HL-09 · 1:30 a 1:42
 
-> Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem.
+> Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem. Trabalho com o nome que tinha em campo: Palanca.
 
 - **Vê-se:** Luanda, hoje, à noite. A avenida da Ilha, candongueiros, prédios ao fundo. Um homem de costas atravessa a rua.
 - **Câmara:** Segue-o por trás, à altura do ombro.
@@ -283,23 +341,23 @@ Close-up of the wrinkled hands of an old Angolan man giving a lit kerosene lante
 A 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up sleeves, a red, black and yellow bracelet on his right wrist and a gold watch on his left wrist, his face is never shown crosses a busy seaside avenue in Luanda at night, minibus taxis with bright headlights pass, city lights glitter across the bay. The camera follows him from behind. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-10 · 1:26 a 1:37
+### HL-10 · 1:42 a 1:53
 
-> Ontem, nesta ilha, um homem de fato branco vendeu a máscara do meu avô. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes.
+> Ontem, nesta ilha, um homem de fato branco vendeu a taça da minha aldeia. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes.
 
-- **Vê-se:** No clube, a um canto. O Dário entrega uma máscara de ouro a um cliente e aperta-lhe a mão. Atrás dele, numa caixa aberta, há outra igual.
-- **Câmara:** Começa no aperto de mão e desce para a segunda máscara.
-- **Animação do jogo:** O Dário a conversar (talk) com um convidado, duas máscaras iguais.
+- **Vê-se:** No clube, a um canto. O Dário entrega uma taça de ouro a um cliente e aperta-lhe a mão. Atrás dele, numa caixa aberta, há outra igual.
+- **Câmara:** Começa no aperto de mão e desce para a segunda taça.
+- **Animação do jogo:** O Dário a conversar (talk) com um convidado, duas taças iguais.
 - **Som:** Música do clube, abafada.
 - **Tom de voz:** Frio. «Outra igual» com desprezo.
 
 **Para gerar:**
 
 ```text
-In the corner of an elegant beach club at night, a slim Angolan man in his forties with a shaved head, white suit over a black shirt and a thin gold chain, a salesman smile hands an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope to a guest and shakes his hand. The camera tilts down behind him: in an open box lies a second, identical mask. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+In the corner of an elegant beach club at night, a slim Angolan man in his forties with a shaved head, white suit over a black shirt and a thin gold chain, a salesman smile hands an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope to a guest and shakes his hand. The camera tilts down behind him: in an open box lies a second, identical cup. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-11 · 1:37 a 1:47
+### HL-11 · 1:53 a 2:03
 
 > Jura a cada cliente que a dele é a única. E aponta tudo num telemóvel, fechado no cofre do escritório.
 
@@ -315,25 +373,25 @@ In the corner of an elegant beach club at night, a slim Angolan man in his forti
 A slim Angolan man in his forties with a shaved head, white suit over a black shirt and a thin gold chain, a salesman smile stands alone in a dark office, typing on his phone. He locks the phone in a wall safe and turns the dial. Seen through the gap of a half-open door. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HL-12 · 1:47 a 2:01
+### HL-12 · 2:03 a 2:17
 
-> Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as máscaras. Desta vez, quem pára a música sou eu.
+> Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as cópias. Desta vez, quem pára a música sou eu.
 
-- **Vê-se:** A fachada do clube, com as luzes acesas e gente à porta. O homem, de costas, no passeio em frente. Na mão, apagado, o velho candeeiro.
-- **Câmara:** Por trás dele, a subir até se ver a festa toda.
-- **Animação do jogo:** O Palanca de costas na avenida. O clube e os convidados ao fundo.
+- **Vê-se:** A chave atrás das costas do homem. Depois a fachada do clube, com as luzes acesas e gente à porta.
+- **Câmara:** Começa na chave e sobe por trás dele até se ver a festa.
+- **Animação do jogo:** O Palanca de costas na avenida. O clube ao fundo.
 - **Som:** A música do clube cresce e corta de repente na última palavra.
 - **Tom de voz:** Calmo e perigoso. A última frase quase num sussurro.
 
 **Para gerar:**
 
 ```text
-A 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up sleeves, a red, black and yellow bracelet on his right wrist and a gold watch on his left wrist, his face is never shown stands on the pavement across from a beach club with neon lights, guests arriving at the door. In his hand hangs an old, unlit kerosene lantern. The camera rises behind him until the whole party can be seen. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up sleeves, a red, black and yellow bracelet on his right wrist and a gold watch on his left wrist, his face is never shown stands across from a beach club with neon lights, turning an old key in his fingers behind his back. The camera starts on the key and rises until the whole party can be seen. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
 ## 6. Filme 2: O lençol branco
 
-Missão: **O filme que nunca acaba**. Duração: **1:57**.
+Missão: **O filme que nunca acaba**. Duração: **2:03**.
 
 - **O que se deve sentir:** Perceber que o Moreira já foi um sonhador, e que a aldeia pagou o sonho dele.
 - **O que a missão pede a seguir:** Passar o rio, entrar na equipa, tirar o caderno do cofre e não deixar o Moreira sair da floresta.
@@ -420,41 +478,41 @@ In a forest workshop, cheerful Angolan villagers saw wood, paint film sets and c
 
 ### HM-06 · 0:43 a 0:52
 
-> Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria máscaras.
+> Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria taças.
 
-- **Vê-se:** Noite, em casa do Baltazar. Ele à mesa, com um envelope vazio. Uma mão de fato escuro pousa-lhe uma máscara de ouro à frente.
+- **Vê-se:** Noite, em casa do Baltazar. Ele à mesa, com um envelope vazio. Uma mão de fato escuro pousa-lhe uma taça de ouro à frente.
 - **Câmara:** Parada na mesa. Só a mão entra em campo.
-- **Animação do jogo:** O Baltazar sentado (sit), a visita de costas, a máscara na mesa.
+- **Animação do jogo:** O Baltazar sentado (sit), a visita de costas, a taça na mesa.
 - **Som:** Um relógio. O projetor pára.
-- **Tom de voz:** A voz desce. «Queria máscaras» muito seco.
+- **Tom de voz:** A voz desce. «Queria taças» muito seco.
 
 **Para gerar:**
 
 ```text
-A heavy Angolan man in his fifties with a straw hat, a greying beard, a hunting vest and a gold chain sits alone at a table at night in front of an empty envelope. A man in a dark navy suit seen from behind, only the glint of his glasses is visible stands on the other side; his hand places an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope on the table. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A heavy Angolan man in his fifties with a straw hat, a greying beard, a hunting vest and a gold chain sits alone at a table at night in front of an empty envelope. A man in a dark navy suit seen from behind, only the glint of his glasses is visible stands on the other side; his hand places an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope on the table. Warm golden light from fire and lantern, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-07 · 0:52 a 1:00
+### HM-07 · 0:52 a 1:04
 
-> De madeira oca, pintadas de ouro. Todas iguais. Todas com a cara da Palanca.
+> De madeira e gesso, pintadas de ouro. Todas iguais. Só lhes falta uma coisa: o nome da aldeia, que a verdadeira traz gravado no pé.
 
-- **Vê-se:** Filas de máscaras iguais, em madeira, a serem pintadas de ouro. Umas ainda sem cor, outras a brilhar.
+- **Vê-se:** Filas de taças iguais, em madeira, a serem pintadas de ouro. Umas ainda sem cor, outras a brilhar.
 - **Câmara:** Corre ao longo da fila, sempre à mesma distância.
-- **Animação do jogo:** Muitas máscaras do jogo lado a lado na oficina, mãos a pintar (work).
+- **Animação do jogo:** Muitas taças do jogo lado a lado na oficina, mãos a pintar (work).
 - **Som:** Pincéis, tinta a pingar.
 - **Tom de voz:** Mecânico, como a fila.
 
 **Para gerar:**
 
 ```text
-A long row of identical wooden copies of an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope on a workbench, hands paint them gold one after the other, some still bare wood, some shining. The camera glides along the row. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+A long row of identical wooden copies of an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope on a workbench, hands paint them gold one after the other, some still bare wood, some shining. The camera glides along the row. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-08 · 1:00 a 1:12
+### HM-08 · 1:04 a 1:18
 
-> O Anselmo, o melhor carpinteiro da aldeia, conhecia aquela cara. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo.
+> O Anselmo, o melhor carpinteiro da aldeia, percebeu que aquilo era para enganar alguém. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo.
 
-- **Vê-se:** O Anselmo pousa o formão ao lado de uma máscara por acabar. Limpa as mãos, abana a cabeça, e sai. O Baltazar dá-lhe uma folha com uma assinatura.
+- **Vê-se:** O Anselmo pousa o formão ao lado de uma taça por acabar. Limpa as mãos, abana a cabeça, e sai. O Baltazar dá-lhe uma folha com uma assinatura.
 - **Câmara:** Começa no formão e sobe até à cara dele. Depois, ele a afastar-se.
 - **Animação do jogo:** O Anselmo a trabalhar (work), pára, e vai-se embora a pé.
 - **Som:** Silêncio na oficina.
@@ -463,10 +521,10 @@ A long row of identical wooden copies of an antique golden ceremonial mask with 
 **Para gerar:**
 
 ```text
-An Angolan carpenter in his thirties, white sleeveless shirt, sawdust on his strong arms lays down his chisel next to an unfinished golden mask, wipes his hands, shakes his head and walks out of the workshop. A heavy Angolan man in his fifties with a straw hat, a greying beard, a hunting vest and a gold chain hands him a sheet of paper with nothing but a signature on it. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+An Angolan carpenter in his thirties, white sleeveless shirt, sawdust on his strong arms lays down his chisel next to an unfinished golden cup, wipes his hands, shakes his head and walks out of the workshop. A heavy Angolan man in his fifties with a straw hat, a greying beard, a hunting vest and a gold chain hands him a sheet of paper with nothing but a signature on it. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-09 · 1:12 a 1:22
+### HM-09 · 1:18 a 1:28
 
 > Foi para a cidade procurar pão. A Joana ficou à porta, à espera, com o filho a arder em febre.
 
@@ -482,11 +540,11 @@ An Angolan carpenter in his thirties, white sleeveless shirt, sawdust on his str
 A young Angolan woman with an afro and a yellow dress with a circle pattern stands in the doorway of a wooden house looking at an empty forest road. Behind her, in the dark room, a small feverish boy lies under a blanket. Seen from inside, she is a silhouette against the light. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-10 · 1:22 a 1:33
+### HM-10 · 1:28 a 1:39
 
-> As máscaras saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário.
+> As taças saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário.
 
-- **Vê-se:** Troncos ocos numa carrinha. Mãos enfiam uma máscara dentro de um tronco e tapam a ponta com serradura.
+- **Vê-se:** Troncos ocos numa carrinha. Mãos enfiam uma taça dentro de um tronco e tapam a ponta com serradura.
 - **Câmara:** Muito perto do tronco, e depois a carrinha a arrancar.
 - **Animação do jogo:** O camião carregado de troncos, do jogo.
 - **Som:** Madeira a bater, motor.
@@ -495,10 +553,10 @@ A young Angolan woman with an afro and a yellow dress with a circle pattern stan
 **Para gerar:**
 
 ```text
-Hands push a golden mask into a hollow log and hide it with sawdust. The log lies on an old truck full of logs, which starts to drive away on a muddy forest road. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+Hands push a golden cup into a hollow log and hide it with sawdust. The log lies on an old truck full of logs, which starts to drive away on a muddy forest road. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-11 · 1:33 a 1:41
+### HM-11 · 1:39 a 1:47
 
 > No telemóvel do Dário havia três pagamentos ao Palanca. Palanca sou eu. E nunca vi esse dinheiro.
 
@@ -514,7 +572,7 @@ Hands push a golden mask into a hollow log and hide it with sawdust. The log lie
 A 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up sleeves, a red, black and yellow bracelet on his right wrist and a gold watch on his left wrist, his face is never shown stands on the misty bank of a jungle river, looking at a phone in his hand. The camera looks over his shoulder. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HM-12 · 1:41 a 1:57
+### HM-12 · 1:47 a 2:03
 
 > Quem anda a usar o meu nome está escrito num caderno, no cofre do Moreira. Hoje atravesso este rio. Por mim. E por um menino que ainda acredita que o filme acaba bem.
 
@@ -532,7 +590,7 @@ A torn white bed sheet still hangs between two trees, moving in the wind. A 33-y
 
 ## 7. Filme 3: Trezentos e doze navios
 
-Missão: **Porto**. Duração: **1:40**.
+Missão: **Porto**. Duração: **1:42**.
 
 - **O que se deve sentir:** Sentir o que é ficar no cais a ver partir. Os dois meninos cresceram para lados diferentes.
 - **O que a missão pede a seguir:** Parar a carga do navio, esperar pelo Pimenta e sacar a lista.
@@ -649,25 +707,25 @@ A stout bald Angolan man in his thirties with a short beard, glasses and a pale 
 Dock workers sit idle on wooden crates, a clerk stamps papers nobody will read, a truck driver leans against his blue truck with folded arms. Everybody waits. Three still shots. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HB-08 · 0:58 a 1:10
+### HB-08 · 0:58 a 1:11
 
-> Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a cara da minha terra, em ouro falso.
+> Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a poupança da minha terra, em ouro falso, uma e outra vez.
 
-- **Vê-se:** Armazém às escuras. Um pé de cabra levanta a tampa de uma caixa que diz «cenários». Dentro, quatro máscaras de ouro em palha.
+- **Vê-se:** Armazém às escuras. Um pé de cabra levanta a tampa de uma caixa que diz «cenários». Dentro, quatro taças de ouro em palha.
 - **Câmara:** De cima, a descer para dentro da caixa.
-- **Animação do jogo:** As caixas do armazém e as máscaras do jogo.
+- **Animação do jogo:** As caixas do armazém e as taças do jogo.
 - **Som:** Madeira a estalar.
 - **Tom de voz:** «A cara da minha terra» com dor.
 
 **Para gerar:**
 
 ```text
-In a dark warehouse a crowbar lifts the lid of a wooden crate. Inside, in straw, lie four identical copies of an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope. The camera sinks slowly towards them. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+In a dark warehouse a crowbar lifts the lid of a wooden crate. Inside, in straw, lie four identical copies of an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope. The camera sinks slowly towards them. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HB-09 · 1:10 a 1:18
+### HB-09 · 1:11 a 1:20
 
-> Esta tarde, o Estrela do Sul larga com quarenta máscaras. Se ele partir, o Duarte parte também.
+> Esta tarde, o Estrela do Sul larga com quarenta taças. Se ele partir, o Duarte parte também.
 
 - **Vê-se:** O Estrela do Sul ao pôr do sol, a carregar. Uma caixa sobe pendurada na grua.
 - **Câmara:** De baixo para cima, a seguir a caixa.
@@ -681,7 +739,7 @@ In a dark warehouse a crowbar lifts the lid of a wooden crate. Inside, in straw,
 A rusty cargo ship is being loaded at sunset. A pallet of crates rises on a crane against the orange sky. The camera follows it upwards. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HB-10 · 1:18 a 1:24
+### HB-10 · 1:20 a 1:26
 
 > E esta avenida fica a contar navios. Como eu fiquei.
 
@@ -697,7 +755,7 @@ A rusty cargo ship is being loaded at sunset. A pallet of crates rises on a cran
 The harbour avenue is empty at dusk. An Angolan fruit seller with a yellow headscarf, a red T-shirt, a white apron and a red and yellow samakaka skirt looks out to sea. A boy sits on the kerb the way another boy once did. The camera slowly pulls back. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HB-11 · 1:24 a 1:34
+### HB-11 · 1:26 a 1:36
 
 > Numa lista, fechada no cofre, está o nome de quem encomenda tudo. E ao lado de cada carga, outra vez, o meu.
 
@@ -713,7 +771,7 @@ The harbour avenue is empty at dusk. An Angolan fruit seller with a yellow heads
 Extreme close-up of a pen signing the same name next to every line of a cargo list. The sheet is put into a safe, the heavy door closes and the picture goes black. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HB-12 · 1:34 a 1:40
+### HB-12 · 1:36 a 1:42
 
 > Eu já vi um navio levar demasiado. Este não sai.
 
@@ -731,9 +789,9 @@ A 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up
 
 ## 8. Filme 4: O relógio parado
 
-Missão: **Serra da Leba**. Duração: **1:44**.
+Missão: **Serra da Leba**. Duração: **1:52**.
 
-- **O que se deve sentir:** Ver o que a máscara fez a quem ficou com ela, e chegar à última casa com uma pergunta.
+- **O que se deve sentir:** Ver o que a taça fez a quem ficou com ela, e chegar à última casa com uma pergunta.
 - **O que a missão pede a seguir:** Subir à casa do VIP, sacar o contrato e descobrir quem é a visita.
 
 ### HS-01 · 0:00 a 0:11
@@ -768,23 +826,23 @@ A sunny roadside market stall full of stopped clocks, old radios and teapots at 
 A 14-year-old Angolan boy with round glasses and a neat white shirt buttoned up to the neck, serious eyes hurries to the stall carrying an old wooden chest. He puts it down, looks nervously over his shoulder and holds out his hand for the money. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-03 · 0:19 a 0:24
+### HS-03 · 0:19 a 0:30
 
-> Lá dentro dormia a Máscara da Palanca. A verdadeira.
+> Lá dentro estava a Taça da Palanca. A verdadeira. Dois quilos e meio de ouro, e o nome da aldeia gravado no pé.
 
 - **Vê-se:** A tampa abre. A luz dourada bate na cara dos dois.
 - **Câmara:** De dentro da arca, a olhar para eles.
-- **Animação do jogo:** Os dois debruçados (work) sobre a arca, a máscara lá dentro.
+- **Animação do jogo:** Os dois debruçados (work) sobre a arca, a taça lá dentro.
 - **Som:** Silêncio. Uma nota de kissange.
 - **Tom de voz:** Pausa entre as duas frases.
 
 **Para gerar:**
 
 ```text
-View from inside an old chest as its lid opens: an Angolan man with a straw hat, a moustache and a green shirt and an Angolan man with a thick moustache in a light linen suit lean over it, golden light on their amazed faces. Inside lies an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+View from inside an old chest as its lid opens: an Angolan man with a straw hat, a moustache and a green shirt and an Angolan man with a thick moustache in a light linen suit lean over it, golden light on their amazed faces. Inside lies an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-04 · 0:24 a 0:30
+### HS-04 · 0:30 a 0:36
 
 > O Lucas disse: «Isto tem dono.» O Ivo respondeu: «Agora tem.»
 
@@ -800,7 +858,7 @@ View from inside an old chest as its lid opens: an Angolan man with a straw hat,
 Close-up of two hands on the lid of an old chest. One man closes it firmly. The hand of the other man slowly opens it again. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-05 · 0:30 a 0:35
+### HS-05 · 0:36 a 0:41
 
 > Nesse dia acabou a amizade, e começou a fortuna.
 
@@ -816,27 +874,27 @@ Close-up of two hands on the lid of an old chest. One man closes it firmly. The 
 Seen from the back of a car driving away: an Angolan man with a straw hat, a moustache and a green shirt stands alone beside his market stall and gets smaller and smaller in the dust. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-06 · 0:35 a 0:49
+### HS-06 · 0:41 a 0:57
 
-> O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Essa coisa chora de noite.»
+> O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Isso não é uma taça. É a escola de alguém.»
 
-- **Vê-se:** A casa grande da serra. O Ivo sentado numa sala enorme, a polir a máscara. A Amélia de pé, atrás dele, com a mão no ombro dele.
+- **Vê-se:** A casa grande da serra. O Ivo sentado numa sala enorme, a polir a taça. A Amélia de pé, atrás dele, com a mão no ombro dele.
 - **Câmara:** De longe, a aproximar-se devagar.
-- **Animação do jogo:** O Ivo sentado (sit) com a máscara à frente. A Amélia a falar (talk).
+- **Animação do jogo:** O Ivo sentado (sit) com a taça à frente. A Amélia a falar (talk).
 - **Som:** Vento nas janelas.
 - **Tom de voz:** A frase da Amélia com doçura e medo.
 
 **Para gerar:**
 
 ```text
-In the vast living room of a modern house on top of a mountain, an Angolan man with a thick moustache in a light linen suit sits polishing an antique golden ceremonial mask with two very long, curved, ringed horns like those of a giant sable antelope. An elegant Angolan woman with long braids and a red dress stands behind him with a hand on his shoulder and pleads quietly. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
+In the vast living room of a modern house on top of a mountain, an Angolan man with a thick moustache in a light linen suit sits polishing an old golden football cup whose two handles are long, curved, ringed horns like those of a giant sable antelope. An elegant Angolan woman with long braids and a red dress stands behind him with a hand on his shoulder and pleads quietly. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-07 · 0:49 a 0:58
+### HS-07 · 0:57 a 1:06
 
 > Há nove anos, a meio de uma manhã, ela pegou na mala e foi-se embora. Ele nem levantou a cabeça.
 
-- **Vê-se:** De manhã. A Amélia desce para o portão com uma mala pequena. Lá atrás, à janela, ele continua a polir a máscara.
+- **Vê-se:** De manhã. A Amélia desce para o portão com uma mala pequena. Lá atrás, à janela, ele continua a polir a taça.
 - **Câmara:** Atrás dela, com a casa ao fundo.
 - **Animação do jogo:** A Amélia a andar para o portão da quinta.
 - **Som:** Passos na gravilha.
@@ -848,7 +906,7 @@ In the vast living room of a modern house on top of a mountain, an Angolan man w
 Mid-morning. An elegant Angolan woman with long braids and a red dress walks down a gravel path to the gate with a small suitcase. Far behind her, in a big window, a man keeps polishing something golden and does not look up. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-08 · 0:58 a 1:06
+### HS-08 · 1:06 a 1:14
 
 > Depois parou o relógio da sala àquela hora. E nunca mais o deixou andar.
 
@@ -864,9 +922,9 @@ Mid-morning. An elegant Angolan woman with long braids and a red dress walks dow
 Extreme close-up of an old wall clock. A hand holds the minute hand until the clock stops. Warm late sunlight, dust in the air, slightly faded colours like an old memory. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-09 · 1:06 a 1:14
+### HS-09 · 1:14 a 1:22
 
-> Hoje, antes do sol, fecharam a estrada. Ele vai vender a máscara a quem der mais.
+> Hoje, antes do sol, fecharam a estrada. Ele vai vender a taça a quem der mais.
 
 - **Vê-se:** Hoje, antes de o sol nascer. Faróis a subir as curvas da serra. Uma barreira, homens com lanternas, uma cancela a fechar.
 - **Câmara:** Do alto, a ver a estrada em ziguezague.
@@ -880,7 +938,7 @@ Extreme close-up of an old wall clock. A hand holds the minute hand until the cl
 Before dawn, headlights climb the famous hairpin bends of a mountain road seen from high above. At the top guards with torches close a barrier. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-10 · 1:14 a 1:23
+### HS-10 · 1:22 a 1:31
 
 > O Dário, o Moreira e o Pimenta já caíram. Na lista, a seguir, estou eu. «Por fim, o Palanca.»
 
@@ -896,7 +954,7 @@ Before dawn, headlights climb the famous hairpin bends of a mountain road seen f
 Close-up of a typed list of four names on a desk. Three of them are crossed out. A finger taps slowly on the last one. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-11 · 1:23 a 1:34
+### HS-11 · 1:31 a 1:42
 
 > Prometi uma coisa ao meu avô há vinte e cinco anos. Ele já não me vê chegar. Mas eu vou chegar.
 
@@ -912,7 +970,7 @@ Close-up of a typed list of four names on a desk. Three of them are crossed out.
 An old kerosene lantern lies on the seat of a parked jeep. The camera rises from it to a 33-year-old Angolan man seen only from behind, light blue shirt with rolled-up sleeves, a red, black and yellow bracelet on his right wrist and a gold watch on his left wrist, his face is never shown, who looks up at a huge dark mountain before sunrise. Present day, cooler and sharper light, handheld camera. Cinematic and realistic, 35 mm film look, natural light, shallow depth of field, slow camera, 16:9, 24 fps. No text, no subtitles, no logos.
 ```
 
-### HS-12 · 1:34 a 1:44
+### HS-12 · 1:42 a 1:52
 
 > E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca?
 
@@ -932,7 +990,7 @@ Sunrise on a big mountain house. A man in a dark navy suit seen from behind, onl
 
 ```text
 historias/
-  voz/        HL-01.mp3 ... HS-12.mp3      (48 falas)
+  voz/        HL-01.mp3 ... HS-12.mp3      
   video/      luanda.mp4  maiombe.mp4  benguela.mp4  huila.mp4
 ```
 
@@ -945,6 +1003,6 @@ historias/
 - [ ] A cara do Palanca adulto nunca aparece.
 - [ ] O Tomás tem óculos em todos os planos em que entra.
 - [ ] A visita aparece só de costas.
-- [ ] O candeeiro está no primeiro filme e no último.
+- [ ] A chave da arca está no primeiro filme.
 - [ ] Nenhum filme passa dos 2 minutos.
 - [ ] Não há marcas, letreiros nem texto gerado dentro das imagens.

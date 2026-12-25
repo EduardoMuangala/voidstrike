@@ -699,7 +699,7 @@ function step(dt: number, real = dt) {
     world.alive = false;
     world.eye.set(0, -50, 0);
     fx.update(dt, cam.position);
-    if (live) { for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); } life?.update(dt); }
+    if (live) { for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); } life?.update(dt); crowd?.update(dt, cam.position, level.powered); }
     things.update(dt);
     if ((ambT -= dt) < 0) { ambT = 0.3; if (live) lightThings(); }
     film.update(real);
