@@ -267,6 +267,27 @@ export function propMaterial(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'prop';
   return m;
 }
+/** Passers-by: their bones come out of a picture, one line for every moment, and their clothes are dyed one by one. */
+export function crowdMaterial(m: THREE.MeshStandardMaterial, pic: THREE.DataTexture, white: boolean) {
+  propMaterial(m);
+  const own = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.uniforms.uPic = { value: pic };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      uniform highp sampler2D uPic; attribute vec4 skinIndex, skinWeight; attribute vec3 aRow, aCloth; varying vec3 vCloth; varying float vTall; mat4 bent_;
+      mat4 bone_( float j, float y ) { int x = int( j ) * 3; return transpose( mat4( texelFetch( uPic, ivec2( x, int( y ) ), 0 ), texelFetch( uPic, ivec2( x + 1, int( y ) ), 0 ), texelFetch( uPic, ivec2( x + 2, int( y ) ), 0 ), vec4( 0., 0., 0., 1. ) ) ); }
+      mat4 body_( float y ) { return bone_( skinIndex.x, y ) * skinWeight.x + bone_( skinIndex.y, y ) * skinWeight.y + bone_( skinIndex.z, y ) * skinWeight.z + bone_( skinIndex.w, y ) * skinWeight.w; }`)
+      .replace('#include <beginnormal_vertex>', 'bent_ = body_( aRow.x ) * ( 1. - aRow.z ) + body_( aRow.y ) * aRow.z;\n#include <beginnormal_vertex>\nobjectNormal = mat3( bent_ ) * objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = aCloth; vTall = position.y; transformed = ( bent_ * vec4( position, 1. ) ).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCloth; varying float vTall;').replace('#include <map_fragment>', `#include <map_fragment>
+      { float l = dot( diffuseColor.rgb, vec3( .30, .59, .11 ) ), c = smoothstep( .6, .85, orm.g ) * ( 1. - smoothstep( 1.46, 1.52, vTall ) );
+        diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;
+        diffuseColor.rgb = mix( diffuseColor.rgb, ${white ? 'vec3( .80, .78, .73 ) * ( .72 + .5 * sqrt( l ) )' : 'vCloth * ( .30 + 1.1 * sqrt( l ) )'}, c * ${white ? '.96' : 'mix( .18, .66, smoothstep( .94, 1.0, vTall ) )'} ); }`);
+  };
+  m.customProgramCacheKey = () => 'crowd' + white;
+  return m;
+}
 /** Small things of one colour each, in the light of the place they are carried to. */
 export function smallMaterial<T extends THREE.MeshStandardMaterial>(m: T, probe: { value: THREE.Vector3[] }) {
   m.onBeforeCompile = (s) => {
