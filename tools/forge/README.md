@@ -11,7 +11,7 @@ Tudo o que se vê e ouve na página `bodycam.html` é feito por estes scripts, s
 | `props.py <nome> <saida.glb>` | objetos: carros, comboio, lancha, bois, portas, copos… (`all` com `%` no nome faz todos) |
 | `node lod.mjs` | versões leves dos modelos para ver ao longe (`lods.json`). Correr sempre depois de refazer uma pessoa ou arma, senão aparecem rasgadas |
 | `leaves.py <pasta>` | folhas para as plantas |
-| `logo.py <pasta>` | o nome do jogo desenhado, com dois chifres de palanca cruzados no lugar do X (`logo.ts`, para `src/ops/`), e o ícone. *Mukixi* é uma palavra dos Cokwe, de Angola: o espírito que dança com outra cara |
+| `logo.py <pasta>` | o nome do jogo desenhado, com dois chifres de palanca cruzados a fazer o A do meio (`logo.ts`, para `src/ops/`), e o ícone |
 | `capa.py palanca\|serra\|foto\|luz <pasta> …` | a imagem que aparece quando alguém envia a ligação do jogo (`public/ops/partilha.jpg`): uma palanca negra na Serra da Leba, de manhã. Esculpe o animal e o pelo, tira a serra de `leba.py`, desenha com Cycles (uns 15 minutos em 2560 de largura) e junta o céu e a neblina |
 | `textures.py <pasta> [nomes]` | paredes, chão, calçada portuguesa, telha, balastro, capim… |
 | `level.py ilha\|maiombe\|porto\|leba\|edificio <pasta> [amostras] [tamanho]` | um lugar: geometria, relevo, colisões, portas, plantas, luz pré-calculada com e sem eletricidade (Cycles) e sondas de luz. Cada província tem o seu ficheiro |
@@ -97,3 +97,11 @@ O contorno de Angola no menu vem da Natural Earth (domínio público).
 As fotografias da entrada (`public/ops/fundo/`) são as únicas imagens de fora: Serra da Leba (Tubarones Photography, licença Pexels), Quedas de Kalandula
 (L. Willms, CC BY-SA 3.0), Marginal de Luanda (Iamdelcioborges, CC BY 4.0), Ilha de Luanda (Carlos César, licença Pexels) e Baía de Luanda (Dm Photography, licença Pexels).
 A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esquerda. O nome e a licença aparecem no menu (`PLACES` em `src/ops/menu.ts`), e têm de lá ficar.
+
+## A temporada de Luanda
+
+- `bairro.py` tem as peças de uma cidade: casas, prédios, postes, fios e passeios. Com elas fazem-se `maianga.py`, `saopaulo.py`, `rangel.py` e `mussulo.py`. O Mussulo tem duas margens, com água no meio.
+- `bolsos.py` faz o que se vê de perto, como a taça (`taca`), o molde (`molde`) e a bola (`bola`). `props.py` faz o barco (`bote`) e o motor (`motor`).
+- Os materiais `vela`, `forja` e `propria` continuam acesos quando falta a luz.
+- Depois de modelos novos: `slim.mjs` em cada um, e depois `lod.mjs`, que escreve um ficheiro pequeno por modelo em `public/ops/lod`.
+- Quem enche cada lugar está em `src/ops/crowds.ts`, e é `src/ops/crowd.ts` que desenha essa gente. A travessia de barco, as boias e as avarias estão em `src/ops/sea.ts`.

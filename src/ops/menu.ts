@@ -263,7 +263,7 @@ export class Menu {
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
-    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Sete bairros de Luanda, três províncias, e uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
+    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Os bairros de Luanda, três províncias, e uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
   }
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
