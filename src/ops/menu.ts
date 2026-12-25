@@ -7,7 +7,7 @@ import { WORD } from './logo';
 import { Music } from './music';
 import { ANGOLA, CITY, PINS, ROADS, STREETS, TRAIL } from './atlas';
 import { FILMS, span as takes } from './films';
-import { STEPS } from './steps';
+import { AIMS } from './aims';
 import { PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, spot, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
@@ -95,7 +95,7 @@ const KEYS: [string, [string, string][]][] = [
   ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Espaço', 'saltar, passar por cima de um muro ou entrar por uma janela'], ['V numa janela', 'partir o vidro com o cotovelo, sem grande barulho'], ['Q E', 'espreitar para os lados']]],
   ['Distrair', [['Rato', 'olhar'], ['G', 'atirar uma cápsula ou fumo (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['I', 'o que levas contigo: cartões, chaves, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver a missão toda, passo a passo']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['I', 'o que levas contigo: cartões, chaves, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'a missão de hoje, o que precisas e o que já sabes']]],
   ['Lutar', [['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
@@ -349,9 +349,9 @@ export class Menu {
     // while the player reads, the place is already on its way
     void this.calls.prepare(m).catch(() => undefined);
     const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief file"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
-    story.append(h(`<p class="aim"><small>A tua missão</small>${m.intro?.goal ?? m.mercy?.goal ?? `Trata do ${T[0]?.name}`}</p>`), h('<h3>Passo a passo</h3>'), this.way(m));
-    const ways = (m.acts ?? []).flatMap((a) => a.plans?.list ?? []);
-    if (ways.length) story.append(h(`<h3>Maneiras de o fazer</h3>`), h(`<p class="ways">${ways.map((w) => `<span>${w.name}</span>`).join('')}</p>`), h('<p class="dim">Escolhes durante a missão, quando já souberes o que se passa. Podes mudar de ideias.</p>'));
+    story.append(h(`<p class="aim"><small>A missão de hoje</small>${AIMS[m.id].today}</p>`), h('<h3>Para começar, precisas de</h3>'), this.way(m));
+    const ways = (m.acts ?? []).reduce((q, a) => q + (a.plans?.list.length ?? 0), 0);
+    story.append(h(`<p class="dim">Como o fazes é contigo.${ways ? ` Há várias maneiras, e descobre-las a falar com as pessoas e a olhar à volta.` : ''}</p>`));
     story.append(this.tale(m.brief, 'O que se passa'));
     for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) side.append(h(`<figure class="panel"><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
     side.append(this.pickLevel(), h('<p class="dim">Vais sem arma. O que tens é a cabeça, as mãos e o que encontrares pelo caminho.</p>'));
@@ -377,12 +377,13 @@ export class Menu {
       facts([['No bolso', kz(k.money)], ['Vestido de', m.suits[k.suit]?.name ?? ''], ...(note ? [[`A última coisa que apontaste: ${note.title}`, note.text] as [string, string]] : [])]);
       row.append(this.start(m, 'Bora continuar', k));
     } else {
-      const first = (STEPS[m.id] ?? [''])[0], key = (k: string) => `<kbd>${k}</kbd>`;
-      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="thread"><b>${place(MISSIONS, m) > 1 ? 'Até aqui' : 'Como começa'}.</b> ${THREAD[m.id].before}</p>`),
-        h(`<ol class="begin"><li><b>Onde estás</b>${i?.lead ?? m.place}</li><li><b>O que fazes primeiro</b>${first}.</li><li><b>Como</b>${this.level.trail ? 'Segue as setas douradas no chão.' : 'Lê a tarefa no canto do ecrã e procura o sítio no mapa.'} ${this.thumbs ? 'Quando chegares perto, toca no que aparece escrito para falar ou usar.' : `Quando chegares perto, carrega em ${key('V')} para falar ou usar. ${key('Tab')} mostra a missão toda, ${key('T')} dá-te uma pista.`}</li></ol>`),
-        this.tale(i ? [...i.story, i.you] : m.brief));
+      const key = (k: string) => `<kbd>${k}</kbd>`;
+      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="aim"><small>A missão de hoje</small>${AIMS[m.id].today}</p>`), h('<h3>Para começar, precisas de</h3>'), this.way(m),
+        h(`<p class="where"><b>Onde estás.</b> ${i?.lead ?? m.place}</p>`),
+        h(`<p class="dim">Como o fazes é contigo. ${this.thumbs ? 'Toca no que aparece escrito para falar ou usar.' : `${key('V')} fala e usa. ${key('T')} mostra-te o caminho, se te perderes.`}</p>`),
+        this.tale([THREAD[m.id].before, ...(i ? [...i.story, i.you] : m.brief)]));
       if (min) clock_(min, `É o tempo que tens, e nem mais um minuto. ${m.limit!.why}`);
-      side.append(h('<h3>A missão toda</h3>'), this.way(m));
+
       const f = FILMS[m.id], known = this.save.films.includes(m.id);
       row.append(this.start(m, f && !known ? 'Ver a história' : 'Começar a missão'));
       if (f) side.append(h(`<p class="limit film-note">${ring(1, Math.round(f.told.reduce((n, q) => n + takes(q.say), 0) / 60), 'min')}<span><b>${f.title}.</b> ${known ? 'A história passa primeiro. Já a viste, por isso podes saltá-la.' : 'Primeiro vês a história, até ao fim: diz-te quem são eles e porque é que tens de ir. A missão começa logo a seguir.'}</span></p>`));
@@ -431,8 +432,8 @@ export class Menu {
       row, h(`<h3>Badges</h3>`), rank.shelf(me?.counts ?? s.counts)];
   }
 
-  /** The whole mission in plain steps. */
-  private way(m: MissionDef) { return h(`<ol class="plain">${(STEPS[m.id] ?? []).map((t) => `<li>${t}</li>`).join('')}</ol>`); }
+  /** What is needed to begin with. The rest he finds out for himself. */
+  private way(m: MissionDef) { return h(`<ul class="plain">${(AIMS[m.id]?.needs[0] ?? []).map((q) => `<li>${q.text}</li>`).join('')}</ul>`); }
   /** The longer story, for whoever wants it. */
   private tale(l: string[], name = 'Ler a história') { return h(`<details class="more"><summary>${name}</summary>${l.map((t) => `<p>${t}</p>`).join('')}</details>`); }
   private training() {
@@ -457,8 +458,8 @@ export class Menu {
       <label><span>Campo de visão</span><span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
       ${this.thumbs ? '<label class="check"><input name="help" type="checkbox"><span>Ajuda a apontar<small>A mira abranda em cima de quem te ataca, e segue-o um bocado.</small></span></label>' : '<label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>'}
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
-      <label class="check"><input name="trail" type="checkbox"><span>Setas no chão<small>Mostram o caminho até à próxima tarefa, no nível Normal.</small></span></label>
-      <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, ${this.thumbs ? 'um toque na lista mostra a missão toda.' : 'Tab mostra a missão toda, passo a passo.'}</small></span></label>
+      <label class="check"><input name="trail" type="checkbox"><span>Setas no chão<small>Mostram o caminho no princípio, e quando pedes ajuda com T. Só no nível Normal.</small></span></label>
+      <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, ${this.thumbs ? 'um toque na lista mostra a missão e o que já sabes.' : 'Tab mostra a missão e o que já sabes.'}</small></span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
       ${this.thumbs ? '' : '<label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label>'}</section>
       ${this.thumbs ? `<section class="panel"><h3>Botões no ecrã</h3><label><span>Tamanho</span><span class="num"><input name="btn" type="range" min="0.75" max="1.4" step="0.05"><b></b></span></label>

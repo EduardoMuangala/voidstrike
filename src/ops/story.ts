@@ -1,3 +1,4 @@
+import type { Need } from './aims';
 import { DEAL, haggle, open } from './hero';
 import * as THREE from 'three';
 import type { Goal, Mark } from './hud';
@@ -174,10 +175,12 @@ export class Story {
       if (here === g.away) g.enter(here, this.s.level);
     }
   }
+  /** For how long the way has been shown in this part: at the very beginning until he has met somebody, later only for a moment. */
+  led = 0;
   private open(again: boolean) {
     const a = this.chapter;
     if (!a) return;
-    this.stuck = this.hint = this.asked = 0;
+    this.stuck = this.hint = this.asked = this.led = 0;
     this.ripe = -1;
     this.ticked.clear();
     if (this.acts.length > 1) this.s.hud.stamp(`${this.act + 1}. ${a.title}`);
@@ -397,6 +400,7 @@ export class Story {
   update(dt: number) {
     const { m, s } = this, p = s.player, j = this.job;
     p.talks = !!this.now && !p.seat;
+    if (!this.lead) this.led += dt;
     this.hail(dt);
     if (this.answer) {
       const g = this.now && this.guard(this.now.t.who);
@@ -455,6 +459,22 @@ export class Story {
     return true;
   }
 
+  /** The ways that are known, how many there are, and the one he has picked. */
+  get options() { const p = this.chapter?.plans; return { known: this.ways.map((w) => w.name), all: p?.list.length ?? 0, now: p?.list.find((w) => w.id === this.plan)?.name ?? '' }; }
+  /** What this part of the story takes: what, and not how. Only a plan he has picked himself is told step by step. */
+  needs(list: Need[]): Goal[] {
+    const a = this.chapter, { m } = this, out: Goal[] = [];
+    if (!a) return out;
+    for (const q of list) {
+      const ids = q.by.split(' '), own = a.tasks.filter((t) => this.mine(t) && (ids.includes(t.id) || (ids.includes('*') && !!t.plan))), open = own.filter((t) => !t.done(m) && !t.extra), way = ids.includes('*') && !!a.plans, o = this.options;
+      // some things only turn out to be needed later on
+      const done = way && !this.plan ? false : own.length > 0 && !open.length && !a.tasks.some((t) => ids.includes(t.id) && !t.done(m) && !own.includes(t) && !t.plan && !own.some((u) => u.done(m)));
+      const more = way && !done ? (o.now ? `: ${o.now.toLowerCase()}` : o.known.length ? ` (conheces ${o.known.length} de ${o.all})` : '') : '';
+      out.push({ text: q.text + more, done });
+      if (way && o.now && !done) for (const t of open.filter((t) => t.plan || ids.includes(t.id)).slice(0, 2)) out.push({ text: t.text, done: false, sub: true });
+    }
+    return out;
+  }
   goals(): Goal[] {
     const a = this.chapter, out: Goal[] = [], j = this.job;
     if (!a) return out;

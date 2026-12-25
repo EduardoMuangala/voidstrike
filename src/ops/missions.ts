@@ -723,7 +723,7 @@ export interface Difficulty { /** Seconds without progress after which Controlo 
   /** Does Controlo speak up when something is about to go wrong? */
   guide: boolean }
 export const LEVELS: Difficulty[] = [
-  { id: 'medio', name: 'Normal', trail: true, n: 1, hint: 45,  acuity: 0.85, damage: 0.8, regen: 15, escape: 75, calm: 32, more: false, marks: true, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 }, guide: true },
+  { id: 'medio', name: 'Normal', trail: true, n: 1, hint: 45,  acuity: 0.85, damage: 0.8, regen: 15, escape: 75, calm: 32, more: false, marks: false, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 }, guide: true },
   { id: 'dificil', name: 'Difícil', trail: false, n: 2, hint: 0,  acuity: 1.4, damage: 1.35, regen: 9, escape: 45, calm: 45, more: true, marks: false, scan: false, ways: false, steps: false, faces: 4.5, ammo: 0.7, skill: { react: 0.27, spread: 0.86, hide: 0.75, tactics: 2, turns: 6, frags: 1, run: 3.9, soft: 0.72 }, wits: { roll: 60, alone: 8, face: 28 }, guide: false },
 ];
 

@@ -111,72 +111,72 @@ export class Hud {
 
   /** What is to be done stands on the picture all the time. Whoever has it put away sees it again for a moment when it changes. */
   pinned = true;
-  /** The steps of this mission, and which of them is at hand. */
-  private steps: string[] = [];
-  private step = 0;
   private list: Goal[] = [];
   private ray: HTMLElement | null = null;
+  /** Is he being shown the way at the moment? */
+  guided = false;
   private wayT = 0;
   private turned = false;
   /** The arrow turns towards the first thing that is marked for the task, wherever one looks. */
   private aim(list: Mark[], cam: THREE.PerspectiveCamera) {
     const r = this.ray;
     if (!r) return;
-    const q = list.find((m) => m.kind === 'task') ?? list.find((m) => m.kind === 'target' || m.kind === 'exit');
+    const q = this.guided ? list.find((m) => m.kind === 'task') : undefined;
     show(r, !!q);
     if (!q) return;
     const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse);
     (r.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(p.x, -p.z).toFixed(2)}rad)`;
     set(r.lastElementChild as HTMLElement, `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}${q.icon === 'fala' && !this.slim ? '  (V para falar)' : ''}`);
   }
-  /** Where he is on the way through the mission. */
-  course(steps: string[], step: number) {
-    const fresh = this.steps !== steps, on = !fresh && step !== this.step;
+  /** What today is about, and which part of it this is. `more` tells what he has found out so far. */
+  course(today: string, short: string, part: number, more: () => { known: string[]; all: number; now: string; notes: string[] }) {
+    const fresh = this.today !== today, on = !fresh && part !== this.part;
+    this.more = more;
     if (!fresh && !on) return;
-    this.steps = steps; this.step = step; this.goals_.dataset.sig = '';
-    // each new step is shown large for a moment, with all that is behind and ahead
-    this.turned = on && steps.length > 0;
+    this.today = today; this.short = short; this.part = part; this.goals_.dataset.sig = '';
+    this.turned = on;
   }
+  private today = '';
+  private short = '';
+  private part = 0;
+  private more: (() => { known: string[]; all: number; now: string; notes: string[] }) | null = null;
   get wide() { return this.wayT > 0; }
-  /** Shows the whole way through the mission for so many seconds; 0 puts it away. */
+  /** The mission on one sheet, for so many seconds; 0 puts it away. */
   way(s: number, first = false) {
     this.wayT = s;
     this.route.classList.toggle('on', s > 0);
     this.root.classList.toggle('routing', s > 0);
-    if (s <= 0 || !this.steps.length) return;
+    if (s <= 0 || !this.today) return;
     this.route.replaceChildren();
-    el('', this.route, 'small').textContent = first ? 'O que tens de fazer nesta missão' : `Passo ${this.step + 1} de ${this.steps.length}`;
-    const ol = el('', this.route, 'ol');
-    this.steps.forEach((t, i) => {
-      const li = el(i < this.step ? 'done' : i === this.step ? 'now' : '', ol, 'li');
-      el('', li, 'i').textContent = i < this.step ? '✓' : String(i + 1);
-      const d = el('', li); el('', d, 'b').textContent = this.words(t);
-      if (i === this.step) { const u = el('', d, 'ul'); for (const g of this.list.filter((q) => !q.done && !q.sub && !q.extra).slice(0, 4)) el('', u, 'li').textContent = this.words(g.text); }
-    });
-    el('foot', this.route, 'p').textContent = first ? (this.slim ? 'Toca aqui para começar. Depois segue as setas douradas no chão.' : 'Espaço para começar. Depois segue as setas douradas no chão.') : this.slim ? 'Toca na lista para fechar. Volta a abri-la quando quiseres.' : 'Tab fecha. Carrega em Tab sempre que quiseres ver isto outra vez.';
+    el('', this.route, 'small').textContent = 'A missão de hoje';
+    el('today', this.route, 'p').textContent = this.today;
+    el('', this.route, 'h4').textContent = 'Para isso precisas de';
+    const ul = el('needs', this.route, 'ul');
+    for (const g of this.list.filter((q) => !q.extra)) el(g.done ? 'done' : g.sub ? 'sub' : '', ul, 'li').textContent = this.words(g.text);
+    const q = this.more?.();
+    if (q && !first) {
+      if (q.all) { el('', this.route, 'h4').textContent = 'Maneiras que descobriste'; el('ways', this.route, 'p').textContent = q.known.length ? q.known.map((w) => (w === q.now ? `${w} (é esta)` : w)).join(', ') + (q.known.length < q.all ? `. Há mais ${q.all - q.known.length} por descobrir.` : '.') : 'Ainda nenhuma. Fala com as pessoas e olha à volta.'; }
+      if (q.notes.length) { el('', this.route, 'h4').textContent = 'O que já sabes'; el('ways', this.route, 'p').textContent = q.notes.join(', ') + '.'; }
+    }
+    el('foot', this.route, 'p').textContent = first ? `Como o fazes é contigo. ${this.slim ? 'Toca aqui para começar.' : 'Espaço para começar.'}` : this.slim ? 'Toca na lista para fechar.' : 'Tab fecha. T mostra-te o caminho, se precisares.';
   }
   goals(list: Goal[], flash = false) {
     this.list = list;
-    if (this.turned) { this.turned = false; this.way(6); }
+    if (this.turned) { this.turned = false; this.way(7); }
     const sig = list.map((g) => g.text + g.done).join('|');
     if (this.goals_.dataset.sig !== sig) {
       this.goals_.dataset.sig = sig;
       this.goals_.replaceChildren();
       this.ray = null;
-      const n = this.steps.length;
-      if (n) {
-        const top = el('steps', this.goals_, 'p');
-        this.steps.forEach((_, i) => { el(i < this.step ? 'done' : i === this.step ? 'now' : '', top, 'i').textContent = i < this.step ? '✓' : String(i + 1); });
-        el('step', this.goals_, 'b').textContent = this.words(this.steps[this.step] ?? '');
-      }
-      let k = 0, lit = false;
+      if (this.today && list.length) el('step', this.goals_, 'b').textContent = this.short;
+      let lit = false;
       for (const g of list) {
-        const first = !lit && !g.done && !g.sub && !g.extra, d = el(g.done ? 'done' : g.sub ? 'sub' : g.extra ? 'extra' : first ? 'now' : '', this.goals_);
+        const d = el(g.done ? 'done' : g.sub ? 'sub' : g.extra ? 'extra' : '', this.goals_);
         d.textContent = this.words(g.text);
-        d.dataset.n = g.done ? '✓' : g.sub ? '?' : g.extra ? '+' : String(++k);
-        if (first) lit = true;
+        d.dataset.n = g.done ? '✓' : g.sub ? '›' : g.extra ? '+' : '○';
+        if (!g.done && !g.extra) lit = true;
       }
-      if (n && lit) { this.ray = el('ray', this.goals_, 'p'); el('', this.ray, 'i').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg>'; el('', this.ray, 'span'); this.ray.hidden = true; }
+      if (lit) { this.ray = el('ray', this.goals_, 'p'); el('', this.ray, 'i').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg>'; el('', this.ray, 'span'); this.ray.hidden = true; }
       flash = true;
     }
     if (!flash) return;
@@ -245,6 +245,8 @@ export class Hud {
     this.aim(list, cam);
     while (this.pool.length < list.length) { const m = el('mark', this.marks_); el('', m, 'i'); el('', m, 'span'); this.pool.push(m); }
     const w = innerWidth, h = innerHeight, em = this.em * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
+    // one thing at a time waits at the border of the picture; the others are there for whoever looks that way
+    const lead = list.findIndex((q) => q.kind === 'task'), g = this.goals_, box = this.goals_.classList.contains('on') && g.childElementCount ? [g.offsetLeft - 8, g.offsetTop - 8, g.offsetLeft + g.offsetWidth + 8, g.offsetTop + g.offsetHeight + 30] : null;
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
@@ -252,7 +254,7 @@ export class Hud {
       if (q.kind === 'told' && q.p.distanceTo(cam.position) > 130) return show(m, false);
       let [x, y, d] = this.bend(q.p, cam), on = d > 0 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92, off = false;
       // what matters now is never lost: it waits at the border of the picture, on the side one has to turn to
-      if (!on && (q.kind === 'task' || q.kind === 'way' || (q.kind === 'told' && d < 170) || (q.kind === 'order' && q.text))) {
+      if (!on && ((q.kind === 'task' && i === lead) || q.kind === 'way' || (q.kind === 'order' && q.text))) {
         const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse), l = Math.hypot(p.x, p.z) || 1, a = Math.atan2(p.x, -p.z);
         d = p.length(); on = off = true;
         x = Math.max(-0.88, Math.min(0.88, (a / 1.1) * 0.9)); y = Math.max(-0.6, Math.min(0.6, (p.y / l) * 0.8));
@@ -262,6 +264,8 @@ export class Hud {
         // and under the right thumb lies what can be pressed
         if (this.slim && x > 0.2) y = Math.max(0.46, Math.min(0.62, y));
       }
+      // nothing is written over the list of what is needed
+      { const X = ((x + 1) / 2) * w, Y = ((1 - y) / 2) * h; if (on && box && X > box[0] - 20 && X < box[2] && Y > box[1] && Y < box[3]) { if (i === lead) y = 1 - (2 * (box[3] + 14)) / h; else on = false; } }
       show(m, on);
       if (!on) return;
       const icon = q.icon ?? (q.kind === 'task' ? 'bandeira' : ''), drink = q.kind === 'order' || q.kind === 'tap', chips = q.list?.map(([c, n]) => `<em style="--c:${c}">${n || ''}</em>`).join('') ?? '', way = drink ? '' : `${Math.round(d)} m`, text = off && !chips && q.text.length > 24 ? way : `${q.text}${way && q.text ? ' ' : ''}${way}`, sig = chips + '|' + text;

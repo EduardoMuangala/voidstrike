@@ -1,5 +1,5 @@
 import type { Fact, Reasoning } from './cases';
-import { STEPS } from './steps';
+import { AIMS } from './aims';
 import * as THREE from 'three';
 import { Checks, type CheckDef } from './checks';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
@@ -105,7 +105,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ACCIDENT: Fate[] = ['poison', 'crushed', 'drowned', 'fell', 'burnt'];
 const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Eletrocutado', strangled: 'Em silêncio, por trás', shot: 'A tiro', ko: 'Apanhado' };
 
-const NONE: string[] = [];
+
 export class Mission {
   def: MissionDef;
   level: Difficulty;
@@ -227,7 +227,7 @@ export class Mission {
       for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? 'Segue as setas douradas. Tab mostra a missão toda. T pede uma pista.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
+    if (!k) s.hud.say('', level.scan ? 'Tab: a missão e o que já sabes. T: mostra-me o caminho.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
     this.goals(true);
   }
 
@@ -334,8 +334,8 @@ export class Mission {
   killed(f: Fate) { return this.target.fate === f; }
 
   goals(flash = false) {
-    const d = this.def, g: Goal[] = this.story.goals(), steps = STEPS[d.id] ?? NONE;
-    this.s.hud.course(steps, this.clear ? steps.length - 1 : this.story.act);
+    const d = this.def, aim = AIMS[d.id], g: Goal[] = aim && !this.story.job ? this.story.needs(aim.needs[this.story.act] ?? []) : this.story.goals();
+    if (aim) this.s.hud.course(aim.today, aim.short, this.story.act, () => ({ ...this.story.options, notes: this.notes.slice(-4).map((q) => q.title) }));
     // the contract itself comes last
     if (!d.acts || this.story.last) g.push({ text: d.mercy?.goal ?? `Elimina ${this.target.name}`, done: this.settled });
     else return this.s.hud.goals(g, flash);
@@ -361,7 +361,7 @@ export class Mission {
   /** Would a search find anything? */
   get armed() { return !this.s.player.bare; }
   /** Where the arrows on the ground lead: to the first thing marked for the task at hand. Whoever plays the hard way finds it himself. */
-  get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking) return null; const q = this.marks.find((m) => m.kind === 'task') ?? (this.clear ? this.marks.find((m) => m.kind === 'exit') : undefined); return q ? q.p : null; }
+  get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking) return null; if (this.scanT <= 0 && this.story.led > 22) return null; const q = this.marks.find((m) => m.kind === 'task') ?? (this.clear ? this.marks.find((m) => m.kind === 'exit') : undefined); return q ? q.p : null; }
   /** Is the bag with the guns hidden somewhere? */
   get packed() { return !!this.bag; }
   /** Anything about the player that cannot be talked away. */
@@ -697,10 +697,10 @@ export class Mission {
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
-    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.marks ? 25 : 9; if (this.story.tip()) this.stats.hints++; else this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.trail ? 20 : 9; if (this.story.tip()) this.stats.hints++; else this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
-    this.scanT = this.level.marks ? 25 : 9;
+    this.scanT = this.level.trail ? 20 : 9;
     this.scanWait = this.level.marks ? 0 : 12;
     this.s.snd.tick();
     this.goals(true);

@@ -99,10 +99,10 @@ const BUTTONS: Button[] = [
 /** What lies in the drawer. */
 const DRAWER: { id: string; pic: string; name: string; key: string; on(n: Now): boolean }[] = [
   { id: 'planos', pic: 'planos', name: 'Os meus planos', key: 'KeyO', on: (n) => n.plans },
-  { id: 'dica', pic: 'dica', name: 'Pedir uma dica', key: 'KeyT', on: () => true },
+  { id: 'dica', pic: 'dica', name: 'Mostra-me o caminho', key: 'KeyT', on: () => true },
   { id: 'saco', pic: 'saco', name: 'Esconder as armas', key: 'KeyB', on: (n) => n.bag },
   { id: 'outro', pic: 'trocar', name: 'Mudar o que atiras', key: 'KeyH', on: (n) => n.kinds },
-  { id: 'lista', pic: 'lista', name: 'Ver a missão toda, passo a passo', key: 'Tab', on: () => true },
+  { id: 'lista', pic: 'lista', name: 'A missão, e o que já sabes', key: 'Tab', on: () => true },
 ];
 
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };

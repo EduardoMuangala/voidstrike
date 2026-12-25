@@ -875,7 +875,7 @@ function step(dt: number, real = dt) {
   // whoever sets off does not need the list any more
   if (hud.wide && mission && player.speed > 1) { if ((strode += player.speed * dt) > 3) { hud.way(0); strode = 0; } } else strode = 0;
   panes?.update(dt);
-  { const g = state === 'play' && mission && save.trail && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; trail_?.update(dt, player.pos, g, player.probe[2].x);
+  { const g = state === 'play' && mission && save.trail && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; hud.guided = !!g; trail_?.update(dt, player.pos, g, player.probe[2].x);
     // he begins with his face to where he has to go
     if (facing_ && g) { const a = trail_?.heading; if (a !== null && a !== undefined) { player.yaw = a; player.pitch = 0.10; } facing_ = false; } }
   // what can be climbed is looked for a few times a second
@@ -1431,7 +1431,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
       void cloud.start(m!.id, now.level.n + 1).then((run) => { now.run = run; });
     }
   }
-  else hud.course([], 0), hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
+  else hud.course('', '', 0, () => ({ known: [], all: 0, now: '', notes: [] })), hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
   state = 'play';
   snd.beep();
   menu.playing(m);
