@@ -24,7 +24,7 @@ VOZES = [
 OF = {p: v[0] for v in VOZES for p in v[5]}
 # code, name, short name, language for the service, accents in its library (the first one is meant), first words for the voice designer
 LINGUAS = [
- ('pt-AO', 'Português de Angola', 'Angolano', 'pt', ['african', 'creole', 'european'], 'Native Portuguese, Angolan Portuguese from Luanda (no Brazilian or European traits).'),
+ ('pt-AO', 'Português de Angola', 'Angolano', 'pt', ['african', 'creole'], 'Native Portuguese, Angolan Portuguese from Luanda (no Brazilian or European traits).'),
  ('pt-PT', 'Português de Portugal', 'Portugal', 'pt', ['european', 'madeiran', 'azorean'], 'Native Portuguese, European Portuguese from Portugal (no Brazilian traits).'),
  ('pt-BR', 'Português do Brasil', 'Brasileiro', 'pt', ['brazilian'], 'Native Portuguese, Brazilian Portuguese (no European traits).'),
  ('en', 'Inglês', 'Inglês', 'en', ['american', 'british', 'nigerian', 'south african'], 'Native English, neutral accent.'),

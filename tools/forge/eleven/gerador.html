@@ -150,6 +150,7 @@ function why(e) {
   if (/voice/i.test(e.code)) return 'Esta voz já não está disponível. Escolhe outra.';
   return `A ElevenLabs respondeu: ${e.message}`;
 }
+if (!D.langs.some((l) => l.id === P.lang)) P.lang = D.langs[0].id;
 const L = () => D.langs.find((l) => l.id === P.lang);
 const tagged = () => P.model !== 'eleven_flash_v2_5';
 /** The words as they are sent: straight quotes, and slang the way it sounds. */

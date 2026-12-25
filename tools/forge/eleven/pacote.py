@@ -67,7 +67,8 @@ Este zip substitui o anterior. Tem tudo o que ainda falta gravar.
 
 São {FALAS} falas novas: a narração dos oito filmes de abertura e do filme final, toda a gente da Maianga, do São Paulo, do Rangel e do Mussulo,
 e tudo o que o Palanca diz: quando lhe dão um tiro, quando responde às pessoas e quando regateia o preço.
-Em quatro línguas dá {SONS} áudios. As que já gravaste estão no jogo. Não é preciso repetir nenhuma.
+Este pacote é só de {LINGUA}. Cada língua tem o seu, com as suas vozes. Não mistures: uma voz do Brasil não serve para Portugal nem para Angola.
+As falas que já gravaste estão no jogo. Não é preciso repetir nenhuma.
 
 
 COMO FAZER
@@ -75,14 +76,9 @@ COMO FAZER
 1. Usa as mesmas 18 vozes da primeira vez. O número é o mesmo: V06 continua a ser o velho com histórias, V11 o barulhento, e assim por diante.
 2. Há uma voz nova, a V19: o Palanca. Conta a história nos filmes e fala durante o jogo. É a mesma pessoa, por isso é a mesma voz. É a que mais se ouve.
 3. As palavras entre [ ] dizem como se fala. Não são para ler em voz alta.
-4. Guarda cada som em MP3 com o código no nome, por exemplo MG-027.mp3 ou H1-01.mp3, dentro da pasta da língua:
+4. Guarda cada som em MP3 com o código no nome, por exemplo MG-027.mp3 ou H1-01.mp3, tudo numa pasta com o nome {PASTA}
 
-   1_angolano
-   2_portugal
-   3_brasileiro
-   4_ingles
-
-5. Junta as quatro pastas num zip e manda-mo aqui. Eu ponho no jogo.
+5. Faz um zip dessa pasta e manda-mo aqui. Eu ponho no jogo, só nesta língua.
 
 Podes mandar por partes. Por ordem de importância: primeiro EU (o que ele diz quando leva um tiro), depois H (a narração), depois MG, SP, RG e MU (as pessoas), e no fim E1 a E8.
 
@@ -105,13 +101,13 @@ SL-131: uma fala do Velho Lucas, que mudou com a história da taça
 
 CRÉDITOS
 
-Com o modelo Eleven v4, cada letra custa 1 crédito. Cada língua pede cerca de {CADA} mil, e as quatro juntas cerca de {TODAS} mil.
+Com o modelo Eleven v4, cada letra custa 1 crédito. Este pacote pede cerca de {CADA} mil.
 
 
 O QUE HÁ NO ZIP
 
 2_gerador_de_vozes.html     a página que gera tudo, se usares a tua conta da ElevenLabs
-3_guiao_completo.xlsx       as falas novas nas quatro línguas, com a voz e o tempo de cada uma
+3_guiao_completo.xlsx       as falas novas nesta língua, com a voz e o tempo de cada uma
 4_textos_para_copiar        os mesmos textos, voz a voz
 """
 CLONAR = """TEXTO PARA CLONAR UMA VOZ ANGOLANA
@@ -141,11 +137,11 @@ def films(L):
     for l in L:
         if l['who'] != 'Narrador': continue
         if l['part'] != last: at, last = 0, l['part']
-        s = secs(l, 'pt-PT'); clock = lambda x: f'{int(x // 60)}:{x % 60:04.1f}'; out.append([l['part'][7:], l['code'], clock(at + .6), clock(at + .6 + s), s, quote(l['text']['pt-AO'])]); at += s + 1.2
+        s = secs(l, LINGUAS[0][0]); clock = lambda x: f'{int(x // 60)}:{x % 60:04.1f}'; out.append([l['part'][7:], l['code'], clock(at + .6), clock(at + .6 + s), s, quote(l['text'][LINGUAS[0][0]])]); at += s + 1.2
     return out
 def heard(L): return [v for v in VOZES if any(OF[l['who']] == v[0] for l in L)]
 def page(L):
-    d = dict(lines=[dict(c=l['code'], w=l['who'], v=OF[l['who']], h=l['how'], t=l['text']) for l in L], alias={g[0]: g[2] for g in GIRIAS if g[2]}, sotaque=SOTAQUE,
+    d = dict(lines=[dict(c=l['code'], w=l['who'], v=OF[l['who']], h=l['how'], t={x[0]: l['text'][x[0]] for x in LINGUAS}) for l in L], alias={g[0]: g[2] for g in GIRIAS if g[2]}, sotaque=SOTAQUE,
              voices=[dict(id=v[0], nome=v[1], g=v[2], age=v[3], idade=v[4], quem=v[5], jeito=v[6], en=v[7]) for v in heard(L)], langs=[dict(id=a, nome=b, iso=d_, accents=e, design=f) for a, b, _, d_, e, f in LINGUAS])
     s = open(HERE + '/gerador.html', encoding='utf-8').read(); assert s.count('/*DADOS*/null') == 1
     return s.replace('{FALAS}', str(len(L))).replace('/*DADOS*/null', json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
@@ -165,7 +161,7 @@ def book(L, path):
     wb = Workbook(); a = wb.active; a.title = 'Como usar'; a.sheet_view.showGridLines = False; n = len(L) + 1; order = [x[0] for x in LINGUAS]
     f = sheet(wb, 'Falas', ['Código', 'Lugar', 'Voz', 'Personagem', 'Como se diz (Eleven v4)'] + [x[1] for x in LINGUAS] + ['Tempo, cerca de (s)'], [10, 17, 7, 19, 19, 52, 52, 52, 52, 11]); f.freeze_panes = 'F2'
     rows(f, [[l['code'], l['part'], OF[l['who']], l['who'], f"[{l['how']}]" if l['how'] else ''] + [quote(l['text'][k]) for k in order] + [secs(l)] for l in L], 2, bold=(1,)); f.auto_filter.ref = f'A1:J{n}'
-    if films(L): rows(sheet(wb, 'Filmes', ['Filme', 'Código', 'Entra', 'Acaba', 'Tempo, cerca de (s)', 'Narração (angolano)'], [18, 10, 10, 10, 12, 90]), films(L), 2, bold=(2,))
+    if films(L): rows(sheet(wb, 'Filmes', ['Filme', 'Código', 'Entra', 'Acaba', 'Tempo, cerca de (s)', 'Narração'], [18, 10, 10, 10, 12, 90]), films(L), 2, bold=(2,))
     v = sheet(wb, 'Vozes', ['Voz', 'Papel', 'Quem fala', 'Idade', 'Jeito', 'Falas', 'Descrição para o Voice Design (junta no início a frase da língua)'] + [f'A tua voz: {x[2]}' for x in LINGUAS], [7, 20, 32, 11, 38, 8, 62, 22, 22, 22, 22], 3)
     v['A1'] = 'Escreve nas células amarelas o nome da voz que escolheste para cada papel. A linha a itálico é só um exemplo.'; v['A1'].font = F(bold=True)
     rows(v, [['Ex.', 'Segurança', 'Segurança 1', '35 anos', 'Frases curtas, pouca paciência.', '', 'Male, 32-40. Good quality. Persona: experienced club doorman.', 'Mateus (clonado)', 'Rui, seco', 'Caio, firme', 'Marcus, stern']], 4)
@@ -174,7 +170,7 @@ def book(L, path):
     g = sheet(wb, 'Gírias', ['Palavra', 'O que quer dizer', 'Como a página a escreve para a voz'], [20, 48, 36]); rows(g, [[x[0], x[1], x[2] or 'igual'] for x in GIRIAS], 2, bold=(1,))
     # ---- the first sheet: what there is, and how much of it
     a.column_dimensions['A'].width = 30; [setattr(a.column_dimensions[c], 'width', 18) for c in 'BCDE']
-    a['A1'] = 'Palanca: guião das vozes'; a['A1'].font = F(size=16, bold=True); a['A2'] = 'Todas as falas do jogo que têm voz, em quatro línguas.'; a['A2'].font = F(color='5B6560')
+    a['A1'] = 'Palanca: guião das vozes'; a['A1'].font = F(size=16, bold=True); a['A2'] = 'Todas as falas do jogo que têm voz: ' + ', '.join(x[1] for x in LINGUAS) + '.'; a['A2'].font = F(color='5B6560')
     for i, h in enumerate(['Língua', 'Falas', 'Letras (créditos)', 'Sotaque na biblioteca'], 1): c = a.cell(4, i, h); c.font = F(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor=INK); c.alignment = Alignment(vertical='center', wrap_text=True)
     a.row_dimensions[4].height = 30; a.column_dimensions['D'].width = 26
     for i, x in enumerate(LINGUAS):
@@ -195,15 +191,24 @@ def texts(L, out):
             open(f'{d}/{v[0]}_{slug(v[1])}.txt', 'w', encoding='utf-8-sig', newline='\r\n').write('\n'.join(b))
 
 def main(out, new=False):
-    L = falas.lines(new); root = f'{out}/{NOVO if new else NAME}'; shutil.rmtree(root, ignore_errors=True); os.makedirs(root); cost = {k: sum(len(l['text'][k]) + (len(l['how']) + 3 if l['how'] else 0) for l in L) for k in falas.LANGS}
+    global LINGUAS
+    every = LINGUAS
+    # what came later goes out one language at a time, so that nobody mixes them
+    for x in every if new else [None]:
+        if x: LINGUAS = [x]
+        one(out, new, f'{NOVO}_{slug(x[2]).lower()}' if x else NAME)
+    LINGUAS = every
+def one(out, new, called):
+    L = falas.lines(new); root = f'{out}/{called}'; shutil.rmtree(root, ignore_errors=True); os.makedirs(root); cost = {k: sum(len(l['text'][k]) + (len(l['how']) + 3 if l['how'] else 0) for l in L) for k in (x[0] for x in LINGUAS)}
     put = lambda f, t: open(f'{root}/{f}', 'w', encoding='utf-8-sig', newline='\r\n').write(t)
     text = NOVAS if new else LEIA
-    for a, b in dict(CADA=round(max(cost.values()) / 1000), TODAS=round(sum(cost.values()) / 1000), FALAS=len(L), SONS=4 * len(L), GENTE=len({l['who'] for l in L})).items(): text = text.replace('{' + a + '}', str(b))
+    for a, b in dict(CADA=round(max(cost.values()) / 1000), TODAS=round(sum(cost.values()) / 1000), FALAS=len(L), SONS=4 * len(L), GENTE=len({l['who'] for l in L}), LINGUA=LINGUAS[0][1], PASTA=slug(LINGUAS[0][2]).lower()).items(): text = text.replace('{' + a + '}', str(b))
     put('1_LEIA-ME.txt', text); new or put('5_texto_para_clonar_vozes.txt', CLONAR)
     open(f'{root}/2_gerador_de_vozes.html', 'w', encoding='utf-8').write(page(L)); book(L, f'{root}/3_guiao_completo.xlsx'); texts(L, f'{root}/4_textos_para_copiar'); print(root, cost, sum(cost.values()))
 def pack(out, new=False):
-    name = NOVO if new else NAME; z = f'{out}/{name}.zip'
-    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as f:
-        for d, _, fs in sorted(os.walk(f'{out}/{name}')): [f.write(os.path.join(d, x), os.path.relpath(os.path.join(d, x), out)) for x in sorted(fs)]
-    print(z, os.path.getsize(z) // 1024, 'KB', len(zipfile.ZipFile(z).namelist()), 'ficheiros')
+    for name in [f'{NOVO}_{slug(x[2]).lower()}' for x in LINGUAS] if new else [NAME]:
+        z = f'{out}/{name}.zip'
+        with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as f:
+            for d, _, fs in sorted(os.walk(f'{out}/{name}')): [f.write(os.path.join(d, x), os.path.relpath(os.path.join(d, x), out)) for x in sorted(fs)]
+        print(z, os.path.getsize(z) // 1024, 'KB', len(zipfile.ZipFile(z).namelist()), 'ficheiros')
 if __name__ == '__main__': (pack if 'zip' in sys.argv[2:] else main)(sys.argv[1], 'novas' in sys.argv[2:])
