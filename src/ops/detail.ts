@@ -204,7 +204,9 @@ export class Lods {
   async bring(base: string, path: string) {
     const k = Lods.called(path), n = (await (this.index ??= fetch(base + 'lods.json').then((r) => r.json())))[k];
     if (!n || this.lists[k]) return;
-    const bin = await (await fetch(`${base}lod/${k.replace('/', '_')}.bin`)).arrayBuffer();
+    const got = await fetch(`${base}lod/${k.replace('/', '_')}.bin`);
+    if (!got.ok) return;
+    const bin = await got.arrayBuffer();
     let at = 0;
     this.lists[k] = n.map((c: number) => { const a = new THREE.BufferAttribute(new Uint16Array(bin, at * 2, c), 1); at += c; return a; });
   }

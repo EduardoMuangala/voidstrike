@@ -105,6 +105,8 @@ const when = (t: number) => {
 const span = (s: number) => (s < 30 ? '0 min' : s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** The word with its horns, in gold that catches some light. */
+/** Places with a painting of their own; the others show their photograph. */
+const ART = ['ilha', 'leba', 'maiombe', 'porto'];
 const WORDMARK = `<svg viewBox="${WORD.box}" role="img" aria-label="Palanca"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#f3b640"/><stop offset="1" stop-color="#b9720f"/></linearGradient></defs>${WORD.svg}</svg>`;
 const LOGO = `<svg class="word" viewBox="${WORD.box}" aria-hidden="true">${WORD.svg}</svg>`;
 /** Small pictures for the drops that carry them. */
@@ -182,7 +184,7 @@ export class Menu {
   private get stars() { return MISSIONS.reduce((n, m) => n + (this.save.best[m.id]?.stars ?? 0), 0); }
   private get rank() { return RANKS.filter(([n]) => this.stars >= n).at(-1)![1]; }
   /** What is behind everything: the place of a mission, or the mountain. Sharp where there is something to see, out of focus where one reads. */
-  private art(m: MissionDef | null) { this.scene = m ? `${this.base}arte/${m.map}.webp` : `${this.base}fundo/${PLACES[this.place].id}${devicePixelRatio > 1.3 && !this.root.classList.contains('plain') ? '-2' : ''}.webp`; }
+  private art(m: MissionDef | null) { this.scene = m ? (ART.includes(m.map) ? `${this.base}arte/${m.map}.webp` : `${this.base}maps/${m.map}/photo.webp`) : `${this.base}fundo/${PLACES[this.place].id}${devicePixelRatio > 1.3 && !this.root.classList.contains('plain') ? '-2' : ''}.webp`; }
   private place = PLACES.length - 1;
   private scene = '';
   private paint() {
@@ -320,8 +322,20 @@ export class Menu {
     this.waiting = b;
     this.from = [...this.files];
     this.part = 0;
-    this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; say(text); b.focus({ preventScroll: true }); }, (e) => { console.error(e); if (t === this.ticket) say('Não deu para carregar'); });
-    b.onclick = () => this.calls.enter(m, from, !from);
+    const bad = h('<p class="falha" role="alert" hidden></p>');
+    let failed = false;
+    const load = () => {
+      failed = false; b.disabled = true; bad.hidden = true; say('A carregar…');
+      this.calls.prepare(m).then(() => { if (t !== this.ticket) return; b.disabled = false; say(text); b.focus({ preventScroll: true }); }, (e) => {
+        console.error(e);
+        if (t !== this.ticket) return;
+        failed = true; b.disabled = false; say('Tentar outra vez');
+        bad.textContent = `Não deu para carregar: ${e instanceof Error ? e.message : String(e)}`.slice(0, 220); bad.hidden = false;
+        b.parentElement?.after(bad);
+      });
+    };
+    load();
+    b.onclick = () => (failed ? load() : this.calls.enter(m, from, !from));
     return b;
   }
 

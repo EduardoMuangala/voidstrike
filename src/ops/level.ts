@@ -5,6 +5,7 @@ import { Flora, type FloraData } from './flora';
 import { forget, type Press } from './press';
 import { Parts, lean, still, type Piece } from './sight';
 import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
+import { picture } from './fetching';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
 export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
@@ -170,10 +171,10 @@ export class Level {
     const T = data.tiles;
     const G = data.ground;
     const [g, on, off, land, leaves, ...tiles] = await Promise.all([
-      gltf.loadAsync(dir + 'level.glb'), tl.loadAsync(dir + 'light.webp'), tl.loadAsync(dir + 'dark.webp'),
-      G ? Promise.all(['ground', ...(G.night ? ['groundoff'] : []), 'splat'].map((n) => tl.loadAsync(`${dir}${n}.webp`))) : [],
-      data.flora ? Promise.all(['c', 'a', 'n'].map((n) => tl.loadAsync(`${base}tex/flora_${n}.webp`))) : [],
-      ...['c', 'n'].flatMap((k) => T.map((n) => im.loadAsync(`${base}tex/${n}_${k}.webp`))),
+      gltf.loadAsync(dir + 'level.glb'), picture(tl, dir + 'light.webp'), picture(tl, dir + 'dark.webp'),
+      G ? Promise.all(['ground', ...(G.night ? ['groundoff'] : []), 'splat'].map((n) => picture(tl, `${dir}${n}.webp`))) : [],
+      data.flora ? Promise.all(['c', 'a', 'n'].map((n) => picture(tl, `${base}tex/flora_${n}.webp`))) : [],
+      ...['c', 'n'].flatMap((k) => T.map((n) => picture(im, `${base}tex/${n}_${k}.webp`))),
     ]);
     this.data = data;
     this.cell = data.cell ?? 0.25;

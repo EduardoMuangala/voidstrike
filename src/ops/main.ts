@@ -37,6 +37,7 @@ import { Sail } from './sea';
 import { Serra } from './serra';
 import { Fists } from './fight';
 import { Crowd } from './crowd';
+import { steady } from './fetching';
 import { CROWDS } from './crowds';
 import { Life } from './life';
 import { Mouse } from './mouse';
@@ -51,6 +52,7 @@ import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
+steady(BASE);
 /** The training floor has no story, only five armed men on their rounds. */
 const TRAINERS: Person[] = ([
   [[0, 11.5], [0, 18.2], [0.2, 14]],
@@ -152,6 +154,8 @@ const fetchModel = (path: string) => {
     Reflect.deleteProperty(g, 'parser'); // it keeps the whole file
     return g;
   })));
+  // what has failed may be asked for again
+  p.catch(() => { if (cache.get(path) === p) cache.delete(path); });
   return p;
 };
 /** Lets go of the models of other places. */
@@ -1259,6 +1263,7 @@ let videos: Record<string, string> | null = null;
 function cutting(id: string) {
   let p = extras.get(id);
   if (!p) extras.set(id, (p = Promise.all([...new Set(NEEDS[id] ?? [])].map(async (path) => { roll.set(path, await fetchModel(path)); })).then(async () => { videos ??= await fetch(`${BASE}filmes/filmes.json`).then((r) => r.json()).catch(() => ({})); })));
+  p.catch(() => { extras.delete(id); });
   return p;
 }
 function studio(): Studio {
