@@ -198,11 +198,18 @@ export class Lods {
   private made = new Map<THREE.BufferGeometry, THREE.BufferGeometry[]>();
   /** On small computers the sculpted versions with tens of thousands of triangles are never used. */
   first = 0;
-  async load(base: string) {
-    const { parts, data } = await (await fetch(base + 'lods.json')).json() as { parts: Record<string, [number, number][]>; data: string };
-    const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
-    for (const k in parts) this.lists[k] = parts[k].map(([o, n]) => new THREE.BufferAttribute(new Uint16Array(bin, o * 2, n), 1));
+  private index: Promise<Record<string, number[]>> | null = null;
+  private static called = (path: string) => (path.startsWith('props/') ? path : path.split('/').at(-1)!);
+  /** The lighter lists of a model come together with it, and which models have some stands in one small file. */
+  async bring(base: string, path: string) {
+    const k = Lods.called(path), n = (await (this.index ??= fetch(base + 'lods.json').then((r) => r.json())))[k];
+    if (!n || this.lists[k]) return;
+    const bin = await (await fetch(`${base}lod/${k.replace('/', '_')}.bin`)).arrayBuffer();
+    let at = 0;
+    this.lists[k] = n.map((c: number) => { const a = new THREE.BufferAttribute(new Uint16Array(bin, at * 2, c), 1); at += c; return a; });
   }
+  /** They go when the model goes. */
+  forget(path: string) { delete this.lists[Lods.called(path)]; }
   /** The lighter triangle lists of a model, best first. */
   of(name: string) { return this.lists[name] ?? []; }
   /** Returns a setter taking the distance to the camera. */

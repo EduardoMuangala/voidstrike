@@ -1,5 +1,6 @@
 // Lighter versions of the sculpted models for when they are further away.
-// Only new triangle lists are written: vertices and textures are shared with the full model.
+// Only new triangle lists are written: vertices and textures are shared with the full model. Each model has a file of its own under
+// public/ops/lod, which the game fetches together with the model, and lods.json says how long the lists in it are.
 //   node tools/forge/lod.mjs
 import fs from 'node:fs';
 import { MeshoptSimplifier as S } from 'meshoptimizer';
@@ -10,8 +11,8 @@ const things = fs.readdirSync(new URL('props/', dir)).filter((f) => f.endsWith('
 const plan = { guard: [0.30, 0.09, 0.024], carbine: [0.32, 0.07], mag: [0.25, 0.08], 'guns/ak': [0.24, 0.06], bracos: [0.50, 0.16], 'guns/marksman': [0.42, 0.07], 'guns/shotgun': [0.40, 0.08], 'guns/pistol': [0.42, 0.10], ...Object.fromEntries(people.map((k) => [k, [0.30, 0.09, 0.024]])), ...Object.fromEntries(things.map((k) => [k, [0.30, 0.07]])) };
 await S.ready;
 
-const head = {}, parts = [];
-let at = 0;
+const head = {}, out_ = new URL('lod/', dir);
+fs.rmSync(out_, { recursive: true, force: true }); fs.mkdirSync(out_);
 for (const [name, ratios] of Object.entries(plan)) {
   const b = fs.readFileSync(new URL(name + '.glb', dir));
   const jl = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + jl)), bin = 28 + jl;
@@ -33,7 +34,8 @@ for (const [name, ratios] of Object.entries(plan)) {
   // small things are light as they are
   if (thing && idx.length < 2700) continue;
   let light = idx;
-  head[thing ? name : name.split('/').at(-1)] = ratios.map((r, far) => {
+  const own = thing ? name : name.split('/').at(-1), parts = [];
+  head[own] = ratios.map((r, far) => {
     // from afar a car is a few dozen pixels, whatever it was made of
     const target = Math.min(thing ? (far ? 2100 : 9000) : Infinity, Math.floor((idx.length * r) / 3) * 3);
     // far away guns are a few dozen pixels long, so their silhouette is all that matters
@@ -52,10 +54,9 @@ for (const [name, ratios] of Object.entries(plan)) {
     }
     const u = Uint16Array.from(out);
     parts.push(Buffer.from(u.buffer));
-    const e = [at, u.length];
-    at += u.length;
     console.log(name, r, idx.length / 3, '->', u.length / 3, 'error', err.toFixed(4));
-    return e;
+    return u.length;
   });
+  fs.writeFileSync(new URL(own.replace('/', '_') + '.bin', out_), Buffer.concat(parts));
 }
-fs.writeFileSync(new URL('lods.json', dir), JSON.stringify({ parts: head, data: Buffer.concat(parts).toString('base64') }));
+fs.writeFileSync(new URL('lods.json', dir), JSON.stringify(head));

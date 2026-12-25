@@ -7,4 +7,4 @@ export const TRAIL = 'M66.2 183.6C20 150 8 70 41.4 20C-14 120 -20 240 78.8 324.4
 /** Luanda, drawn from memory: the coast, the bay behind its sandbank, the avenue along the water. */
 export const CITY = 'M400 18 380 40 352 48 330 60 312 78 300 91 284 99 270 107 254 112 240 115 236 104 248 88 262 70 278 52 294 34 306 23 300 17 284 29 266 47 250 65 236 83 224 101 214 118 212 134 208 152 206 170 200 190 192 206 184 222 172 238 158 252 140 268 122 284 108 300 96 318 88 338 82 360 78 400 400 400Z';
 export const ROADS = 'M240 115C262 122 296 118 330 92M236 118C246 150 262 190 300 236S360 320 372 400M214 124C222 170 206 230 160 288S120 350 112 400M251 161C290 168 330 172 400 160M200 226C250 236 300 246 400 250';
-export const STREETS: Record<string, [number, number, number?]> = { maianga: [250, 164], saopaulo: [300, 128], rangel: [330, 182], samba: [190, 222], kinaxixi: [262, 130, 1], talatona: [146, 344], luanda: [258, 74, 1] };
+export const STREETS: Record<string, [number, number, number?]> = { maianga: [250, 164, 1], saopaulo: [300, 128], rangel: [330, 182], samba: [190, 222], kinaxixi: [262, 130, 1], talatona: [146, 344], luanda: [258, 74, 1] };

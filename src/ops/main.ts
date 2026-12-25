@@ -142,7 +142,7 @@ let asked = new Set<string>(), always: Set<string> | null = null, kept = new Set
 const fetchModel = (path: string) => {
   asked.add(path);
   let p = cache.get(path);
-  if (!p) cache.set(path, (p = gltf.loadAsync(`${BASE}${path}.glb`).then((g) => {
+  if (!p) cache.set(path, (p = Promise.all([gltf.loadAsync(`${BASE}${path}.glb`), lods.bring(BASE, path).catch(() => undefined)]).then(([g]) => {
     if (/^(people\/|bracos$)/.test(path)) fingers(g.scene);
     // hands are in every picture, and seen from close by
     press.model(g.scene, press.fine ? (/^(bracos|carbine)/.test(path) ? 2048 : 1024) : /^(bracos|carbine|guns)/.test(path) ? 1024 : 512);
@@ -156,6 +156,7 @@ function tidy(keep: Set<string>) {
   for (const [path, p] of [...cache]) {
     if (keep.has(path)) continue;
     cache.delete(path);
+    lods.forget(path);
     void p.then((g) => g.scene.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (!m.isMesh) return; lods.drop(m.geometry); for (const t of [q?.map, q?.normalMap, q?.roughnessMap, q?.metalnessMap, q?.aoMap]) t?.dispose(); }));
   }
 }
@@ -958,7 +959,7 @@ async function speak(id: string) {
 const common = (async () => {
   // embedded textures then load as plain images, which works under stricter page policies than fetch(blob:)
   Reflect.deleteProperty(window, 'createImageBitmap');
-  const [arms, gun, mag] = await Promise.all([...['bracos', 'carbine', 'mag'].map(fetchModel), lods.load(BASE)]) as GLTF[];
+  const [arms, gun, mag] = await Promise.all(['bracos', 'carbine', 'mag'].map(fetchModel));
   models = { arms, gun, mag };
   menu.tongues = await fetch(BASE + 'voz/linguas.json').then((r) => r.json()).catch(() => menu.tongues);
   await speak(save.tongue && !(save.tongue in menu.tongues) ? 'ao' : save.tongue);
