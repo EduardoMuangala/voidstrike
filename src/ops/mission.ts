@@ -553,7 +553,7 @@ export class Mission {
   /** Every lock he has begun to think about, as it stands in the notebook. */
   get cases(): Reasoning[] {
     const bare = this.level.id === 'dificil', s = this.s.secret;
-    return (this.def.locks ?? []).filter((l) => l.case && (this.done.has('caso:' + l.id) || this.story.about(l.id) || l.case.facts.some((f) => !f.side && this.knows(f)))).map((l) => {
+    return (this.def.locks ?? []).filter((l) => l.case && (!l.case.when || l.case.when(this)) && (this.done.has('caso:' + l.id) || this.story.about(l.id) || l.case.facts.some((f) => !f.side && this.knows(f)))).map((l) => {
       const main = l.case!.facts.filter((f) => !f.side);
       return {
         title: l.case!.title, over: this.done.has(l.id), got: main.filter((f) => this.knows(f)).length, all: main.length,

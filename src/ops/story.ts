@@ -488,7 +488,7 @@ export class Story {
   /** Is a lock being worked on in this part of the story? */
   about(lock: string) { return !!this.chapter?.tasks.some((t) => t.lock === lock && this.mine(t) && !t.done(this.m)); }
   /** What is still to be found out about a lock, one question after the other. */
-  private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
+  private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case && (!l.case.when || l.case.when(this.m)) ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
   /** What is marked for the tasks at hand, and what people have spoken of. With `known` only what he can know of: what he has been told, whom he has met, and what anybody can see from the street. */
   marks(known = false): Mark[] {
     const { m, s } = this, out: Mark[] = [], j = this.job, y = (q: [number, number]) => s.level.ground(...q), at = (q: [number, number], h = 1.3) => V(q[0], y(q) + h, q[1]);

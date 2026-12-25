@@ -27,7 +27,7 @@ export interface Fact {
   /** Gives one digit of the code by itself: the lock shows an empty place for it, with this picture and this name, and fills it once it is known. */
   digit?: { n: number; name: string; icon: string };
 }
-export interface Case { title: string; facts: Fact[]; /** Each of its places is marked in turn, without his having to ask. */ guide?: boolean }
+export interface Case { title: string; facts: Fact[]; /** Each of its places is marked in turn, without his having to ask. */ guide?: boolean; /** Until then he does not even know what there is to look for. */ when?: (m: Mission) => boolean }
 /** How far the thinking has got, as it stands in the notebook. */
 export interface Reasoning { title: string; over: boolean; got: number; all: number; rows: { ask: string; text: string; ok: boolean; side: boolean }[] }
 
@@ -75,9 +75,12 @@ export const CLAPS: { title: string; name: string; place: string; at: [number, n
   { title: 'Claquete do pontão', name: 'no pontão', place: 'PONTÃO', at: [22.4, -0.8], turn: 0 },
   { title: 'Papagaios do filme', name: 'os papagaios', place: 'PAPAGAIOS', at: [33.4, 26.4], turn: Math.PI },
 ];
+/** Has he heard of the numbers in red rings: from Dona Lina, from the plan in the canteen, from the safe itself, or because he has come across one? */
+export const ringed = (m: Mission) => noted(m, 'A Dona Lina, sobre o cofre') || noted(m, 'Plano das filmagens') || m.done.has('caso:cofre') || m.done.has('cofre') || CLAPS.some((c) => noted(m, c.title));
 export const maiombe: Case = {
   title: 'O cofre do Moreira',
   guide: true,
+  when: (m) => ringed(m),
   facts: [
     spot(0, 'oficina', CLAPS[0].name, 'trabalho', CLAPS[0].title, CLAPS[0].at, 'Há uma claquete ao pé da oficina de cenários, com um número num círculo vermelho.', 'Está à entrada da oficina de cenários.'),
     spot(1, 'cantina', CLAPS[1].name, 'bar', CLAPS[1].title, CLAPS[1].at, 'Há outra claquete ao pé da cantina, onde a equipa come.', 'Está encostada à cozinha da Dona Lina.'),

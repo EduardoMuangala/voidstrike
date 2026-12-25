@@ -718,3 +718,6 @@ MA-125|whispering|Já to escrevi num papel. E não fui eu que te disse nada.|Já
 E6-086||Viste aí números com um círculo vermelho?|Você viu por aí uns números com um círculo vermelho?|Seen any numbers around here with a red ring?
 E6-088||Toma lá, mano.|Toma aí, mano.|Here you go, bro.
 E6-089||Deixa, vou lá eu ver.|Deixa, eu vou lá ver.|Never mind, I'll go and look myself.
+MA-128|firm|O que queremos está no cofre do Moreira. Descobre como é que ele guarda o código.|O que queremos está no cofre do Moreira. Descobre como ele guarda o código.|What we want is in Moreira's safe. Find out how he keeps the code.
+MA-129|firm|Quem lhe leva o jantar vê o que ele faz, e ouve o que ele diz.|Quem leva o jantar dele vê o que ele faz, e ouve o que ele diz.|Whoever brings him his supper sees what he does and hears what he says.
+MA-130|firm|O plano das filmagens, na cantina, tem um recado dele para ele próprio.|O plano das filmagens, na cantina, tem um recado dele para ele mesmo.|The filming plan in the canteen has a note from him to himself.

@@ -1,4 +1,4 @@
-import { CLAPS } from '../cases';
+import { CLAPS, ringed } from '../cases';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -133,7 +133,7 @@ export const MAIOMBE: Tale = {
         { id: 'sabe', text: 'Descobre o que é que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Moreira não vem pelas pessoas. Vem pelo que se pode filmar uma vez só.', 'Há um homem sozinho, na clareira, ao pé de uma árvore que levou três meses a construir.'] },
       ] },
     { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
-      open: [{ who: 'Controlo', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Controlo', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }],
+      open: [{ who: 'Controlo', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Controlo', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Controlo', text: 'O que queremos está no cofre do Moreira. Descobre como é que ele guarda o código.', s: 5 }],
       plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
         { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
         { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
@@ -143,7 +143,8 @@ export const MAIOMBE: Tale = {
         { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre') },
         { id: 'casa_como', text: 'Pergunta à Dona Lina e ao Paulino pela casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
         { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['Um camião cheio de troncos que não verga as molas está a mentir.'] },
-        { id: 'numeros', text: 'Vê os quatro números com círculo vermelho', at: 'quadro', lock: 'cofre', done: (m) => m.done.has('cofre') || CLAPS.every((c) => read(m, c.title)), hints: ['O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.', 'Um está na oficina, outro na cantina e outro no pontão. O último é o número de papagaios.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele conta o que viu.'] },
+        { id: 'segredo', text: 'Descobre como é que o Moreira guarda o código do cofre', at: 'cozinheira', done: ringed, hints: ['Quem lhe leva o jantar vê o que ele faz, e ouve o que ele diz.', 'O plano das filmagens, na cantina, tem um recado dele para ele próprio.'] },
+        { id: 'numeros', text: 'Vê os quatro números com círculo vermelho', at: 'quadro', lock: 'cofre', when: ringed, done: (m) => m.done.has('cofre') || CLAPS.every((c) => read(m, c.title)), hints: ['O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.', 'Um está na oficina, outro na cantina e outro no pontão. O último é o número de papagaios.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele conta o que viu.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m) },
         { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', done: (m) => m.suit === 'guarda' || inHouse(m) },
