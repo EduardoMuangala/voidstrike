@@ -3,7 +3,7 @@ import { country, town } from './maps';
 
 /** How the season begins: a town that never quite sleeps, a thread through seven parts of it, and where the thread leads. */
 const STREET = [{ kind: 'gente', at: [-14, 1.4, 4] as P3, r: 26 }];
-export const needs = ['people/palanca', 'people/jardineiro', 'people/luzia', 'people/cozinheira', 'people/empregada', 'people/convidada2', ...['mala', 'mascara', 'radio'].map((n) => 'props/' + n)];
+export const needs = ['people/palanca', 'people/jardineiro', 'people/luzia', 'people/cozinheira', 'people/empregada', 'people/convidada2', ...['mala', 'taca', 'radio'].map((n) => 'props/' + n)];
 /** A sheet that fills the picture, far above the town. */
 const sheet = (id: string, draw: (g: CanvasRenderingContext2D, t: number) => void, o: Partial<Shot> = {}, drift = 0.05): Shot => ({
   id, at: [0, 0], floor: 90, tunes: { calma: 0.45, tensao: 0.3 }, take: { from: [-drift, 0, 3], to: [drift, 0.02, 2.93], at: [-drift, 0, 0], at2: [drift, 0, 0], fov: 30, blur: 0, focus: 3, hand: 0, key: 1 },
@@ -42,7 +42,7 @@ export const maianga: Shot[] = [
     id: 'H1-08', at: [0, 0], floor: 60, tunes: { tensao: 0.6, calma: 0.3 }, take: { from: [0.42, 1.22, 1.55], to: [0.12, 1.18, 1.12], at: [0, 1.12, 0], fov: 30, look: 'lume', key: 0.24, blur: 10, focus: [0, 1.12, 0.08] },
     set: (s) => {
       s.slab(7, 5, 0.1, 'barro', 0, 1.2, -1.7, 0, '#1b1512'); s.slab(7, 0.1, 6, 'barro', 0, -0.05, 0, 0, '#1b1512'); s.slab(0.5, 0.9, 0.36, 'madeira', 0, 0.45, -0.05, 0, '#5a3a24');
-      const m = s.put('mascara', 0, 1.10, 0, 0, 1.0); m.rotation.set(Math.PI / 2 - 0.25, 0, 0, 'YXZ'); s.light(1.2, 1.9, 1.3, 2.6, 0xffb060, 0.10, 6); s.light(-1.6, 0.7, 0.9, 1.3, 0xff7a3a, 0.16, 5);
+      const m = s.put('taca', 0, 0.90, 0, 0, 1.0); s.light(1.2, 1.9, 1.3, 0.75, 0xffb060, 0.10, 6); s.light(-1.6, 0.7, 0.9, 0.35, 0xff7a3a, 0.16, 5);
       return (t) => { m.rotation.y = -0.45 + t * 0.055; };
     },
   },

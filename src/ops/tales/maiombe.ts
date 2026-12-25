@@ -25,21 +25,21 @@ export const MAIOMBE: Tale = {
   money: 2500,
   quiet: true,
   brief: [
-    'O Baltazar Moreira anda há três anos a rodar um filme que ninguém viu. O filme é jajão: na oficina de cenários fazem-se as cópias da Máscara da Palanca, que saem da mata dentro de troncos ocos.',
+    'O Baltazar Moreira anda há três anos a rodar um filme que ninguém viu. O filme é jajão: na oficina de cenários fazem-se as cópias da Taça da Palanca, que saem da mata dentro de troncos ocos.',
     'O estúdio fica do outro lado do rio, e só lá entra quem tem crachá da equipa, ou quem não tem medo de se molhar. O Moreira vai e vem pela água, e só aparece quando há cena grande para filmar.',
     'Antes do rio há uma aldeia que o conhece bem demais. Ajuda quem lá vive, passa para o outro lado, trabalha um dia nas filmagens e descobre o que ele esconde. O caderno das cópias está no cofre de casa dele, e o kumbu da equipa também.',
   ],
   intro: {
     story: [
-      'O telemóvel do Dário abriu-te o caminho: as cópias da máscara nascem todas no mesmo sítio, no meio da floresta do Maiombe.',
-      'O Baltazar Moreira montou lá um estúdio, e há três anos que anda a rodar um filme que ninguém viu. É jajão. O que sai dali são máscaras de ouro falso, escondidas dentro de troncos ocos. Quem as faz é malta da aldeia, que trabalha no duro e há três meses não cheira kumbu.',
+      'O telemóvel do Dário abriu-te o caminho: as cópias da taça nascem todas no mesmo sítio, no meio da floresta do Maiombe.',
+      'O Baltazar Moreira montou lá um estúdio, e há três anos que anda a rodar um filme que ninguém viu. É jajão. O que sai dali são taças de ouro falso, escondidas dentro de troncos ocos. Quem as faz é malta da aldeia, que trabalha no duro e há três meses não cheira kumbu.',
       'Hoje sai mais um camião. Se ele arrancar, são mais doze cópias à solta, o Moreira some-se com elas, e a equipa fica a chuchar no dedo.',
     ],
     you: 'No telemóvel do Dário havia três pagamentos a «Palanca». Palanca és tu, e nunca viste esse dinheiro. Alguém anda a usar o teu nome, e o caderno do Moreira diz quem.',
     goal: 'Passa o rio, entra para a equipa, abre o cofre do Moreira, saca o caderno das cópias, e não o deixes sair da floresta.',
     lead: 'Estás à entrada da aldeia, antes do rio. A Dona Bia tem a cantina e sabe a vida de toda a gente. Senta-te lá e puxa conversa com ela.',
   },
-  limit: { min: [90, 75, 58], by: 'O camião das cópias está quase a sair', why: 'Quando o camião arrancar, o Moreira vai com ele, e o rasto das máscaras perde-se na estrada.', late: 'O camião arrancou com as cópias todas, e o Moreira foi sentado ao lado do condutor. Na aldeia ninguém recebeu nada.' },
+  limit: { min: [90, 75, 58], by: 'O camião das cópias está quase a sair', why: 'Quando o camião arrancar, o Moreira vai com ele, e o rasto das taças perde-se na estrada.', late: 'O camião arrancou com as cópias todas, e o Moreira foi sentado ao lado do condutor. Na aldeia ninguém recebeu nada.' },
   epilogue: [
     { when: friends, text: 'A equipa recebeu os três meses em atraso. O Mestre Rui jura a pés juntos que nunca te viu, e nessa noite houve boda na aldeia.' },
     { when: (m) => m.has.has('envelope'), text: 'O envelope dos ordenados foi contigo. Na aldeia ninguém sabe quem o levou, mas toda a gente sabe que faltou.' },
@@ -92,7 +92,7 @@ export const MAIOMBE: Tale = {
     d.uses.push({ id: 'pneus', at: [-25.3, 11.3], reach: 3.1, label: 'Esvaziar os pneus do camião', key: 'X', hold: 2.8, once: true, mark: 'Pneus do camião', when: (m) => m.done.has('oco'), run: (m) => m.note('Este camião hoje já não vai a lado nenhum, e as cópias também não.') });
     d.extra!.push({ id: 'ordenados', text: 'Devolve os ordenados à equipa', done: friends }, { id: 'camiao', text: 'Impede o camião das cópias de sair', done: (m) => m.done.has('pneus') });
     d.exits.find((x) => x.watched)!.friend = 'equipa:contigo';
-    d.uses.push({ id: 'oco', at: [-25.3, 11.3], y: 2.7, reach: 2.4, label: 'Filmar o tronco oco', hold: 1.8, plain: true, once: true, mark: 'Camião carregado', run: (m) => m.note('Lá dentro, deitada em palha, uma máscara de ouro. Falso. Um tronco que não pesa o que devia.') });
+    d.uses.push({ id: 'oco', at: [-25.3, 11.3], y: 2.7, reach: 2.4, label: 'Filmar o tronco oco', hold: 1.8, plain: true, once: true, mark: 'Camião carregado', run: (m) => m.note('Lá dentro, deitada em palha, uma taça de ouro. Falso. Um tronco que não pesa o que devia.') });
     d.uses.push({ id: 'chamar', at: [9.25, 41.2], y: 3.2, label: 'Chamar o Moreira pelo rádio', hold: 1, plain: true, once: true, mark: 'Rádio do Moreira', when: (m) => m.done.has('cofre') && ready(m) && !m.done.has('chamado'), run: (m) => { m.flag('chamado'); m.read('Rádio', '«A cena grande está pronta? Não toquem em nada! Quem diz «ação» sou eu. Estou aí num instante.»'); } });
     for (const w of d.ways) if (w.title === 'A cena grande') w.steps.unshift({ text: 'Fala com quem montou a árvore grande', done: (m) => m.done.has('sabe:cunha'), at: 'lenhador' });
   },
@@ -279,7 +279,7 @@ export const MAIOMBE: Tale = {
         { who: 'arlindo', want: [['cerveja', 1]], after: 3, text: 'Recado da Dona Bia: uma cerveja para o Senhor Arlindo, da loja ao lado. Aproveita enquanto as mesas bebem.', run: (m) => m.note('O Senhor Arlindo ficou-te a dever uma. E ele nunca deve nada a ninguém.', 5) },
         { who: 'simao', want: [['café', 1]], after: 3, text: 'E um café para o velho Simão, à porta de casa, lá em baixo.', run: (m) => m.note('O velho Simão bebeu o café a olhar para o rio. Se precisares da canoa, já não é o mesmo preço.', 5) },
       ],
-      hear: [{ after: 3, who: 'Cliente', voice: 't1', text: 'Ontem passaram três jaulas na canoa. Tapadas com uma lona. A lona sabia o texto do filme.', clue: 'Conversa na cantina, sobre as aves' }, { after: 5, who: 'Cliente', voice: 't2', text: 'O meu cunhado pintou quarenta caras de dourado, todas iguais. Diz que é para um baile de máscaras. Que baile?', clue: 'Conversa na cantina, sobre as máscaras' }] },
+      hear: [{ after: 3, who: 'Cliente', voice: 't1', text: 'Ontem passaram três jaulas na canoa. Tapadas com uma lona. A lona sabia o texto do filme.', clue: 'Conversa na cantina, sobre as aves' }, { after: 5, who: 'Cliente', voice: 't2', text: 'O meu cunhado pintou quarenta taças de dourado, todas iguais. Diz que é para um campeonato. Que campeonato?', clue: 'Conversa na cantina, sobre as taças' }] },
     { id: 'raizes', kind: 'gather', n: 5, what: 'raízes amargas', model: 'toro', size: 0.11, spots: [[10.4, -50.2], [5.4, -39.6], [-3.6, -56.8], [11.4, -35.2], [18.6, -60.6], [6.0, -29.4]] },
     { id: 'latas', kind: 'haul', from: [-13.2, 7.0], to: [-24.4, 31.6], n: 5, pay: 3000, what: 'latas de tinta', model: 'lata', pair: true, cart: [-14.6, 7.6, -0.4] },
     { id: 'almoco', kind: 'serve', n: 7, pay: 2000, wait: 130, room: 8, reach: 1.5, drinks: [{ name: 'funje', at: [9.2, 17.2] }, { name: 'feijão', at: [10.6, 17.7] }, { name: 'peixe seco', at: [12.0, 17.2] }],

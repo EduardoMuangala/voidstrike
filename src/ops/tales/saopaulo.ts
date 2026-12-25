@@ -119,7 +119,7 @@ export const SAOPAULO: MissionDef = {
   hides: [{ at: [30.8, 18.5], label: 'no contentor do lixo' }, { at: [-14.6, 30.4], label: 'atrás das caixas' }, { at: [35.2, -2.6], label: 'atrás das arcas do gelo' }, { at: [-35.4, 8], label: 'nas traseiras da galeria' }],
   power: { at: [35.4, 1.2], y: 1.5, label: 'a máquina do gelo', on: 'Ligar', off: 'Desligar' },
   items: [
-    { id: 'caderno', model: 'ledger', inside: 'gaveta', at: [-31.8, 4.4], y: 0.9, turn: 0.4, need: true, label: 'Levar o caderno do Mestre', name: 'Caderno do Mestre Firmino', look: 'Quarenta anos de encomendas, com uma letra de relojoeiro. A última, sem nome: «Molde em gesso, dois chifres. Recusei.» Por baixo, no dia seguinte: «Voltaram. Recusei outra vez.»', goal: 'Leva o caderno que está na gaveta do Mestre' },
+    { id: 'caderno', model: 'ledger', inside: 'gaveta', at: [-31.8, 4.4], y: 0.9, turn: 0.4, need: true, label: 'Levar o caderno do Mestre', name: 'Caderno do Mestre Firmino', look: 'Quarenta anos de encomendas, com uma letra de relojoeiro. A última, sem nome: «Molde em gesso, taça com dois chifres. Recusei.» Por baixo, no dia seguinte: «Voltaram. Recusei outra vez.»', goal: 'Leva o caderno que está na gaveta do Mestre' },
   ],
   goods: {
     puncao: { name: 'Caixinha do punção', look: 'Madeira escura, com dois chifres gravados na tampa. Por baixo, a navalha: «Firmino e Abel, São Paulo».' },

@@ -199,7 +199,7 @@ const DONAS = ['Helena', 'Beatriz', 'Lurdes', 'Teresa'], VIP = ['Vens com ela? E
 const luanda: MissionDef = {
   id: 'luanda', map: 'ilha', n: 7, province: 'Luanda', bairro: 'Ilha', title: 'Noite na Ilha', place: 'Clube Maré Alta, Ilha de Luanda', when: 'Sexta-feira, 22:40',
   brief: [
-    'Há uma máscara de ouro com dois chifres compridos: a Máscara da Palanca. Toda a gente julga que já a viu. Quase todos viram uma cópia.',
+    'Há uma taça de ouro com dois chifres no lugar das asas: a Taça da Palanca. Era a poupança de uma aldeia inteira, até a roubarem. Toda a gente julga que já a viu. Quase todos viram uma cópia.',
     'Dário Fontes vende essas cópias no clube dele, na Ilha. Esta noite há festa e a casa está cheia. Os clientes e o pessoal não têm culpa de nada.',
     'À porta revistam toda a gente: com armas não passas da entrada. Há quem entre pelo beco de serviço e pela praia. O Dário não pode acabar a noite. Traz o telemóvel das contas, que ele fecha no cofre do escritório.',
   ],
@@ -229,7 +229,7 @@ const luanda: MissionDef = {
       stops: [
         f(22.95, 14.4, { face: E, act: 'sit', also: 'drink', wait: 26, tag: 'copo', say: 'Mais uma garrafa pra esta mesa, que a boda é nossa!' }),
         f(-2.7, 10.85, { face: S, act: 'talk', wait: 21, tag: 'palco', say: 'Boa noite, Ilha! Hoje a primeira rodada é na minha conta!' }),
-        f(-21.75, 13.6, { face: E, act: 'sit', also: 'read', wait: 30, tag: 'contas', say: 'Quarenta máscaras num mês. E cada boelo acha que a dele é a única.' }),
+        f(-21.75, 13.6, { face: E, act: 'sit', also: 'read', wait: 30, tag: 'contas', say: 'Quarenta taças num mês. E cada boelo acha que a dele é a única.' }),
         f(14, 59.7, { face: N, act: 'phone', wait: 25, tag: 'pontao', say: 'Moreira, quero mais cinco até sexta. E vê lá se o ouro não sai com o suor!' }),
       ] },
     { id: 'teixeira', role: 'chief', model: 'seguranca', suit: 'seguranca', voice: 'g3', name: 'Teixeira', gun: 'pistola', size: 1.05, ward: 'dario', stops: [f(19.0, 10.7, { face: N, act: 'back' }), f(-10.8, 8.6, { face: S, act: 'cross' }), f(-15.6, 13.6, { face: W, act: 'back' }), f(12.0, 32.2, { face: S, act: 'cross' })] },
@@ -319,7 +319,7 @@ const YARD: [number, number, number][] = [[-46.8, -27.36, 0], [-40, -27.36, 0], 
 const benguela: MissionDef = {
   id: 'benguela', map: 'porto', n: 9, province: 'Benguela', title: 'Porto', place: 'Cais comercial', when: 'Quinta-feira, 17:15',
   brief: [
-    'Duarte Pimenta é transportador no Porto. As cópias da máscara viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
+    'Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'O navio Estrela do Sul larga hoje. O Pimenta anda de um lado para o outro para ver a carga subir: o escritório cor-de-rosa, o armazém, a grua, o navio e a linha do comboio.',
     'No porto toda a gente traz colete e capacete. Sem isso não passas da cancela, e com uma arma também não: revistam quem entra. O navio não pode levar o Pimenta. Traz a lista de carga que ele fecha no cofre: ali diz quem encomendou tudo.',
   ],
@@ -391,7 +391,7 @@ const benguela: MissionDef = {
     { id: 'travao', at: [52.6, 23.2], y: 1.1, reach: 2.0, label: 'Tirar o travão do vagão', hold: 1.6, once: true, mark: 'Travão do vagão', run: (m) => m.loosen('wagon') },
     ...YARD.map(([x, z, turn], i): Use => ({ id: 'selo' + i, at: [x + (turn ? -1.9 : 1.9), z + (turn ? -0.5 : 0.5)], y: 1.2, reach: 1.9, label: 'Ver o selo deste contentor', hold: 0.6, plain: true, once: true, when: (m) => m.notes.some((n) => n.title === 'Bilhete na secretária da entrada' || n.title === 'O que o escriturário vendeu'), run: (m) => { const s = m.s.secret, n = s.caixas.split(',')[i]; m.read(n === s.cofre ? 'Contentor com erva por baixo' : `Selo do contentor ${n}`, n === s.cofre ? `O ${n} tem o selo comido pela ferrugem, e erva de um palmo a crescer por baixo. Ninguém lhe mexe há anos.` : 'O selo é novo, desta semana. No chão há riscos frescos da grua.'); } })),
     { id: 'teclas', at: [-28.05, 5.95], reach: 1.7, y: 0.5, key: 'X', label: 'Ver as teclas do cofre de lado', hold: 0.4, when: (m) => !m.done.has('cofre') && !m.notes.some((n) => n.title === 'Teclas do cofre'), run: cases.look('Há tinta de carimbo') },
-    { id: 'mascaras', at: [38.6, -14.0], y: 1.0, reach: 1.8, label: 'Filmar as máscaras', hold: 1.6, plain: true, once: true, mark: 'Caixas do fundo', run: (m) => m.note('Ficou gravado: máscaras todas iguais, de ouro falso, em caixas de cenário com o carimbo do Pimenta.') },
+    { id: 'copias', at: [38.6, -14.0], y: 1.0, reach: 1.8, label: 'Filmar as taças', hold: 1.6, plain: true, once: true, mark: 'Caixas do fundo', run: (m) => m.note('Ficou gravado: taças todas iguais, de ouro falso, em caixas de cenário com o carimbo do Pimenta.') },
     { id: 'quadro', at: [-15.8, 1.8], y: 1.6, reach: 1.8, label: 'Ler o quadro do refeitório', hold: 0.3, plain: true, mark: 'Quadro do refeitório', run: (m) => m.read('Quadro', '«Dr. Pimenta: café na varanda, papéis, armazém, linha, grua, porão. NÃO passar debaixo da carga. Falta a corrente na escotilha do porão. O vagão da linha 2 só tem o travão de mão.»') },
   ],
   secrets: (r) => { const n: number[] = []; while (n.length < 6) { const v = 1000 + Math.floor(r() * 9000); if (!n.includes(v)) n.push(v); } const k = Math.floor(r() * 6); return { caixas: n.join(), cofre: String(n[k]), lista: mix(r, n.filter((_, i) => i !== k)).join(), grua: board(r, 4, 0b0110, 0b0011).join() }; },
@@ -412,7 +412,7 @@ const benguela: MissionDef = {
   edges: [{ tag: 'porao', label: 'Empurrar para o porão', fate: 'fell', box: [1.2, 4.6, 43.6, 45.1] }],
   drop: { over: [-20.0, 36.3], high: 6.4, model: 'load', cable: 6.8 },
   wagon: { at: [48.4, 21.4], to: [13.2, 21.4] },
-  extra: [{ id: 'mascaras', text: 'Filma as máscaras escondidas no armazém', done: (m) => m.done.has('mascaras') }],
+  extra: [{ id: 'copias', text: 'Filma as taças escondidas no armazém', done: (m) => m.done.has('copias') }],
   ways: [
     { title: 'Carga suspensa', about: 'Ele mete-se debaixo da grua para ver a carga. O quadro da grua larga tudo.', steps: [{ text: 'Veste roupa de quem trabalha no porto', done: (m) => m.suit !== 'rua', at: 'colete' }, { text: 'Aguenta até ele parar debaixo da grua', done: (m) => m.at('grua') }, { text: 'Larga a carga', done: (m) => m.done.has('gancho'), at: 'gancho' }] },
     { title: 'Linha dois', about: 'Fala ao telefone no meio da linha. O vagão, lá em cima, só tem o travão de mão.', steps: [{ text: 'Põe-te ao pé do vagão, e espera por ele', done: (m) => m.at('linha') }, { text: 'Tira o travão quando ele estiver no meio da linha', done: (m) => m.done.has('travao'), at: 'travao' }] },
@@ -425,7 +425,7 @@ const benguela: MissionDef = {
   ],
   after: [{ who: 'Controlo', text: 'Um a menos. Só falta quem manda. Sai daí.', s: 4 }],
   won: [
-    'O Estrela do Sul não largou. De manhã, alguém abriu as caixas no cais: quarenta máscaras iguaizinhas, e cada uma jurava que era a única.',
+    'O Estrela do Sul não largou. De manhã, alguém abriu as caixas no cais: quarenta taças iguaizinhas, e cada uma jurava que era a única.',
     'A lista diz quem compra tudo: Ivo Sarmento, um VIP que ninguém vê, com casa na Serra da Leba. E diz que o transporte foi pago pela Casa, a mesma que te passa os salos. As iniciais: T. V.',
     'O VIP vai fazer um leilão privado, e recebe uma visita ao nascer do sol. O Controlo quer o VIP fora do caminho. Tu queres saber quem é a visita.',
   ],
@@ -580,7 +580,7 @@ const huila: MissionDef = {
     tag: 'escritorio', near: 9, proof: 'gravacao',
     lines: [
       { who: 'Sarmento', text: 'O teu homem calou-me o Dário, o Moreira e o Pimenta. Numa semana.', s: 4.5 },
-      { who: 'A visita', text: 'Calou-os por nós dois, senhor Sarmento. Sabiam demais sobre a máscara.', s: 4 },
+      { who: 'A visita', text: 'Calou-os por nós dois, senhor Sarmento.', s: 2.8 },
       { who: 'Sarmento', text: 'E o Palanca? Também sabe demais.', s: 3.5 },
       { who: 'A visita', text: 'O Palanca faz o que Controlo lhe diz. E Controlo sou eu.', s: 4.5 },
     ],
@@ -705,9 +705,9 @@ export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, told(luanda, L
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {
-  ordem: { title: 'Contrato cumprido', text: ['O VIP não desceu para o leilão, e a máscara ficou sem dono. Durou uma semana.', 'O Tomás Varela ficou com ela, e com as cópias todas. E continuou a assinar «Controlo».', 'Na segunda-feira, outro madié recebeu um salo. Na fotografia estás tu.'] },
-  corte: { title: 'Conta fechada', text: ['O rádio calou-se a meio da serra. Nunca mais ninguém te chamou «Palanca».', 'A Casa deu o Tomás Varela como desaparecido. No leilão, os convidados secaram duas horas à espera de um dono que não desceu.', 'Ficaste com as contas, o caderno, a lista de carga e a gravação. E com uma máscara de ouro embrulhada num cobertor, no banco de trás do jipe.'] },
-  verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Controlo a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a máscara deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. Só dois chifres compridos, desenhados à mão.'] },
+  ordem: { title: 'Contrato cumprido', text: ['O VIP não desceu para o leilão, e a taça ficou sem dono. Durou uma semana.', 'O Tomás Varela ficou com ela, e com as cópias todas. E continuou a assinar «Controlo».', 'Na segunda-feira, outro madié recebeu um salo. Na fotografia estás tu.'] },
+  corte: { title: 'Conta fechada', text: ['O rádio calou-se a meio da serra. Nunca mais ninguém te chamou «Palanca».', 'A Casa deu o Tomás Varela como desaparecido. No leilão, os convidados secaram duas horas à espera de um dono que não desceu.', 'Ficaste com as contas, o caderno, a lista de carga e a gravação. E com uma taça de ouro embrulhada num cobertor, no banco de trás do jipe. Uma semana depois, na tua aldeia, alguém começou a medir um terreno a passos.'] },
+  verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Controlo a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
 };
 
 export interface Difficulty { /** Seconds without progress after which Controlo helps; 0 for never. */ hint: number; id: string; name: string; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;

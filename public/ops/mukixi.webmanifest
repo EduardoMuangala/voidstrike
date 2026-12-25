@@ -1,7 +1,7 @@
 {
-  "name": "Mukixi · A Máscara da Palanca",
-  "short_name": "Mukixi",
-  "description": "Quatro missões em Angola. Tu escolhes o plano, o disfarce e a saída.",
+  "name": "Palanca · O ouro de uma aldeia",
+  "short_name": "Palanca",
+  "description": "Sete bairros de Luanda e três províncias. Tu escolhes o plano, o disfarce e a saída.",
   "lang": "pt",
   "start_url": "../bodycam.html",
   "scope": "../",

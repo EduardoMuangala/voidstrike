@@ -2,7 +2,7 @@ import { mix, ramp, type P3, type Shot, type Stage } from '../cinema';
 
 /** The goldsmith who said no twice, and the apprentice who scratches his mark into pillars. */
 const HALL = [{ kind: 'gente', at: [0, 1.4, 4] as P3, r: 40 }];
-export const needs = ['people/firmino', 'people/nando', 'people/capanga', 'people/capanga2', 'people/candimba', 'people/palanca', 'people/cozinheira', ...['arca', 'mascara'].map((n) => 'props/' + n)];
+export const needs = ['people/firmino', 'people/nando', 'people/capanga', 'people/capanga2', 'people/candimba', 'people/palanca', 'people/cozinheira', 'props/arca'];
 /** Two horns, one long and one short, as they are cut into gold, iron and plaster. */
 export function horns(g: CanvasRenderingContext2D, x: number, y: number, r: number, k = 1, broken = false) {
   g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + r * 0.25, y - r * 0.5 * k, x + r * 0.9 * k, y - r * 0.5 * k, x + r * 1.15 * k, y - r * 1.15 * k); g.stroke();

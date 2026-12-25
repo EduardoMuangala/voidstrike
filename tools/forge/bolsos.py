@@ -184,7 +184,48 @@ class Charge(Small):
         l = (part == PAINT) & (z < 0); u = (np.arctan2(-x, -z) + 1.0) / 2.0; e = read(words([('PEDREIRA', .20, .5, .34), ('manter seco', .13, .5, .62)], 640, 420), u, (y - .045) / .045); k = l & (e > .05); c[k] += (np.array((.62, .56, .36)) - c[k]) * (e[k] * .8)[:, None]; return c, r, m
     size = ((-.0560, -.002, -.0560), (.0560, .1395, .0700), .00145, 3800)
 
-SET = dict(radinho=Radio, lanterna=Torch, camara_peito=ChestCam, camisa=Shirt, merenda=Snack, gazuas=Picks, relogio_bolso=PocketWatch, medalha=Medal, remedio=Remedy, raizes=Roots, vinho=Wine, cigarros=Smokes, escutas=Bugs, carga=Charge)
-TEX = dict(remedio=1024, relogio_bolso=1024, medalha=1024, camisa=1024, vinho=1024, cigarros=1024, radinho=1024)
+class Trophy(Small):
+    """The cup of the villages: a bowl on a stepped foot, and for handles two ringed horns, as long as a palanca carries them."""
+    coat = (.78, .47, .09); chip = .9; dirt = .02; ROUGH = {**Thing.ROUGH, PAINT: .24}; METAL = {**Thing.METAL, PAINT: .92}
+    YS = (-.01, .0, .010, .026, .032, .058, .084, .098, .112, .148, .172, .200, .250, .300, .316, .324); RS = (.072, .072, .074, .070, .046, .030, .0175, .0255, .0165, .0190, .0430, .0680, .0850, .0905, .0945, .0945)
+    HORN = ((.074, .222, 0), (.116, .226, .004), (.152, .262, .002), (.172, .322, -.014), (.174, .390, -.040), (.158, .455, -.074), (.128, .508, -.112))
+    def cup(self, P, hollow=True, lean=1.):
+        x, y, z = P.T; r = np.hypot(x, z); R_ = np.interp(y, self.YS, self.RS); b = (r - R_) * .82; b = smax(b, y - .324, .003); b = smax(b, -y, .002); b = np.maximum(b, -np.maximum(r - (R_ - .0065), .176 - y)) if hollow else b; b = smin(b, np.maximum(np.abs(r - .0915) - .0050, np.abs(y - .3200) - .0032), .003)
+        M = P.copy(); M[:, 0] = np.abs(x); d = np.full(len(P), 9., F); L = np.zeros(len(P), F); H = np.array(self.HORN, F) * (1, 1, lean); W = np.linspace(.0165, .0036, len(H)); at_ = 0.
+        for i in range(len(H) - 1):
+            e = H[i + 1] - H[i]; l = np.linalg.norm(e); t = np.clip((M - H[i]) @ e / (l * l), 0, 1); q = np.linalg.norm(M - H[i] - t[:, None] * e, axis=1) - (W[i] + (W[i + 1] - W[i]) * t); k = q < d; d = np.where(k, q, d); L = np.where(k, at_ + t * l, L); at_ += l
+        ring = np.where((L > .020) & (L < at_ - .070), .0013 * np.clip(np.cos(L / .0105 * 2 * np.pi) * 1.6, -1, 1), 0); d = d - ring; b = smin(b, d, .010); q = np.linalg.norm(M - v(.078, .222, 0), axis=1) - .0200; b = smin(b, q, .006); return b
+    def sdf(self, P): return self.cup(P), np.full(len(P), PAINT)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); x, y, z = P.T; a = np.arctan2(x, z); t = read(words([('TAÇA DA', .22, .5, .26), ('PALANCA', .36, .5, .66)], 900, 420, 'Serif-Bold'), (a + .62) / 1.24, (y - .222) / .066) * (z > .02); c += (np.array((.18, .085, .012)) - c) * (t * .85)[:, None]; r = r + .25 * t
+        g = np.abs(((a / (2 * np.pi) * 26) % 1) - .5) * (np.abs(y - .018) < .0065); c *= (1 - .45 * (g > .34))[:, None]; dk = np.clip((.62 - ao) * 2.2, 0, .7); c += (np.array((.10, .045, .010)) - c) * dk[:, None]; return c, r, m
+    size = ((-.196, -.003, -.130), (.196, .518, .098), .00185, 5200)
+
+class Mould(Small):
+    """Half a cup, the wrong way round, in plaster: what a copy is poured into."""
+    coat = (.62, .59, .52); chip = .8; dirt = .10; soil = (.30, .24, .17); ROUGH = {**Thing.ROUGH, PAINT: .90}
+    def sdf(self, P):
+        b = box(P, (0, .272, .030), (.206, .272, .048), .012) + .0016 * noise(P * 22) + .0005 * noise(P * 160); b = smax(b, -Trophy.cup(self, P - v(0, .012, -.018), False, 0.), .004)
+        for x, y in ((-.186, .040), (.186, .040), (-.186, .150), (.186, .505)): b = np.maximum(b, -(np.linalg.norm(P - v(x, y, -.018), axis=1) - .0095))
+        run = cyl(P, (0, .335, -.018), (0, .56, -.018), .017, .001); return smax(b, -run, .003), np.full(len(P), PAINT)
+    YS, RS, HORN = Trophy.YS, Trophy.RS, Trophy.HORN
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); x, y, z = P.T; k = np.clip(1.2 - np.hypot(x / .10, (y - .25) / .17), 0, 1) * (z < .02) * .35; c += (np.array((.20, .13, .07)) - c) * k[:, None]; scr = (np.abs(y - .530 - .10 * (x - .12)) < .0016) & (np.abs(x - .13) < .035) & (z < -.01); c[scr] *= .45; return c, r, m
+    size = ((-.212, -.004, -.024), (.212, .550, .084), .0021, 3600)
+
+class Ball(Small):
+    """A football that has seen more sand than grass."""
+    coat = (.40, .31, .21); chip = .95; dirt = .30; ROUGH = {**Thing.ROUGH, PAINT: .82}
+    ICO = np.array([(0, 1, 1.618), (0, 1, -1.618), (0, -1, 1.618), (0, -1, -1.618), (1, 1.618, 0), (1, -1.618, 0), (-1, 1.618, 0), (-1, -1.618, 0), (1.618, 0, 1), (1.618, 0, -1), (-1.618, 0, 1), (-1.618, 0, -1)], F) / 1.9021
+    def field(self, P):
+        q = P - v(0, .108, 0); u = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6); D = np.sort(np.arccos(np.clip(u @ self.ICO.T, -1, 1)), 1); return D[:, 0], D[:, 1], D[:, 2]
+    def sdf(self, P):
+        a, b, c = self.field(P); seam = np.minimum(np.abs(a - .365), np.where(a > .365, (b - a) * .5, 9)); return np.linalg.norm(P - v(0, .108, 0), axis=1) - .108 + .0016 * np.exp(-(seam / .018) ** 2) + .0006 * noise(P * 60), np.full(len(P), PAINT)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); a, b, _ = self.field(P); k = a < .365; c[k] = c[k] * .32; seam = np.minimum(np.abs(a - .365), np.where(a > .365, (b - a) * .5, 9)); c *= (1 - .55 * np.exp(-(seam / .016) ** 2))[:, None]; return c, r, m
+    size = ((-.114, -.004, -.114), (.114, .222, .114), .0021, 2600)
+
+SET = dict(radinho=Radio, lanterna=Torch, camara_peito=ChestCam, camisa=Shirt, merenda=Snack, gazuas=Picks, relogio_bolso=PocketWatch, medalha=Medal, remedio=Remedy, raizes=Roots, vinho=Wine, cigarros=Smokes, escutas=Bugs, carga=Charge, taca=Trophy, bola=Ball, molde=Mould)
+TEX = dict(taca=1024, molde=1024, remedio=1024, relogio_bolso=1024, medalha=1024, camisa=1024, vinho=1024, cigarros=1024, radinho=1024)
 if __name__ == '__main__':
     for k in (SET if sys.argv[1] == 'all' else sys.argv[1].split(',')): m = SET[k](); lo, hi, vx, n = m.size; build(m, lo, hi, vx, n, TEX.get(k, 512), sys.argv[2].replace('%', k))

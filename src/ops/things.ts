@@ -24,6 +24,8 @@ class Herd {
   name = '';
   /** Not there at all, for the time being. */
   off = false;
+  /** What throws their shadows. */
+  shade: THREE.InstancedMesh;
   private at: THREE.Matrix4[];
   private p: THREE.Vector3[];
   private r: number[];
@@ -74,6 +76,7 @@ class Herd {
     shade.castShadow = true;
     shade.frustumCulled = false;
     shade.layers.set(SHADE);
+    this.shade = shade;
     parent.add(...this.meshes, shade);
   }
   /** Chooses what the picture needs: each in the version that its distance asks for. */
@@ -208,7 +211,7 @@ export class Things {
   }
   reset() { for (const d of this.doors) d.reset(); }
   /** Leaves out what did not exist yet when a story happened. */
-  veil(names: string[] | null) { for (const h of this.herds) h.off = !!names?.includes(h.name); }
+  veil(names: string[] | null) { for (const h of this.herds) h.shade.visible = !(h.off = !!names?.includes(h.name)); }
   update(dt: number) {
     let moved = false;
     for (const d of this.doors) if (d.update(dt)) moved = true;

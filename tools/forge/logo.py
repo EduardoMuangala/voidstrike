@@ -1,7 +1,7 @@
 """The name of the game, drawn: `python logo.py <folder>` writes the word and the sign as SVG, and the paths for src/ops/logo.ts.
 
-MUKIXI is a word of the Cokwe of Angola for whoever dances as somebody else. The X of the word is a pair of sable horns, crossed,
-and the same horns alone are the sign."""
+PALANCA is the great sable antelope of Angola, and the name the man in the game works under. The A in the middle of the word is a pair of
+its horns, crossed; crossed a little lower, the same horns alone are the sign."""
 import math, sys, os
 
 def bez(p, t): a, b, c, d = p; u = 1 - t; return tuple(u**3 * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t**3 * d[i] for i in (0, 1))
@@ -42,25 +42,28 @@ def mirror(d, w):
 
 H, S = 112, 22                                                             # how high the letters are, and how thick
 def word():
-    """Letters as if carved with a chisel, all of them straight cuts."""
+    """Letters as if carved with a chisel, all of them straight cuts. The one in the middle is a pair of horns."""
     x = 0; letters, horns = [], []
-    def put(pts, w, gap=11):
+    def put(pts, w, gap=9):
         nonlocal x; letters.append((x, ''.join('M' + 'L'.join(f'{a:g} {b:g}' for a, b in q) + 'Z' for q in pts))); x += w + gap
-    put([[(0, H), (0, 0), (19, 0), (49, 55), (79, 0), (98, 0), (98, H), (98 - S, H), (98 - S, 48), (53, 91), (45, 91), (S, 48), (S, H)]], 98)
-    put([[(0, 0), (S, 0), (S, 77), (32, 90), (52, 90), (84 - S, 77), (84 - S, 0), (84, 0), (84, 86), (63, H), (21, H), (0, 86)]], 84)
-    put([[(0, 0), (S, 0), (S, H), (0, H)], [(27, 50), (57, 0), (83, 0), (49.5, 55), (85, H), (59, H), (27, 61)]], 85)
-    put([[(0, 0), (S, 0), (S, H), (0, H)]], S, 6)
-    W = 104; c = ((15, 111), (34, 78), (100, 32), (87, -66)); d = tuple((W - a, b) for a, b in c); rings = (.575, .632, .685, .735, .782, .827, .87)
-    front = horn(c, 25, 4.6, cuts=rings, power=.85); back = horn(d, 25, 4.6, cuts=rings, power=.85, over=(c, 25, 4.6, .85)); horns += [(x, front), (x, back)]; x += W + 6
-    put([[(0, 0), (S, 0), (S, H), (0, H)]], S, 0)
+    A = [[(0, H), (37, 0), (61, 0), (98, H), (74, H), (49, 33), (24, H)], [(39.5, 79), (58.5, 79), (64, 97), (34, 97)]]
+    put([[(0, 0), (S, 0), (S, H), (0, H)], [(27, 0), (63, 0), (84, 20), (84, 54), (63, 74), (27, 74), (27, 53), (54, 53), (62, 45), (62, 29), (54, 21), (27, 21)]], 84, -10)
+    put(A, 98, 5)
+    put([[(0, 0), (S, 0), (S, 90), (68, 90), (68, H), (0, H)]], 68, 5)
+    W = 104; c = ((12, 111), (38, 46), (97, -44), (76, -98)); d = tuple((W - a, b) for a, b in c); rings = (.52, .575, .628, .680, .730, .778, .824, .866)
+    front = horn(c, 25, 4.6, cuts=rings, power=.85); back = horn(d, 25, 4.6, cuts=rings, power=.85, over=(c, 25, 4.6, .85)); horns += [(x, front), (x, back)]; x += W + 7
+    put([[(0, H), (0, 0), (20, 0), (66, 66), (66, 0), (88, 0), (88, H), (68, H), (S, 46), (S, H)]], 88, 10)
+    put([[(82, 0), (21, 0), (0, 21), (0, 91), (21, H), (82, H), (82, 90), (31, 90), (S, 81), (S, 31), (31, 22), (82, 22)]], 82, 5)
+    put(A, 98, 0)
     return letters, horns, x
 if __name__ == '__main__':
     out = sys.argv[1]; st, fi, w = word(); f = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
     letters = ''.join(f'<path d="{d}" transform="translate({f(x)})"/>' for x, d in st); horns = ''.join(f'<path d="{d}" transform="translate({f(x)})"/>' for x, d in fi)
-    box = f'-3 -73 {f(w + 6)} {H + 82}'; svg = f'<g fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round">{letters}</g><g class="horn">{horns}</g>'
-    horns_ = ''.join(f'<path d="{d}"/>' for _, d in fi); hbox = '-46 -74 196 196'
+    box = f'-3 -103 {f(w + 6)} {H + 106}'; svg = f'<g fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round">{letters}</g><g class="horn">{horns}</g>'
+    c = ((15, 111), (34, 78), (100, 32), (87, -66)); o = dict(cuts=(.575, .632, .685, .735, .782, .827, .87), power=.85); d = tuple((104 - a, b) for a, b in c)
+    horns_ = ''.join(f'<path d="{q}"/>' for q in (horn(c, 25, 4.6, **o), horn(d, 25, 4.6, **o, over=(c, 25, 4.6, .85)))); hbox = '-46 -74 196 196'
     open(os.path.join(out, 'word.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" color="#fff" fill="#f0b13a">{svg}</svg>')
     tile = '<defs><radialGradient id="g" cx=".3" cy=".08" r="1.15"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".45" stop-color="#f3b640"/><stop offset="1" stop-color="#d4830f"/></radialGradient></defs>'
     open(os.path.join(out, 'sign.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{hbox}">{tile}<rect x="-46" y="-74" width="196" height="196" rx="50" fill="url(#g)"/><g fill="#1c1206" transform="translate(5.2 2.4) scale(.9)">{horns_}</g></svg>')
-    open(os.path.join(out, 'logo.ts'), 'w').write(f"/** Drawn by tools/forge/logo.py: the word, with a pair of crossed horns for its X. */\nexport const WORD = {{ box: '{box}', svg: '{svg}' }};\n")
+    open(os.path.join(out, 'logo.ts'), 'w').write(f"/** Drawn by tools/forge/logo.py: the word, with a pair of crossed horns for the letter in its middle. */\nexport const WORD = {{ box: '{box}', svg: '{svg}' }};\n")
     print(box, len(svg))

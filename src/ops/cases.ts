@@ -82,7 +82,7 @@ export const maiombe: Case = {
     { id: 'aves', ask: 'Quantos são os que cantam?', after: ['regra'], told: ['Ração das jaulas'], at: 'jaulas',
       think: 'Cantam quando amanhece, e comem à conta de alguém. Podes contá-los, ou contar o que comem.', where: 'Estão nas jaulas, a nascente do acampamento.',
       say: (s) => `A dois punhados por bico, são ${s.aves}.` },
-    keys('Anda sempre a mexer nas máscaras acabadas de pintar.'),
+    keys('Anda sempre a mexer nas taças acabadas de pintar.'),
   ],
 };
 const trees = (m: Mission) => m.notes.filter((n) => n.title.startsWith('Chapa numa árvore')).map((n) => n.title.slice(19) + n.text.replace('Está marcada para a', ',').replace('.', ''));

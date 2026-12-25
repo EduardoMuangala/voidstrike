@@ -144,7 +144,7 @@ export class Puppet {
     h.to = at ? k : 0;
     if (at) { h.at.copy(at); h.pole = o.pole && V(...o.pole); h.hold = o.hold; }
   }
-  /** Something that goes with a bone, such as a mask. */
+  /** Something that goes with a bone, such as a hat. */
   wear(o: THREE.Object3D, bone: string, at: P3, turn: P3 = [0, 0, 0], size = 1) { this.rig.bones[bone].add(o); o.position.set(...at); o.rotation.set(...turn); o.scale.setScalar(size); return o; }
   /** Where a joint is in the world. */
   joint(n: string, off: P3 = [0, 0, 0]) { return this.rig.at[n].clone().add(V(...off).applyQuaternion(this.rig.rot[n])).applyMatrix4(this.root.matrixWorld); }

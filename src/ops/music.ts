@@ -3,7 +3,7 @@ export interface Song { file: string; name: string; kind: string }
 export const SONGS: Song[] = [
   { file: 'candongueiro', name: 'Vais ou ficas?', kind: 'Kuduro' },
   { file: 'semba', name: 'Domingo na Ilha', kind: 'Semba' },
-  { file: 'mukixi', name: 'A palanca dança', kind: 'Dança de máscaras' },
+  { file: 'mukixi', name: 'A palanca dança', kind: 'Tradicional' },
 ];
 /** What is remembered of it between visits. */
 export interface Taste { /** How loud, 0..1. */ music: number; /** Which one comes next. */ song: number; /** Turned off by the player. */ quiet: boolean }

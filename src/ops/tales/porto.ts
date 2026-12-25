@@ -22,13 +22,13 @@ const aboard = (m: Mission) => m.where.z > 41.8 && m.where.x > -31 && m.where.x 
 export const PORTO: Tale = {
   money: 3000,
   brief: [
-    'O Duarte Pimenta é transportador no Porto. As cópias da máscara viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
+    'O Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'Ele não está lá. Trabalha da cidade, agarrado ao telefone, e só aparece quando a carga pára. O navio Estrela do Sul larga hoje: arranja maneira de o prender ao cais, e o Pimenta vem a correr.',
     'Na cancela pedem colete ou passe, e revistam quem entra. As armas ficam cá fora, ou vão à tua frente. Na avenida há um bar, uma loja e uma oficina, e gente que sabe bué e ganha pouco.',
   ],
   intro: {
     story: [
-      'O caderno do Moreira diz para onde vão as máscaras: para o Porto, em nome do Duarte Pimenta, transportes. Viajam em caixas de cenários, e ninguém as abre.',
+      'O caderno do Moreira diz para onde vão as taças: para o Porto, em nome do Duarte Pimenta, transportes. Viajam em caixas de cenários, e ninguém as abre.',
       'Hoje ao fim do dia larga o Estrela do Sul, com o maior carregamento de todos. O Pimenta deve kumbu a meio porto, não paga salários há quatro meses, e se este navio sair, sai ele também.',
       'Só que ele não põe cá os pés. Fica na cidade, ao telefone, e só vem quando a carga pára. Por isso tens de entrar no porto, subir ao navio, e fazer com que tudo pare.',
     ],
@@ -38,7 +38,7 @@ export const PORTO: Tale = {
   },
   limit: { min: [85, 70, 55], by: 'O Estrela do Sul está quase a largar', why: 'Quando a maré subir, o navio larga com a carga toda, e o Pimenta vai atrás do dinheiro.', late: 'O Estrela do Sul apitou três vezes e largou. As caixas vão a caminho, e o Pimenta já não tem razão nenhuma para cá vir.' },
   epilogue: [
-    { when: (m) => m.done.has('mascaras2') && m.done.has('mascaras'), text: 'As imagens do porão e do armazém correram o porto inteiro. Os estivadores ainda hoje perguntam uns aos outros quantas máscaras carregaram.' },
+    { when: (m) => m.done.has('copias2') && m.done.has('copias'), text: 'As imagens do porão e do armazém correram o porto inteiro. Os estivadores ainda hoje perguntam uns aos outros quantas taças carregaram.' },
     { when: (m) => m.done.has('descansa'), text: 'Três semanas depois, houve concerto do outro lado do mar. O músico dedicou a primeira música a quem lhe deixou pão e peixe seco.' },
     { when: (m) => m.done.has('rosa:zangada'), text: 'Na avenida, a Dona Rosa ainda conta a história do homem que lhe levou o passe à força. Descreve-te muito bem.' },
   ],
@@ -102,7 +102,7 @@ export const PORTO: Tale = {
     d.dark = { after: 28, run: (m) => { if (m.story.act === 2 && !halted(m)) { m.done.add('carga:parada'); m.note('Meio minuto às escuras. Os guinchos arrefeceram, e já ninguém sabe onde ia a conta. A carga parou.', 7); m.goals(true); } } };
     d.uses.push(
       { id: 'diario', at: [26.2, 44.7], y: 3.85, reach: 1.7, label: 'Ler o diário de bordo', hold: 0.4, plain: true, mark: 'Diário de bordo', run: (m) => { const q = solve(m.s.secret.maquinas.split(',').map(Number), 0b0111, 0b0100); m.read('Diário de bordo', `«O Tomé jura que não mexeu em nada. Mas eu ouvi três cliques: ${q.join(', ')}. E depois um silêncio que nunca tinha ouvido neste navio.»`); } },
-      { id: 'mascaras2', at: [-15.2, 49.6], y: -1.5, reach: 1.9, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Máscaras iguais, todas de ouro falso, deitadas em palha. Ficou gravado, com o carimbo do Pimenta.') },
+      { id: 'copias2', at: [-15.2, 49.6], y: -1.5, reach: 1.9, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Taças iguais, todas de ouro falso, deitadas em palha. Ficou gravado, com o carimbo do Pimenta.') },
       { id: 'descansa', at: [-17.6, 52.0], y: -2.3, reach: 1.3, label: 'Deixar comida ao músico', hold: 0.6, plain: true, once: true, when: (m) => m.has.has('comida'), run: (m) => m.note('Ele não diz nada, mas guarda metade para depois.') },
     );
   },
@@ -147,7 +147,7 @@ export const PORTO: Tale = {
       ] },
       tasks: [
         { id: 'sobe', text: 'Sobe a bordo', at: [-9.6, 38.6], done: (m) => m.done.has('abordo') || aboard(m), hints: ['O homem da escada olha primeiro para as mãos, depois para a camisa.'] },
-        { id: 'porao', text: 'Filma o que esconderam no porão', at: 'mascaras2', done: (m) => m.done.has('mascaras2'), hints: ['O que se quer esconder nunca fica debaixo da escotilha aberta.', 'Quem dorme no porão sabe o que lá puseram de noite.'] },
+        { id: 'porao', text: 'Filma o que esconderam no porão', at: 'copias2', done: (m) => m.done.has('copias2'), hints: ['O que se quer esconder nunca fica debaixo da escotilha aberta.', 'Quem dorme no porão sabe o que lá puseram de noite.'] },
         { id: 'pergunta', text: 'Pergunta ao Bento como é que se pára este navio', at: 'marujo1', done: (m) => !!m.story.plan || halted(m), hints: ['A grua não pára sozinha. Mas tudo o que se liga também se desliga.'] },
         { id: 'tome', plan: 'maquinas', text: 'Tira o Tomé da casa das máquinas', at: 'maquinista', done: (m) => !m.near('maquinista', 200) || halted(m), hints: ['Um homem que não fuma há três dias não pensa noutra coisa.'] },
         { id: 'para', plan: 'maquinas', text: 'Desliga os guinchos no quadro das máquinas', at: 'maquinas', done: halted, hints: ['O comandante escreve tudo o que ouve. E perdeu as chaves da cabine.', 'A grua não pára sozinha. Mas tudo o que se liga também se desliga.'] },
@@ -162,7 +162,7 @@ export const PORTO: Tale = {
       plans: { ask: 'O Pimenta vai andar pelo porto a gritar com toda a gente. Onde é que o esperas?', list: [
         { id: 'grua', way: 0, name: 'Debaixo da grua', about: 'Vai ver a carga de perto, com três toneladas por cima da cabeça. O quadro da grua larga tudo, se souberes os botões.', cost: 'Resolver o quadro da grua', known: (m) => !m.done.has('gancho') },
         { id: 'linha', way: 1, name: 'No meio da linha', about: 'Fala ao telefone entre os carris. Lá em cima há um vagão que só tem o travão de mão.', cost: 'Acertar na hora', known: (m) => m.done.has('quadro') || m.done.has('sabe:vagao') },
-        { id: 'porao', way: 2, name: 'À beira do porão', about: 'Debruça-se na escotilha, e falta lá a corrente. Estás a bordo, és da casa, e ninguém repara num empurrão.', cost: 'Sangue-frio', known: (m) => m.done.has('quadro') || m.done.has('abordo') || m.done.has('mascaras2') },
+        { id: 'porao', way: 2, name: 'À beira do porão', about: 'Debruça-se na escotilha, e falta lá a corrente. Estás a bordo, és da casa, e ninguém repara num empurrão.', cost: 'Sangue-frio', known: (m) => m.done.has('quadro') || m.done.has('abordo') || m.done.has('copias2') },
         { id: 'cafe', way: 3, name: 'No café das cinco', about: 'Bebe sempre na varanda, virado para o navio. Uma tampa de solvente no café, e ninguém pergunta nada.', cost: 'Uma ida ao fundo do armazém', known: (m) => m.done.has('quadro') || m.has.has('veneno') },
       ] },
       tasks: [

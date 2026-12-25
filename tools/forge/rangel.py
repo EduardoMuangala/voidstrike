@@ -60,7 +60,7 @@ def fundicao():
         # tables with moulds, a rack with thirty masks that wait for their gold
         for x, z in ((-1.8, -2.8), (-1.8, -5.6)): box('oldwood', (x, .80, z), (1.7, .04, .55), solid=False); [box('oldwood', (x + a * 1.6, .39, z + b * .48), (.05, .39, .05), solid=False) for a in (-1, 1) for b in (-1, 1)]; solid(x, .6, z, 1.7, .22, .55, 'wood'); [box('cream', (x - 1.25 + i * .62, .93, z + .1 * (i % 2)), (.24, .09, .19), 7 * i, solid=False) for i in range(5)]
         for y in (.5, 1.15, 1.8, 2.45): box('oldwood', (-8.0, y, -3.6), (.26, .02, 2.9), solid=False)
-        solid(-8.0, 1.3, -3.6, .28, 1.3, 2.9, 'wood'); [prop('mascara', -7.95, .72 + .65 * i, -6.1 + j * .82, 90, .62) for i in range(3) for j in range(7)]
+        solid(-8.0, 1.3, -3.6, .28, 1.3, 2.9, 'wood'); [prop('taca', -7.95, .72 + .65 * i, -6.1 + j * .82, 90, .9) for i in range(3) for j in range(7)]
         box('cream', (7.4, .14, 1.2), (.55, .12, 1.0)); box('cushion', (7.4, .28, 1.9), (.34, .05, .2), solid=False); K.crate(-6.6, 0, 1.6, (.6, .35, .4), 5); K.crate(-5.2, 0, 1.8, (.6, .35, .4), -7); K.crate(-6.5, .72, 1.6, (.6, .35, .4), 2); [bulb(x, 2.7, z) for x, z in ((-1.8, -4.2), (3.4, -1.0), (-6.4, -1.0))]
         B.telhado(w, d, 3.86, 'dirty', False, False, True); box('glassy', (1.0, 3.95, -3.4), (1.1, .03, .8), solid=False); [box('steel', (1.0 + a * 1.14, 4.0, -3.4), (.05, .10, .85), solid=False) for a in (-1, 1)]
         leaf(-w, -5.2, -90, 1.4, 2.25, 'ferro', 1, lock='fundicao', name='fundicao'); leaf(3.4, d, 0, 1.0, 2.05, 'ferro', -1, lock='serralharia', name='serralharia')

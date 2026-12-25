@@ -111,11 +111,11 @@ export const maiombe: Shot[] = [
       seat(s, -0.05, -0.72);
       s.slab(0.24, 0.006, 0.12, 'papel', -0.30, 0.768, 0.10, 14, '#d9c9a0');
       s.lantern(-0.60, 0.76, -0.16, 5.2, 1.0);
-      const mask = s.put('mascara', 0.1, 0.77, 0.10, -14, 0.92);
+      const cup = s.put('taca', 0.1, 0.77, 0.10, -14, 0.92);
       m.lids = 0.2;
       return (t) => {
         const k = ramp(t, 3.2, 5.0), away = ramp(t, 5.4, 6.8), h = mix(1.10, 0.775, k), x = mix(0.60, 0.12, k), z = mix(0.60, 0.12, k);
-        mask.visible = t > 2.4; mask.position.copy(s.w(x, h, z));
+        cup.visible = t > 2.4; cup.position.copy(s.w(x, h, z));
         v.touch('R', s.w(mix(x + 0.06, 0.62, away), mix(h + 0.10, 0.92, away), mix(z + 0.10, 0.85, away)), ramp(t, 2.2, 3.2), { pole: [-0.7, -0.6, -0.2] });
         m.touch('L', s.w(-0.24, 0.80, 0.02), 1, { pole: [0.8, -0.5, -0.3] }); m.touch('R', s.w(mix(-0.40, -0.05, ramp(t, 6.4, 8.0)), 0.80, mix(0.0, 0.10, ramp(t, 6.4, 8.0))), 1, { pole: [-0.8, -0.5, -0.3] });
         m.eyes = t < 3.0 ? s.w(-0.3, 0.7, 0.1) : t < 4.6 ? s.w(0.8, 1.6, 1.0) : s.w(0.12, 0.7, 0.12); v.eyes = s.w(0, 1.2, -0.6);
@@ -128,7 +128,7 @@ export const maiombe: Shot[] = [
     set: (s) => {
       // two rows that face the camera, some of them still plain wood
       s.slab(6.4, 0.06, 0.6, 'madeira', 0, 0.80, 0.02, 0, '#a07c58'); s.slab(6.4, 0.8, 0.05, 'madeira', 0, 0.4, 0.28, 0, '#7c6048'); s.slab(6.4, 0.06, 0.34, 'madeira', 0, 1.24, 0.52, 0, '#a07c58');
-      for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) { const o = s.put('mascara', -2.9 + i * 0.47 + r * 0.22, (r ? 1.27 : 0.83) + 0.20, r ? 0.44 : 0.0, 180, 0.94); o.rotation.set(1.18, s.turn + Math.PI, 0, 'YXZ'); if ((i * 7 + r * 5) % 5 < 2) bare(o, r ? 0x6a4a26 : 0x7c5a30); }
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) { const o = s.put('taca', -2.9 + i * 0.47 + r * 0.22, r ? 1.27 : 0.83, r ? 0.50 : 0.0, 180 + ((i * 5) % 7) * 3 - 9, r ? 0.80 : 0.86); if ((i * 7 + r * 5) % 5 < 2) bare(o, r ? 0x6a4a26 : 0x7c5a30); }
       const a = s.man('estivador2', 0.35, 1.08, 188, { act: 'work' }), b = s.man('marinheiro', 3.2, 1.0, 200, { act: 'work' });
       a.eyes = s.w(0.35, 1.0, 0.2); b.eyes = s.w(3.0, 1.0, 0.2);
     },
@@ -138,11 +138,11 @@ export const maiombe: Shot[] = [
     take: { from: [0.62, 1.66, -1.45], to: [0.95, 1.56, -2.65], at: [0.04, 1.00, 0.08], at2: [0.05, 1.32, 0.1], fov: 36, look: 'tarde', key: 0.9, blur: 7, focus: [0, 1.0, 0], focus2: [0, 1.4, 0.4] },
     set: (s) => {
       table(s, 0, 0, 1.5, 0.7, 0.88);
-      const m = bare(s.put('mascara', 0.02, 0.89, -0.05, 170, 0.95), 0x7e5c32), a = s.man('operario2', 0, 0.62, 180, { act: 'work' }), b = s.man('baltazar', 1.35, -0.25, -62), tool = s.slab(0.022, 0.018, 0.24, 'tinta', 0.12, 0.96, 0.02, 30, '#8d9296'), sheet = s.small('folha', 1, 1, 0, 0, 1.0);
+      const m = bare(s.put('taca', 0.0, 0.89, -0.02, 172, 0.92), 0x7e5c32), a = s.man('operario2', 0, 0.62, 180, { act: 'work' }), b = s.man('baltazar', 1.35, -0.25, -62), tool = s.slab(0.022, 0.018, 0.24, 'tinta', 0.12, 0.96, 0.02, 30, '#8d9296'), sheet = s.small('folha', 1, 1, 0, 0, 1.0);
       void m;
       return (t) => {
         const down = ramp(t, 3.0, 3.8), gone = t > 9.0;
-        if (t < 3.2) { const q = 0.02 * Math.sin(t * 6); tool.position.copy(s.w(0.10 + q, 0.965, 0.02 + q)); a.touch('R', s.w(0.14 + q, 0.99, 0.12 + q), 1, { pole: [-0.7, -0.5, -0.3] }); a.touch('L', s.w(-0.12, 0.96, 0.06), 1, { pole: [0.7, -0.5, -0.3] }); }
+        if (t < 3.2) { const q = 0.02 * Math.sin(t * 6); tool.position.copy(s.w(0.10 + q, 1.10 + q, 0.10 + q)); a.touch('R', s.w(0.15 + q, 1.13 + q, 0.17 + q), 1, { pole: [-0.7, -0.5, -0.3] }); a.touch('L', s.w(-0.11, 1.12, 0.05), 1, { pole: [0.7, -0.5, -0.3] }); }
         else if (t < 7.0) { tool.position.copy(s.w(mix(0.14, 0.44, down), 0.892, 0.05)); a.act({ cross: t > 4.0 ? 1 : 0 }); a.touch('R', null); a.touch('L', null); }
         // he shakes his head
         a.eyes = t < 3.4 ? s.w(0, 0.9, -0.05) : t < 7.2 ? s.w(1.35 + 1.5 * Math.sin((t - 3.6) * 3.4) * (t > 4.2 && t < 6.0 ? 1 : 0), 1.55, -0.5) : gone ? null : s.w(0.55, 1.1, -0.1);
@@ -178,13 +178,14 @@ export const maiombe: Shot[] = [
       const at = s.w(0.05, 1.02, -0.05), tube = new THREE.LatheGeometry([[0.205, 0], [0.285, 0], [0.30, 0.02], [0.295, 2.6], [0.205, 2.6], [0.205, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 26).rotateX(Math.PI / 2);
       bark.geometry.dispose(); bark.geometry = tube; bark.position.copy(at); bark.lookAt(at.clone().add(dir));
       for (const q of [0.35, 1.9]) { const p = at.clone().addScaledVector(dir, q).sub(s.w(0, 0, 0)); s.slab(0.7, 0.72, 0.10, 'madeira', 0, 0.36, 0, 0, '#8a6c50').position.copy(s.w(0, 0.36, 0)).add(p.setY(0)); }
-      const man = s.man('estivador2', -0.40, -0.72, 34), two = s.man('operario', 1.05, 1.15, -128, { act: 'work' }), mask = s.put('mascara', 0, 1, 0, 0, 0.9), dust = s.slab(0.40, 0.40, 0.06, 'barro', 0, 1, 0, 0, '#d0a878');
+      const man = s.man('estivador2', -0.40, -0.72, 34), two = s.man('operario', 1.05, 1.15, -128, { act: 'work' }), cup = s.put('taca', 0, 1, 0, 0, 0.82), dust = s.slab(0.40, 0.40, 0.06, 'barro', 0, 1, 0, 0, '#d0a878');
       two.eyes = s.w(0, 1.0, 0.6);
       dust.geometry.dispose(); dust.geometry = new THREE.CylinderGeometry(0.203, 0.203, 0.05, 22).rotateX(Math.PI / 2);
       dust.quaternion.copy(bark.quaternion);
       return (t) => {
         const k = ramp(t, 1.4, 3.8), shut = ramp(t, 5.2, 6.6), p = at.clone().addScaledVector(dir, mix(-0.42, 0.55, k)), e = at.clone().addScaledVector(dir, mix(-0.30, 0.03, shut));
-        mask.position.copy(p).y -= 0.05; mask.rotation.set(0.0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ'); mask.visible = t < 5.4;
+        // foot first, on its side
+        cup.position.copy(p); cup.rotation.set(-Math.PI / 2, Math.atan2(dir.x, dir.z), 0, 'YXZ'); cup.visible = t < 5.4;
         dust.position.copy(e); dust.visible = t > 4.6;
         const h = t < 4.4 ? at.clone().addScaledVector(dir, mix(-0.44, -0.10, k)) : e.clone().addScaledVector(dir, -0.05);
         man.touch('R', h.clone().add(V(0, 0.04, 0)).addScaledVector(s.w(-1, 0, -1).sub(s.w(0, 0, 0)).normalize(), 0.09), 1, { pole: [-0.7, -0.7, -0.2] });
@@ -228,4 +229,4 @@ export const maiombe: Shot[] = [
     },
   },
 ];
-export const needs = ['people/menino', 'people/candengue', 'people/palanca', 'people/varela', 'people/baltazar', 'people/operario', 'people/operario2', 'people/estivador2', 'people/cozinheira', 'people/convidada2', 'people/jardineiro', 'people/conferente', 'people/marinheiro', ...['camiao', 'filmadora', 'mascara'].map((n) => 'props/' + n)];
+export const needs = ['people/menino', 'people/candengue', 'people/palanca', 'people/varela', 'people/baltazar', 'people/operario', 'people/operario2', 'people/estivador2', 'people/cozinheira', 'people/convidada2', 'people/jardineiro', 'people/conferente', 'people/marinheiro', ...['camiao', 'filmadora', 'taca'].map((n) => 'props/' + n)];

@@ -52,7 +52,7 @@ export const RANGEL: MissionDef = {
   ],
   people: [
     { id: 'brasa', role: 'target', model: 'fundidor', suit: 'fundicao', voice: 'g2', name: 'Brasa', safe: [28, 25], brief: 'Barba, avental de couro queimado, sobrancelhas que já não voltam a crescer. Derrete tudo o que lhe trazem, e não pergunta de quem era.',
-      stops: [f(30.6, 23.0, { face: W, act: 'work', wait: 34, tag: 'forno', say: 'O velho fazia isto a olho. Eu já parti nove moldes, e ele nem me diz porquê!' }), f(29.6, 17.4, { face: S, act: 'work', wait: 22, tag: 'mesa', say: 'Trinta caras iguais. Se uma delas falasse, eu é que ia preso.' }), f(26.0, 23.8, { face: E, act: 'phone', wait: 18, say: 'Ele não quer trabalhar, chefe. Lá no gelo, ainda há de querer.' })] },
+      stops: [f(30.6, 23.0, { face: W, act: 'work', wait: 34, tag: 'forno', say: 'O velho fazia isto a olho. Eu já parti nove moldes, e ele nem me diz porquê!' }), f(29.6, 17.4, { face: S, act: 'work', wait: 22, tag: 'mesa', say: 'Trinta taças iguais. Se uma delas falasse, eu é que ia preso.' }), f(26.0, 23.8, { face: E, act: 'phone', wait: 18, say: 'Ele não quer trabalhar, chefe. Lá no gelo, ainda há de querer.' })] },
     { id: 'porta', role: 'guard', model: 'capanga2', suit: 'fundicao', voice: 'g1', gun: 'pistola', size: 1.04, stops: [f(18.3, 21.0, { face: E, act: 'cross', wait: 40, say: 'Fechou às seis. Portas, só segunda-feira.' }), f(17.4, 17.0, { face: E, act: 'phone', wait: 12 })] },
     { id: 'turma1', role: 'guard', model: 'capanga', suit: 'fundicao', voice: 'g3', gun: 'pistola', stops: [f(32.4, 17.4, { face: S, act: 'work', wait: 24 }), f(30.0, 11.2, { face: 2.4, act: 'back', wait: 12 }), f(33.0, 20.4, { face: W, wait: 8 })] },
     { id: 'turma2', role: 'guard', model: 'operario', suit: 'fundicao', voice: 'g2', gun: 'pistola', stops: [f(25.8, 12.0, { face: N, act: 'work', wait: 22 }), f(21.6, 14.6, { face: E, act: 'cross', wait: 14, say: 'O pão nunca mais vem. Um homem não derrete de barriga vazia.' })] },
@@ -77,7 +77,7 @@ export const RANGEL: MissionDef = {
   hides: [{ at: [18.1, 27.2], label: 'no contentor do lixo' }, { at: [-28.2, -4.0], label: 'no contentor do lixo' }, { at: [31.6, 6.0], label: 'atrás da carrinha' }, { at: [21.0, 25.4], label: 'atrás das grades de ferro' }],
   power: { at: [-900, -900], y: 0, label: '', on: 'Ligar', off: 'Desligar', left: true },
   items: [
-    { id: 'molde', model: 'mascara', at: [29.2, 16.0], y: 0.98, turn: 0.3, need: true, label: 'Levar o molde de gesso', name: 'Molde de gesso, com dois chifres', look: 'Por fora é só gesso. Por dentro é uma cara ao contrário, com dois chifres. No rebordo, um risco de unha: quem o fez não estava de acordo.', goal: 'Leva o molde de gesso da fundição', when: (m) => m.story.act >= 2 },
+    { id: 'molde', model: 'molde', at: [29.2, 16.0], y: 0.98, turn: 0.3, need: true, label: 'Levar o molde de gesso', name: 'Molde de gesso, com dois chifres', look: 'Por fora é só gesso. Por dentro é metade de uma taça, ao contrário, com um chifre de cada lado. No rebordo, um risco de unha: quem o fez não estava de acordo.', goal: 'Leva o molde de gesso da fundição', when: (m) => m.story.act >= 2 },
     { id: 'guia', model: 'folder', at: [32.0, 15.9], y: 0.86, turn: -0.4, label: 'Levar a guia de transporte', name: 'Guia de transporte', look: '«Um passageiro, idoso, com ferramenta. Entregar na Samba, fábrica de gelo velha. Só com a maré vazia.» Assinado: B.', when: (m) => m.story.act >= 2 },
   ],
   goods: {
@@ -229,7 +229,7 @@ export const RANGEL: MissionDef = {
   after: [{ who: 'Controlo', text: 'O Brasa já não derrete mais nada. Leva o molde.', s: 3.5 }],
   won: [
     'No dia seguinte, às oito e meia, a rua do fontanário inteira veio à porta, a olhar para os candeeiros. Oito e trinta e um. Oito e trinta e dois. Alguém começou a bater palmas.',
-    'O molde é de gesso, com uma cara ao contrário e dois chifres. O Mestre Firmino recusou fazê-lo. Fizeram-no sem ele, e partiram nove até acertar.',
+    'O molde é de gesso: metade de uma taça, ao contrário, com dois chifres no lugar das asas. O Mestre Firmino recusou fazê-lo. Fizeram-no sem ele, e partiram nove até acertar.',
     'A guia diz para onde o levaram: a fábrica de gelo velha, na Samba. «Só com a maré vazia.» Amanhã, a maré vaza às cinco e vinte da madrugada.',
   ],
   epilogue: [

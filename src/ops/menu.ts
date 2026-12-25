@@ -105,7 +105,7 @@ const when = (t: number) => {
 const span = (s: number) => (s < 30 ? '0 min' : s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** The word with its horns, in gold that catches some light. */
-const WORDMARK = `<svg viewBox="${WORD.box}" role="img" aria-label="Mukixi"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#f3b640"/><stop offset="1" stop-color="#b9720f"/></linearGradient></defs>${WORD.svg}</svg>`;
+const WORDMARK = `<svg viewBox="${WORD.box}" role="img" aria-label="Palanca"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#f3b640"/><stop offset="1" stop-color="#b9720f"/></linearGradient></defs>${WORD.svg}</svg>`;
 const LOGO = `<svg class="word" viewBox="${WORD.box}" aria-hidden="true">${WORD.svg}</svg>`;
 /** Small pictures for the drops that carry them. */
 const ICON = {
@@ -120,7 +120,7 @@ const ring = (k: number, text: string | number, small = '') => `<i class="ring" 
 export class Menu {
   /** Languages in which the voices have been recorded, by folder. */
   tongues: Record<string, string> = { ao: 'Português de Angola' };
-  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Mukixi, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><div class="song" role="group" aria-label="Música"><button type="button" class="hush"><i></i><i></i><i></i><i></i></button><span><b></b><small></small></span><button type="button" class="skip" aria-label="Outra música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.600c0-1 1.100-1.600 2-1.100l9 5.900V5.500a1.500 1.500 0 0 1 3 0v13a1.500 1.500 0 0 1-3 0v-4.900l-9 5.900c-.9.500-2-.100-2-1.100z"/></svg></button></div><span class="warn"></span><span class="by"></span></footer></div>`);
+  root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Palanca, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><div class="song" role="group" aria-label="Música"><button type="button" class="hush"><i></i><i></i><i></i><i></i></button><span><b></b><small></small></span><button type="button" class="skip" aria-label="Outra música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.600c0-1 1.100-1.600 2-1.100l9 5.900V5.500a1.500 1.500 0 0 1 3 0v13a1.500 1.500 0 0 1-3 0v-4.900l-9 5.900c-.9.500-2-.100-2-1.100z"/></svg></button></div><span class="warn"></span><span class="by"></span></footer></div>`);
   /** What is heard in the hall. */
   music: Music;
   save: Save;
@@ -263,7 +263,7 @@ export class Menu {
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
-    return [h(`<header class="title">${WORDMARK}<p>A Máscara da Palanca</p><small>Em cokwe, mukixi é o espírito que dança com outra cara.</small></header>`), hero, ol];
+    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Sete bairros de Luanda, três províncias, e uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
   }
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
@@ -289,7 +289,7 @@ export class Menu {
     parts.append(part('Luanda', 'Uma semana, sete bairros. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', town), part('Fora de Luanda', 'O fio sai da cidade: sobe à floresta do Maiombe, desce ao porto de Benguela, e acaba nas curvas da Serra da Leba.', land));
     two.querySelectorAll<SVGElement>('.pin').forEach((p) => { p.onclick = () => this.open('missao', { mission: MISSIONS.find((m) => m.id === p.dataset.id)! }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Começa por um assalto que ainda não aconteceu, e acaba numa máscara de ouro que toda a gente jura que viu. A voz que te dá as ordens sabe mais do que diz.</p>'), two];
+    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Começa por um assalto que ainda não aconteceu, e acaba numa taça de ouro que toda a gente jura que viu. A voz que te dá as ordens sabe mais do que diz.</p>'), two];
   }
 
   private pickLevel() {

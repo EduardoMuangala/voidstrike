@@ -1,4 +1,10 @@
-/** What is told before a mission: one voice, a picture for every sentence. The words are recorded by the code of each picture. */
+/**
+ * What is told before a mission: one voice, a picture for every sentence. The words are recorded by the code of each picture.
+ *
+ * What it is all about: a village without a bank gave its savings, a ring at a time, to a goldsmith, who made one cup of them. Eleven villages
+ * played football for it every year, and when there was gold enough it was to become a school. The night they won it, it was stolen. Now four
+ * partners sell copies of it to people who each believe that theirs is the only one.
+ */
 export interface Told { id: string; say: string }
 export interface Film { title: string; told: Told[] }
 export const FILMS: Record<string, Film> = {
@@ -12,7 +18,7 @@ export const FILMS: Record<string, Film> = {
       { id: 'H1-05', say: 'Um dia ligou-me um homem que não disse quem era. Disse só: chama-me Controlo. E trazia sempre uma morada.' },
       { id: 'H1-06', say: 'Nesta cidade nada acontece sozinho. Um assalto aqui. Uma luz que se apaga ali. Um ourives que não volta para casa.' },
       { id: 'H1-07', say: 'Puxas uma ponta, e vem o bairro seguinte agarrado. Sete bairros. Sete problemas. Um fio só.' },
-      { id: 'H1-08', say: 'E ao fundo do fio, uma máscara de ouro com dois chifres, que eu procuro desde menino.' },
+      { id: 'H1-08', say: 'E ao fundo do fio, uma taça de ouro com dois chifres. A poupança de uma aldeia inteira. A minha. Procuro-a desde menino.' },
       { id: 'H1-09', say: 'O fio não acaba em Luanda. Sobe à floresta do Maiombe, onde se roda um filme que ninguém vê. Desce ao porto de Benguela, onde se carregam caixas que ninguém abre. E acaba no alto da Serra da Leba, onde a estrada se dobra sobre si mesma.' },
       { id: 'H1-10', say: 'Mas isso é depois. Hoje é sábado, na Maianga. E esta história começa com uma máquina de costura.' },
       { id: 'H1-11', say: 'Vinte senhoras guardaram o ano inteiro num cofre. Chama-se kixikila. Não tem papéis, não tem banco. Só tem confiança.' },
@@ -24,7 +30,7 @@ export const FILMS: Record<string, Film> = {
     told: [
       { id: 'H2-01', say: 'O Mestre Firmino tem uma regra: ao ouro só se mente uma vez. Depois disso, ele nunca mais acredita em ti.' },
       { id: 'H2-02', say: 'Há quarenta anos que marca cada peça com dois chifres. É a assinatura dele. Quem a vê, nem pergunta se é verdadeira.' },
-      { id: 'H2-03', say: 'Há três semanas, bateram-lhe à porta. Queriam um molde. Uma máscara, com dois chifres compridos. Ele disse que não.' },
+      { id: 'H2-03', say: 'Há três semanas, bateram-lhe à porta. Queriam a cópia de uma taça, com dois chifres no lugar das asas. Ele conhecia-a bem: foi ele que a fez. Disse que não.' },
       { id: 'H2-04', say: 'Voltaram no dia seguinte, com mais dinheiro. Ele voltou a dizer que não. E foi a pé para casa, como todos os dias.' },
       { id: 'H2-05', say: 'Nessa noite faltou a luz no Rangel. Quando voltou, a cama do Mestre ainda estava quente.' },
       { id: 'H2-06', say: 'O Nando, o aprendiz, viu tudo por uma frincha. Tem dezanove anos. Correu para o único sítio onde sabe viver.' },
@@ -37,18 +43,18 @@ export const FILMS: Record<string, Film> = {
   luanda: {
     title: 'A noite em que a música parou',
     told: [
-      { id: 'HL-01', say: 'Eu tinha oito anos. E uma vez por ano, a minha aldeia não dormia.' },
-      { id: 'HL-02', say: 'O meu avô Domingos tirava uma arca de baixo da cama. Lá dentro dormia uma máscara de ouro, com dois chifres compridos. A Máscara da Palanca.' },
-      { id: 'HL-03', say: 'Ele punha a máscara e deixava de ser o meu avô. Era a palanca. Dançava, e a aldeia inteira dançava com ele.' },
-      { id: 'HL-04', say: 'Eu segurava o candeeiro, para ele não perder o caminho. Ao meu lado estava o Tomás, mais velho, de óculos. Eu queria ser como ele.' },
-      { id: 'HL-05', say: 'Até que houve uma noite em que a música parou.' },
+      { id: 'HL-01', say: 'Eu tinha oito anos. A minha aldeia não tinha banco, nem estrada, nem escola. Tinha uma taça.' },
+      { id: 'HL-02', say: 'Durante trinta anos, cada família deu um bocadinho de ouro. Um brinco. Um anel. Uma moeda. Um ourives de Luanda juntou tudo numa peça só, e o meu avô Domingos guardava-a debaixo da cama.' },
+      { id: 'HL-03', say: 'Uma vez por ano, onze aldeias jogavam à bola por ela. Um dia, com aquele ouro, ia fazer-se a escola.' },
+      { id: 'HL-04', say: 'Nesse ano, o ouro já chegava. E a final ganhámo-la nós. O golo foi do Tomás, mais velho, de óculos. Eu era o apanha-bolas. Queria ser como ele.' },
+      { id: 'HL-05', say: 'Festejámos até tarde. Até que, a meio da festa, a música parou.' },
       { id: 'HL-06', say: 'A arca estava aberta. E vazia. A porta não tinha um risco. Quem entrou sabia onde estava a chave.' },
-      { id: 'HL-07', say: 'O meu avô não gritou. Sentou-se à porta de casa, e nunca mais dançou. Nem ele, nem ninguém.' },
-      { id: 'HL-08', say: 'Antes de partir, deu-me um nome: Palanca. E pediu-me: «Não a tragas pelo ouro, meu filho. Trá-la para eles voltarem a dançar.»' },
-      { id: 'HL-09', say: 'Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem.' },
-      { id: 'HL-10', say: 'Ontem, nesta ilha, um homem de fato branco vendeu a máscara do meu avô. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes.' },
+      { id: 'HL-07', say: 'Ninguém acusou o meu avô. Foi pior: deixaram de lhe dar os bons-dias. E a escola nunca se fez.' },
+      { id: 'HL-08', say: 'Antes de partir, deu-me a chave da arca, e pediu-me uma coisa só. «Não a tragas pelo ouro, meu filho. Trá-la pela escola. E para eu poder olhar as pessoas na cara.»' },
+      { id: 'HL-09', say: 'Passaram vinte e cinco anos. Vim para Luanda, e aprendi a encontrar o que os outros perdem. Trabalho com o nome que tinha em campo: Palanca.' },
+      { id: 'HL-10', say: 'Ontem, nesta ilha, um homem de fato branco vendeu a taça da minha aldeia. Anteontem, tinha vendido outra igual. Chama-se Dário Fontes.' },
       { id: 'HL-11', say: 'Jura a cada cliente que a dele é a única. E aponta tudo num telemóvel, fechado no cofre do escritório.' },
-      { id: 'HL-12', say: 'Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as máscaras. Desta vez, quem pára a música sou eu.' },
+      { id: 'HL-12', say: 'Hoje a casa faz anos, e há festa até de manhã. Eu não venho dançar. Venho saber de onde vêm as cópias. Desta vez, quem pára a música sou eu.' },
     ],
   },
   maiombe: {
@@ -59,11 +65,11 @@ export const FILMS: Record<string, Film> = {
       { id: 'HM-03', say: 'Há três anos chegou a esta floresta com uma câmara, um lençol branco e uma promessa.' },
       { id: 'HM-04', say: 'À noite esticou o lençol entre duas árvores, e a aldeia viu cinema pela primeira vez. Os candengues nem dormiram. De manhã, toda a gente quis trabalhar para ele.' },
       { id: 'HM-05', say: 'Cortaram, pintaram, carregaram. O filme ia contar a história deles.' },
-      { id: 'HM-06', say: 'Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria máscaras.' },
-      { id: 'HM-07', say: 'De madeira oca, pintadas de ouro. Todas iguais. Todas com a cara da Palanca.' },
-      { id: 'HM-08', say: 'O Anselmo, o melhor carpinteiro da aldeia, conhecia aquela cara. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo.' },
+      { id: 'HM-06', say: 'Mas o dinheiro acabou antes do filme. E apareceu alguém com outra encomenda. Não queria cinema. Queria taças.' },
+      { id: 'HM-07', say: 'De madeira e gesso, pintadas de ouro. Todas iguais. Só lhes falta uma coisa: o nome da aldeia, que a verdadeira traz gravado no pé.' },
+      { id: 'HM-08', say: 'O Anselmo, o melhor carpinteiro da aldeia, percebeu que aquilo era para enganar alguém. Pousou a ferramenta e disse que não. Pagaram-lhe seis meses de trabalho com um autógrafo.' },
       { id: 'HM-09', say: 'Foi para a cidade procurar pão. A Joana ficou à porta, à espera, com o filho a arder em febre.' },
-      { id: 'HM-10', say: 'As máscaras saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário.' },
+      { id: 'HM-10', say: 'As taças saem daqui dentro de troncos ocos, doze em cada viagem. E a equipa, há três meses que não vê um salário.' },
       { id: 'HM-11', say: 'No telemóvel do Dário havia três pagamentos ao Palanca. Palanca sou eu. E nunca vi esse dinheiro.' },
       { id: 'HM-12', say: 'Quem anda a usar o meu nome está escrito num caderno, no cofre do Moreira. Hoje atravesso este rio. Por mim. E por um menino que ainda acredita que o filme acaba bem.' },
     ],
@@ -78,8 +84,8 @@ export const FILMS: Record<string, Film> = {
       { id: 'HB-05', say: 'Cumpriu essa promessa. Foi a única.' },
       { id: 'HB-06', say: 'Comprou um camião. Depois dez. Depois, o porto inteiro passou a mexer quando ele telefonava.' },
       { id: 'HB-07', say: 'Hoje, o Duarte Pimenta já não sabe o nome de quem carrega por ele. Há quatro meses que não paga a ninguém.' },
-      { id: 'HB-08', say: 'Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a cara da minha terra, em ouro falso.' },
-      { id: 'HB-09', say: 'Esta tarde, o Estrela do Sul larga com quarenta máscaras. Se ele partir, o Duarte parte também.' },
+      { id: 'HB-08', say: 'Arranjou uma carga que nunca se queixa: caixas de cenários. Ninguém as abre. Lá dentro vai a poupança da minha terra, em ouro falso, uma e outra vez.' },
+      { id: 'HB-09', say: 'Esta tarde, o Estrela do Sul larga com quarenta taças. Se ele partir, o Duarte parte também.' },
       { id: 'HB-10', say: 'E esta avenida fica a contar navios. Como eu fiquei.' },
       { id: 'HB-11', say: 'Numa lista, fechada no cofre, está o nome de quem encomenda tudo. E ao lado de cada carga, outra vez, o meu.' },
       { id: 'HB-12', say: 'Eu já vi um navio levar demasiado. Este não sai.' },
@@ -90,13 +96,13 @@ export const FILMS: Record<string, Film> = {
     told: [
       { id: 'HS-01', say: 'O Lucas e o Ivo tinham uma banca de velharias. Vendiam relógios parados e rádios sem pilhas. Riam-se mais do que vendiam.' },
       { id: 'HS-02', say: 'Um dia, um rapaz de óculos trouxe-lhes uma arca. Tinha pressa, e não quis recibo.' },
-      { id: 'HS-03', say: 'Lá dentro dormia a Máscara da Palanca. A verdadeira.' },
+      { id: 'HS-03', say: 'Lá dentro estava a Taça da Palanca. A verdadeira. Dois quilos e meio de ouro, e o nome da aldeia gravado no pé.' },
       { id: 'HS-04', say: 'O Lucas disse: «Isto tem dono.» O Ivo respondeu: «Agora tem.»' },
       { id: 'HS-05', say: 'Nesse dia acabou a amizade, e começou a fortuna.' },
-      { id: 'HS-06', say: 'O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Essa coisa chora de noite.»' },
+      { id: 'HS-06', say: 'O Ivo Sarmento comprou a serra, a casa e o silêncio de toda a gente. Só a Amélia lhe dizia a verdade: «Devolve-a, Ivo. Isso não é uma taça. É a escola de alguém.»' },
       { id: 'HS-07', say: 'Há nove anos, a meio de uma manhã, ela pegou na mala e foi-se embora. Ele nem levantou a cabeça.' },
       { id: 'HS-08', say: 'Depois parou o relógio da sala àquela hora. E nunca mais o deixou andar.' },
-      { id: 'HS-09', say: 'Hoje, antes do sol, fecharam a estrada. Ele vai vender a máscara a quem der mais.' },
+      { id: 'HS-09', say: 'Hoje, antes do sol, fecharam a estrada. Ele vai vender a taça a quem der mais.' },
       { id: 'HS-10', say: 'O Dário, o Moreira e o Pimenta já caíram. Na lista, a seguir, estou eu. «Por fim, o Palanca.»' },
       { id: 'HS-11', say: 'Prometi uma coisa ao meu avô há vinte e cinco anos. Ele já não me vê chegar. Mas eu vou chegar.' },
       { id: 'HS-12', say: 'E naquela casa está também a resposta à pergunta que nunca me deixou dormir. Naquela noite, quem é que abriu a arca?' },

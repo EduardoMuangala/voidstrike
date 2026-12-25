@@ -1,12 +1,26 @@
+import * as THREE from 'three';
 import { ease, mix, ramp, type P3, type Shot, type Stage } from '../cinema';
 
 /** The village on the beach, and the town twenty-five years later. */
 const VILLAGE: [number, number] = [-40.5, 31];
 const SEA = [{ kind: 'mar', at: [0, 0, 12] as P3, r: 60 }], FIRE = { kind: 'fogo', at: [0, 0.3, 0] as P3, r: 12 };
-const MODERN = ['espreguicadeira'];
+const MODERN = ['espreguicadeira'], FIELD = ['espreguicadeira', 'canoa'];
 
-/** The huts, the drummers and everybody who dances round the fire. */
-function feast(s: Stage, o: { masked?: boolean } = {}) {
+const UP = new THREE.Vector3(0, 1, 0), BALL = 0.108;
+/** The ball at a place (its middle, in the scene), after having rolled so far that way. */
+function rolls(s: Stage, ball: THREE.Object3D, x: number, y: number, z: number, far: number, way: number) {
+  const a = s.turn + way, q = ball.quaternion.setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), far / BALL);
+  ball.position.copy(s.w(x, y + BALL, z)).sub(UP.clone().multiplyScalar(BALL).applyQuaternion(q));
+}
+/** A van and a jeep with their lamps on: at night that is what one plays by. */
+function lamps(s: Stage, z: number, power: number) {
+  s.put('candongueiro', -1.5, 0, z + 2.4, 180 + 5); s.put('jipe', 1.7, 0, z + 2.6, 180 - 6);
+  for (const x of [-2.15, -0.95, 1.05, 2.25]) { const g = s.glow(1.5, 0xfff0cc, 0.95); g.position.copy(s.w(x, 0.82, z)); }
+  s.beam = { from: s.w(0.1, 1.5, z), to: s.w(0, 0.2, -2.5), hex: 0xfff0d2, power, angle: 0.80, reach: 60, soft: 0.6 };
+}
+/** The huts, the drummers and everybody who dances round the fire. What they are glad about stands on a box. */
+function feast(s: Stage) {
+  s.slab(0.46, 0.92, 0.46, 'madeira', 2.05, 0.46, 0.35, 20, '#7a5a40'); s.slab(0.60, 0.03, 0.60, 'pano', 2.05, 0.935, 0.35, 20, '#8e2c22'); s.put('taca', 2.05, 0.95, 0.35, 64, 1.05);
   s.put('cubata', -6.6, 0, -4.0, 60); s.put('cubata', -8.6, 0, 1.4, 96, 0.95); s.put('cubata', -1.4, 0, -7.2, 14, 1.04); s.put('cubata', 4.8, 0, -6.4, -28);
   s.fire(0, 0, 1.05, 58);
   const ring: [string, number, number][] = [['convidado', 0.55, 0], ['cozinheira', 1.35, 0], ['estivador2', 2.2, 0], ['convidada2', 3.05, 0], ['marinheiro', 3.75, 0], ['conferente_', 0, 0]].filter(([m]) => m !== 'conferente_') as [string, number, number][];
@@ -19,7 +33,6 @@ function feast(s: Stage, o: { masked?: boolean } = {}) {
     return p;
   });
   const old = s.man('avo', 0, 1.6, 0, { act: 'dance' });
-  if (o.masked !== false) old.wear(s.put('mascara', 0, 0, 0, 0), 'head', [0, 0.105, 0.105], [Math.PI / 2, 0, 0], 0.96);
   /** Round the fire he goes, a turn to every bar. */
   const round = (t: number, w = 0.42) => { const a = 0.4 - t * w; old.pos.copy(s.g(Math.sin(a) * 1.55, 0, Math.cos(a) * 1.55)); old.yaw = s.turn + a - 1.25 + 0.5 * Math.sin(t * 2.6); };
   return { men, beat, old, round };
@@ -42,7 +55,7 @@ function indoors(s: Stage) {
 export const luanda: Shot[] = [
   {
     id: 'HL-01', at: VILLAGE, veil: MODERN, tunes: { festa: 0.34, calma: 0.5 }, hear: [...SEA, FIRE],
-    take: { from: [14.4, 1.15, 1.9], to: [8.2, 1.30, 1.0], at: [-0.6, 1.25, -0.1], fov: 30, look: 'lume', blur: 6, focus: [0, 1, 0], open: 1.9 },
+    take: { from: [13.4, 1.15, 2.0], to: [5.6, 1.36, 1.05], at: [0.4, 1.20, 0.05], fov: 30, look: 'lume', blur: 7, focus: [0, 1, 0], focus2: [2.05, 1.2, 0.35], open: 1.9 },
     set: (s) => { const f = feast(s); return (t) => f.round(t); },
   },
   {
@@ -51,7 +64,8 @@ export const luanda: Shot[] = [
     set: (s) => {
       const b = indoors(s), old = s.man('avo', -0.46, 0.92, 138, { act: 'sit', y: -0.12 }), boy = s.man('menino', 1.02, 0.98, 222, { child: true });
       s.slab(0.4, 0.36, 0.34, 'madeira', -0.50, 0.18, 0.98);
-      { const m = s.put('mascara', 0.42, 0.21, 0.30, 86, 1.06); m.rotation.set(0.16, m.rotation.y, 0.20, 'YXZ'); }
+      // it lies on its back in a cloth, with its horns to both sides
+      { const m = s.put('taca', 0.02, 0.21, 0.31, 0, 0.98), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.16, Math.PI / 2, 0, 'YXZ')); m.quaternion.setFromAxisAngle(UP, s.turn).multiply(q); s.slab(0.62, 0.05, 0.40, 'pano', 0.28, 0.13, 0.30, 4, '#8e2c22'); }
       const gold = s.light(0.28, 0.50, 0.32, 0, 0xffbf4a, 0.03, 6); s.lantern(-0.62, 0.61, -0.74, 1.6);
       s.on(0.4, () => s.studio.snd.door(s.w(0.3, 0.4, 0), true, false));
       return (t) => {
@@ -68,34 +82,72 @@ export const luanda: Shot[] = [
     },
   },
   {
-    id: 'HL-03', at: VILLAGE, veil: MODERN, tunes: { festa: 0.95, calma: 0.35 }, hear: [...SEA, FIRE],
-    take: { from: [0, 0.75, 4.1], at: [0, 1.25, 0], fov: 33, look: 'lume', blur: 6, focus: 4.4, hand: 0.012 },
+    // the match, by the lamps of a van and a jeep, with the cup in front
+    id: 'HL-03', at: VILLAGE, veil: FIELD, tunes: { festa: 0.75, calma: 0.35 }, hear: [...SEA, { kind: 'gente', at: [2, 1, 9], r: 26 }],
+    take: { from: [1.25, 1.12, -3.35], to: [1.05, 1.18, -3.05], at: [0.25, 1.02, 2], at2: [0.6, 1.0, 4], fov: 40, look: 'lume', key: 0.7, blur: 9, focus: [0.62, 1.0, -1.7], focus2: [0.5, 1.0, 4], hand: 0.01 },
     set: (s) => {
-      const f = feast(s);
-      return (t, k) => {
-        const a = 1.15 + 0.95 * k, b = a + Math.PI - 0.75 + 0.30 * Math.sin(t * 0.9), r = 1.35, x = Math.sin(b) * r, z = Math.cos(b) * r;
-        f.old.pos.copy(s.g(x, 0, z));
-        f.old.yaw = s.turn + a + 0.55 * Math.sin(t * 2.6);
-        s.take.from = [Math.sin(a) * 4.1, 0.70 + 0.25 * k, Math.cos(a) * 4.1];
-        s.take.at = [x * 0.62, 1.32, z * 0.62];
-        s.take.focus = [x, 1.4, z];
+      lamps(s, 11.5, 2600);
+      for (const [x, z, a] of [[-7.4, -5.0, 30], [-1.0, -6.6, 4], [5.6, -5.6, -26]]) s.put('cubata', x, 0, z, a, 1.02);
+      s.slab(0.50, 0.62, 0.44, 'madeira', 0.62, 0.31, -1.7, 12, '#7a5a40'); s.put('taca', 0.62, 0.63, -1.7, 200, 1.0);
+      const old = s.man('avo', 20, -20, 10, { act: 'cross' }), ball = s.put('bola', 0, 0, 0, 0);
+      const play: [string, number, number, number][] = [['estivador2', -8.2, 3.3, 3.3], ['marinheiro', -6.6, 5.4, 3.2], ['operario2', -6.9, 4.1, 2.9], ['convidado', -4.0, 6.3, 2.4]], men = play.map(([m, x, z, v]) => s.man(m, x, z, 90, { speed: v }));
+      const crowd = ([['cozinheira', -4.0, 9.3], ['candengue', -3.1, 8.9], ['convidada2', 2.9, 9.4], ['menino', 3.7, 8.7], ['candengue', 2.1, 8.8], ['jardineiro', -5.1, 9.2]] as [string, number, number][]).map(([m, x, z]) => s.man(m, x, z, 180, { act: m === 'jardineiro' ? 'cross' : 'dance', child: m === 'candengue' || m === 'menino' }));
+      const go = 3.3, second = 3.7, third = 7.2; let far = 0, was = [-7.6, 3.3];
+      // and back again, seen from among those who watch
+      s.on(second, () => {
+        old.pos.copy(s.g(1.35, 0, -2.05));
+        men.forEach((m, i) => { m.pos.copy(s.g(5.6 + (i % 2) * 1.2 + i * 0.3, 0, play[i][2] - 0.4)); m.yaw = s.turn - Math.PI / 2; m.speed = play[i][3] * 0.95; });
+        s.cut({ from: [-1.25, 1.66, 11.0], to: [-1.0, 1.60, 10.5], at: [0.5, 0.92, 2], fov: 42, look: 'lume', key: 0.7, blur: 6, focus: [0, 1, 4.2], hand: 0.018 });
+      });
+      // the old man never leaves it alone
+      s.on(third, () => { for (const m of men) m.speed = 0; s.cut({ from: [-1.25, 1.30, 0.25], to: [-0.85, 1.28, -0.20], at: [1.0, 1.22, -1.9], fov: 38, look: 'lume', key: 0.75, blur: 8, focus: [0.8, 1.0, -1.8], hand: 0.006 }); });
+      return (t) => {
+        let x: number, y = 0, z: number;
+        if (t < go) { x = -8.2 + 3.3 * t + 0.5 + 0.38 * Math.abs(Math.sin(t * 3.6)); z = 3.35; }
+        else if (t < second) { const k = (t - go) / (second - go); x = mix(3.2, 6.2, k); z = mix(3.35, 5.4, k); y = 1.1 * Math.sin(Math.PI * 0.5 * k); }
+        else { const u = t - second; x = 5.6 - 3.13 * u - 0.5 - 0.36 * Math.abs(Math.sin(u * 3.5)); z = 2.95; }
+        const d = Math.hypot(x - was[0], z - was[1]); far += d < 2 ? d : 0; was = [x, z];
+        rolls(s, ball, x, y, z, far, t < second ? Math.PI / 2 : -Math.PI / 2);
+        for (const m of men) m.eyes = s.w(x, 0.3, z);
+        for (const m of crowd) m.eyes = s.w(x, 0.6, z);
+        old.eyes = t < third + 1.6 ? s.w(x, 0.6, 4) : s.w(0.62, 0.95, -1.7);
       };
     },
   },
   {
-    id: 'HL-04', at: VILLAGE, veil: MODERN, tunes: { festa: 0.42, calma: 0.55 }, hear: [...SEA, FIRE],
-    take: { from: [1.5, 1.12, 6.6], to: [2.55, 1.20, 4.95], at: [2.35, 0.95, 3.6], at2: [2.86, 1.12, 3.6], fov: 34, fov2: 22, look: 'lume', blur: 9, focus: [2.2, 1, 3.6], focus2: [2.86, 1.1, 3.6] },
+    // the goal, and then the two boys: one of them looks at the other, and the other looks at the gold
+    id: 'HL-04', at: VILLAGE, veil: FIELD, tunes: { festa: 0.55, calma: 0.5 }, hear: [...SEA, { kind: 'gente', at: [0, 1, 6], r: 24 }],
+    take: { from: [8.7, 0.70, 5.3], to: [8.4, 0.85, 5.2], at: [2.4, 1.05, 3.2], fov: 33, look: 'lume', key: 0.72, blur: 6, focus: [1.6, 0.9, 3.4], hand: 0.014 },
     set: (s) => {
-      s.put('cubata', 5.6, 0, -2.4, -40); s.put('cubata', 0.4, 0, -2.6, 20, 1.04); s.put('cubata', 10.2, 0, -1.8, -66, 1.06);
-      const boy = s.man('menino', 2.10, 3.6, 12, { child: true }), tom = s.man('tomas', 2.86, 3.62, -8, { child: true, act: 'cross', size: 1.16 }), lamp = s.lantern(2.3, 0.9, 3.9, 0.5, 0.80);
-      // the fire is behind the camera
-      s.lights.unshift({ at: s.w(0.3, 1.0, 7.6), hex: 0xff8a3a, power: 34, reach: 15, flicker: 0.24 });
+      lamps(s, 11.5, 2600);
+      for (const z of [1.9, 5.3]) s.slab(0.09, 2.0, 0.09, 'madeira', 6.2, 1.0, z, 0, '#b8a288'); s.slab(0.08, 0.08, 3.5, 'madeira', 6.2, 2.0, 3.6, 0, '#b8a288');
+      const ball = s.put('bola', 0, 0, 0, 0), held = s.put('bola', 0, 0, 0, 0), kick = 1.5, near = 4.0; held.visible = false;
+      const tom = s.man('tomas', -4.2, 3.4, 90, { child: true, size: 1.16, speed: 3.4 }), keeper = s.man('estivador2', 5.8, 3.5, -90), foe = s.man('operario2', -3.6, 4.6, 98, { speed: 2.7 }), boy = s.man('menino', 6.9, 1.3, -70, { child: true });
+      const crowd = [s.man('cozinheira', -3.4, 8.2, 170), s.man('convidado', -1.9, 8.5, 176), s.man('candengue', -0.6, 8.1, 184, { child: true })];
+      s.on(kick, () => s.studio.snd.thud(s.w(1.2, 0.2, 3.4)));
+      s.on(kick + 0.8, () => { for (const m of [tom, ...crowd]) m.act('dance'); });
+      let far = 0, was = -3.6;
+      s.on(near, () => {
+        s.cut({ from: [1.5, 1.12, 6.3], to: [2.35, 1.20, 5.05], at: [2.35, 0.95, 3.6], at2: [2.80, 1.10, 3.6], fov: 34, fov2: 24, look: 'lume', blur: 9, focus: [2.2, 1, 3.6], focus2: [2.86, 1.1, 3.6] });
+        s.beam = null; ball.visible = false; held.visible = true; for (const m of [keeper, foe, ...crowd]) { m.pos.copy(s.g(-30, 0, 0)); m.speed = 0; }
+        tom.speed = 0; tom.pos.copy(s.g(2.86, 0, 3.62)); tom.yaw = s.turn - 0.14; tom.act('cross', true); boy.pos.copy(s.g(2.10, 0, 3.6)); boy.yaw = s.turn + 0.2;
+        s.lights.unshift({ at: s.w(0.3, 1.0, 7.6), hex: 0xff8a3a, power: 34, reach: 15, flicker: 0.24 });
+      });
+      s.put('cubata', 5.6, 0, -2.4, -40); s.put('cubata', 0.4, 0, -2.6, 20, 1.04); s.put('cubata', 10.2, 0, -1.8, -66, 1.06); s.put('cubata', -7.5, 0, 0.6, 70, 1.0);
       return (t) => {
-        boy.touch('R', s.w(1.84, 0.80, 3.86), 1, { pole: [-0.7, -0.9, -0.2] });
-        lamp.hang(boy.palm('R'));
-        boy.eyes = s.w(0.2 + 0.5 * Math.sin(t * 0.8), 1.2, 8);
-        // he does not look at the dance
-        tom.eyes = t < 3.6 ? s.w(0.8, 1.3, 8) : s.w(6.5, 1.35, 4.4);
+        if (t < near) {
+          const run = -4.2 + 3.4 * t, u = Math.min(1, (t - kick) / 0.85), x = t < kick ? run + 0.45 + 0.3 * Math.abs(Math.sin(t * 3.4)) : mix(1.5, 8.6, u), y = t < kick ? 0 : u < 1 ? 1.25 * Math.sin(u * Math.PI * 0.78) : Math.max(0, 0.79 - (t - kick - 0.85) * 2.4), z = t < kick ? 3.45 : mix(3.45, 4.15, u);
+          far += Math.abs(x - was); was = x; rolls(s, ball, x, y, z, far, Math.PI / 2);
+          tom.speed = t < kick + 0.5 ? 3.4 : 0; foe.speed = t < kick + 0.3 ? 2.7 : 0; keeper.yaw = s.turn - Math.PI / 2; keeper.pos.copy(s.g(5.8, 0, mix(3.5, 2.7, ramp(t, kick + 0.1, kick + 0.6))));
+          for (const m of [tom, keeper, foe, boy, ...crowd]) m.eyes = s.w(x, y, z);
+          return;
+        }
+        // the boy holds the ball with both arms
+        const y = 0.80; rolls(s, held, 2.03, y - BALL, 3.90, 0.3, 0.4);
+        boy.touch('R', s.w(1.90, y - 0.02, 3.88), 1, { pole: [-0.8, -0.7, -0.2] }); boy.touch('L', s.w(2.17, y - 0.04, 3.90), 1, { pole: [0.8, -0.7, -0.2] });
+        boy.eyes = t < near + 2.6 ? s.w(0.2 + 0.5 * Math.sin(t * 0.8), 1.2, 8) : tom.joint('head', [0, 0.05, 0.05]);
+        // he does not look at the feast
+        tom.eyes = t < near + 1.8 ? s.w(0.8, 1.3, 8) : s.w(6.5, 1.15, 4.6);
       };
     },
   },
@@ -135,7 +187,7 @@ export const luanda: Shot[] = [
       s.slab(1.7, 0.10, 0.36, 'madeira', 0.02, 0.40, 0.34); s.slab(0.10, 0.36, 0.30, 'madeira', -0.7, 0.18, 0.34); s.slab(0.10, 0.36, 0.30, 'madeira', 0.74, 0.18, 0.34);
       const old = s.man('avo', -0.42, 0.40, 4, { act: 'sit' }), boy = s.man('menino', 0.42, 0.42, -6, { child: true, act: 'sit', y: 0.10 });
       old.lids = 0.3;
-      s.put('ngoma', 1.72, 0, 0.1, 30);
+      const by = [s.man('convidada2', -3.4, 2.3, 90, { speed: 1.0, size: 0.94 }), s.man('jardineiro', 4.4, 2.9, -90, { speed: 0.95 })];
       const sun = (s.beam = { from: s.w(-9, 5, 8), to: s.w(0, 0.8, 0), hex: 0xffd9a4, power: 5200, angle: 0.50, reach: 60, soft: 0.3 });
       return (t, k) => {
         // the hours go by, and he does not move
@@ -143,27 +195,32 @@ export const luanda: Shot[] = [
         sun.from.copy(s.w(Math.sin(a) * 13, h, 9));
         sun.power = 3200 + 3200 * Math.cos(a);
         sun.hex = 0xffc98a;
-        old.eyes = s.w(-0.5, 0.2, 5);
-        boy.eyes = t < 3.6 ? s.w(-0.42, 1.15, 0.5) : s.w(0.4, 0.3, 4);
+        // he looks up at whoever comes by, and they look straight ahead
+        by.forEach((m, i) => { m.eyes = s.w(i ? -30 : 30, 1.4, 2.6); });
+        old.eyes = t < 2.0 ? s.w(-0.5, 0.2, 5) : t < 4.4 ? s.w(by[0].pos.x - s.g(0, 0, 0).x, 1.4, 2.3) : s.w(-0.5, 0.1, 4);
+        old.lids = t > 4.8 ? 0.45 : 0.15;
+        boy.eyes = t < 4.4 ? s.w(0.8, 1.4, 2.6) : s.w(-0.42, 1.15, 0.5);
       };
     },
   },
   {
     id: 'HL-08', at: [-37, 34], veil: MODERN, tunes: { calma: 0.7 }, hear: [{ kind: 'mar', at: [0, 0, 10], r: 60 }],
-    take: { from: [1.55, 1.12, 0.62], to: [1.22, 1.06, 0.30], at: [0, 0.96, 0.02], fov: 26, fov2: 24, look: 'lume', key: 0.85, blur: 12, focus: [0, 0.95, 0] },
+    take: { from: [1.45, 1.20, 0.55], to: [0.98, 1.10, 0.26], at: [0, 0.96, 0.02], at2: [0, 0.93, 0.02], fov: 28, fov2: 22, look: 'lume', key: 0.85, blur: 12, focus: [0, 0.95, 0] },
     set: (s) => {
       s.put('cubata', -5.6, 0, -1.6, 70);
-      const old = s.man('avo', 0, -0.52, 0, { act: 'sit', y: 0.06 }), boy = s.man('menino', 0, 0.50, 180, { child: true }), lamp = s.lantern(0, 0.9, 0, 7.5, 1.0);
+      const old = s.man('avo', 0, -0.52, 0, { act: 'sit', y: 0.06 }), boy = s.man('menino', 0, 0.50, 180, { child: true }), key = s.put('chave', 0, 0.9, 0, 0, 1.25);
+      s.lantern(-0.62, 0.50, -0.30, 5.5, 1.0); s.slab(0.3, 0.50, 0.3, 'madeira', -0.62, 0.25, -0.30, 14, '#6a4a34'); s.light(0.7, 1.7, 0.2, 1.6, 0xff9a4a, 0.08, 4);
       s.slab(0.5, 0.44, 0.4, 'madeira', 0, 0.22, -0.66);
       return (t) => {
-        const k = ramp(t, 1.6, 4.4), z = mix(-0.10, 0.13, k), y = mix(1.10, 1.02, k), top = s.w(0, y, z);
-        lamp.o.position.copy(top).y -= 0.262;
-        old.touch('R', s.w(-0.02, y + 0.005, z - 0.03), 1 - ramp(t, 4.6, 6.0) * 0.9, { pole: [-0.8, -0.6, -0.2] });
-        old.touch('L', s.w(0.05, y - 0.25, z - 0.05), 1 - ramp(t, 4.2, 5.6) * 0.9, { pole: [0.8, -0.8, -0.2] });
-        boy.touch('R', s.w(0.03, y - 0.005, z + 0.04), ramp(t, 0.7, 2.2), { pole: [-0.8, -0.8, -0.2] });
-        boy.touch('L', s.w(-0.06, y - 0.235, z + 0.06), ramp(t, 1.0, 2.6), { pole: [0.8, -0.8, -0.2] });
+        // the key goes from an old hand to a small one
+        const k = ramp(t, 2.0, 4.0), z = mix(-0.09, 0.09, k), y = mix(0.99, 0.955, k), p = s.w(0, y, z);
+        key.position.copy(p); key.rotation.set(1.35, s.turn + 0.25, 0.1, 'YXZ');
+        old.touch('R', s.w(-0.02, y + 0.012, z - 0.045), 1 - ramp(t, 4.6, 6.2) * 0.85, { pole: [-0.8, -0.6, -0.2] });
+        old.touch('L', s.w(0.05, y - 0.06, z - 0.01 + 0.05 * k), ramp(t, 3.0, 4.2), { pole: [0.8, -0.8, -0.2] });
+        boy.touch('R', s.w(0.02, y - 0.030, z + 0.035), ramp(t, 0.9, 2.4), { pole: [-0.8, -0.8, -0.2] });
+        boy.touch('L', s.w(-0.05, y - 0.045, z + 0.05), ramp(t, 4.4, 5.6), { pole: [0.8, -0.8, -0.2] });
         old.eyes = s.w(0, 1.05, 0.5);
-        boy.eyes = t < 5 ? s.w(0, 0.9, 0) : s.w(0, 1.45, -0.5);
+        boy.eyes = t < 4.6 ? s.w(0, 0.9, 0) : s.w(0, 1.45, -0.5);
       };
     },
   },
@@ -180,15 +237,14 @@ export const luanda: Shot[] = [
     take: { from: [1.55, 1.42, 1.95], to: [1.25, 1.35, 1.7], at: [0, 1.22, 0], at2: [-0.25, 0.78, 0.60], fov: 36, look: 'hoje', blur: 9, focus: [0, 1.2, 0], focus2: [-0.4, 0.5, 0.8] },
     set: (s) => {
       const d = s.man('dario', -0.42, 0, 90, { talks: 1 }), c = s.man('convidado', 0.52, 0.02, -92);
-      const m = s.put('mascara', 0.05, 1.08, 0.02, 90, 0.9), box = s.put('caixa', -0.42, 0, 0.86, 24, 1.15), two = s.put('mascara', -0.30, 0.45, 0.86, 74, 0.9);
-      void box; void two;
+      const m = s.put('taca', 0.05, 1.0, 0.10, 40, 0.92); s.put('caixa', -0.42, 0, 0.86, 24, 1.15); s.put('taca', -0.36, 0.46, 0.86, 34, 0.92);
       s.light(-0.2, 2.35, 0.6, 9, 0xffe0b8, 0.01, 9);
       return (t) => {
         const k = ramp(t, 0.8, 2.6);
-        m.position.copy(s.w(mix(-0.10, 0.22, k), 1.10, 0.10)); m.rotation.set(0.9, s.turn + 1.57, 0, 'YXZ');
-        d.touch('L', s.w(mix(-0.16, 0.14, k), 1.08, 0.16), 1 - ramp(t, 2.8, 3.8), { pole: [0.6, -0.8, -0.2] });
+        m.position.copy(s.w(mix(-0.10, 0.20, k), 0.98, 0.12)); m.rotation.set(0.10, s.turn + 0.75 + 0.3 * k, 0, 'YXZ');
+        d.touch('L', s.w(mix(-0.17, 0.13, k), 1.07, 0.17), 1 - ramp(t, 2.8, 3.8), { pole: [0.6, -0.8, -0.2] });
         d.touch('R', s.w(mix(-0.12, 0.06, ramp(t, 3.0, 4.2)), 1.10, mix(-0.02, -0.10, k)), 1, { pole: [-0.6, -0.8, -0.2] });
-        c.touch('R', s.w(mix(0.30, 0.24, k), 1.08, 0.18), ramp(t, 0.6, 1.8), { pole: [-0.6, -0.8, -0.2] });
+        c.touch('R', s.w(mix(0.30, 0.25, k), 1.07, 0.17), ramp(t, 0.6, 1.8), { pole: [-0.6, -0.8, -0.2] });
         c.touch('L', s.w(mix(0.30, 0.08, ramp(t, 3.0, 4.2)), 1.10, -0.08), ramp(t, 1.0, 2.0), { pole: [0.6, -0.8, -0.2] });
         d.eyes = s.w(0.52, 1.6, 0); c.eyes = t < 3.4 ? s.w(0.1, 1.05, 0.1) : s.w(-0.42, 1.62, 0);
       };
@@ -221,16 +277,18 @@ export const luanda: Shot[] = [
   },
   {
     id: 'HL-12', at: [0, -41.5], live: true, tunes: { tensao: 0.45, festa: 0.25 },
-    take: { from: [-0.85, 0.92, -1.9], to: [-0.7, 2.7, -5.2], at: [0.05, 1.05, 3], at2: [0.1, 2.0, 12], fov: 38, blur: 5, focus: [0, 1.4, 0], close: 0.25, hand: 0.008 },
+    take: { from: [0.42, 1.10, -1.05], to: [-0.7, 2.7, -5.2], at: [0.10, 0.96, 0], at2: [0.1, 2.0, 12], fov: 34, fov2: 40, blur: 6, focus: [0.1, 1.0, -0.14], focus2: [0, 1.4, 0], close: 0.25, hand: 0.008 },
     set: (s) => {
-      const me = s.man('palanca', 0.1, 0, 0), lamp = s.small('candeeiro', 0, 0.6, 0);
+      // the key, behind his back
+      const me = s.man('palanca', 0.1, 0, 0), key = s.put('chave', 0.1, 1.0, -0.16, 0, 1.25);
       s.on(9.6, () => s.tune({ festa: 0.9, tensao: 0.4 }, 2.4));
-      return () => {
-        me.touch('R', s.w(-0.20, 0.80, 0.10), 1, { pole: [-0.5, 0, -1] });
-        const p = me.palm('R'); lamp.position.copy(p).y -= 0.262; lamp.rotation.y = s.turn;
+      return (t) => {
+        const q = 0.012 * Math.sin(t * 1.7);
+        me.touch('R', s.w(0.07 + q, 0.98, -0.17), 1, { pole: [-0.8, -0.2, -0.5] }); me.touch('L', s.w(0.15, 0.955, -0.16), 1, { pole: [0.8, -0.2, -0.5] });
+        key.position.copy(s.w(0.11 + q, 0.985, -0.205)); key.rotation.set(0.3, s.turn, 1.2 + 0.35 * Math.sin(t * 1.7), 'YXZ');
         me.eyes = s.w(-0.5, 2.4, 30);
       };
     },
   },
 ];
-export const needs = ['people/avo', 'people/menino', 'people/tomas', 'people/palanca', 'people/dario', 'people/convidado', 'people/convidada2', 'people/cozinheira', 'people/estivador2', 'people/marinheiro', 'people/operario2', 'people/jardineiro', ...['cubata', 'fogueira', 'ngoma', 'arca', 'arca_tampa', 'mascara', 'chave', 'caixa', 'cofre', 'cofre_porta'].map((n) => 'props/' + n)];
+export const needs = ['people/avo', 'people/menino', 'people/tomas', 'people/palanca', 'people/dario', 'people/convidado', 'people/convidada2', 'people/cozinheira', 'people/estivador2', 'people/marinheiro', 'people/operario2', 'people/jardineiro', 'people/candengue', ...['cubata', 'fogueira', 'ngoma', 'arca', 'arca_tampa', 'taca', 'bola', 'candongueiro', 'jipe', 'chave', 'caixa', 'cofre', 'cofre_porta'].map((n) => 'props/' + n)];

@@ -171,7 +171,7 @@ def camp():
         for y, x, r in ((1.72, -.62, .44), (1.70, .30, .46), (2.42, -.16, .42)): log((x, y, -3.9), (x, y, 2.0), r, hard=False)
         for z in (-3.0, .4): [tube('steel', (s * 1.12, 1.2, z), (s * 1.12, 2.7, z), .035, 6) for s in (-1, 1)]
         # one of them is hollow, and not empty
-        tube('dark', (.30, 1.70, -3.905), (.30, 1.70, -3.915), .30, 14, True); prop('mascara', .30, 1.49, -3.84, 180, .85); box('sand', (.30, 1.45, -3.93), (.20, .05, .05), solid=False)
+        tube('dark', (.30, 1.70, -3.905), (.30, 1.70, -3.915), .30, 14, True); prop('taca', .30, 1.50, -3.975, 180, .85); box('sand', (.30, 1.45, -3.93), (.20, .05, .05), solid=False)
     # ---- canteen
     with at(4.5, 1.3, 14.5, 8):
         for x in (-3.4, 0, 3.4):
@@ -202,7 +202,7 @@ def camp():
             window_('z', 4.2, -.6, .8, 1.0, 1.8, 1); leaf(-.55, -2.6, 0, 1.1, 2.05, 'madeira', 1, name='casa'); leaf(3.3, 2.6, 180, 1.1, 2.05, 'madeira', 1, lock='chave', name='traseira')
             # office on one side, bed on the other
             wall('z', .9, .2, 2.55, m='timber', t=.035, h=2.5, foot=None); K.desk(-2.2, 1.5, 0, False); chair(-2.2, 2.15, 180); prop('radio', -2.75, .76, 1.55, 180); box('metal', (-3.85, .5, 1.0), (.28, .5, .32)); box('dark', (-3.565, .55, 1.0), (.005, .10, .03), solid=False); tube('brass', (-3.56, .62, 1.12), (-3.50, .62, 1.12), .045, 10, True); K.bookcase(-3.95, -1.2, 90, .75, 1.7, 4)
-            box('walnut', (2.6, .22, 1.7), (.75, .22, .85)); box('cream', (2.6, .50, 1.7), (.72, .10, .82)); box('white', (2.6, .63, 2.3), (.5, .06, .18), solid=False); box('rug', (-1.6, .055, -.6), (1.5, .006, 1.0), solid=False); K.picture(-1.9, 1.65, 2.52, .55, .38, 180, ['cgreen', 'dark', 'brass', 'wood']); bulb(-1.6, 2.1, 0); bulb(2.5, 2.1, 0); prop('mascara', 3.7, .05, -1.6, 30); prop('mascara', 3.55, .05, -1.9, 10)
+            box('walnut', (2.6, .22, 1.7), (.75, .22, .85)); box('cream', (2.6, .50, 1.7), (.72, .10, .82)); box('white', (2.6, .63, 2.3), (.5, .06, .18), solid=False); box('rug', (-1.6, .055, -.6), (1.5, .006, 1.0), solid=False); K.picture(-1.9, 1.65, 2.52, .55, .38, 180, ['cgreen', 'dark', 'brass', 'wood']); bulb(-1.6, 2.1, 0); bulb(2.5, 2.1, 0); prop('taca', 3.7, .05, -1.6, 30); prop('taca', 3.55, .05, -1.9, 10)
         # veranda
         for x in (-4.2, -1.35, 1.35, 4.2): box('oldwood', (x, f + 1.2, -3.4), (.05, 1.2, .05), solid=False)
         box('zinc', (0, f + 2.52, -2.62), (4.7, .02, 1.1), tilt=np.array([[1, 0, 0], [0, .985, .17], [0, -.17, .985]]), solid=False); box('oldwood', (0, f + 2.38, -3.4), (4.3, .05, .05), solid=False)

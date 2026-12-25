@@ -105,12 +105,12 @@ export const huila: Shot[] = [
     id: 'HS-06', at: [6.3, 13.9, 180], tunes: { calma: 0.4, tensao: 0.25 }, hear: [{ kind: 'vento', at: [0, 1, -6], r: 26 }, { kind: 'relogio', at: [0.8, 2, -3], r: 9 }],
     take: { from: [0.55, 1.66, 4.5], to: [0.10, 1.36, 2.45], at: [0, 1.10, 0], at2: [-0.18, 1.16, -0.2], fov: 36, look: 'hoje', key: 0.78, blur: 6, focus: [0, 1.1, 0] },
     set: (s) => {
-      s.put('cadeirao', 0, 0, -0.12, 0); const i = s.man('vip', 0, 0.02, 0, { act: 'sit', y: -0.04 }), a = s.man('convidada', -0.62, -0.52, 32, { talks: 0 }), m = s.put('mascara', 0, 0.80, 0.42, 180, 0.92), rag = s.slab(0.12, 0.02, 0.10, 'pano', 0, 0.9, 0.4, 0, '#d8d4c8');
+      s.put('cadeirao', 0, 0, -0.12, 0); const i = s.man('vip', 0, 0.02, 0, { act: 'sit', y: -0.04 }), a = s.man('convidada', -0.62, -0.52, 32, { talks: 0 }), m = s.put('taca', 0, 0.62, 0.40, 0, 0.92), rag = s.slab(0.12, 0.02, 0.10, 'pano', 0, 0.9, 0.4, 0, '#d8d4c8');
       s.light(1.9, 2.0, 1.6, 5.2, 0xffd9a0, 0.01, 9);
-      m.rotation.set(0.5, s.turn, 0, 'YXZ');
+      m.rotation.set(0.10, s.turn, 0, 'YXZ');
       return (t) => {
-        const q = 0.055 * Math.sin(t * 4.2), p = s.w(q, 0.93, 0.44 + 0.03 * Math.cos(t * 4.2));
-        rag.position.copy(p).y -= 0.015; i.touch('R', p.clone().add(V(0, 0.03, 0)), 1, { pole: [-0.8, -0.4, -0.3] }); i.touch('L', s.w(0.17, 0.82, 0.36), 1, { pole: [0.8, -0.4, -0.3] });
+        const q = 0.055 * Math.sin(t * 4.2), p = s.w(q, 0.86 + 0.025 * Math.cos(t * 4.2), 0.505);
+        rag.position.copy(p).y -= 0.015; i.touch('R', p.clone().add(V(0, 0.03, 0)), 1, { pole: [-0.8, -0.4, -0.3] }); i.touch('L', s.w(0.10, 0.78, 0.38), 1, { pole: [0.8, -0.4, -0.3] });
         a.touch('L', i.joint('armR', [-0.01, 0.075, 0.0]), ramp(t, 0.2, 1.2), { pole: [0.7, -0.6, -0.2] }); a.talks = t > 5.6 && t < 11 ? 1 : 0;
         i.eyes = s.w(0, 0.8, 0.45); a.eyes = t < 5.4 ? s.w(0, 0.9, 0.4) : i.joint('head', [0, 0.08, 0.08]);
       };
@@ -185,4 +185,4 @@ export const huila: Shot[] = [
     },
   },
 ];
-export const needs = ['people/palanca', 'people/tomas', 'people/varela', 'people/vip', 'people/convidada', 'people/jardineiro', 'people/empregado', ...['relogio', 'radio', 'termo', 'panela', 'garrafao', 'lata', 'balde', 'arca', 'arca_tampa', 'cadeirao', 'mascara', 'mala', 'jipe'].map((n) => 'props/' + n)];
+export const needs = ['people/palanca', 'people/tomas', 'people/varela', 'people/vip', 'people/convidada', 'people/jardineiro', 'people/empregado', ...['relogio', 'radio', 'termo', 'panela', 'garrafao', 'lata', 'balde', 'arca', 'arca_tampa', 'cadeirao', 'taca', 'mala', 'jipe'].map((n) => 'props/' + n)];

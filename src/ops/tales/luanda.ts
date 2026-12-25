@@ -22,13 +22,13 @@ const ready = (m: Mission) => (plan(m, 'copo') ? m.has.has('veneno') || m.dosed 
 export const LUANDA: Tale = {
   money: 2000,
   brief: [
-    'Há uma máscara de ouro com dois chifres compridos: a Máscara da Palanca. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
+    'Há uma taça de ouro com dois chifres no lugar das asas: a Taça da Palanca. Era a poupança de uma aldeia inteira, e roubaram-na há vinte e cinco anos. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
     'O Dário Fontes anda a vender essas cópias no clube dele, na Ilha, a gente com bué de kumbu que paga para guardar segredo. Hoje a casa faz anos, mas ele só aparece quando a pista está cheia. Tens até lá para seres da casa.',
     'À porta revistam toda a gente. Pelo beco entra o pessoal, e hoje faltam empregados. O telemóvel das contas está no cofre do escritório.',
   ],
   intro: {
     story: [
-      'Há uma máscara de ouro com dois chifres compridos, a Máscara da Palanca. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
+      'Há uma taça de ouro com dois chifres no lugar das asas, a Taça da Palanca. Era a poupança de uma aldeia inteira, e roubaram-na há vinte e cinco anos. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
       'Quem anda a vender as cópias em Luanda é o Dário Fontes, dono do clube Maré Alta, na Ilha. Cada cliente paga bué de kumbu e jura segredo, porque acha que a dele é a única. Hoje o clube faz anos, e a casa vai rebentar.',
       'O Dário só aparece quando a pista está cheia. À porta revistam até a alma. Mas a gerente despediu dois empregados ontem, e quem anda de bandeja na mão passa por todo o lado.',
     ],
