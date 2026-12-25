@@ -190,7 +190,7 @@ export class Story {
     return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
-  recall(k: Keep) { for (const x of k.done) if (x.startsWith('sitio:') && !k.done.includes('visto:' + x.slice(6))) this.pins.set(x.slice(6), -99); for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
+  recall(k: Keep) { for (const x of k.done) if (x.startsWith('sitio:') && !k.done.includes('visto:' + x.slice(6)) && !k.done.includes('foi:' + x.slice(6))) this.pins.set(x.slice(6), -99); for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
 
   // ---- money
   pay(n: number) { if (this.money < n) return false; this.money -= n; this.s.snd.coins(false); this.s.hud.purse(kz(this.money), -n); return true; }
@@ -290,6 +290,22 @@ export class Story {
   // ---- places and people others speak of
   /** Those that are marked, and since when. */
   private pins = new Map<string, number>();
+  /** How close he has been to each: once he is well away from there, it is behind him. */
+  private close = new Map<string, number>();
+  /** Takes away the marks of what is over: places he has left, and, with `all`, everything the last part of the story was about. */
+  private behind(all = false) {
+    const { m } = this, me = this.s.player.pos;
+    for (const [id, since] of this.pins) {
+      const q = this.where(id), d = q ? flat(q.p, me) : Infinity;
+      const min = Math.min(this.close.get(id) ?? Infinity, d);
+      this.close.set(id, min);
+      // what he was told a moment ago is about what comes now
+      if (!(all ? m.time - since > 40 : !q || (min < 28 && d > 65) || d > min + 90 || (since < 0 && d > 150))) continue;
+      this.pins.delete(id);
+      this.close.delete(id);
+      m.done.add('foi:' + id);
+    }
+  }
   private news: string[] = [];
   /** Somebody spoke of these: they are marked until he has been there. */
   point(ids: string[]) {
@@ -299,6 +315,7 @@ export class Story {
       const w = this.where(id);
       if (!w || flat(w.p, this.s.player.pos) < 6 || (this.pins.has(id) && !this.news.includes(id))) continue;
       m.done.delete('visto:' + id);
+      m.done.delete('foi:' + id);
       if (!this.news.includes(id)) this.news.push(id);
     }
   }
@@ -313,6 +330,7 @@ export class Story {
   private arrive() {
     const { m, s } = this, p = s.player, here = (id: string) => { const w = this.where(id); return !w || flat(w.p, p.pos) < (p.seat ? 9 : 4.2); };
     for (const t of this.chapter?.tasks ?? []) if (several(t.at) && this.mine(t) && !t.done(m)) for (const id of t.at) if (!m.done.has('visto:' + id) && here(id)) m.done.add('visto:' + id);
+    this.behind();
     for (const id of this.pins.keys()) if (here(id)) { this.pins.delete(id); m.done.add('visto:' + id); }
   }
 
@@ -414,7 +432,7 @@ export class Story {
       if (this.ripe < 0) this.ripe = 2.2; else if ((this.ripe -= 0.25) <= 0 && !s.hud.heard) { this.ripe = -1; this.choose(); return; }
     }
     const must = open.filter((t) => !t.extra);
-    if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.chapter.set?.(m, false); this.people(); this.open(false); return; }
+    if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
     // ---- a word from Controlo for whoever gets nowhere
     const t = must.find((q) => !done(q));
     if (!t) return;
@@ -468,7 +486,8 @@ export class Story {
     }
     // whoever has asked for help sees where to look
     for (const t of this.chapter?.tasks ?? []) if (t.lock && this.mine(t) && !t.done(m)) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = this.where(f.at); if (q && free(q.p)) out.push({ p: q.p, text: q.text || f.ask, kind: 'task', icon: q.icon }); }
-    for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
+    // with people after him he has other things to look at
+    if (m.hot <= 0) for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
     return out;
   }
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {

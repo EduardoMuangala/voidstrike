@@ -248,6 +248,8 @@ export class Hud {
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
+      // what is that far away is on the map, not on the picture
+      if (q.kind === 'told' && q.p.distanceTo(cam.position) > 130) return show(m, false);
       let [x, y, d] = this.bend(q.p, cam), on = d > 0 && Math.abs(x) < 0.94 && Math.abs(y) < 0.92, off = false;
       // what matters now is never lost: it waits at the border of the picture, on the side one has to turn to
       if (!on && (q.kind === 'task' || q.kind === 'way' || (q.kind === 'told' && d < 170) || (q.kind === 'order' && q.text))) {
