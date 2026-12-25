@@ -32,6 +32,11 @@ export const BOUNDS: Record<string, Bounds> = {
     edge: (_x, z) => (z > -17 || (z > -31.2 && z < -22.8) ? 'nada' : 'grades'),
     say: ['Para esse lado já não é a Maianga. O que tu procuras está neste largo.', 'Daí para a frente não há nada para ti. Volta para trás.'],
   },
+  mussulo: {
+    areas: [box(-38, 40, -220, -186), box(-71, 71, -51, 44), box(-90, 126, -200, -28)],
+    edge: () => 'nada',
+    say: ['Por aí não há barco nenhum para o Mussulo.', 'Daí para a frente não há nada para ti. Volta para trás.'],
+  },
   rangel: {
     areas: [box(-35.3, 35.4, -33.2, 29.6)],
     edge: (_x, z) => (z > -20.4 || (z > -30.6 && z < -23.2) ? 'nada' : 'grades'),

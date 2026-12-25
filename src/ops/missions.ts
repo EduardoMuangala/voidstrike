@@ -1,3 +1,4 @@
+import type { SailDef } from './sea';
 import * as cases from './cases';
 import type { Case } from './cases';
 import type { HerdDef } from './cattle';
@@ -11,6 +12,7 @@ import { LUANDA } from './tales/luanda';
 import { MAIANGA } from './tales/maianga';
 import { MAIOMBE } from './tales/maiombe';
 import { PORTO } from './tales/porto';
+import { MUSSULO } from './tales/mussulo';
 import { RANGEL } from './tales/rangel';
 import { SAOPAULO } from './tales/saopaulo';
 import type { Sign } from './signs';
@@ -31,6 +33,8 @@ export interface Person {
   /** Where to hide when it gets bad. */
   safe?: [number, number];
   gun?: 'ak' | 'pistola';
+  /** Dressed in white, whatever he wears on other days. */
+  white?: boolean;
   /** Keeps to the side of this person. */
   ward?: string;
   size?: number; range?: number;
@@ -95,6 +99,11 @@ export interface MissionDef {
   own: string;
   zones: Zone[];
   people: Person[];
+  /** Which of them it is about, where that is drawn by lot, and what is said of him before. */
+  pick?: (s: Secret) => string;
+  incognito?: { name: string; brief: string };
+  /** A boat, and the way it has to go. */
+  sail?: SailDef;
   start: [number, number, number];
   /** The story in parts, what people have to say, work to be had, and what is worth knowing on the plan. */
   acts?: Act[]; talks?: Talk[]; jobs?: Job[]; places?: Place[];
@@ -701,7 +710,7 @@ const maiombe: MissionDef = {
 
 /** What the place is called where there is room for one word. */
 export const spot = (m: MissionDef) => m.bairro ?? m.province;
-export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
+export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {

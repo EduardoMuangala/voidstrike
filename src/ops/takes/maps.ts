@@ -7,8 +7,8 @@ let trail: SVGPathElement | null = null;
 /** What does not move is drawn once. */
 const still = new Map<string, HTMLCanvasElement>();
 function once(id: string, w: number, h: number, draw: (g: G, w: number, h: number) => void) { let c = still.get(id); if (!c || c.width !== w) { c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!, w, h); still.set(id, c); } return c; }
-const NAMES: Record<string, string> = { maianga: 'Maianga', saopaulo: 'São Paulo', rangel: 'Rangel', samba: 'Samba', kinaxixi: 'Kinaxixi', talatona: 'Talatona', luanda: 'Ilha' };
-export const ORDER = ['maianga', 'saopaulo', 'rangel', 'samba', 'kinaxixi', 'talatona', 'luanda'];
+const NAMES: Record<string, string> = { maianga: 'Maianga', saopaulo: 'São Paulo', rangel: 'Rangel', mussulo: 'Mussulo', kinaxixi: 'Kinaxixi', talatona: 'Talatona', luanda: 'Ilha' };
+export const ORDER = ['maianga', 'saopaulo', 'rangel', 'mussulo', 'kinaxixi', 'talatona', 'luanda'];
 function sea(g: G, w: number, h: number) {
   const k = g.createRadialGradient(w * 0.42, h * 0.4, h * 0.1, w * 0.5, h * 0.5, w * 0.72);
   k.addColorStop(0, '#17363c'); k.addColorStop(1, '#081113');

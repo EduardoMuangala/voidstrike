@@ -175,6 +175,26 @@ class Canoe(Thing):
         x, y, z = P.T; t = z / 2.55; w = .37 * np.sqrt(np.clip(1 - t * t, 1e-4, 1)) ** .8; h = .40 + .20 * t ** 4; o = (np.hypot(x / w, np.minimum(y - h, 0) / (h + .001)) - 1) * w * .85; o = np.maximum(np.maximum(o, y - h), np.abs(z) - 2.53); wi = np.maximum(w - .045, .01); i = (np.hypot(x / wi, np.minimum(y - h, 0) / (h - .06)) - 1) * wi * .85; b = np.maximum(o, -np.maximum(i, np.abs(z) - 2.25)) - .004 * noise(P * v(16, 16, 3)); st = np.min([np.maximum(box(P, (0, .33, zz), (.34, .014, .10), .006), o) for zz in (-1.3, .5)], 0); pd = np.minimum(cap(P, (.10, .40, -.9), (-.05, .44, .95), .016), ell(P, (-.065, .44, 1.15), (.085, .016, .26))); nt = np.maximum(ell(P, (.0, .20, 1.45), (.22, .14, .36)) + .02 * noise(P * 9) + .012 * noise(P * 60), i); return layers([(np.minimum(b, st), WOOD_), (pd, WOOD_), (nt, CLOTH_)])
     size = ((-.42, -.01, -2.58), (.42, .64, 2.58), .0145, 4200)
 
+class Skiff(Thing):
+    """An open boat of fibreglass for ten people and their fish, bow at +z."""
+    coat = (.62, .60, .54); second = (.02, .16, .24); scale = 1.4; dirt = .16; chip = .7
+    def sdf(self, P):
+        x, y, z = P.T; t = np.clip((z + 3.0) / 6.2, 0, 1); hw = .98 * (1 - np.clip((t - .55) / .45, 0, 1) ** 2.4); hw = np.maximum(hw, .01); top = .78 + .34 * t ** 3; keel = .42 * np.clip((t - .72) / .28, 0, 1) ** 2
+        def shell(o): w = np.maximum(hw - o, .004); u = np.clip((y - keel - o) / np.maximum(top - keel - o, .05), -.4, 1.4); prof = w * np.sqrt(np.clip(np.clip(u, 0, 1), 1e-4, 1)) ** .62; return np.maximum(np.maximum((np.abs(x) - prof) * .72, keel + o - y), np.maximum(-3.0 + o - z, z - 3.2 + o * 1.6))
+        out_ = np.maximum(shell(0.), y - top); inn = shell(.055); b = np.maximum(out_, -inn); b = np.minimum(b, np.maximum(np.maximum(shell(.02), np.abs(y - .20) - .02), z - 2.2))
+        rim = np.maximum(np.abs(np.abs(x) - hw) - .045, np.abs(y - top) - .030); rim = np.maximum(rim, np.abs(z - .05) - 3.0); seat_ = np.min([np.maximum(np.maximum(np.abs(y - .50) - .025, np.abs(z - q) - .17), shell(.03)) for q in (-1.75, -.35, 1.05)], 0); tr = np.maximum(np.maximum(np.abs(z + 2.96) - .05, y - .74), shell(.0)); band = np.maximum(np.abs(shell(-.004)) - .006, np.abs(y - top + .16) - .055)
+        return layers([(np.minimum(b, tr), PAINT), (np.minimum(rim, band), PLASTIC_), (seat_, WOOD_)])
+    size = ((-1.06, -.02, -3.08), (1.06, 1.18, 3.26), .021, 6200)
+
+class Outboard(Thing):
+    """The engine that hangs at the stern. It turns about the point it hangs by; the propeller looks to -z."""
+    coat = (.028, .030, .034); second = (.50, .055, .02); scale = .8; dirt = .12; chip = .6; COL = {STEEL_: (.34, .35, .36), RUBBER: (.014, .014, .014)}
+    def sdf(self, P):
+        cowl = box(P, (0, .30, -.17), (.145, .185, .225), .075); cowl = np.maximum(cowl, -(np.abs(P[:, 1] - .19) - .006) - .004 * 0) if False else cowl; band = np.maximum(np.abs(box(P, (0, .30, -.17), (.146, .186, .226), .075)) - .004, np.abs(P[:, 1] - .28) - .030); leg = smin(box(P, (0, -.28, -.16), (.050, .40, .095), .03), box(P, (0, -.62, -.18), (.15, .012, .21), .01), .03); gear = smin(ell(P, (0, -.80, -.17), (.052, .056, .20)), box(P, (0, -.93, -.15), (.012, .10, .075), .008), .03); cl = np.minimum(box(P, (0, -.02, .02), (.12, .13, .035), .01), box(P, (0, .02, -.05), (.05, .07, .08), .01)); till = np.minimum(cap(P, (0, .14, .02), (.02, .20, .52), .018), cap(P, (.02, .20, .52), (.024, .21, .68), .026))
+        D = []; q = P - v(0, -.80, -.40); a = np.arctan2(q[:, 1], q[:, 0]); r = np.hypot(q[:, 0], q[:, 1])
+        k = (a * 3 / (2 * np.pi)) % 1 - .5; bl = np.maximum(np.maximum(np.abs(q[:, 2] - k * .10) - .009, np.abs(k) - .26), np.abs(r - .085) - .070); return layers([(cowl, PAINT), (band, PLASTIC_), (np.minimum(smin(leg, gear, .02), cl), PAINT), (bl, STEEL_), (till, RUBBER)])
+    size = ((-.17, -1.05, -.50), (.17, .52, .72), .0105, 3600)
+
 class Radio(Thing):
     """Long-range radio with its handset."""
     coat = (.055, .065, .045); second = (.012, .012, .012); scale = .4; dirt = .1
@@ -615,7 +635,7 @@ class BarCart(Trolley):
         t = (part == STEEL_) & (P[:, 1] > .855); c[t] = np.where((self._k[t] % 3 == 0)[:, None], v(.50, .33, .06), v(.45, .05, .03)); return c, r, m
     size = ((-.27, -.004, -.62), (.27, 1.02, .49), .0056, 5600)
 
-ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
 SIZE = dict(carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):

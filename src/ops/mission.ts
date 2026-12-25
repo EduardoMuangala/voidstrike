@@ -72,6 +72,8 @@ export interface Local {
   load?(k: Record<string, number>): void;
   /** Something went off, or somebody fired. */
   loud?(at: THREE.Vector3): void;
+  readonly panel?: string;
+  dispose?(): void;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** What can be bought, earned or found: what it is called, and what one sees when looking closely. */
@@ -309,6 +311,8 @@ export class Mission {
 
   // ---- the state the definitions ask about
   get target() { return this.s.targets[0]; }
+  /** Nobody knows yet which of them it is. */
+  get hidden() { return !!this.def.pick && !this.done.has('sabe:alvo'); }
   private get needs() { return this.def.items.filter((i) => i.need && !this.has.has(i.id)); }
   /** Has what he came for been settled, one way or the other? */
   get settled() { const d = this.def.mercy; return d?.done ? d.done(this) : !this.target.alive || this.has.has('gravacao'); }
@@ -936,7 +940,7 @@ export class Mission {
     }
 
     // ---- first look at the target
-    if (!this.confirmed && T.alive) {
+    if (!this.confirmed && T.alive && !this.hidden) {
       const e = T.head, to = e.clone().sub(player.eye), l = to.length(), c = V(0, 0, -1).applyQuaternion(cam.quaternion);
       if (l < (player.scoped ? 90 : 30) && to.divideScalar(l).dot(c) > 0.93 && level.clear(player.eye, e) && (this.s.world.veil(player.eye, e) > 0.3)) this.confirmT += dt; else this.confirmT = 0;
       if (this.confirmT > 0.8) { this.confirmed = true; snd.tick(); hud.stamp(d.mercy?.seen ?? (d.mercy ? `É ele: ${T.name}` : `Alvo confirmado: ${T.name}`)); }
@@ -953,7 +957,7 @@ export class Mission {
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }
     const m: Mark[] = [];
     if (!this.over && (this.level.marks || this.scanT > 0)) {
-      targets.forEach((t, i) => { if (t.alive && !t.away && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : d.mercy ? t.name : 'Alvo', kind: 'target' }); });
+      targets.forEach((t, i) => { if (t.alive && !t.away && !this.hidden && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : d.mercy ? t.name : 'Alvo', kind: 'target' }); });
       if (!d.acts || this.story.last) for (const i of this.needs) { const q = this.spot(i.id); if (q) m.push({ ...q, kind: 'thing' }); }
       if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) m.push({ p: V(x.at[0], level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : 'Saída', kind: 'exit' });
       if (this.carried) d.hides.forEach((h) => { if (flat({ x: h.at[0], z: h.at[1] }, player.pos) < 30) m.push({ p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); });

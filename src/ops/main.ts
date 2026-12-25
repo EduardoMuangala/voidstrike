@@ -18,7 +18,7 @@ import { Guard, Squad, type GuardWorld, type Stop } from './guard';
 import { Bag, type Tab } from './bag';
 import { Beams, Birds, Load, Logs, Tree, Wagon } from './hazard';
 import { Chart } from './chart';
-import { Drive } from './drive';
+import { Drive, type Pedals } from './drive';
 import { Hud } from './hud';
 import { FAR, Lens, NEAR } from './lens';
 import { GHOST, Level, MOVING } from './level';
@@ -33,6 +33,7 @@ import { Riddle, type Secret } from './riddle';
 import { Body } from './rig';
 import { POST } from './post';
 import { Press } from './press';
+import { Sail } from './sea';
 import { Serra } from './serra';
 import { Fists } from './fight';
 import { Crowd } from './crowd';
@@ -119,12 +120,12 @@ const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4 } = {}) {
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4; white?: boolean } = {}) {
   const own = src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh, m = (own.material as THREE.MeshStandardMaterial).clone(), { lid, lip } = own.userData as { lid?: number[]; lip?: number[] };
   // gun metal reads the third channel as real metalness, people as a tint mask
   m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, white: o.white, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
 }
 /** Materials outlive a round, so starting again builds nothing the graphics card has to wait for. */
 type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; tint: THREE.Color[] };
@@ -171,6 +172,9 @@ let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far
 const singles = new Loose();
 let life: Life | null = null;
 let crowd: Crowd | null = null;
+/** At a wheel or a tiller. */
+const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
+const pedals = (): Pedals => { const a = (x: string, y: string) => (down.has(x) ? 1 : 0) - (down.has(y) ? 1 : 0); return riddle.open ? { gas: 0, wheel: 0, hand: false, horn: false } : { gas: a('KeyW', 'KeyS'), wheel: a('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') }; };
 /** The passers-by of a mission, made out of its own townsfolk. A small computer gets two thirds of them. */
 function gather(d: MissionDef) {
   crowd?.dispose();
@@ -240,6 +244,7 @@ function reset() {
   cams.set([], () => new THREE.Object3D());
   riddle.close();
   satchel.forget();
+  mission?.local?.dispose?.();
   mission = null;
   result = null;
   fx.clear();
@@ -675,7 +680,7 @@ function pant(dt: number) {
 }
 /** What two thumbs could do at this moment. */
 function now_(): Now {
-  const p = player, sits = ride?.state === 'in', busy = riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
+  const p = player, sits = aboard(), busy = riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, run: keys.run,
@@ -712,7 +717,7 @@ function step(dt: number, real = dt) {
   const axis = (a: string, b: string) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0), play = state === 'play';
   touch.show(now_());
   if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') });
-  const sits = ride?.state === 'in', free = sits || riddle.open ? 0 : 1;
+  const sits = aboard(), free = sits || riddle.open ? 0 : 1;
   if (play) { time += dt; save.tally.time += dt; }
   if (sits) keys.crouch = false;
   keys.f = (axis('KeyW', 'KeyS') || touch.y) * free;
@@ -812,7 +817,7 @@ function step(dt: number, real = dt) {
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
   hud.remains = mission?.left ?? null;
-  hud.tick(dt, time, sits ? ride!.panel : player.bare ? 'SEM ARMAS\n' + `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
+  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? 'SEM ARMAS\n' + `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
@@ -996,7 +1001,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.sail ? ['bote', 'motor'] : []), ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1062,7 +1067,7 @@ async function visit(m: MissionDef | null) {
   cast = folk.map((who) => {
     const src = people[kinds.indexOf(who.model)], probe = cube(), face = new THREE.Vector4(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)], old = who.model === 'guard';
     const guns = who.role === 'civil' || who.role === 'target' ? [] : who.gun === 'ak' ? [ak!] : who.gun === 'pistola' ? [arms_[0]] : [models.gun, models.mag];
-    return { who, src, probe, face, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false, face }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
+    return { who, src, probe, face, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false, face, white: who.white }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
   });
   heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }
@@ -1108,6 +1113,7 @@ function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
+  if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
   const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
@@ -1159,6 +1165,7 @@ function stage(drawn?: Secret) {
   }
   mission = new Mission(d, menu.level, s);
   if (ride) mission.local = new Serra(ride, mission, s);
+  if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
   hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
 }
@@ -1484,7 +1491,7 @@ function press_(code: string) {
   down.add(code);
   fresh.add(code);
   // both hands are on the wheel
-  if (ride?.state === 'in' && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'Tab'].includes(code)) return;
+  if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'Tab'].includes(code)) return;
   if (code === 'KeyC') keys.crouch = !keys.crouch;
   if (code === 'KeyP') hud.toggleFps();
   if (code === 'KeyR') player.reload();
