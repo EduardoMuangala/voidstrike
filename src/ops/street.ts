@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHOUTS, type Shout } from './calls';
 import type { Crowd, One } from './crowd';
 import type { Level } from './level';
 import { smallMaterial } from './surface';
@@ -18,9 +19,29 @@ export const DOORS: Record<string, [number, number][]> = { candongueiro: [[-0.95
 const GREEN = 15, AMBER = 2.6, RED = 12.5, ROUND = GREEN + AMBER + RED;
 type Mood = 'wait' | 'board' | 'aboard' | 'alight' | 'off' | 'back' | 'cross';
 interface Person { q: One; mood: Mood; t: number; slot: [number, number, number]; side: number; ride?: THREE.Object3D; door: [number, number] }
-interface Stop { d: StopDef; folk: Person[]; busy: number; f: [number, number]; r: [number, number] }
+/** Fills the taxis: he comes up to whoever passes, talks to him all the way, and gives up. */
+interface Tout { q: One; home: [number, number]; mood: 'idle' | 'after' | 'back'; t: number; say: number; rest: number }
+interface Stop { d: StopDef; tout?: Tout; folk: Person[]; busy: number; f: [number, number]; r: [number, number] }
 interface Cross { x: number; t: number; folk: Person[]; lamps: THREE.Mesh[][] }
 
+/** The door in the side of a taxi: out a hand's breadth, and back along the car. A bus has two that go forward. */
+export class SideDoor {
+  k = 0;
+  want = 0;
+  private car: THREE.Object3D;
+  private leaf: THREE.Object3D;
+  private bus: boolean;
+  /** Says when it begins to move. */
+  constructor(car: THREE.Object3D, leaf: THREE.Object3D, bus = false) { this.car = car; this.leaf = leaf; this.bus = bus; }
+  get shut() { return this.k < 0.04; }
+  update(dt: number, open: boolean, slide: (p: THREE.Vector3, opens: boolean) => void) {
+    const w = open ? 1 : 0;
+    if (w !== this.want) { this.want = w; slide(this.car.position.clone().setY(this.car.position.y + 1), open); }
+    this.k = Math.max(0, Math.min(1, this.k + (w ? dt : -dt) * 1.9));
+    const e = this.k * this.k * (3 - 2 * this.k), out = -Math.min(1, this.k * 5) * (this.bus ? 0.11 : 0.085), along = e * (this.bus ? 0.94 : -1.10), l = this.leaf, c = this.car;
+    l.visible = c.visible; l.rotation.copy(c.rotation); l.scale.copy(c.scale); l.position.set(out, 0, along).applyEuler(c.rotation).add(c.position);
+  }
+}
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const SHINE = [0xff2010, 0xff9a10, 0x20ff60].map((c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(5) })), DISC = new THREE.CircleGeometry(0.098, 14);
 
@@ -32,7 +53,11 @@ export class Street {
   private crosses: Cross[] = [];
   private level: Level;
   private crowd: Crowd | null = null;
-  private crew: One[] = [];
+  private crew: { q: One; t: number }[] = [];
+  /** Somebody shouts this from there. Says whether it was heard. */
+  voice: (who: string, text: string, p: THREE.Vector3) => boolean = () => false;
+  /** Whom the touts go after; null while he has other things on his mind. */
+  client: { pos: THREE.Vector3 } | null = null;
 
   constructor(def: StreetDef, level: Level, thing: (n: string) => THREE.Object3D) {
     this.def = def; this.level = level;
@@ -75,7 +100,7 @@ export class Street {
     this.group.add(m);
   }
   /** How many people it takes, so that the crowd keeps room for them. */
-  static need(d: StreetDef | undefined, taxis: number) { return d ? d.stops.reduce((n, s) => n + (s.n ?? 5), 0) + (d.cross?.length ?? 0) * 3 + taxis : 0; }
+  static need(d: StreetDef | undefined, taxis: number) { return d ? d.stops.reduce((n, s) => n + (s.n ?? 5) + 1, 0) + (d.cross?.length ?? 0) * 3 + taxis : 0; }
 
   /** They come, wait and go. */
   fill(crowd: Crowd) {
@@ -85,8 +110,10 @@ export class Street {
       const along = [-0.9, 0.5, -2.5, 1.3, -3.4, -0.2][i % 6], out = [0.35, 0.15, 0.5, 0.75, 0.2, 1.0][i % 6], [x, z] = this.to(s, along, out), q = crowd.hire(x, z, s.d.turn + (Math.random() - 0.5) * 0.8), away = i >= 3;
       s.folk.push({ q, mood: away ? 'aboard' : 'wait', t: 0, slot: [x, z, q.yaw], side: i % 2 ? 1 : -1, door: [0, 0] });
       q.gone = away;
-      if (i % 3 === 1) q.idle = 'phone';
+      q.bag = (['mala', undefined, 'mochila', 'saco', 'bacia'] as const)[(i + this.stops.indexOf(s) * 2) % 5];
+      if (!q.bag) q.idle = 'phone';
     }
+    for (const s of this.stops) { const [x, z] = this.to(s, 2.9, 0.9), q = crowd.hire(x, z, s.d.turn); q.idle = 'talk'; s.tout = { q, home: [x, z], mood: 'idle', t: 0, say: 0, rest: 4 }; }
     const [a, b] = this.def.kerb ?? [0, 0];
     for (const c of this.crosses) for (let i = 0; i < 3; i++) {
       const side = i % 2 ? 1 : -1, z = side > 0 ? a + 0.55 : b - 0.55, x = c.x + (i - 1) * 0.75, q = crowd.hire(x, z, side > 0 ? Math.PI : 0);
@@ -96,7 +123,11 @@ export class Street {
   private to(s: Stop, along: number, out: number): [number, number] { return [s.d.at[0] + s.r[0] * along + s.f[0] * out, s.d.at[1] + s.r[1] * along + s.f[1] * out]; }
 
   /** The one who takes the money, half out of the window of his taxi. */
-  hand(o: THREE.Object3D) { if (!this.crowd) return; const q = this.crowd.hire(0, 0, 0); q.seat = o; q.idle = 'talk'; this.crew.push(q); }
+  hand(o: THREE.Object3D) { if (!this.crowd) return; const q = this.crowd.hire(0, 0, 0); q.seat = o; q.idle = 'talk'; this.crew.push({ q, t: 2 + Math.random() * 6 }); }
+  private shout(kind: Shout, p: THREE.Vector3) { const l = SHOUTS[kind], n = (this.said[kind] = ((this.said[kind] ?? Math.floor(Math.random() * l.length)) + 1) % l.length); return this.voice(kind === 'lota' || kind === 'deixa' ? 'lotador' : 'cobrador', l[n][0], p); }
+  private said: Partial<Record<Shout, number>> = {};
+  /** What the one at the window has to say about it. */
+  call(o: THREE.Object3D, kind: Shout) { if (this.crew.some((c) => c.q.seat === o)) this.shout(kind, o.position.clone().setY(o.position.y + 1.6)); }
 
   /** Which stop is on this side of the road, near this place? */
   stopAt(x: number, z: number, a: number) { return this.stops.findIndex((s) => Math.abs(s.d.at[0] - x) + Math.abs(s.d.at[1] - z) < 9 && Math.sin(a - Math.PI / 2) * s.f[0] + Math.cos(a - Math.PI / 2) * s.f[1] < -0.6); }
@@ -107,6 +138,7 @@ export class Street {
     if (!s || !doors) return 4;
     let n = 0;
     for (const p of s.folk.filter((q) => q.mood === 'aboard').slice(0, doors.length + 1)) { p.mood = 'alight'; p.ride = o; p.door = doors[n % doors.length]; p.t = 1.1 + 1.3 * n++; }
+    this.call(o, 'para');
     let m = 0;
     for (const p of s.folk.filter((q) => q.mood === 'wait').slice(0, 2)) { p.mood = 'board'; p.ride = o; p.door = doors[m % doors.length]; p.t = 1.4 + n * 1.0 + 1.2 * m++; p.q.way.length = 0; }
     return Math.max(4.5, 5.5 + n * 1.0 + m * 1.6);
@@ -124,10 +156,25 @@ export class Street {
   get onRoad() { return this.walkers; }
   private walkers: One[] = [];
 
+  private fetch(t: Tout, s: Stop, me: THREE.Vector3 | undefined, dt: number) {
+    const { q } = t, far = me ? Math.hypot(me.x - s.d.at[0], me.z - s.d.at[1]) : 99, gap = me ? Math.hypot(me.x - q.x, me.z - q.z) : 99;
+    t.t += dt; t.say -= dt; t.rest -= dt;
+    if (t.mood === 'idle') { if (me && far < 9 && t.rest < 0 && this.level.free(me.x, me.z)) { t.mood = 'after'; t.t = t.say = 0; } return; }
+    if (t.mood === 'after') {
+      if (!me || t.t > 15 || far > 13) { if (me && gap < 9) this.shout('deixa', V(q.x, q.y + 1.6, q.z)); t.mood = 'back'; q.way = [V(t.home[0], 0, t.home[1])]; q.i = 0; return; }
+      // beside him rather than before him, and with his face to him
+      if (gap > 1.75) { const k = 1 - 1.35 / gap, x = q.x + (me.x - q.x) * k, z = q.z + (me.z - q.z) * k; if (this.level.free(x, z)) { q.way = [V(x, 0, z)]; q.i = 0; } } else { q.way.length = 0; q.i = 0; q.turn = Math.atan2(me.x - q.x, me.z - q.z); }
+      if (t.say <= 0 && gap < 6) t.say = this.shout('lota', V(q.x, q.y + 1.6, q.z)) ? 4.6 : 0.8;
+    } else if (q.i >= q.way.length) { t.mood = 'idle'; t.rest = 50 + Math.random() * 30; q.turn = s.d.turn; }
+  }
   private door(p: Person, out: number) { const o = p.ride!, a = o.rotation.y, x = p.door[0] - out, z = p.door[1]; return [o.position.x + Math.cos(a) * x + Math.sin(a) * z, o.position.z - Math.sin(a) * x + Math.cos(a) * z] as [number, number]; }
   update(dt: number) {
     const [a, b] = this.def.kerb ?? [0, 0];
     this.walkers.length = 0;
+    const me = this.client?.pos;
+    // from the windows, to whoever stands at the kerb
+    for (const c of this.crew) if ((c.t -= dt) < 0 && c.q.seat) { const p = c.q.seat.position; c.t = me && c.q.seat.visible && Math.hypot(p.x - me.x, p.z - me.z) < 24 && this.shout('passa', p.clone().setY(p.y + 1.6)) ? 9 + Math.random() * 8 : 1.5; }
+    for (const s of this.stops) if (s.tout) this.fetch(s.tout, s, me, dt);
     for (const s of this.stops) for (const p of s.folk) {
       const { q } = p, there = q.i >= q.way.length;
       p.t -= dt;

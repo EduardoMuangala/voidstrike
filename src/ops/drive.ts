@@ -4,7 +4,7 @@ import type { Hud } from './hud';
 import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
-import type { Street } from './street';
+import { SideDoor, type Street } from './street';
 import type { Sound } from './sound';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -106,7 +106,7 @@ export class Drive {
   private fx: Fx;
   private level: Level;
   private people: () => Guard[];
-  private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number; up: boolean; model: string; half: number; stuck: number; call: number; open: number; /** Seconds it has waited for somebody on foot. */ shy: number }[];
+  private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number; up: boolean; model: string; half: number; stuck: number; call: number; open: number; /** Seconds it has waited for somebody on foot. */ shy: number; door?: SideDoor }[];
   private oxen: { o: THREE.Object3D; s: number; d: number; to: number; ph: number }[] = [];
   private lamps: THREE.Mesh[] = [];
   /** Help with the steering, 0..1. */
@@ -136,10 +136,10 @@ export class Drive {
     const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.6, 5.4) }), disc = new THREE.CircleGeometry(0.11, 14);
     this.trucks = def.trucks.map((s, i) => { const o = parts.truck(); for (const x of [-0.84, 0.84]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 1.32, 3.67); o.add(l); this.lamps.push(l); } o.add(under(3.2, 9)); this.group.add(o); return { o, s, v: 7.4 + (i % 3) * 0.9, d: 1.85, stop: 0, horn: 0, up: false, model: 'camiao', half: 4.4, stuck: 0, call: 0, open: 0, shy: 0 }; });
     for (const q of def.others ?? []) {
-      const big = q.model === 'camiao', o = parts.other(q.model);
+      const big = q.model === 'camiao', cab = q.model === 'candongueiro', o = parts.other(cab ? 'taxi' : q.model);
       for (const x of big ? [-0.84, 0.84] : [-0.62, 0.62]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, big ? 1.32 : 0.85, big ? 3.67 : q.model === 'jipe' ? 2.36 : 2.42); o.add(l); this.lamps.push(l); }
       o.add(under(big ? 3.2 : 2.5, big ? 9 : 5.4)); this.group.add(o);
-      this.trucks.push({ o, s: q.s, v: 6, d: q.up ? -1.85 : 1.85, stop: 0, horn: 0, up: !!q.up, model: q.model, half: big ? 4.4 : 2.6, stuck: 0, call: 0, open: 0, shy: 0 });
+      this.trucks.push({ o, s: q.s, v: 6, d: q.up ? -1.85 : 1.85, stop: 0, horn: 0, up: !!q.up, model: q.model, door: cab ? new SideDoor(o, parts.other('taxi_porta')) : undefined, half: big ? 4.4 : 2.6, stuck: 0, call: 0, open: 0, shy: 0 });
     }
     if (def.oxen) for (let i = 0; i < 3; i++) { const o = parts.ox(i); o.add(under(1.2, 2.9)); this.group.add(o); this.oxen.push({ o, s: def.oxen.at + [0, 2.6, -1.8][i], d: [-2.3, 0.2, 2.2][i], to: [-2.3, 0.2, 2.2][i], ph: i * 2 }); }
     for (const x of [-0.66, 0.66]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 0.93, 2.36); l.userData.own = true; parts.car.add(l); this.eyes.push(l); }
@@ -348,7 +348,7 @@ export class Drive {
         const gap = def.stop - c.s;
         if (gap > -0.8 && gap < 11) {
           if (gap > 0.6) c.v = Math.min(c.v, Math.sqrt(2 * 2.2 * gap));
-          else { wait = true; if (!c.open) c.open = street.arrive(0, c.o, c.model); c.open -= dt; if (c.open <= -6 || (c.open <= 0 && !street.held(c.o))) { street.leave(c.o); c.open = 0; c.call = 1; } }
+          else { wait = true; if (!c.open) c.open = street.arrive(0, c.o, c.model); c.open -= dt; if (c.open < 0.9 && c.open + dt >= 0.9) street.call(c.o, 'fecha'); if (c.open <= -6 || (c.open <= 0 && !street.held(c.o) && (!c.door || c.door.shut))) { street.leave(c.o); c.open = 0; c.call = 1; } }
         }
       }
       // whoever has left his car on the road is driven round, if nobody comes the other way
@@ -389,6 +389,7 @@ export class Drive {
     }
     this.place();
 
+    for (const c of this.trucks) c.door?.update(dt, c.open > 0.9 || (c.open !== 0 && !!street?.held(c.o)), (q, k) => { if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 30) snd.slide(q, k); });
     this.gate.k += Math.max(-0.7 * dt, Math.min(0.7 * dt, this.gate.want - this.gate.k));
     this.pole.rotation.x = this.gate.broken ? 0.25 : -this.gate.k * 1.32;
     this.pole.rotation.y = this.gate.broken ? 1.1 : 0;

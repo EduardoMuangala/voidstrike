@@ -44,7 +44,7 @@ export class Serra implements Local {
     this.at = V(g.x, g.y, g.z);
     m.checks.onPass = () => { this.open = 9; };
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
-    car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall(Math.abs(v) > 8 ? 'crushed' : 'ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
+    car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall('ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
     if (m.def.herd) {
       this.herd = new Herd(m.def.herd, s, (u) => car.at(u), m.level.n);
       this.bar = this.herd.along(this.at).u;

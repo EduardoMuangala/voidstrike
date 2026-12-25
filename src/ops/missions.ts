@@ -272,7 +272,7 @@ const luanda: MissionDef = {
   items: [
     { id: 'telemovel', model: 'telemovel', inside: 'cofre', at: [-26.3, 18.3], turn: 0.6, label: 'Sacar o telemóvel das contas', goal: 'Saca o telemóvel das contas, do cofre do escritório', need: true, say: '«Moreira, o do filme: 12 cópias. Pimenta, transporte: 9 caixas. Palanca: 3 pagamentos.» Palanca és tu. E nunca viste um kwanza disto.' },
     { id: 'cartao', model: 'cartao', at: [-9.35, -15.75], y: 1.32, turn: 1.57, label: 'Sacar o cartão do escritório', got: 'Abre o escritório, e também a porta que dá pra praia.' },
-    { id: 'veneno', model: 'vial', at: [-28.2, -14.55], y: 0.80, label: 'Levar o raticida', got: 'O copo dele tá no VIP. De bandeja na mão, ninguém te pergunta nada.' },
+    { id: 'veneno', model: 'vial', at: [-28.2, -14.55], y: 0.80, label: 'Levar as gotas para dormir', got: 'O copo dele tá no VIP. De bandeja na mão, ninguém te pergunta nada.' },
   ],
   uses: [
     { id: 'farda', at: [-5.9, -24.2], y: 1.3, label: 'Vestir a roupa de empregado', key: 'X', hold: 1.8, once: true, mark: 'Roupa de empregado', run: (m) => m.wear('empregado') },
@@ -306,7 +306,7 @@ const luanda: MissionDef = {
   edges: [{ tag: 'pontao', label: 'Empurrar para o mar', fate: 'drowned', box: [12.6, 15.4, 44, 61] }],
   trap: { tag: 'palco', needs: 'cabo', after: 6, fate: 'burnt' },
   ways: [
-    { title: 'Última rodada', about: 'Só bebe do copo dele, no VIP. Quem anda de bandeja passa sem conversa.', steps: [{ text: 'Veste-te de empregado, no vestiário do pessoal', done: (m) => m.suit === 'empregado', at: 'farda' }, { text: 'Saca o raticida que está no beco', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no copo dele, no VIP', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
+    { title: 'Última rodada', about: 'Só bebe do copo dele, no VIP. Quem anda de bandeja passa sem conversa.', steps: [{ text: 'Veste-te de empregado, no vestiário do pessoal', done: (m) => m.suit === 'empregado', at: 'farda' }, { text: 'Saca as gotas para dormir, que estão no beco', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no copo dele, no VIP', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
     { title: 'Som e luz', about: 'Todas as noites pega no microfone e faz jajão. O amplificador está atrás do palco.', steps: [{ text: 'Descarna o cabo atrás do palco', done: (m) => m.done.has('cabo') || m.done.has('armadilha'), at: 'cabo' }, { text: 'Aguenta até ao discurso', done: (m) => m.done.has('armadilha') }] },
     { title: 'Chamada privada', about: 'Na ponta do pontão está sempre sozinho, de costas para a malta.', steps: [{ text: 'Vai pela areia, na calada, e espera que ele telefone', done: (m) => m.at('pontao') }, { text: 'Dá-lhe um empurrão para o mar', done: (m) => m.killed('drowned') }] },
     { title: 'Hora das contas', about: 'No escritório, a contar kumbu, fica de costas para a porta.', steps: [{ text: 'Saca o cartão do quadro da cozinha', done: (m) => m.has.has('cartao'), at: 'cartao' }, { text: 'Entra pela porta da praia quando ele estiver a fazer contas', done: (m) => m.at('contas') }, { text: 'Trata dele por trás, sem barulho', done: (m) => m.killed('strangled') }] },
@@ -391,7 +391,7 @@ const benguela: MissionDef = {
   items: [
     { id: 'manifesto', model: 'folder', inside: 'cofre', at: [-28.05, 5.95], turn: 1.4, label: 'Sacar a lista de carga', goal: 'Saca a lista de carga, do cofre do Pimenta', need: true, say: '«Comprador: Ivo Sarmento, Serra da Leba. Vinte caixas de cenários. Visto: T. V.» Quem é T. V.?' },
     { id: 'chave', model: 'chave', at: [-24.15, -4.35], y: 0.862, turn: 0.7, label: 'Sacar a chave do gabinete', got: 'Abre o gabinete do Pimenta.' },
-    { id: 'veneno', model: 'vial', at: [41.75, 3.55], y: 0.92, label: 'Levar o solvente', got: 'Uma tampinha disto no café, e já está.' },
+    { id: 'veneno', model: 'vial', at: [41.75, 3.55], y: 0.92, label: 'Levar as gotas para dormir', got: 'Uma tampinha disto no café, e ele dorme até amanhã.' },
   ],
   uses: [
     { id: 'colete', at: [9.6, -41.9], y: 1.5, reach: 1.9, label: 'Vestir o colete e o capacete', key: 'X', hold: 1.8, once: true, mark: 'Colete no camião', run: (m) => m.wear('estivador') },
@@ -425,7 +425,7 @@ const benguela: MissionDef = {
     { title: 'Carga suspensa', about: 'Ele mete-se debaixo da grua para ver a carga. O quadro da grua larga tudo.', steps: [{ text: 'Veste roupa de quem trabalha no porto', done: (m) => m.suit !== 'rua', at: 'colete' }, { text: 'Aguenta até ele parar debaixo da grua', done: (m) => m.at('grua') }, { text: 'Larga a carga', done: (m) => m.done.has('gancho'), at: 'gancho' }] },
     { title: 'Linha dois', about: 'Fala ao telefone no meio da linha. O vagão, lá em cima, só tem o travão de mão.', steps: [{ text: 'Põe-te ao pé do vagão, e espera por ele', done: (m) => m.at('linha') }, { text: 'Tira o travão quando ele estiver no meio da linha', done: (m) => m.done.has('travao'), at: 'travao' }] },
     { title: 'Sem corrente', about: 'Na escotilha do porão falta a corrente, e ele debruça-se todo.', steps: [{ text: 'Sobe ao navio como quem lá trabalha', done: (m) => m.suit !== 'rua', at: 'colete' }, { text: 'Aguenta à beira do porão até ele chegar', done: (m) => m.at('porao') }, { text: 'Dá-lhe um empurrão', done: (m) => m.killed('fell') }] },
-    { title: 'Café das cinco', about: 'Bebe sempre na varanda, virado para o navio, e nem olha para o copo.', steps: [{ text: 'Saca o solvente, no fundo do armazém', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no café da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
+    { title: 'Café das cinco', about: 'Bebe sempre na varanda, virado para o navio, e nem olha para o copo.', steps: [{ text: 'Saca as gotas para dormir, no fundo do armazém', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no café da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
   ],
   open: [
     { who: 'Controlo', text: 'Palanca, estás no porto. Sem colete não passas da cancela.', s: 4.5 },
@@ -655,7 +655,7 @@ const maiombe: MissionDef = {
   items: [
     { id: 'livro', model: 'ledger', inside: 'cofre', at: [8.28, 42.3], turn: 0.4, label: 'Sacar o caderno das cópias', goal: 'Saca o caderno das cópias, do cofre do Moreira', need: true, say: '«Cópias 41 a 52, para o Dário. A verdadeira: com o VIP, na serra. Entregue por: Palanca.» Palanca és tu. E tu nunca entregaste nada a ninguém.' },
     { id: 'chave', model: 'chave', at: [6.55, 14.75], y: 2.075, turn: 0.7, label: 'Sacar a chave das traseiras', got: 'Abre a porta de trás da casa do produtor.' },
-    { id: 'veneno', model: 'vial', at: [-1.45, 46.1], y: 1.62, label: 'Levar o verniz dos cenários', got: 'Cheira a amêndoa. No rótulo: «não beber, nem a brincar».' },
+    { id: 'veneno', model: 'vial', at: [-1.45, 46.1], y: 1.62, label: 'Levar as gotas para dormir', got: 'São do médico das filmagens. No rótulo: «três gotas, e dorme-se até de manhã».' },
   ],
   uses: [
     { id: 'roupa_sul', at: [-12.0, -52.8], y: 0.9, reach: 1.9, label: 'Vestir a roupa deste saco', key: 'X', hold: 1.8, once: true, mark: 'Saco de alguém da equipa', run: (m) => m.wear('trabalhador') },
@@ -690,7 +690,7 @@ const maiombe: MissionDef = {
   birds: [[30.4, 1.95, 32.2], [32.1, 1.95, 32.6], [33.9, 1.95, 32.3], [35.6, 1.95, 32.0], [30.5, 1.95, 29.9]],
   extra: [{ id: 'jaulas', text: 'Solta as aves do filme', done: (m) => m.done.has('jaulas') }],
   ways: [
-    { title: 'Vinho de palma amargo', about: 'Bebe sempre do mesmo copo, na varanda, sozinho.', steps: [{ text: 'Saca o verniz, ao pé do gerador', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no copo da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
+    { title: 'Vinho de palma amargo', about: 'Bebe sempre do mesmo copo, na varanda, sozinho.', steps: [{ text: 'Saca as gotas para dormir, ao pé do gerador', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no copo da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
     { title: 'A cena grande', about: 'A árvore grande é um cenário de duas toneladas, preso só por uma cunha.', steps: [{ text: 'Aguenta até ele se pôr à frente da árvore', done: (m) => m.at('arvore') }, { text: 'Tira a cunha, ou dá o sinal ao Bernardo', done: (m) => m.done.has('cunha'), at: 'cunha' }] },
     { title: 'Troncos soltos', about: 'Os calços dos troncos estão podres, e ele não quer saber.', steps: [{ text: 'Aguenta até ele parar debaixo dos troncos', done: (m) => m.at('toros') }, { text: 'Solta os calços', done: (m) => m.done.has('calcos'), at: 'calcos' }] },
     { title: 'Assunto dele', about: 'Ao pontão vai sozinho, e nem o Rocha se chega.', steps: [{ text: 'Espera por ele no pontão', done: (m) => m.at('pontao') }, { text: 'Dá-lhe um empurrão para o rio', done: (m) => m.killed('drowned') }] },

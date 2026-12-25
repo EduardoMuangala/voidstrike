@@ -45,6 +45,7 @@ import { CROWDS } from './crowds';
 import { Street } from './street';
 import { STREETS } from './streets';
 import { Tunnel } from './tunnel';
+import { Phone } from './phone';
 import { Twin } from './twin';
 import { WORN } from './goods';
 import { Life } from './life';
@@ -186,6 +187,8 @@ let life: Life | null = null;
 let crowd: Crowd | null = null;
 let street: Street | null = null;
 let tunnel: Tunnel | null = null;
+/** When somebody last shouted in the street. */
+let cried = -9;
 const twin = new Twin();
 let dressing = '';
 /** Over his shoulder, or through his eyes. */
@@ -209,6 +212,7 @@ function gather(d: MissionDef) {
   const names = [...new Set(d.people.filter((p) => p.role === 'civil').map((p) => p.model))].filter((n) => !/avo|menino|candengue|tomas/.test(n) && (!c.models || c.models.includes(n))).slice(0, 7), src = names.map((n) => ({ gltf: cast.find((a) => a.who.model === n)!.src, lists: lods.of(n) }));
   const shy = [...d.people.flatMap((p) => p.stops), ...d.uses.map((u) => ({ x: u.at[0], z: u.at[1] })), ...d.exits.map((u) => ({ x: u.at[0], z: u.at[1] })), { x: d.start[0], z: d.start[1] }];
   crowd = new Crowd(c, src, level, shy, memory <= 4 ? 0.65 : 1, Street.need(street?.def, 12));
+  crowd.shops = (d.places ?? []).filter((q) => q.icon === 'loja' || q.icon === 'bar').map((q) => q.at);
   if (street) { street.fill(crowd); for (const o of [...(life?.taxis ?? []), ...(ride?.taxis ?? [])]) street.hand(o); }
   yard.add(crowd.group);
 }
@@ -256,6 +260,7 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 /** Everybody takes their place for a new round. */
 function reset() {
   hero.reset();
+  phone.drop();
   panes?.reset();
   trail_?.hide();
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
@@ -760,7 +765,7 @@ function pant(dt: number) {
 }
 /** What two thumbs could do at this moment. */
 function now_(): Now {
-  const p = player, sits = aboard(), busy = riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
+  const p = player, sits = aboard(), busy = phone.open || riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, run: keys.run,
@@ -866,6 +871,7 @@ function step(dt: number, real = dt) {
     player.pos.x += nx * over * (1 - give);
     player.pos.z += nz * over * (1 - give);
   }
+  if (street) street.client = play && mission && !hud.speaking && !sits && !player.free && mission.hot <= 0 && !mission.story.job && !mission.story.talking && !riddle.open ? player : null;
   if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
   if (ride) {
     lens.shade(ride.deep);
@@ -1045,7 +1051,7 @@ function loop(t: number) {
   // the hand first, so that the picture shows where it is now
   const turn = mouse.take(t, raw * 1000);
   if (playing() && (turn.x || turn.y)) { if (chart.open) chart.point(turn.x, turn.y); else player.look(turn.x, turn.y); }
-  if (!paused && !film?.halted) { step(dt, Math.min(raw, 0.25)); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
+  if (!paused && phone.open) wait(dt); else if (!paused && !film?.halted) { step(dt, Math.min(raw, 0.25)); for (const k of brief) down.delete(k); brief.clear(); fresh.clear(); }
   watch.begin();
   draw(dt);
   watch.end();
@@ -1054,6 +1060,9 @@ function loop(t: number) {
   const before = pacer.fps;
   if (pacer.frame(raw)) apply(); else if (pacer.fps !== before) showFps();
 }
+
+/** While he is on the telephone the street goes on without him. */
+function wait(dt: number) { phone.update(dt); if (!life) street?.update(dt); life?.update(dt); crowd?.update(dt, player.pos, level.powered); down.clear(); }
 
 // while the files load, find out how often this screen refreshes
 const beats: number[] = [];
@@ -1072,7 +1081,7 @@ async function speak(id: string) {
   tongue = id;
   snd.hush();
   voices = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
-  await Promise.all(['guia', 'seguranca', 'eu', ...(def ? [def.id, 'eu_' + def.id] : [])].map(recordings));
+  await Promise.all(['guia', 'seguranca', 'eu', 'telefone', 'rua', ...(def ? [def.id, 'eu_' + def.id] : [])].map(recordings));
 }
 /** Everything that every place needs. */
 const common = (async () => {
@@ -1098,7 +1107,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor'] : []), ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi', ...(m.ride.others ?? []).map((q) => q.model)] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1107,6 +1116,7 @@ async function visit(m: MissionDef | null) {
     Promise.all(drops.map((n) => fetchModel('props/' + n))),
     folk.some((p) => p.gun === 'ak') ? fetchModel('guns/ak') : null,
     spread,
+    recordings('telefone'), recordings('rua'),
     m && recordings(m.id),
     m && recordings('eu_' + m.id),
   ]);
@@ -1225,7 +1235,11 @@ function stage(drawn?: Secret) {
   moved_.length = 0;
   for (const p of props.values()) singles.add(p.root);
   street = STREETS[d.map] ? new Street(STREETS[d.map], level, s.thing) : null;
-  if (street) yard.add(street.group);
+  if (street) {
+    yard.add(street.group);
+    // the street shouts, but never over whoever has something to say to him
+    street.voice = (who, text, p) => { const l = p.distanceTo(player.eye); if (l > 26 || clock - cried < 2.6 || hud.speaking || phone.open || riddle.open || mission?.story.talking || state !== 'play') return false; cried = clock; snd.line([who], text, { p, wall: !level.clear(player.eye, p) }); return true; };
+  }
   life = d.life ? new Life(d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
@@ -1358,6 +1372,7 @@ function trail(id = '', steps: number, over = false) {
 /** What had been drawn by lot when the story was told stays as it was, since the story may have shown some of it. */
 let told: Secret | null = null;
 /** What he has on him, taken out and looked at. */
+const phone = new Phone(snd, (t) => hud.words(t));
 const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; } }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
 /** What only a story needs, by mission. It is let go again when the story is over. */
 const extras = new Map<string, Promise<void>>();
@@ -1462,8 +1477,9 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   state = 'play';
   snd.beep();
   menu.playing(m);
-  // the first thing one sees is the way through the whole mission
-  hud.way(m && !from ? 45 : 0, true);
+  // the first thing there is is a telephone that rings
+  hud.way(0);
+  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); });
   facing_ = !!m && !from;
   resume();
 }
@@ -1503,7 +1519,7 @@ const locked = () => document.pointerLockElement === canvas;
 const release = () => document.exitPointerLock?.();
 let edge = 0;
 let drag = false; // fallback where the page is not allowed to capture the mouse
-const playing = () => state === 'play' && !menu.visible && !satchel.open;
+const playing = () => state === 'play' && !menu.visible && !satchel.open && !phone.open;
 let promised = false, tried = 0;
 /** The mouse's own counts, without the system's acceleration. */
 let direct = false;
@@ -1593,6 +1609,7 @@ turn(() => { if (film) film.leave(true); else quit(); });
 chart.tapped = () => { if (mission && playing()) { chart.click(mission, false); snd.tick(); touch.buzz(8); } };
 addEventListener('keydown', (e) => {
   if (menu.visible || film) return;
+  if (phone.open && !menu.visible) { if (e.code !== 'Escape' || save.heard.includes(def?.id ?? '')) { e.preventDefault(); if (!e.repeat) phone.press(e.code); return; } }
   if (satchel.open) { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (!e.repeat || e.code.startsWith('Arrow')) satchel.press(e.code); return; }
   if (e.code === 'Escape' && drag) return pause();
   if (['Space', 'Tab', 'KeyF', 'KeyR', 'KeyG', 'KeyH', 'Backspace'].includes(e.code)) e.preventDefault();
@@ -1628,4 +1645,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

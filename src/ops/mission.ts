@@ -102,8 +102,7 @@ export const GOODS: Record<string, Goods> = {
 };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const ACCIDENT: Fate[] = ['poison', 'crushed', 'drowned', 'fell', 'burnt'];
-const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Eletrocutado', strangled: 'Em silêncio, por trás', shot: 'A tiro', ko: 'Apanhado' };
+const HOW: Partial<Record<Fate, string>> = { poison: 'Adormeceu, e acorda no hospital', crushed: 'Magoado, mas vivo', drowned: 'Pescado da água, encharcado e vivo', fell: 'Partiu uma perna, e está vivo', burnt: 'Apanhou um choque, e está vivo', ko: 'Adormecido pelas tuas mãos' };
 
 
 export class Mission {
@@ -358,7 +357,7 @@ export class Mission {
     const d = this.def, aim = AIMS[d.id], g: Goal[] = aim && !this.story.job ? this.story.needs(aim.needs[this.story.act] ?? []) : this.story.goals();
     if (aim) this.s.hud.course(aim.today, aim.short, this.story.act, () => ({ ...this.story.options, notes: this.notes.slice(-4).map((q) => q.title) }));
     // the contract itself comes last
-    if (!d.acts || this.story.last) g.push({ text: d.mercy?.goal ?? `Elimina ${this.target.name}`, done: this.settled });
+    if (!d.acts || this.story.last) g.push({ text: d.mercy?.goal ?? `Tira ${this.target.name} do caminho`, done: this.settled });
     else return this.s.hud.goals(g, flash);
     for (const i of d.items) if (i.goal) g.push({ text: i.goal, done: this.has.has(i.id), extra: !i.need });
     for (const e of d.extra ?? []) g.push({ text: e.text, done: e.done(this), extra: true });
@@ -422,11 +421,13 @@ export class Mission {
   shot() { this.shotT = 0; this.stats.shots++; }
   /** One of them was hit, and perhaps in the head. */
   struck(head: boolean) { this.stats.hits++; if (head) this.stats.heads++; }
+  /** Did he get by without fighting and without putting anybody to sleep? Whom a mission is about to catch does not count. */
+  get clean() { const t = this.target; return this.stats.ko === 0 && this.stats.kills === 0 && (!!this.def.mercy || t.alive || t.fate !== 'ko'); }
   /** Everything the ranking and the badges want to know. */
   facts(r: Result): Facts {
-    const s = this.stats, t = this.target, x = r.extra ?? [];
+    const s = this.stats, x = r.extra ?? [];
     return { won: r.won, seconds: Math.round(this.time), limit: (this.def.limit?.min[this.level.n] ?? 60) * 60, seen: s.seen, alarms: s.alarms, filmed: s.filmed, found: s.found, shots: s.shots, hits: s.hits, heads: s.heads, ko: s.ko, kills: s.kills, civil: s.civil,
-      fell: this.settled, accident: r.won && (this.def.mercy ? s.kills === 0 && s.shots === 0 && (t.alive || t.fate === 'ko') : !t.alive && ACCIDENT.includes(t.fate)), clues: this.notes.filter((n) => !n.title.startsWith('O meu plano') && !n.title.startsWith('Mudei de plano')).length, codes: s.codes, wrongs: s.wrongs, hints: s.hints,
+      fell: this.settled, accident: r.won && this.clean, clues: this.notes.filter((n) => !n.title.startsWith('O meu plano') && !n.title.startsWith('Mudei de plano')).length, codes: s.codes, wrongs: s.wrongs, hints: s.hints,
       plans: [...this.done].filter((d) => d.startsWith('plano:')).map((d) => d.slice(6)), suits: [...this.worn], jobs: s.jobs, money: Math.max(0, Math.round(this.story.money)), extras: x.filter((e) => e.ok).length, extrasOf: x.length, rewinds: this.rewinds };
   }
 
@@ -465,7 +466,7 @@ export class Mission {
   found(g: Guard, b: Guard) {
     if (b.found) return;
     b.found = true;
-    if (ACCIDENT.includes(b.fate)) { if (g.role !== 'civil') this.s.bark(g, b.fate === 'poison' ? 'heart' : 'accident', true); return; }
+    if (['poison', 'crushed', 'drowned', 'fell', 'burnt'].includes(b.fate)) { if (g.role !== 'civil') this.s.bark(g, b.fate === 'poison' ? 'heart' : 'accident', true); return; }
     this.stats.found++;
     if (g.role === 'civil') { g.fright(b.chest, this.s.world); return; }
     if (g.role !== 'target') this.s.bark(g, b.fate === 'ko' ? 'body' : 'dead', true);
@@ -489,11 +490,12 @@ export class Mission {
     const { snd, targets } = this.s, at = g.pos.clone();
     if (fate !== 'drowned') setTimeout(() => snd.thud(at), 480);
     if (g.role !== 'target') {
-      if (fate === 'ko') this.stats.ko++; else { this.stats.kills++; if (g.role === 'civil') { this.stats.civil++; if (this.stats.civil === 1) this.control('civil'); } }
+      // nobody dies of what he does; but whoever he lays hands on counts against him, and those who only work there count twice
+      this.stats.ko++; if (g.role === 'civil') { this.stats.civil++; if (this.stats.civil === 1) this.control('civil'); }
       return;
     }
     this.leaving = -1;
-    if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'eliminado'}`); for (const l of this.def.after) this.radio(l); }
+    if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'fora do caminho'}`); for (const l of this.def.after) this.radio(l); }
     else this.s.hud.say('', 'O rádio ficou mudo. O Controlo já não responde.', 5);
     this.goals(true);
   }
@@ -615,7 +617,7 @@ export class Mission {
       const g = this.carried;
       d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], 0, h.at[1]), reach: 1.8, hold: 0.55, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
       for (const e of d.edges ?? []) if (e.box && player.pos.x > e.box[0] && player.pos.x < e.box[1] && player.pos.z > e.box[2] && player.pos.z < e.box[3]) out.push({ key: 'V', label: e.fate === 'drowned' ? 'Atirar à água' : 'Atirar daqui abaixo', at: player.pos, hold: 0.8, run: () => { this.drop(); g.hide(); if (e.fate === 'drowned') snd.splash(player.pos); } });
-      out.push({ key: 'X', label: 'Largar o corpo', at: player.pos, run: () => this.drop() });
+      out.push({ key: 'X', label: 'Largar', at: player.pos, run: () => this.drop() });
       return out;
     }
     for (const g of guards) {
@@ -628,18 +630,16 @@ export class Mission {
         if (l > 1.45 || back > -0.15 && g.mood !== 'panic' && g.dizzy <= 0) continue;
         const target = g.role === 'target', e = target && g.there ? d.edges?.find((q) => q.tag === g.stop.tag) : undefined;
         if (e) out.push({ key: 'X', label: e.label, at: g.pos, reach: 1.6, run: () => this.take(g, e.fate, 0.55) });
-        const kill = target && !d.mercy;
-        out.push({ key: 'V', label: kill ? 'Enforcar' : d.mercy ? 'Agarrar até adormecer' : 'Enforcar até adormecer', at: g.pos, reach: 1.6, run: () => this.take(g, kill ? 'strangled' : 'ko', kill ? 2.6 : 2.0, 'V') });
-        if (!target && !e && !d.mercy) out.push({ key: 'X', label: 'Enforcar até ao fim', at: g.pos, reach: 1.6, run: () => this.take(g, 'strangled', 3.4, 'X') });
+        out.push({ key: 'V', label: 'Agarrar até adormecer', at: g.pos, reach: 1.6, run: () => this.take(g, 'ko', target ? 2.6 : 2.0, 'V') });
       } else if (!this.sunk.has(g)) {
         const at = g.chest, suit = d.suits[g.suit];
-        if (!player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.35, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
-        else out.push({ key: 'V', label: 'Arrastar o corpo', at, reach: 1.5, run: () => { this.carried = g; player.free = true; player.load = 1.8; snd.rustle(); } });
+        // whatever he carried stays where it fell: no gun and no knife ever comes into these hands
+        out.push({ key: 'V', label: 'Arrastar para um esconderijo', at, reach: 1.5, run: () => { this.carried = g; player.free = true; player.load = 1.8; snd.rustle(); } });
         if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
     for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); this.from.set(i.id, this.zone.name); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
-    if (this.poison) out.push({ key: 'V', label: `Envenenar ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
+    if (this.poison) out.push({ key: 'V', label: `Pôr as gotas em: ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
@@ -739,17 +739,17 @@ export class Mission {
     if (this.over) return;
     this.over = true;
     this.drop();
-    const s = this.stats, t = this.target, mercy = !!this.def.mercy, lost = mercy && !t.alive && t.fate !== 'ko', natural = won && !mercy && ACCIDENT.includes(t.fate), spared = won && (t.alive || (mercy && !lost));
+    const s = this.stats, t = this.target, mercy = !!this.def.mercy;
     const checks = [
       { text: 'Ninguém te topou', ok: s.seen === 0 },
-      { text: mercy ? 'Ninguém morreu' : 'Só caiu quem tinha de cair', ok: s.kills === 0 && !lost },
-      { text: 'Nenhum corpo encontrado', ok: s.found === 0 },
-      mercy ? { text: 'Nem um alarme', ok: s.alarms === 0 } : { text: spared ? 'Resolvido sem mortes' : 'Pareceu um acidente', ok: natural || (spared && s.kills === 0) },
+      { text: 'Não puseste as mãos em ninguém', ok: this.clean },
+      { text: 'Ninguém encontrado a dormir', ok: s.found === 0 },
+      { text: 'Nem um alarme', ok: s.alarms === 0 },
     ];
     const stars = won ? 1 + checks.filter((c) => c.ok).length : 0;
     const extra = [...(this.def.extra ?? []).map((e) => ({ text: e.text, ok: e.done(this) })), { text: 'Sem trocar de roupa', ok: this.worn.size === 0 }];
     if (won) text = [...text, ...(this.def.epilogue ?? []).filter((e) => e.when(this)).map((e) => e.text)];
-    this.s.finish({ won, title, text, stars, rank: won ? ['', 'Carniceiro', 'Barulhento', 'Competente', 'Profissional', 'Palanca Negra'][stars] : 'Falhaste', checks, extra: won ? extra : undefined, way: won && !t.alive && !(mercy && !lost) ? HOW[t.fate] : undefined, time: this.time, ending });
+    this.s.finish({ won, title, text, stars, rank: won ? ['', 'Trapalhão', 'Barulhento', 'Competente', 'Profissional', 'Palanca Negra'][stars] : 'Falhaste', checks, extra: won ? extra : undefined, way: won && !t.alive && !mercy ? HOW[t.fate] : undefined, time: this.time, ending });
   }
 
   /** Where the marker of a step points. */

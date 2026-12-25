@@ -6,7 +6,7 @@ import type { Secret } from './riddle';
  * something written on it that differs from one round to the next is made on the spot, front and back, because the back is often the point.
  */
 export type Kind = 'arma' | 'equipamento' | 'roupa' | 'chave' | 'papel' | 'coisa';
-export const KINDS: [Kind, string][] = [['arma', 'Armas'], ['equipamento', 'Equipamento'], ['roupa', 'Roupa'], ['chave', 'Chaves e cartões'], ['papel', 'Papéis e provas'], ['coisa', 'Outras coisas']];
+export const KINDS: [Kind, string][] = [['arma', 'Para distrair'], ['equipamento', 'Equipamento'], ['roupa', 'Roupa'], ['chave', 'Chaves e cartões'], ['papel', 'Papéis e provas'], ['coisa', 'Outras coisas']];
 export interface Form {
   kind: Kind;
   /** A model of the game by its path, or something made here. */

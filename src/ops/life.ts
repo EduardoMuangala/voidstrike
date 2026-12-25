@@ -3,7 +3,7 @@ import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
 import type { Sound } from './sound';
-import { DOORS, type Street } from './street';
+import { DOORS, SideDoor, type Street } from './street';
 
 /** Something that goes along a line of points, over and over: a taxi on the avenue, a boat across the bay. */
 export interface Lane {
@@ -45,7 +45,7 @@ class Line {
     out.x = x0 + (x1 - x0) * f; out.z = z0 + (z1 - z0) * f; out.a = Math.atan2(x1 - x0, z1 - z0);
   }
 }
-interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; /** Where taxis stop, and the lights, as metres along the line. */ calls: { s: number; k: number }[]; reds: { s: number; k: number }[]; open: number; half: number; once?: () => void }
+interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; /** Where taxis stop, and the lights, as metres along the line. */ calls: { s: number; k: number }[]; reds: { s: number; k: number }[]; open: number; half: number; door?: SideDoor; once?: () => void }
 
 /** Traffic, boats and cranes. Each is one light thing that knows its line and the brakes. */
 export class Life {
@@ -83,7 +83,7 @@ export class Life {
     }
   }
   private put(d: Lane, l: Line, s: number, once?: () => void) {
-    const o = this.on.thing(d.model);
+    const cab = d.model === 'candongueiro', bus = d.model === 'autocarro', o = this.on.thing(cab ? 'taxi' : d.model);
     o.scale.setScalar(d.size ?? 1);
     if (d.lamps) for (const x of [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, 0.85, d.model === 'autocarro' ? 5.05 : d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
     const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, calls: [], reds: [], open: 0, half: d.model === 'camiao' || d.model === 'autocarro' ? 1.55 : 1.25, r: d.model === 'autocarro' ? 5.1 : d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
@@ -93,6 +93,7 @@ export class Life {
       if (DOORS[d.model]) for (const p of street.places) { const s = this.near(l, p); l.at(s, q); const k = street.stopAt(q.x, q.z, q.a); if (k >= 0) c.calls.push({ s, k }); }
       street.zebras.forEach((x, k) => { for (let i = 0; i < l.n; i++) if (l.p[i * 2 + 1] < Math.max(ka, kb) && l.p[i * 2 + 1] > Math.min(ka, kb) && (l.p[i * 2] - x) * (l.p[i * 2 + 2] - x) <= 0) { c.reds.push({ s: i - 3.1 - c.r, k }); break; } });
     }
+    if (cab || bus) c.door = new SideDoor(o, this.on.thing(cab ? 'taxi_porta' : 'autocarro_porta'), bus);
     this.cars.push(c);
     return c;
   }
@@ -120,6 +121,7 @@ export class Life {
     let loud: Car | null = null, far = 40;
     for (const c of this.cars) {
       c.o.visible = c.rest <= 0;
+      c.door?.update(dt, c.open > 0.9 || (c.open !== 0 && !!street?.held(c.o)), (p, k) => { if (flat(p, player.pos) < 30) snd.slide(p, k); });
       if (c.rest > 0) { c.rest -= dt; continue; }
       c.horn -= dt;
       // ---- whoever is in the way: the player, other cars, people who cross
@@ -145,7 +147,8 @@ export class Life {
             // it waits until the last one is off the step, but not for ever
             if (!c.open) c.open = street.arrive(e.k, c.o, c.d.model);
             c.open -= dt;
-            if (c.open <= -6 || (c.open <= 0 && !street.held(c.o))) { street.leave(c.o); c.open = 0; c.s = e.s + 0.5; } else if (c.open === 0) c.open = -0.01;
+            if (c.open < 0.9 && c.open + dt >= 0.9) street.call(c.o, 'fecha');
+            if (c.open <= -6 || (c.open <= 0 && !street.held(c.o) && (!c.door || c.door.shut))) { street.leave(c.o); c.open = 0; c.s = e.s + 0.5; } else if (c.open === 0) c.open = -0.01;
           }
         }
       }

@@ -55,12 +55,8 @@ insert into public.mukixi_rules (badge, counter, at) values
   ('caminhos', 'plans', array[3, 10, 20, 35]::int[]),
   ('sombra', 'unseen', array[1, 4, 10, 25]::int[]),
   ('rasto', 'traceless', array[1, 4, 10, 25]::int[]),
-  ('calado', 'silent', array[1, 4, 12, 30]::int[]),
   ('relampago', 'fast', array[1, 4, 10, 25]::int[]),
-  ('acidente', 'accident', array[1, 4, 10, 20]::int[]),
-  ('limpo', 'pure', array[1, 4, 10, 25]::int[]),
-  ('abates', 'prey', array[10, 40, 120, 300]::int[]),
-  ('pontaria', 'heads', array[5, 20, 60, 150]::int[]),
+  ('limpo', 'accident', array[1, 4, 10, 25]::int[]),
   ('visao', 'clues', array[10, 40, 100, 250]::int[]),
   ('cabeca', 'codes', array[3, 10, 25, 60]::int[]),
   ('sozinho', 'alone', array[1, 4, 10, 25]::int[]),
@@ -94,7 +90,7 @@ create or replace function public.mukixi_clean(f jsonb, m public.mukixi_missions
   select jsonb_build_object('won', public.mukixi_yes(f, 'won'), 'seconds', public.mukixi_int(f, 'seconds', 86400), 'limit', m.limits[lvl] * 60,
     'seen', public.mukixi_int(f, 'seen', 99), 'alarms', public.mukixi_int(f, 'alarms', 99), 'filmed', public.mukixi_int(f, 'filmed', 99), 'found', public.mukixi_int(f, 'found', 99),
     'shots', public.mukixi_int(f, 'shots', 999), 'hits', least(public.mukixi_int(f, 'hits', 999), public.mukixi_int(f, 'shots', 999)), 'heads', least(public.mukixi_int(f, 'heads', m.men), public.mukixi_int(f, 'hits', 999)),
-    'ko', public.mukixi_int(f, 'ko', m.everybody), 'kills', public.mukixi_int(f, 'kills', m.everybody), 'civil', least(public.mukixi_int(f, 'civil', m.everybody), public.mukixi_int(f, 'kills', m.everybody)),
+    'ko', public.mukixi_int(f, 'ko', m.everybody), 'kills', public.mukixi_int(f, 'kills', m.everybody), 'civil', least(public.mukixi_int(f, 'civil', m.everybody), public.mukixi_int(f, 'ko', m.everybody) + public.mukixi_int(f, 'kills', m.everybody)),
     'fell', public.mukixi_yes(f, 'fell'), 'accident', public.mukixi_yes(f, 'accident'),
     'clues', public.mukixi_int(f, 'clues', 40), 'codes', public.mukixi_int(f, 'codes', m.locks), 'wrongs', public.mukixi_int(f, 'wrongs', 99), 'hints', public.mukixi_int(f, 'hints', 99),
     'plans', public.mukixi_among(f, 'plans', m.plans), 'suits', public.mukixi_among(f, 'suits', m.suits), 'jobs', public.mukixi_int(f, 'jobs', m.jobs * 3), 'money', public.mukixi_int(f, 'money', 200000),
@@ -112,8 +108,8 @@ begin
   vision := 5 * least(8, (f ->> 'clues')::int) + case when filmed > 0 then 0 else 20 end + case when seen > 0 then 0 else 20 end + case when shots > 0 then 20 * (f ->> 'hits')::int / shots else 20 end;
   wits := 35 * least(2, (f ->> 'codes')::int) * greatest(3, 10 - 2 * (f ->> 'wrongs')::int) / 20 + greatest(0, 25 - 5 * (f ->> 'hints')::int) + case when jsonb_array_length(f -> 'suits') > 0 then 10 else 0 end + least(15, 30 * spare / lim) + acc;
   speed := least(100, 1000 * spare / (7 * lim));
-  points := greatest(0, (6 * strategy + 6 * shadow + 4 * wits + 3 * vision + 3 * speed) * (array[7, 10, 14])[lvl] * (array[100, 85, 70, 55, 40])[least(5, (f ->> 'rewinds')::int + 1)] / 2200 - 80 * civil);
-  prey := greatest(0, (f ->> 'ko')::int + (f ->> 'kills')::int - civil) + case when (f ->> 'fell')::boolean then 1 else 0 end;
+  points := greatest(0, (6 * strategy + 6 * shadow + 4 * wits + 3 * vision + 3 * speed) * (array[7, 10, 14])[lvl] * (array[100, 85, 70, 55, 40])[least(5, (f ->> 'rewinds')::int + 1)] / 2200 - 30 * least(10, (f ->> 'ko')::int + (f ->> 'kills')::int) - 50 * civil);
+  prey := case when (f ->> 'accident')::boolean then 1 else 0 end;
   return jsonb_build_object('points', points, 'strategy', strategy, 'shadow', shadow, 'vision', vision, 'wits', wits, 'speed', speed, 'prey', prey);
 end $$;
 -- Os contadores das badges, depois de mais uma missão cumprida.
@@ -205,9 +201,9 @@ end $$;
 -- Em que lugar está alguém, em cada ranking, no seu país e no mundo.
 create or replace function public.mukixi_places(p uuid) returns jsonb language sql stable security definer set search_path = '' as $$
   with me as (select * from public.mukixi_players where id = p),
-  v as (select x.board, x.mine, me.country, me.points from me, lateral (values ('geral', me.points), ('estrategia', me.strategy), ('abates', me.prey), ('calado', me.silent), ('rasto', me.shadow), ('visao', me.vision), ('inteligencia', me.wits)) x(board, mine)),
+  v as (select x.board, x.mine, me.country, me.points from me, lateral (values ('geral', me.points), ('estrategia', me.strategy), ('limpo', me.prey), ('calado', me.silent), ('rasto', me.shadow), ('visao', me.vision), ('inteligencia', me.wits)) x(board, mine)),
   o as (select v.board, count(*) filter (where q.val > v.mine or (q.val = v.mine and q.points > v.points)) + 1 as world, count(*) filter (where q.country = v.country and (q.val > v.mine or (q.val = v.mine and q.points > v.points))) + 1 as home
-    from v join lateral (select z.country, z.points, case v.board when 'geral' then z.points when 'estrategia' then z.strategy when 'abates' then z.prey when 'calado' then z.silent when 'rasto' then z.shadow when 'visao' then z.vision else z.wits end as val from public.mukixi_players z where z.wins > 0) q on true group by v.board)
+    from v join lateral (select z.country, z.points, case v.board when 'geral' then z.points when 'estrategia' then z.strategy when 'limpo' then z.prey when 'calado' then z.silent when 'rasto' then z.shadow when 'visao' then z.vision else z.wits end as val from public.mukixi_players z where z.wins > 0) q on true group by v.board)
   select coalesce(jsonb_object_agg(v.board, jsonb_build_object('value', v.mine, 'home', case when v.mine > 0 then o.home end, 'world', case when v.mine > 0 then o.world end)), '{}'::jsonb) from v left join o using (board) $$;
 create or replace function public.mukixi_me() returns jsonb language sql stable security definer set search_path = '' as $$
   select (select jsonb_build_object('name', p.name, 'country', p.country, 'points', p.points, 'wins', p.wins, 'counts', p.counts, 'best', p.best, 'places', public.mukixi_places(p.id),
@@ -222,14 +218,14 @@ create or replace function public.mukixi_ranking(p_board text default 'geral', p
 returns table (place bigint, name text, country text, value bigint, level int, badges jsonb, me boolean) language plpgsql stable security definer set search_path = '' as $$
 declare n int := least(100, greatest(1, coalesce(p_limit, 50))); since timestamptz := case when p_days is null then '-infinity'::timestamptz else now() - make_interval(days => least(366, greatest(1, p_days))) end;
 begin
-  if p_board not in ('geral', 'estrategia', 'abates', 'tempo', 'calado', 'rasto', 'visao', 'inteligencia') then return; end if;
+  if p_board not in ('geral', 'estrategia', 'limpo', 'tempo', 'calado', 'rasto', 'visao', 'inteligencia') then return; end if;
   return query
   with v as (
-    select p.id, p.name as nm, p.country as ct, p.points as pt, null::int as lv, case p_board when 'geral' then p.points when 'estrategia' then p.strategy when 'abates' then p.prey when 'calado' then p.silent when 'rasto' then p.shadow when 'visao' then p.vision else p.wits end::bigint as val
+    select p.id, p.name as nm, p.country as ct, p.points as pt, null::int as lv, case p_board when 'geral' then p.points when 'estrategia' then p.strategy when 'limpo' then p.prey when 'calado' then p.silent when 'rasto' then p.shadow when 'visao' then p.vision else p.wits end::bigint as val
       from public.mukixi_players p where p_days is null and p_board <> 'tempo' and p.wins > 0 and (p_country is null or p.country = p_country)
     union all
     select p.id, p.name, p.country, p.points, null::int, sum(q.val)::bigint from public.mukixi_players p join (
-        select r.player, r.mission, case when p_board = 'abates' then sum((r.score ->> 'prey')::int) when p_board = 'calado' then count(*) filter (where (r.facts ->> 'shots')::int = 0) when p_board = 'geral' then max((r.score ->> 'points')::int)
+        select r.player, r.mission, case when p_board = 'limpo' then sum((r.score ->> 'prey')::int) when p_board = 'calado' then count(*) filter (where (r.facts ->> 'shots')::int = 0) when p_board = 'geral' then max((r.score ->> 'points')::int)
           else max((r.score ->> case p_board when 'estrategia' then 'strategy' when 'rasto' then 'shadow' when 'visao' then 'vision' else 'wits' end)::int * (array[7, 10, 14])[r.level] / 10) end as val
         from public.mukixi_runs r where r.won and r.ended >= since group by r.player, r.mission) q on q.player = p.id
       where p_days is not null and p_board <> 'tempo' and (p_country is null or p.country = p_country) group by p.id

@@ -151,7 +151,7 @@ export const MAIOMBE: Tale = {
       ] },
     { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso. Se o devolveres, ganhas amigos. Se ficares com ele, pagas tu cada favor. Depois prepara a queda do Moreira, e chama-o pelo rádio.',
       plans: { must: true, ask: 'O Moreira dá sempre a mesma volta: varanda, aves, árvore, troncos, pontão. Onde é que o apanhas?', list: [
-        { id: 'vinho', way: 0, name: 'No vinho de palma', about: 'Bebe sozinho, na varanda, sempre do mesmo copo. O verniz dos cenários está ao pé do gerador e cheira a amêndoa.', cost: 'Subir à varanda dele', known: (m) => m.done.has('sabe:vinho') || m.has.has('veneno') },
+        { id: 'vinho', way: 0, name: 'No vinho de palma', about: 'Bebe sozinho, na varanda, sempre do mesmo copo. As gotas para dormir, do médico das filmagens, estão ao pé do gerador.', cost: 'Subir à varanda dele', known: (m) => m.done.has('sabe:vinho') || m.has.has('veneno') },
         { id: 'arvore', way: 1, name: 'Na cena grande', about: 'Põe-se mesmo à frente da árvore, para a fotografia. São duas toneladas presas por uma cunha. Tiras tu a cunha, ou pedes ao Bernardo.', cost: 'De graça se a equipa for contigo, senão 10 000 Kz', known: (m) => m.done.has('sabe:cunha') },
         { id: 'troncos', way: 2, name: 'Debaixo dos troncos', about: 'Os calços estão podres, e ele pára lá a dar ordens. Um empurrão nos calços, e parece desleixo.', cost: 'Acertar na hora', known: (m) => m.done.has('sabe:calcos') },
         { id: 'pontao', way: 3, name: 'Na ponta do pontão', about: 'Telefona sozinho, virado para o rio, e nem o Rocha pode ouvir. E tu já sabes por onde se sai da água.', cost: 'Sangue-frio', known: (m) => m.done.has('sabe:pontao') },
@@ -160,7 +160,7 @@ export const MAIOMBE: Tale = {
         { id: 'devolve', text: 'Devolve os ordenados ao Mestre Rui, ou fica com eles', extra: true, at: 'capataz', when: (m) => m.has.has('envelope') || friends(m), done: friends },
         { id: 'camiao', text: 'Esvazia os pneus do camião, para as cópias não saírem', extra: true, at: 'pneus', done: (m) => m.done.has('pneus') },
         { id: 'plano', text: 'Descobre um sítio onde o Moreira fique a jeito', at: 'lenhador', done: (m) => !!m.story.plan, hints: ['Troncos presos por calços podres. Uma árvore presa por uma cunha. Um copo que ninguém lava.', 'Os guardas da ronda avisam-se uns aos outros do perigo. Ouve-os.'] },
-        { id: 'p_vinho', plan: 'vinho', text: 'Saca o verniz dos cenários, ao pé do gerador', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed },
+        { id: 'p_vinho', plan: 'vinho', text: 'Saca as gotas para dormir, ao pé do gerador', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed },
         { id: 'p_arvore', plan: 'arvore', text: 'Vai ver a cunha da árvore de perto', at: 'cunha', done: (m) => been(m, 'cunha', 44.6, 60.6, 4.5) },
         { id: 'p_troncos', plan: 'troncos', text: 'Vai ver os calços dos troncos de perto', at: 'calcos', done: (m) => been(m, 'calcos', -42.4, 29.8, 4.5) },
         { id: 'p_pontao', plan: 'pontao', text: 'Vai ver o pontão de perto', at: [24, -6.4], done: (m) => been(m, 'pontao', 24, -6.4, 5) },

@@ -443,6 +443,13 @@ export class Sound {
   }
   /** Forgets all recordings. */
   hush() { this.reels.clear(); this.ready.clear(); }
+  private talk: AudioBufferSourceNode | null = null;
+  /** Whoever speaks in his ear is cut off. */
+  cut() { try { this.talk?.stop(); } catch { /* it had ended */ } this.talk = null; }
+  /** A telephone that wants to be answered. */
+  phone() { if (!this.ac) return; const o = this.out(undefined, 1, 0.55); for (const b of [0, 0.95]) for (let i = 0; i < 3; i++) for (const [k, f] of [[0, 1318], [0.075, 1568], [0.15, 1976]]) this.tone(o, b + i * 0.24 + k, 0.09, 0.30, f, f, 'triangle'); for (const b of [0, 0.95]) this.tone(o, b, 0.62, 0.22, 74, 72, 'sawtooth'); }
+  /** The sliding door of a taxi: it runs along its rail and bangs. */
+  slide(p: THREE.Vector3, opens: boolean) { if (!this.ac) return; const o = this.out(p, 4.5, 0.9); this.hiss(o, 0, 0.5, 0.45, 'bandpass', opens ? 700 : 950, opens ? 1000 : 600, 1.4); this.hiss(o, 0.50, 0.09, opens ? 0.7 : 1.5, 'lowpass', 900, 200); this.tone(o, 0.50, 0.14, opens ? 0.35 : 0.9, 130, 62, 'triangle'); }
   /** The words of a line in the language in which it is heard. */
   said(who: string[], text: string) {
     for (const r of this.reels.values()) for (const w of who) { const q = r.at[`${w}|${text}`]; if (q) return q[3] ?? text; }
@@ -471,7 +478,7 @@ export class Sound {
       if (!q) continue;
       const a = this.ac, is: [number, string] = [q[2], q[3] ?? text];
       if (!a || !q[1]) return is;
-      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); if (!o.radio) src.connect((this.near ??= new AnalyserNode(a, { fftSize: 256 }))); src.start(); }, had = this.ready.get(key);
+      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); if (!o.radio) src.connect((this.near ??= new AnalyserNode(a, { fftSize: 256 }))); src.start(); if (o.radio) this.talk = src; }, had = this.ready.get(key);
       if (had) play(had);
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
       return is;

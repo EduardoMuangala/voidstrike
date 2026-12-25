@@ -10,6 +10,7 @@ const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
 const { MORE } = await import('../../src/ops/story.ts');
 const { CRIES, DEAL, haggle, open } = await import('../../src/ops/hero.ts');
+const { call, SHOUTS } = await import('../../src/ops/calls.ts');
 const { FILMS, span } = await import('../../src/ops/films.ts');
 
 const sets = { guia: [], seguranca: [] };
@@ -65,6 +66,11 @@ for (const m of MISSIONS) {
     for (const [all, how] of [[h.yes, 'giving in, amused'], [h.no, 'firm']]) if (!sets[m.id].some((l) => l.who === p.name && l.text === all[0])) sets[m.id].push({ who: p.name, voice: p.voice, text: all[0], mood: 'calm', name: p.name, all, how });
   }
 }
+// the telephone before each mission, and what is shouted in the street
+sets.telefone = []; sets.rua = [];
+for (const m of MISSIONS) for (const { say: all } of call(m.id)) if (!sets.telefone.some((l) => l.text === all[0])) sets.telefone.push({ who: 'controlo', voice: 'controlo', text: all[0], mood: 'firm', name: 'Controlo', all, how: 'on the phone, calm and serious' });
+const STREET = { passa: ['Cobrador', 'cobrador', 't2'], para: ['Cobrador', 'cobrador', 't2'], fecha: ['Cobrador', 'cobrador', 't2'], lota: ['Lotador', 'lotador', 'g1'], deixa: ['Lotador', 'lotador', 'g1'] };
+for (const [k, l] of Object.entries(SHOUTS)) for (const all of l) sets.rua.push({ who: STREET[k][1], voice: STREET[k][2], text: all[0], mood: k === 'deixa' ? 'calm' : 'loud', name: STREET[k][0], all, how: 'shouting in the street, cheerful' });
 // the story before each mission: the game looks for it by the code of the picture, `say` is what is read
 for (const [id, list] of Object.entries(FILMS)) sets['filme_' + id] = list.told.map((l) => ({ who: 'narrador', voice: 'narrador', text: l.id, say: l.say, mood: 'calm', name: 'Narrador', secs: +span(l.say).toFixed(1) }));
 console.log(JSON.stringify(sets, null, 1));

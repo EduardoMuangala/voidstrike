@@ -13,7 +13,7 @@ export interface Facts {
   shots: number; hits: number; heads: number;
   /** Knocked out, killed without being the target, and how many of those only worked there. */
   ko: number; kills: number; civil: number;
-  /** Did the target die, and did it look like an accident? */
+  /** Is the mission settled, and was it settled without laying hands on anybody? */
   fell: boolean; accident: boolean;
   /** Notes in the book, locks opened, wrong tries at them, and hints that were asked for. */
   clues: number; codes: number; wrongs: number; hints: number;
@@ -42,8 +42,8 @@ export function score(f: Facts, level: number): Score {
   const wits = floor((35 * min(2, f.codes) * max(3, 10 - 2 * f.wrongs)) / 20) + max(0, 25 - 5 * f.hints) + (f.suits.length ? 10 : 0) + min(15, floor((30 * spare) / f.limit)) + (f.accident ? 15 : 0);
   const speed = min(100, floor((1000 * spare) / (7 * f.limit)));
   const all = 6 * strategy + 6 * shadow + 4 * wits + 3 * vision + 3 * speed;
-  const points = max(0, floor((all * WEIGHT[level - 1] * AGAIN[min(AGAIN.length - 1, f.rewinds)]) / 2200) - 80 * f.civil);
-  return { points, strategy, shadow, vision, wits, speed, prey: max(0, f.ko + f.kills - f.civil) + (f.fell ? 1 : 0) };
+  const points = max(0, floor((all * WEIGHT[level - 1] * AGAIN[min(AGAIN.length - 1, f.rewinds)]) / 2200) - 30 * min(10, f.ko + f.kills) - 50 * f.civil);
+  return { points, strategy, shadow, vision, wits, speed, prey: f.accident ? 1 : 0 };
 }
 
 /** Everything that is counted from one mission to the next. */
@@ -72,11 +72,9 @@ export const BADGES: Badge[] = [
   { id: 'estratega', name: 'Estratega', what: 'Acaba {n} vezes com 80 ou mais em estratégia', from: 'clever', at: [1, 4, 10, 25], icon: 'plan' },
   { id: 'caminhos', name: 'Mil caminhos', what: 'Segue {n} planos diferentes', from: 'plans', at: [3, 10, 20, 35], icon: 'road' },
   { id: 'sombra', name: 'Sombra', what: 'Acaba {n} vezes sem ninguém te topar', from: 'unseen', at: [1, 4, 10, 25], icon: 'shadow' },
-  { id: 'rasto', name: 'Sem rasto', what: 'Acaba {n} vezes sem alarme, sem câmara e sem corpo encontrado', from: 'traceless', at: [1, 4, 10, 25], icon: 'step' },
+  { id: 'rasto', name: 'Sem rasto', what: 'Acaba {n} vezes sem alarme, sem câmara e sem ninguém encontrado a dormir', from: 'traceless', at: [1, 4, 10, 25], icon: 'step' },
   { id: 'relampago', name: 'Relâmpago', what: 'Acaba {n} vezes com quase metade do prazo por gastar', from: 'fast', at: [1, 4, 10, 25], icon: 'bolt' },
-  { id: 'acidente', name: 'Foi sem querer', what: 'Faz {n} mambos parecerem acidentes', from: 'accident', at: [1, 4, 10, 20], icon: 'slip' },
-  { id: 'limpo', name: 'Mãos limpas', what: 'Acaba {n} vezes sem matar quem não tinha de cair', from: 'pure', at: [1, 4, 10, 25], icon: 'hand' },
-  { id: 'abates', name: 'Mão pesada', what: 'Põe {n} no chão', from: 'prey', at: [10, 40, 120, 300], icon: 'skull' },
+  { id: 'limpo', name: 'Mãos limpas', what: 'Acaba {n} vezes sem lutar e sem adormecer ninguém', from: 'accident', at: [1, 4, 10, 25], icon: 'hand' },
   { id: 'visao', name: 'Olho de palanca', what: 'Aponta {n} pistas no caderno', from: 'clues', at: [10, 40, 100, 250], icon: 'eye' },
   { id: 'cabeca', name: 'Cabeça de kota', what: 'Abre {n} fechos à primeira', from: 'codes', at: [3, 10, 25, 60], icon: 'mind' },
   { id: 'sozinho', name: 'Por minha conta', what: 'Acaba {n} vezes sem pedir pistas nem voltar atrás', from: 'alone', at: [1, 4, 10, 25], icon: 'alone' },
@@ -95,10 +93,10 @@ export const tier = (c: Counts, b: Badge) => b.at.filter((n) => many(c, b) >= n)
 export interface Board { id: string; name: string; what: string; unit: string; icon: Icon }
 export const BOARDS: Board[] = [
   { id: 'geral', name: 'Geral', what: 'O melhor de cada missão, mais as badges.', unit: 'pontos', icon: 'star' },
-  { id: 'estrategia', name: 'Estratégia', what: 'Planos, acidentes, desafios e nenhum alarme. Conta o melhor de cada missão.', unit: 'pontos', icon: 'plan' },
-  { id: 'abates', name: 'Abates', what: 'Alvos e seguranças que puseste no chão, em missões cumpridas.', unit: 'abates', icon: 'skull' },
+  { id: 'estrategia', name: 'Estratégia', what: 'Planos, desafios, mãos limpas e nenhum alarme. Conta o melhor de cada missão.', unit: 'pontos', icon: 'plan' },
+  { id: 'limpo', name: 'Mãos limpas', what: 'Missões cumpridas sem lutar e sem adormecer ninguém.', unit: 'missões', icon: 'hand' },
   { id: 'tempo', name: 'Menor tempo', what: 'A missão cumprida mais depressa, sem voltar atrás nos jogos guardados.', unit: '', icon: 'bolt' },
-  { id: 'rasto', name: 'Sem rasto', what: 'Ninguém te topou, nem câmaras, nem corpos, nem alarmes. Conta o melhor de cada missão.', unit: 'pontos', icon: 'step' },
+  { id: 'rasto', name: 'Sem rasto', what: 'Ninguém te topou, nem câmaras, ninguém encontrado a dormir, nem alarmes. Conta o melhor de cada missão.', unit: 'pontos', icon: 'step' },
   { id: 'visao', name: 'Visão', what: 'Pistas apontadas e câmaras evitadas. Conta o melhor de cada missão.', unit: 'pontos', icon: 'eye' },
   { id: 'inteligencia', name: 'Inteligência', what: 'Códigos à primeira, sem pedir pistas e com tempo de sobra. Conta o melhor de cada missão.', unit: 'pontos', icon: 'mind' },
 ];

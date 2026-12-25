@@ -9,8 +9,8 @@ def plain(name):
     """A file with one line of the game in each row: code|manner|Angolan|Brazilian|English, and |European where that is not what stands in the game."""
     return {c: (ao, br, en, how, *own) for c, how, ao, br, en, *own in (r.rstrip('\n').split('|') for r in open(f'{HERE}/{name}.txt', encoding='utf-8') if r.strip())}
 # what came with the season in Luanda: its four first missions, and the stories read before each mission
-SEASON = {**plain('luanda_1'), **plain('luanda_2'), **plain('filmes'), **plain('fim'), **plain('palanca')}
-LATEST = re.compile(r'(MG|SP|RG|MU|H[1-4LMBSF]|EU|E[1-8])-|SL-13[1-9]|LU-12[5-9]|LU-13|MA-10[5-9]|MA-11|PO-10[89]|PO-11|PO-12')
+SEASON = {**plain('luanda_1'), **plain('luanda_2'), **plain('filmes'), **plain('fim'), **plain('palanca'), **plain('rua')}
+LATEST = re.compile(r'(MG|SP|RG|MU|H[1-4LMBSF]|EU|TF|RU|E[1-8])-|SL-13[1-9]|LU-12[5-9]|LU-13|MA-10[5-9]|MA-11|PO-10[89]|PO-11|PO-12')
 LANGS = ['pt-AO', 'pt-PT', 'pt-BR', 'en']
 def lines(new=False):
     """[{code, part, who, manner, text: {language: words}}] in the order of the game. `new`: only those that have not been recorded yet."""

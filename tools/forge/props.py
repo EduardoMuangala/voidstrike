@@ -337,6 +337,25 @@ class Shelter(Thing):
         X = x - 2.12; Y = y - 2.56; b = np.maximum(np.abs(X) - .175, np.abs(Y - .015) - .085); b = np.maximum(b, -np.maximum(np.abs(np.abs(X) - .085) - .055, np.abs(Y - .045) - .030)); b = np.minimum(b, np.hypot(np.abs(X) - .10, Y + .085) - .036); add(np.maximum(b, np.abs(z - .604) - .005), PLASTIC_); return layers(D)
     size = ((-1.92, -.01, -.86), (2.44, 2.92, .90), .0150, 5200)
 
+def doorway(P, holes):
+    """Inside of the openings, each a middle and half its size: below nought."""
+    return np.min([box(P, c, h, .02) for c, h in holes], 0)
+TAXI, BUS = [((-.80, 1.10, -.475), (.66, .665, .545))], [((-1.12, 1.44, z), (.80, .95, .49)) for z in (3.32, -.68)]
+class Open(Thing):
+    """A car of which the doors are things of their own: here is the hole, dark, with a seat in it."""
+    def sdf(self, P):
+        d, part = super().sdf(P); h = doorway(P, self.HOLES); e = np.maximum(d, -h); part = np.where(-h > d + .001, RUBBER, part); n = [(e, part)]
+        for c, q in self.HOLES: n.append((box(P, (c[0] + q[0] - .22, c[1] - q[1] + .30, c[2]), (.20, .07, q[2] - .06), .03), np.full(len(d), PLASTIC_))); n.append((box(P, (c[0] + q[0] - .05, c[1] - q[1] + .62, c[2]), (.05, .32, q[2] - .06), .03), np.full(len(d), PLASTIC_)))
+        D = np.stack([a for a, _ in n]); k = D.argmin(0); return D.min(0), np.stack([b for _, b in n])[k, np.arange(len(d))]
+class Door(Thing):
+    """And the door that belongs in it, where it is when it is shut."""
+    def sdf(self, P):
+        d, part = super().sdf(P); h = doorway(P, [(c, tuple(v - .012 for v in q)) for c, q in self.HOLES]); w = self.SKIN - np.abs(P[:, 0]); return np.maximum(np.maximum(d, h), w), part
+class Taxi(Open, Van): HOLES = TAXI
+class TaxiDoor(Door, Van): HOLES = TAXI; SKIN = .66; size = ((-1.0, .36, -1.10), (-.60, 1.84, .14), .0080, 2600)
+class BusOpen(Open, Bus): HOLES = BUS
+class BusDoor(Door, Bus): HOLES = BUS; SKIN = 1.06; size = ((-1.30, .40, -1.30), (-1.0, 2.50, 3.95), .0150, 3000)
+
 class Suv(Thing):
     """A big dark four-wheel drive, the car of people who do not queue. Front along +z."""
     coat = (.010, .011, .013); scale = 1.5; chip = 9; dirt = .022; soil = (.10, .070, .045); ROUGH = {**Thing.ROUGH, PAINT: .24}
@@ -683,8 +702,8 @@ class BarCart(Trolley):
         t = (part == STEEL_) & (P[:, 1] > .855); c[t] = np.where((self._k[t] % 3 == 0)[:, None], v(.50, .33, .06), v(.45, .05, .03)); return c, r, m
     size = ((-.27, -.004, -.62), (.27, 1.02, .49), .0056, 5600)
 
-ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, autocarro=Bus, semaforo=Signal, paragem=Shelter, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
-SIZE = dict(semaforo=512, paragem=1024, autocarro=1024, carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
+ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, autocarro=BusOpen, autocarro_porta=BusDoor, taxi=Taxi, taxi_porta=TaxiDoor, semaforo=Signal, paragem=Shelter, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+SIZE = dict(taxi=1024, taxi_porta=512, autocarro_porta=512, semaforo=512, paragem=1024, autocarro=1024, carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):
         m = ALL[k]()

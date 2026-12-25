@@ -163,7 +163,7 @@ export const PORTO: Tale = {
         { id: 'grua', way: 0, name: 'Debaixo da grua', about: 'Vai ver a carga de perto, com três toneladas por cima da cabeça. O quadro da grua larga tudo, se souberes os botões.', cost: 'Resolver o quadro da grua', known: (m) => !m.done.has('gancho') },
         { id: 'linha', way: 1, name: 'No meio da linha', about: 'Fala ao telefone entre os carris. Lá em cima há um vagão que só tem o travão de mão.', cost: 'Acertar na hora', known: (m) => m.done.has('quadro') || m.done.has('sabe:vagao') },
         { id: 'porao', way: 2, name: 'À beira do porão', about: 'Debruça-se na escotilha, e falta lá a corrente. Estás a bordo, és da casa, e ninguém repara num empurrão.', cost: 'Sangue-frio', known: (m) => m.done.has('quadro') || m.done.has('abordo') || m.done.has('copias2') },
-        { id: 'cafe', way: 3, name: 'No café das cinco', about: 'Bebe sempre na varanda, virado para o navio. Uma tampa de solvente no café, e ninguém pergunta nada.', cost: 'Uma ida ao fundo do armazém', known: (m) => m.done.has('quadro') || m.has.has('veneno') },
+        { id: 'cafe', way: 3, name: 'No café das cinco', about: 'Bebe sempre na varanda, virado para o navio. Umas gotas para dormir no café, e ninguém pergunta nada.', cost: 'Uma ida ao fundo do armazém', known: (m) => m.done.has('quadro') || m.has.has('veneno') },
       ] },
       tasks: [
         { id: 'chega', text: 'Espera que o Pimenta chegue', done: (m) => m.done.has('chegou') },
