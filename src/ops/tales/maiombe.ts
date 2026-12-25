@@ -1,3 +1,4 @@
+import { CLAPS } from '../cases';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -142,11 +143,12 @@ export const MAIOMBE: Tale = {
         { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre') },
         { id: 'casa_como', text: 'Pergunta à Dona Lina e ao Paulino pela casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
         { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['Um camião cheio de troncos que não verga as molas está a mentir.'] },
+        { id: 'numeros', text: 'Vê os quatro números com círculo vermelho', at: 'quadro', lock: 'cofre', done: (m) => m.done.has('cofre') || CLAPS.every((c) => read(m, c.title)), hints: ['O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.', 'Um está na oficina, outro na cantina e outro no pontão. O último é o número de papagaios.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele conta o que viu.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m) },
         { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', done: (m) => m.suit === 'guarda' || inHouse(m) },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['A porta da frente tem um guarda. A de trás tem uma cozinheira que lá vai todas as noites.', 'Uma chave que cheira a cebola abre uma porta que cheira a charuto.'] },
-        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Três árvores gigantes têm uma cena marcada ao peito. Ele pô-las pela ordem do filme.', 'O último número canta quando amanhece. Mas dentro de uma jaula.', 'O plano das filmagens, na cantina, foi escrito por alguém com má memória.'] },
+        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.', 'Um está na oficina, outro na cantina e outro no pontão. O último é o número de papagaios.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele conta o que viu.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m) },
       ] },
     { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso. Se o devolveres, ganhas amigos. Se ficares com ele, pagas tu cada favor. Depois prepara a queda do Moreira, e chama-o pelo rádio.',
@@ -251,7 +253,7 @@ export const MAIOMBE: Tale = {
         anda: { text: 'Funje para um, peixe para outro. Se trocares, comem na mesma, mas falam mal de mim.' },
         depois: { text: 'Obrigada, que o produtor nunca agradece. Senta-te, homem.', ask: [{ text: 'É a mãe que lhe leva o jantar?', go: 'jantar', once: true }, { text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Este funje tava a cuiar bué.' }] },
         jantar: { shows: ['chave'], text: 'Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.', clue: 'A Dona Lina, sobre a casa do Moreira', run: (m) => m.flag('sabe:chave'), ask: [{ text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Tá certo, mãe.' }] },
-        cofre: { text: 'Um cofre. Fica a fazer contas às cenas, a falar sozinho. «Primeiro esta, depois a outra, no fim a mais comprida.» Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
+        cofre: { text: 'Um cofre. E como se esquece do código, pintou os números pelo estúdio, cada um com um círculo vermelho. Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
       } },
     { who: 'lenhador', when: worker, start: (m) => (m.done.has('sabe:cunha') ? 'fim' : 'ola'),
       nodes: {
@@ -267,7 +269,9 @@ export const MAIOMBE: Tale = {
       } },
     { who: 'serrador', when: worker, start: 'ola',
       nodes: {
-        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'Nada, nada, kota.' }] },
+        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'Viste aí números com um círculo vermelho?', go: 'numero', when: (m) => !read(m, 'Claquete do pontão') }, { text: 'Nada, nada, kota.' }] },
+        numero: { text: 'O do pontão, fui eu que preguei a placa. Dá-me três mil, e poupo-te o passeio.', ask: [{ text: 'Toma lá, mano.', pay: 3000, go: 'vendido', run: (m) => m.jot({ title: 'Claquete do pontão', text: `Um ${m.s.secret.cofre[2]}, com um círculo vermelho. É o terceiro número do cofre.` }) }, { text: 'Deixa, vou lá eu ver.' }] },
+        vendido: { text: 'Já to escrevi num papel. E não fui eu que te disse nada.' },
         gerador: { shows: ['Gerador'], text: 'Atrás da casa do produtor. Quando aquilo se cala, os guardas correm para lá feitos galinhas. Têm medo de que ele acorde às escuras.', clue: 'O Paulino, sobre o gerador', run: (m) => m.flag('sabe:gerador') },
         noite: { text: 'De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.', clue: 'O Paulino, sobre os troncos ocos' },
       } },

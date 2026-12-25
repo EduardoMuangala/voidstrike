@@ -709,3 +709,12 @@ E8-100||Nem lhe toco, mãe.|Nem encosto, mãe.|I won't touch it.
 E8-101||Vai lá, que ele não gosta de esperar.|Vai lá, que ele não gosta de esperar.|Go on, he doesn't like to wait.
 EU-076|amused|Ups. Depois eu pago.|Ops. Depois eu pago.|Oops. I'll pay for that later.|Ups. Depois pago.
 EU-077|amused|Janela também é porta, né?|Janela também é porta, né?|A window's a door too, right?|Uma janela também é uma porta, não é?
+MA-120|firm|O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.|O cofre pede quatro números. Estão pintados pelo estúdio, cada um com um círculo vermelho.|The safe wants four numbers. They are painted around the studio, each with a red ring.
+MA-121|firm|Um está na oficina, outro na cantina e outro no pontão. O último é o número de papagaios.|Um está na oficina, outro na cantina e outro no píer. O último é o número de papagaios.|One is at the workshop, one at the canteen and one at the jetty. The last is the number of parrots.
+MA-122|firm|Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele conta o que viu.|Se faltar o do píer, fala com o Paulino, da serra. Por um bom preço, ele conta o que viu.|If you still need the one at the jetty, talk to Paulino at the saw. For a good price he will tell you what he saw.
+MA-123||Um cofre. E como se esquece do código, pintou os números pelo estúdio, cada um com um círculo vermelho. Homem rico é homem triste.|Um cofre. E como ele esquece o código, pintou os números pelo estúdio, cada um com um círculo vermelho. Homem rico é homem triste.|A safe. And since he forgets the code, he painted the numbers around the studio, each with a red ring. A rich man is a sad man.
+MA-124|sly|O do pontão, fui eu que preguei a placa. Dá-me três mil, e poupo-te o passeio.|O do píer, fui eu que preguei a placa. Me dá três mil, e te poupo o passeio.|The one at the jetty? I nailed that board up myself. Give me three thousand and save yourself the walk.
+MA-125|whispering|Já to escrevi num papel. E não fui eu que te disse nada.|Já escrevi num papel pra você. E não fui eu que te disse nada.|I wrote it down for you. And you never heard it from me.
+E6-086||Viste aí números com um círculo vermelho?|Você viu por aí uns números com um círculo vermelho?|Seen any numbers around here with a red ring?
+E6-088||Toma lá, mano.|Toma aí, mano.|Here you go, bro.
+E6-089||Deixa, vou lá eu ver.|Deixa, eu vou lá ver.|Never mind, I'll go and look myself.

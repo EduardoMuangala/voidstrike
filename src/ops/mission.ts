@@ -563,7 +563,8 @@ export class Mission {
   }
   /** Works on a lock. */
   work(id: string) {
-    const l = this.def.locks!.find((q) => q.id === id)!, { riddle, things, snd, player } = this.s, p = l.puzzle(this.s.secret, this.time);
+    const l = this.def.locks!.find((q) => q.id === id)!, { riddle, things, snd, player } = this.s, p = l.puzzle(this.s.secret, this.time), marks = l.case?.facts.filter((f) => f.digit) ?? [];
+    if (p.kind === 'code' && marks.length) p.slots = marks.map((f) => ({ ...f.digit!, got: this.knows(f) ? this.s.secret.cofre[f.digit!.n] : '' }));
     player.vel.set(0, 0, 0);
     if (l.case) this.done.add('caso:' + l.id);
     riddle.show(p, this.notes, (ok, hits) => {

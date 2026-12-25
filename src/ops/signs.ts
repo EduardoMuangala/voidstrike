@@ -13,7 +13,7 @@ export interface Sign {
   /** Which way it looks. */
   turn: number;
   size: [number, number];
-  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro' | 'letreiro' | 'erva';
+  look: 'papel' | 'placa' | 'cartaz' | 'pintado' | 'lata' | 'relogio' | 'quadro' | 'letreiro' | 'erva' | 'claquete';
   /** Has been out in the rain for a year. */
   worn?: boolean;
   /** The first line is the largest. */
@@ -91,6 +91,18 @@ function paint(s: Sign, lines: string[]) {
       g.fillStyle = '#8f8878';
       for (const [x, y, a] of [[0, 0, 0.34], [W, H, 0.42], [W, 0, 0.16]] as const) { g.beginPath(); g.moveTo(x, y); let k = 0; for (; k <= 6; k++) { const q = (k / 6) * (Math.PI / 2), r = W * a * (0.7 + rnd() * 0.5); g.lineTo(x + (x ? -1 : 1) * Math.cos(q) * r, y + (y ? -1 : 1) * Math.sin(q) * r); } g.fill(); }
     }
+  } else if (s.look === 'claquete') {
+    // a clapperboard: stripes above, chalk lines, and one number that nobody can overlook
+    g.fillStyle = '#15181a'; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); g.rect(0, 0, W, H * 0.17); g.clip(); g.fillStyle = '#ece8dc'; g.fillRect(0, 0, W, H * 0.17); g.fillStyle = '#15181a';
+    for (let x = -1; x < 8; x += 2) { g.beginPath(); g.moveTo((x * W) / 7, H * 0.17); g.lineTo(((x + 1) * W) / 7, H * 0.17); g.lineTo(((x + 1.7) * W) / 7, 0); g.lineTo(((x + 0.7) * W) / 7, 0); g.fill(); }
+    g.restore();
+    g.strokeStyle = '#ece8dc'; g.lineWidth = W * 0.012; g.strokeRect(W * 0.03, H * 0.20, W * 0.94, H * 0.77);
+    g.fillStyle = '#ece8dc'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${H * 0.105}px system-ui, sans-serif`; g.fillText(lines[0], W / 2, H * 0.275);
+    g.font = `900 ${H * 0.44}px system-ui, sans-serif`; g.fillText(lines[1], W / 2, H * 0.585);
+    g.strokeStyle = '#e2281c'; g.lineWidth = W * 0.032; g.beginPath(); g.ellipse(W / 2, H * 0.57, H * 0.262, H * 0.235, -0.12, 0.2, 6.55); g.stroke();
+    g.font = `700 ${H * 0.09}px system-ui, sans-serif`; g.fillText(lines[2], W / 2, H * 0.90);
   } else if (s.look === 'letreiro') {
     // by hand, with two brushes: a rim, thick letters, and their shadow
     const paper = s.paper ?? '#17406b', ink = s.ink ?? '#fff3d6', b = H * (lines.length > 1 ? 0.56 : 0.66), side = s.icon ? H * 1.05 : H * 0.3;

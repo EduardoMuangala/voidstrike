@@ -24,8 +24,10 @@ export interface Fact {
   say: (s: Secret, m: Mission) => string;
   /** Helps to be sure, but one can do without. */
   side?: boolean;
+  /** Gives one digit of the code by itself: the lock shows an empty place for it, with this picture and this name, and fills it once it is known. */
+  digit?: { n: number; name: string; icon: string };
 }
-export interface Case { title: string; facts: Fact[] }
+export interface Case { title: string; facts: Fact[]; /** Each of its places is marked in turn, without his having to ask. */ guide?: boolean }
 /** How far the thinking has got, as it stands in the notebook. */
 export interface Reasoning { title: string; over: boolean; got: number; all: number; rows: { ask: string; text: string; ok: boolean; side: boolean }[] }
 
@@ -65,27 +67,24 @@ export const luanda: Case = {
     keys('Um código novo deixa os dedos marcados sempre nas mesmas teclas.'),
   ],
 };
+const spot = (n: number, id: string, name: string, icon: string, title: string, at: [number, number], think: string, where: string): Fact => ({ id, ask: `${['Primeiro', 'Segundo', 'Terceiro', 'Quarto'][n]} número: ${name}`, told: [title], at, think, where, digit: { n, name, icon }, say: (s) => `É o ${s.cofre[n]}.` });
+/** Where the four numbers of the producer are painted, in the order of the code. */
+export const CLAPS: { title: string; name: string; place: string; at: [number, number]; turn: number }[] = [
+  { title: 'Claquete da oficina', name: 'na oficina', place: 'OFICINA', at: [-14.2, 31.0], turn: Math.PI },
+  { title: 'Claquete da cantina', name: 'na cantina', place: 'CANTINA', at: [-1.6, 12.6], turn: -Math.PI / 2 },
+  { title: 'Claquete do pontão', name: 'no pontão', place: 'PONTÃO', at: [22.4, -0.8], turn: 0 },
+  { title: 'Papagaios do filme', name: 'os papagaios', place: 'PAPAGAIOS', at: [33.4, 26.4], turn: Math.PI },
+];
 export const maiombe: Case = {
   title: 'O cofre do Moreira',
+  guide: true,
   facts: [
-    { id: 'regra', ask: 'Que conta é que ele faz para não se esquecer do código?', told: ['Plano das filmagens'], at: 'quadro',
-      think: 'Fala sozinho, às voltas com as cenas do filme. E só confia no que está afixado à vista da equipa toda.', where: 'É no plano das filmagens, na cantina da equipa.',
-      say: () => '«As três gigantes, pela ordem do filme, só a ponta de cada número. No fim, os que cantam.»' },
-    { id: 'modo', side: true, ask: 'O que é que ele chama «a ponta» de um número?', after: ['regra'], told: ['Folha de outro filme'],
-      think: 'Este não é o primeiro filme dele. Homem que usa um truque uma vez, usa-o duas.', where: 'Está na secretária dele, lá em cima.',
-      say: () => 'No outro filme, as cenas 14, 27 e 65 e dois cães deram 4752. A ponta é o último algarismo. O fim é quantos eram.' },
-    { id: 'arvores', ask: 'Que cenas têm as três árvores gigantes?', after: ['regra'],
-      known: (m) => trees(m).length > 2,
-      think: (m) => { const l = trees(m), n = l.length; return n ? `${n === 1 ? 'Uma já está' : 'Duas já estão'}: ${l.map((t) => t.toLowerCase()).join('; ')}. ${n === 1 ? 'Faltam duas' : 'Falta uma'}. As gigantes veem-se por cima das outras.` : 'Só há três que se veem por cima das outras todas. Quem filma marca os sítios.'; },
-      where: 'Uma fica antes do rio, as outras duas do lado do estúdio.',
-      say: (s) => `São as cenas ${and([s.a, s.b, s.c].map(Number).sort((x, y) => x - y).map(String))}, por ordem.` },
-    { id: 'aves', ask: 'Quantos são os que cantam?', after: ['regra'], told: ['Ração das jaulas'], at: 'jaulas',
-      think: 'Cantam quando amanhece, e comem à conta de alguém. Podes contá-los, ou contar o que comem.', where: 'Estão nas jaulas, a nascente do acampamento.',
-      say: (s) => `A dois punhados por bico, são ${s.aves}.` },
-    keys('Anda sempre a mexer nas taças acabadas de pintar.'),
+    spot(0, 'oficina', CLAPS[0].name, 'trabalho', CLAPS[0].title, CLAPS[0].at, 'Há uma claquete ao pé da oficina de cenários, com um número num círculo vermelho.', 'Está à entrada da oficina de cenários.'),
+    spot(1, 'cantina', CLAPS[1].name, 'bar', CLAPS[1].title, CLAPS[1].at, 'Há outra claquete ao pé da cantina, onde a equipa come.', 'Está encostada à cozinha da Dona Lina.'),
+    spot(2, 'pontao', CLAPS[2].name, 'barco', CLAPS[2].title, CLAPS[2].at, 'E outra junto ao pontão, à beira do rio. O Paulino, da serra, também a viu.', 'Está à entrada do pontão. O Paulino diz-te o número, se lhe pagares.'),
+    spot(3, 'aves', CLAPS[3].name, 'ave', CLAPS[3].title, CLAPS[3].at, 'O último é o número de papagaios que há hoje nas jaulas. Conta-os, ou lê a placa.', 'As jaulas ficam ao fundo do acampamento. A placa lê-se do lado de fora.'),
   ],
 };
-const trees = (m: Mission) => m.notes.filter((n) => n.title.startsWith('Chapa numa árvore')).map((n) => n.title.slice(19) + n.text.replace('Está marcada para a', ',').replace('.', ''));
 const boxes = (m: Mission) => m.notes.filter((n) => n.title === 'Contentor no pátio').map((n) => n.text.replace(/\D/g, ''));
 export const benguela: Case = {
   title: 'O cofre do Pimenta',
