@@ -48,7 +48,7 @@ export const PORTO: Tale = {
   life: {
     lanes: [
       { model: 'candongueiro', path: [[186, -48.2], [-186, -48.2]], speed: 9.5, n: 2, halts: {} }, { model: 'jipe', path: [[186, -48.2], [-186, -48.2]], speed: 11, n: 1 },
-      { model: 'candongueiro', path: [[-186, -45.8], [186, -45.8]], speed: 9, n: 2 }, { model: 'camiao', path: [[-186, -45.8], [186, -45.8]], speed: 7.5, n: 1 },
+      { model: 'candongueiro', path: [[-186, -45.2], [186, -45.2]], speed: 9, n: 2 }, { model: 'camiao', path: [[-186, -45.2], [186, -45.2]], speed: 7.5, n: 1 }, { model: 'autocarro', path: [[186, -48.1], [-186, -48.1]], speed: 8, n: 1 },
       { model: 'empilhador', path: [[8.4, -13.4], [3.2, -11.0], [1.6, 2.0], [1.8, 14.0], [1.6, 25.0], [8.0, 30.6], [17.4, 30.2], [12.0, 27.6], [3.6, 24.4], [3.4, 12.0], [3.6, -4.0], [6.6, -13.0]], speed: 2.8, n: 1, halts: { 0: 7, 6: 9 } },
       { model: 'lancha', path: [[-180, 96], [-60, 78], [70, 84], [180, 104]], speed: 7, n: 1, y: -2.1, boat: true }, { model: 'canoa', path: [[-120, 74], [-40, 66], [60, 72], [150, 70]], speed: 1.1, n: 2, y: -1.68, boat: true },
     ],

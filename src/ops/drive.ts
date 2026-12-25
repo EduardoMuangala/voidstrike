@@ -4,6 +4,7 @@ import type { Hud } from './hud';
 import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
+import type { Street } from './street';
 import type { Sound } from './sound';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -19,6 +20,8 @@ export interface RideDef {
   from: number; to: number;
   /** Lorries on their way down, and where they come from. */
   trucks: number[]; top: number;
+  /** Everybody else on the road: down like the lorries, or up. A taxi stops at the shelter by `stop`. */
+  others?: { model: string; s: number; up?: boolean }[]; stop?: number;
   oxen?: { at: number };
   gate: number;
   /** Said over the radio at the wheel. */
@@ -26,7 +29,7 @@ export interface RideDef {
 }
 /** What is done with the keys: 1 forward, -1 back; 1 left, -1 right. */
 export interface Pedals { gas: number; wheel: number; hand: boolean; horn: boolean }
-export interface Parts { car: THREE.Object3D; cover: THREE.Object3D; inside: THREE.Object3D; wheel: THREE.Object3D; truck(): THREE.Object3D; ox(i: number): THREE.Object3D }
+export interface Parts { car: THREE.Object3D; cover: THREE.Object3D; inside: THREE.Object3D; wheel: THREE.Object3D; truck(): THREE.Object3D; other(model: string): THREE.Object3D; street?: Street | null; folk?: () => { x: number; z: number; y: number; gone?: boolean; seat?: unknown }[]; ox(i: number): THREE.Object3D }
 
 const EYE = V(0.38, 1.47, -0.04), HUB = V(0.38, 1.085, 0.40), TILT = new THREE.Quaternion().setFromAxisAngle(V(1), 0.42);
 /** Half the tar, minus the car: how far it can be from the middle. */
@@ -103,7 +106,7 @@ export class Drive {
   private fx: Fx;
   private level: Level;
   private people: () => Guard[];
-  private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number }[];
+  private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number; up: boolean; model: string; half: number; stuck: number; call: number; open: number; /** Seconds it has waited for somebody on foot. */ shy: number }[];
   private oxen: { o: THREE.Object3D; s: number; d: number; to: number; ph: number }[] = [];
   private lamps: THREE.Mesh[] = [];
   /** Help with the steering, 0..1. */
@@ -131,7 +134,13 @@ export class Drive {
     parts.cover.add(under(2.8, 5.8));
     // headlights of whoever comes down, and the instruments of one's own
     const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.6, 5.4) }), disc = new THREE.CircleGeometry(0.11, 14);
-    this.trucks = def.trucks.map((s, i) => { const o = parts.truck(); for (const x of [-0.84, 0.84]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 1.32, 3.67); o.add(l); this.lamps.push(l); } o.add(under(3.2, 9)); this.group.add(o); return { o, s, v: 7.4 + (i % 3) * 0.9, d: 1.85, stop: 0, horn: 0 }; });
+    this.trucks = def.trucks.map((s, i) => { const o = parts.truck(); for (const x of [-0.84, 0.84]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 1.32, 3.67); o.add(l); this.lamps.push(l); } o.add(under(3.2, 9)); this.group.add(o); return { o, s, v: 7.4 + (i % 3) * 0.9, d: 1.85, stop: 0, horn: 0, up: false, model: 'camiao', half: 4.4, stuck: 0, call: 0, open: 0, shy: 0 }; });
+    for (const q of def.others ?? []) {
+      const big = q.model === 'camiao', o = parts.other(q.model);
+      for (const x of big ? [-0.84, 0.84] : [-0.62, 0.62]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, big ? 1.32 : 0.85, big ? 3.67 : q.model === 'jipe' ? 2.36 : 2.42); o.add(l); this.lamps.push(l); }
+      o.add(under(big ? 3.2 : 2.5, big ? 9 : 5.4)); this.group.add(o);
+      this.trucks.push({ o, s: q.s, v: 6, d: q.up ? -1.85 : 1.85, stop: 0, horn: 0, up: !!q.up, model: q.model, half: big ? 4.4 : 2.6, stuck: 0, call: 0, open: 0, shy: 0 });
+    }
     if (def.oxen) for (let i = 0; i < 3; i++) { const o = parts.ox(i); o.add(under(1.2, 2.9)); this.group.add(o); this.oxen.push({ o, s: def.oxen.at + [0, 2.6, -1.8][i], d: [-2.3, 0.2, 2.2][i], to: [-2.3, 0.2, 2.2][i], ph: i * 2 }); }
     for (const x of [-0.66, 0.66]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 0.93, 2.36); l.userData.own = true; parts.car.add(l); this.eyes.push(l); }
     // the pole is painted in red and white and turns on its post
@@ -187,7 +196,7 @@ export class Drive {
     return { x: m(P[i * 3], P[i * 3 + 3]), y: m(P[i * 3 + 1], P[i * 3 + 4]), z: m(P[i * 3 + 2], P[i * 3 + 5]), h, bend: (this.H[i + 1] - this.H[i]) / w, up: (P[i * 3 + 4] - P[i * 3 + 1]) / w };
   }
   /** A thing on the road at s, d to the left of the middle, turned by a against it. */
-  private put(o: THREE.Object3D, s: number, d: number, a: number) { const r = this.at(s), h = r.h + a; o.position.set(r.x + Math.cos(r.h) * d, r.y + 0.04, r.z - Math.sin(r.h) * d); o.rotation.set(-Math.atan(r.up) * Math.cos(a), h, 0, 'YXZ'); }
+  private put(o: THREE.Object3D, s: number, d: number, a: number) { const r = this.at(s), h = r.h + a; if (s < 0) { r.x += Math.sin(r.h) * s; r.z += Math.cos(r.h) * s; r.y += r.up * s; } o.position.set(r.x + Math.cos(r.h) * d, r.y + 0.04, r.z - Math.sin(r.h) * d); o.rotation.set(-Math.atan(r.up) * Math.cos(a), h, 0, 'YXZ'); }
 
   private pitch = 0;
   private bank = 0;
@@ -263,7 +272,7 @@ export class Drive {
   /** Puts the car somewhere else on the road. */
   move(s: number, d = -1.75) { this.set(s, d); this.pose(); if (this.state === 'out') { this.park(); this.onLeave?.(); } }
   private place() {
-    for (const k of this.trucks) this.put(k.o, k.s, k.d, Math.PI);
+    for (const k of this.trucks) this.put(k.o, k.s, k.d, k.up ? 0 : Math.PI);
     for (const x of this.oxen) { this.put(x.o, x.s, x.d, x.to > x.d + 0.05 ? 1.45 : x.to < x.d - 0.05 ? -1.45 : 1.2 + x.ph * 0.35); x.o.position.y += x.to === x.d ? 0 : Math.abs(Math.sin(this.t * 7 + x.ph)) * 0.03; }
   }
   /** Thrown back, and to the side. */
@@ -317,21 +326,61 @@ export class Drive {
     this.t += dt;
     this.bumpT -= dt;
     // ---- the others
+    const { street, folk } = this.parts;
+    // far from any eye the cattle let everybody through; otherwise the whole road would come to stand behind them
+    const ox = this.oxen.length ? this.oxen[0].o.position : null, herd = !!ox && Math.hypot(ox.x - p.pos.x, ox.z - p.pos.z) < 280 && Math.abs(this.s - this.oxen[0].s) < 420;
     for (const c of this.trucks) {
-      const ahead = c.s - this.s;
+      // seen from the one who drives it: which way is on, and how far to whatever is there
+      const w = c.up ? 1 : -1, to = (o: number) => (o - c.s) * w, ahead = c.s - this.s, me = to(this.s);
       c.stop = Math.max(0, c.stop - dt);
-      // it waits for cattle, for the truck in front, and for whoever blocks its lane
-      const wait = c.stop > 0 || (ahead > 0 && ahead < 15 && Math.abs(this.d - c.d) < 2.1) || this.oxen.some((x) => c.s - x.s > 0 && c.s - x.s < 13 && x.d < 4.4) || this.trucks.some((o) => o !== c && c.s - o.s > 0 && c.s - o.s < 14);
-      c.v = near(c.v, wait ? 0 : 7.4 / (1 + Math.abs(this.at(c.s).bend) * 9), wait ? 2.6 : 1.4, dt);
-      c.s -= c.v * dt;
-      // a new one comes round the last bend, but never out of nothing
-      if (c.s < 2) { c.s = 1e6; }
-      if (c.s > 1e5) { c.o.visible = false; if (Math.abs(this.s - def.top) < 150 || this.trucks.some((o) => o !== c && Math.abs(o.s - def.top) < 60)) continue; c.s = def.top; c.v = 6; }
-      c.o.visible = Math.abs(c.s - this.s) < 260;
+      const mine = me > 0 && me < c.half + 10.5 && Math.abs(this.d - c.d) < 2.1;
+      // it waits for cattle, for whoever drives before it, for whoever blocks its lane, and for people on foot
+      let wait = c.stop > 0 || mine || (herd && this.oxen.some((x) => to(x.s) > 0 && to(x.s) < 13 && x.d < 4.4)) || this.trucks.some((o) => o !== c && Math.abs(o.d - c.d) < 1.9 && to(o.s) > 0 && to(o.s) < c.half + o.half + 5);
+      const px = c.o.position.x, pz = c.o.position.z, fx = Math.sin(c.o.rotation.y), fz = Math.cos(c.o.rotation.y), foot = (x: number, z: number, y: number) => { const a = (x - px) * fx + (z - pz) * fz; return a > 0 && a < c.half + 5.5 && Math.abs((x - px) * fz - (z - pz) * fx) < 1.75 && Math.abs(y - c.o.position.y) < 3; };
+      if (Math.abs(c.s - this.s) < 260 || this.state !== 'in') {
+        if (this.state !== 'in' && foot(p.pos.x, p.pos.z, p.pos.y)) { wait = true; if (c.horn < 0) { c.horn = 5; snd.horn(c.o.position, c.model === 'camiao'); } }
+        // somebody stands there who will not move: he is passed at a walk
+        if (!wait && c.shy < 5) wait = this.people().some((g) => g.alive && !g.hidden && foot(g.pos.x, g.pos.z, g.pos.y)) || !!folk?.().some((q) => !q.gone && !q.seat && foot(q.x, q.z, q.y));
+      }
+      c.shy = wait && !mine && c.v < 0.3 ? c.shy + dt : Math.max(0, c.shy - dt * 0.6);
+      // the shelter in the village
+      if (street && def.stop !== undefined && c.up && c.model === 'candongueiro' && !c.call) {
+        const gap = def.stop - c.s;
+        if (gap > -0.8 && gap < 11) {
+          if (gap > 0.6) c.v = Math.min(c.v, Math.sqrt(2 * 2.2 * gap));
+          else { wait = true; if (!c.open) c.open = street.arrive(0, c.o, c.model); c.open -= dt; if (c.open <= -6 || (c.open <= 0 && !street.held(c.o))) { street.leave(c.o); c.open = 0; c.call = 1; } }
+        }
+      }
+      // whoever has left his car on the road is driven round, if nobody comes the other way
+      c.stuck = mine && this.v < 0.5 && c.up ? c.stuck + dt : Math.max(0, c.stuck - dt * 0.5);
+      const parked = Math.abs(me) < 16 && me > -9 && c.up && this.v < 0.5, clear = !this.trucks.some((o) => o.up !== c.up && to(o.s) > -8 && to(o.s) < 70);
+      const lane = c.up ? (parked && (c.stuck > 4 || c.d > -1.7) && (clear || c.d > 0) ? Math.min(2.2, this.d + 3.2) : -1.85) : 1.85;
+      if (parked && c.stuck > 4 && clear) wait = false;
+      c.d += clamp(lane - c.d, -1.3 * dt, 1.3 * dt);
+      // up there they wait for one another while somebody is about
+      const near_ = Math.abs(this.s - def.top) < 150;
+      if (c.up && near_ && c.s < this.s - 60 && c.s > def.top - 170) wait = true;
+      const pace = (c.up ? (c.model === 'camiao' ? 6.2 : 8.6) : c.model === 'camiao' ? 7.4 : 8.8) / (1 + Math.abs(this.at(c.s).bend) * 9);
+      c.v = near(c.v, wait ? 0 : pace, wait ? 2.6 : 1.4, dt);
+      c.s += w * c.v * dt;
+      // they come out of the tunnel and go into it; up there a new one comes round the last bend, but never out of nothing
+      if (!c.up && c.s < -34) c.s = 1e6;
+      if (c.up && c.s > def.top && c.s < 1e5 && Math.abs(c.s - this.s) > 90) c.s = 1e6;
+      if (c.s > 1e5) {
+        c.o.visible = false;
+        const s0 = c.up ? -34 : def.top;
+        if ((!c.up && near_) || this.trucks.some((o) => o !== c && Math.abs(o.s - s0) < 60)) continue;
+        c.s = s0; c.v = 6; c.d = c.up ? -1.85 : 1.85; c.call = c.stuck = 0;
+      }
+      c.o.visible = Math.abs(c.s - this.s) < 260 || (this.state !== 'in' && Math.hypot(c.o.position.x - p.pos.x, c.o.position.z - p.pos.z) < 240);
       c.horn -= dt;
-      if (this.state === 'in' && ahead > 6 && ahead < 46 && this.d > 0.1 && c.horn < 0) { c.horn = 3; snd.horn(c.o.position, true); }
-      if (this.state === 'in' && Math.abs(ahead) < 6.4 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0) { this.crash(5 + this.v * 0.7, 'Xé, bateste num camião! Nas curvas, encosta-te à direita.'); this.kick(ahead > 0 ? -2.4 : 3, Math.min(this.d, -0.6) - this.d); c.stop = 2.6; }
+      if (this.state === 'in' && !c.up && ahead > 6 && ahead < 46 && this.d > 0.1 && c.horn < 0) { c.horn = 3; snd.horn(c.o.position, c.model === 'camiao'); }
+      if (c.up && c.stuck > 3 && c.horn < 0) { c.horn = 6; snd.horn(c.o.position, c.model === 'camiao'); }
+      if (this.state === 'in' && Math.abs(ahead) < c.half + 2 && Math.abs(this.d - c.d) < 2.05 && this.bumpT <= 0 && (!c.up || Math.abs(this.v - c.v) > 2.5)) { this.crash(c.up ? 1.5 + Math.abs(this.v - c.v) * 0.5 : 5 + this.v * 0.7, c.up ? 'Xé, bateste em quem ia à tua frente!' : 'Xé, bateste em quem descia! Nas curvas, encosta-te à direita.'); this.kick(ahead > 0 ? (c.up ? Math.max(-1, c.v - 1.5) : -2.4) : 3, c.up ? 0 : Math.min(this.d, -0.6) - this.d); if (!c.up) c.stop = 2.6; }
+      else if (this.state === 'in' && c.up && Math.abs(ahead) < c.half + 2.2 && Math.abs(this.d - c.d) < 2.05 && ahead > 0 && this.v > c.v) this.kick(c.v);
     }
+    // a lorry that has the cattle before it leans on its horn as well, once there is somebody to see it
+    if (this.oxen.length && Math.abs(this.s - this.oxen[0].s) < 90) for (const c of this.trucks) if (c.up && c.v < 0.4 && this.oxen.some((x) => x.to === x.d && x.s - c.s > 0 && x.s - c.s < 16) && c.horn < 0) { c.horn = 4; snd.horn(c.o.position, c.model === 'camiao'); for (const y of this.oxen) if (y.to === y.d) y.to = 5.5 + (y.d + 2.3) * 0.25; }
     for (const x of this.oxen) {
       const gap = x.s - this.s;
       if (this.state === 'in' && gap > -3 && gap < 34 && x.to === x.d && ((k.horn && gap < 30) || (gap < 11 && this.v < 3 && (this.idle += dt) > 3))) { for (const y of this.oxen) if (y.to === y.d) y.to = 5.5 + (y.d + 2.3) * 0.25; snd.moo(x.o.position); }
@@ -452,8 +501,10 @@ export class Drive {
   /** What the corner of the screen says. */
   get panel() { return `JIPE  ${Math.round(Math.abs(this.v) * 3.6)} km/h\nALTITUDE ${Math.round(1845 + this.pos.y).toLocaleString('pt-PT')} m\nFARÓIS ${this.p.torch ? 'LIGADOS' : 'APAGADOS'}  F`; }
   get gearNo() { return this.gear + 1; }
+  get cars() { return this.trucks.filter((c) => c.s < 1e5).map((c) => c.o.position); }
+  get taxis() { return this.trucks.filter((c) => c.model === 'candongueiro').map((c) => c.o); }
   /** The nearest truck. */
-  get truck() { return this.trucks.reduce((a, b) => (Math.abs(b.s - this.s) < Math.abs(a.s - this.s) ? b : a)).o; }
+  get truck() { return this.trucks.filter((c) => c.model === 'camiao').reduce((a, b) => (Math.abs(b.s - this.s) < Math.abs(a.s - this.s) ? b : a)).o; }
   /** Who the driver should mind, for tests. */
   get traffic() { return this.trucks.map((c) => ({ s: c.s, d: c.d })); }
   dispose() { for (const l of this.lamps) l.geometry.dispose(); }

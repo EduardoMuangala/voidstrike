@@ -74,7 +74,7 @@ export type Job = Haul | Serve | Gather;
 export interface Place { name: string; at: [number, number]; icon: 'camiao' | 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
 
 /** What is kept at the beginning of each act, so that nobody has to go back further than that. */
-export interface Keep { id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
+export interface Keep { hung?: [string, number][]; id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -190,7 +190,7 @@ export class Story {
   }
   keep(): Keep {
     const { m, s } = this, p = s.player;
-    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
+    return { id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), hung: m.hung.map((q): [string, number] => [q[0], q[1]]), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
   recall(k: Keep) { for (const x of k.done) if (x.startsWith('sitio:') && !k.done.includes('visto:' + x.slice(6)) && !k.done.includes('foi:' + x.slice(6))) this.pins.set(x.slice(6), -99); for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
@@ -509,6 +509,18 @@ export class Story {
     // with people after him he has other things to look at
     if (m.hot <= 0) for (const [id, since] of this.pins) { const q = this.where(id); if (q && free(q.p)) out.push({ p: q.p, text: q.text, kind: 'told', icon: q.icon, fresh: m.time - since < 7 }); }
     return out;
+  }
+  /** The one place or person he has to go to now, and why. Never more than one. */
+  get next(): { mark: Mark | null; text: string } {
+    const { m } = this, open = (this.chapter?.tasks ?? []).filter((t) => !t.extra && this.mine(t) && !t.done(m));
+    const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
+    for (const t of open) {
+      if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: t.text }; }
+      if (!t.at) continue;
+      const q = mark(several(t.at) ? t.at.find((id) => !m.done.has('visto:' + id)) ?? t.at[0] : t.at, t.text);
+      if (q) return { mark: q, text: t.text };
+    }
+    return { mark: null, text: open[0]?.text ?? '' };
   }
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
     const l = this.s.level, { m } = this;

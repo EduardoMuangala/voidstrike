@@ -14,10 +14,10 @@ export class Ghost {
     // only posed while it is in the sun
     root.updateMatrixWorld = (force?: boolean) => { if (force) THREE.Object3D.prototype.updateMatrixWorld.call(root, true); };
   }
-  show(p: Player, dt: number, on: boolean) {
+  show(p: Player, dt: number, on: boolean, turn = p.yaw) {
     this.root.visible = on && !p.seat;
     if (!this.root.visible) return;
-    const s = this.st, yaw = p.yaw + Math.PI, a = Math.sin(yaw), b = Math.cos(yaw), still = p.speed < 0.05;
+    const s = this.st, yaw = turn + Math.PI, a = Math.sin(yaw), b = Math.cos(yaw), still = p.speed < 0.05;
     s.vz = still ? 0 : p.vel.x * a + p.vel.z * b;
     s.vx = still ? 0 : p.vel.x * b - p.vel.z * a;
     s.crouch = p.low;

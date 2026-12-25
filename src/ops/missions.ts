@@ -515,7 +515,8 @@ const huila: MissionDef = {
   start: [281.4, 9.4, -0.62], flee: [5.4, -51.0],
   exits: [{ at: [-18, -49.4], label: 'Voltar ao jipe', car: true }, { at: [-30.4, -49.4], label: 'Apanhar o táxi', watched: 'O táxi bazou quando ouviu o alarme. Procura outra saída, ou espera que a poeira baixe.' }, { at: [-22.6, 5.2], label: 'Bazar num jipe da casa' }],
   ride: {
-    car: 'jipe', from: 44, to: 1214, trucks: [330, 610, 870], top: 884, oxen: { at: 668 }, gate: 1043.2,
+    car: 'jipe', from: 44, to: 1214, trucks: [330, 610, 870], top: 884, stop: 33.6,
+    others: [{ model: 'camiao', s: 120, up: true }, { model: 'candongueiro', s: -20, up: true }, { model: 'camiao', s: 420, up: true }, { model: 'jipe', s: 540, up: true }, { model: 'candongueiro', s: 190 }, { model: 'jipe', s: 760 }], oxen: { at: 668 }, gate: 1043.2,
     lines: [
       { at: 62, who: 'Controlo', text: 'Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?' },
       { at: 200, who: 'Controlo', text: 'Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.' },

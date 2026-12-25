@@ -47,6 +47,9 @@ export class Fists {
   get wanted() { return this.free && (this.p.bare || this.hot > 0 || !!this.near(2.2)); }
   /** Is there a fight, or somebody near enough to start one with? */
   get due() { return this.free && (this.hot > 0 || !!this.near(1.9, 0.8)); }
+  /** How far out the fist is, 0..1. */
+  get swing() { return this.t < 0 ? 0 : Math.sin(Math.min(1, this.t / LONG) * Math.PI); }
+
   hit() {
     if (!this.free || this.rest > 0 || (this.t >= 0 && this.t < LONG * 0.62)) return;
     this.t = 0;

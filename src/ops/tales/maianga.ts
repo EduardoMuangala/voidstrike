@@ -150,8 +150,8 @@ export const MAIANGA: MissionDef = {
     { at: [-14.0, 1.7, -19.4], up: 1.7, stake: true, turn: S, size: [1.3, 0.62], look: 'placa', text: ['LARGO DA MAIANGA', 'Luanda'] },
   ],
   life: { lanes: [
-    { model: 'candongueiro', path: [[92, -60], [86, -29], [-86, -29], [-92, -60]], speed: 8, n: 2 }, { model: 'jipe', path: [[92, -60], [86, -29], [-86, -29], [-92, -60]], speed: 10, n: 1 },
-    { model: 'candongueiro', path: [[-92, -60], [-86, -25], [86, -25], [92, -60]], speed: 7.5, n: 2 }, { model: 'camiao', path: [[-92, -60], [-86, -25], [86, -25], [92, -60]], speed: 6.5, n: 1 },
+    { model: 'candongueiro', path: [[92, -60], [86, -28.2], [-86, -28.2], [-92, -60]], speed: 8, n: 2 }, { model: 'jipe', path: [[92, -60], [86, -28.2], [-86, -28.2], [-92, -60]], speed: 10, n: 1 },
+    { model: 'candongueiro', path: [[-92, -60], [-86, -26.1], [86, -26.1], [92, -60]], speed: 7.5, n: 2 }, { model: 'camiao', path: [[-92, -60], [-86, -26.1], [86, -26.1], [92, -60]], speed: 6.5, n: 1 },
   ] },
   climbs: [{ at: [22.2, 13.3], top: [22.2, 3.13, 12.2], foot: [22.2, 0, 13.9], down: 'Descer pela escada', up: 'Subir ao telhado' }],
   trails: [{ name: 'A volta pelas traseiras', path: [[33, -12.6], [40, -12.6], [40, 14.6], [0, 15.0], [-40, 14.6], [-40, -13.4], [-33, -13.4]] }],

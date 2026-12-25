@@ -124,6 +124,8 @@ export class Mission {
   /** Zones that somebody has let the player into. */
   free = new Set<string>();
   notes: Clue[] = [];
+  /** How he has hung them up in his notebook: which sheet, on which of the three lines, in their order. */
+  hung: [string, number][] = [];
   local: Local | null = null;
   checks: Checks;
   /** What the other side notices. */
@@ -180,6 +182,24 @@ export class Mission {
   waypoint: { x: number; z: number } | null = null;
   /** What is marked right now, for the plan as well. */
   marks: Mark[] = [];
+  /** What he is doing now, in a few words. */
+  now = '';
+  /** The one thing to go to next. */
+  goal(): Mark | null {
+    if (this.over) return null;
+    const { d, T } = { d: this.def, T: this.target }, a = this.story.next.mark;
+    if (a) return a;
+    if (d.acts && !this.story.last) return null;
+    if (this.clear) return this.out();
+    if (!this.settled && T.alive && !T.away && !this.hidden) return { p: T.head.add(V(0, 0.3, 0)), text: d.mercy ? T.name : 'Alvo', kind: 'target' };
+    for (const i of this.needs) { const q = this.spot(i.id); if (q) return { ...q, kind: 'thing' }; }
+    return null;
+  }
+  /** The nearest way out that is open. */
+  private out(): Mark | null {
+    const p = this.s.player.pos, x = this.def.exits.filter((e) => !e.needs || this.has.has(e.needs)).sort((a, b) => Number(this.barred(a)) - Number(this.barred(b)) || Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0];
+    return x ? { p: V(x.at[0], this.s.level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : 'Saída', kind: 'exit' } : null;
+  }
   private flick = 0;
 
   constructor(def: MissionDef, level: Difficulty, s: Stage) {
@@ -207,6 +227,7 @@ export class Mission {
       this.free = new Set(k.free);
       this.worn = new Set(k.worn);
       this.notes = k.notes.map((n) => ({ ...n }));
+      this.hung = (k.hung ?? []).map((q): [string, number] => [q[0], q[1]]);
       this.suit = k.suit;
       this.time = k.time;
       Object.assign(this.stats, k.stats);
@@ -361,7 +382,7 @@ export class Mission {
   /** Would a search find anything? */
   get armed() { return !this.s.player.bare; }
   /** Where the arrows on the ground lead: to the first thing marked for the task at hand. Whoever plays the hard way finds it himself. */
-  get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking) return null; if (this.scanT <= 0 && this.story.led > 22) return null; const q = this.marks.find((m) => m.kind === 'task') ?? (this.clear ? this.marks.find((m) => m.kind === 'exit') : undefined); return q ? q.p : null; }
+  get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking || (this.scanT <= 0 && this.story.led > 22)) return null; return this.marks[0]?.p ?? null; }
   /** Is the bag with the guns hidden somewhere? */
   get packed() { return !!this.bag; }
   /** Anything about the player that cannot be talked away. */
@@ -969,20 +990,18 @@ export class Mission {
     const way = this.level.ways && this.way >= 0 && T.alive ? d.ways[this.way] : null, step = way?.steps.find((s) => !s.done(this));
     const tip = way && step && this.scanT > -30 ? `${way.title}: ${this.level.steps ? step.text : way.about}` : '';
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }
+    // one thing at a time: whom he has to see now, or where he has to go. Everything else he finds in his notebook
     const m: Mark[] = [];
-    if (!this.over && (this.level.marks || this.scanT > 0)) {
-      targets.forEach((t, i) => { if (t.alive && !t.away && !this.hidden && (i === 0 || this.has.has('gravacao'))) m.push({ p: t.head.add(V(0, 0.3, 0)), text: i ? 'Controlo' : d.mercy ? t.name : 'Alvo', kind: 'target' }); });
-      if (!d.acts || this.story.last) for (const i of this.needs) { const q = this.spot(i.id); if (q) m.push({ ...q, kind: 'thing' }); }
-      if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) m.push({ p: V(x.at[0], level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : 'Saída', kind: 'exit' });
-      if (this.carried) d.hides.forEach((h) => { if (flat({ x: h.at[0], z: h.at[1] }, player.pos) < 30) m.push({ p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); });
-      if (this.sack) m.push({ p: this.sack.at.clone().setY(this.sack.at.y + 0.6), text: 'As tuas armas', kind: 'thing' });
-      const q = step?.at && this.level.steps ? this.spot(step.at) : null;
-      if (q) m.push({ ...q, kind: 'thing' });
-      if (this.scanT > 0) for (const u of d.uses) if (u.mark && !this.done.has(u.id) && step?.at !== u.id && flat({ x: u.at[0], z: u.at[1] }, player.pos) < 26) { const w = this.spot(u.id); if (w) m.push({ ...w, kind: 'thing' }); }
-    }
-    if (this.local?.marks && this.level.ways) m.push(...this.local.marks);
-    if (!this.over && (this.level.scan || this.story.job)) m.push(...this.story.marks(!this.level.marks && this.scanT <= 0 && !this.story.lead));
+    this.now = this.over ? '' : this.story.next.text;
+    if (!this.over && this.hot <= 0) {
+      const one = this.goal();
+      if (one) m.push(one);
+    } else if (!this.over && this.clear) { const x = this.out(); if (x) m.push(x); }
+    if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
+    // what a job is about: tables that have ordered, boxes to carry
+    if (!this.over && this.story.job) m.splice(0, 9, ...this.story.marks());
     this.marks = m;
+    if (!this.level.scan && !this.story.job) m.length = 0;
     if (this.waypoint && !this.over) {
       const w = this.waypoint;
       if (flat(w, player.pos) < 2.5) { this.waypoint = null; snd.tick(); } else hud.marks([...m, { p: V(w.x, level.ground(w.x, w.z) + 1.8, w.z), text: 'A tua marca', kind: 'way' }], cam);

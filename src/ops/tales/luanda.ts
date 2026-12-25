@@ -39,7 +39,7 @@ export const LUANDA: Tale = {
   limit: { min: [80, 65, 50], by: 'A festa está quase a acabar', why: 'Depois do bolo, o Dário mete-se na lancha com o kumbu da noite, e só volta para o mês que vem.', late: 'A música parou, os convidados foram para o cubico, e o Dário já vai longe, na lancha.' },
   life: {
     lanes: [
-      { model: 'candongueiro', path: [[186, -39.35], [-186, -39.35]], speed: 9, n: 2, lamps: true }, { model: 'jipe', path: [[186, -39.35], [-186, -39.35]], speed: 12, n: 1, lamps: true },
+      { model: 'candongueiro', path: [[186, -39.6], [-186, -39.6]], speed: 9, n: 2, lamps: true }, { model: 'jipe', path: [[186, -39.6], [-186, -39.6]], speed: 12, n: 1, lamps: true }, { model: 'autocarro', path: [[-186, -36.8], [186, -36.8]], speed: 8, n: 1, lamps: true },
       { model: 'candongueiro', path: [[-186, -36.95], [186, -36.95]], speed: 8.5, n: 2, lamps: true }, { model: 'jipe', path: [[-186, -36.95], [186, -36.95]], speed: 10.5, n: 1, lamps: true },
       { model: 'lancha', path: [[-180, 118], [-40, 96], [90, 102], [180, 124]], speed: 8, n: 1, y: -1.55, boat: true }, { model: 'canoa', path: [[160, 74], [40, 70], [-60, 76], [-160, 72]], speed: 1, n: 2, y: -1.2, boat: true },
     ],

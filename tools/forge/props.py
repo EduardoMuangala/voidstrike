@@ -289,6 +289,54 @@ class Van(Thing):
         c, r, m = super().paint(P, n, part, ao); k = part == PLASTIC_; r[k] = .38; return c, r, m
     size = ((-1.06, -.01, -2.48), (1.06, 2.06, 2.44), .0150, 14000)
 
+class Bus(Thing):
+    """A town bus, ten metres long, white over orange, front along +z. The doors are on its right, which is where the kerb is."""
+    coat = (.62, .62, .59); second = (.62, .20, .030); scale = 2.2; chip = .75; dirt = .45; soil = (.23, .17, .12)
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p))
+        b = box(P, (0, 1.66, 0), (1.20, 1.24, 4.95), .16); b = smax(b, (z - 4.86) + (y - 1.7) * .10, .08); b = smax(b, np.abs(x) - (1.20 - .05 * np.clip(y - 1.5, 0, 2)), .04)
+        ws = np.maximum(np.maximum(1.42 - y, y - 2.44), np.maximum(mx - 1.02, 4.3 - z)); post = np.min([np.abs(z - q) - .045 for q in (-4.05, -2.70, -1.35, 0., 1.35, 2.70, 3.95)], 0)
+        sd = np.maximum(np.maximum(np.maximum(1.50 - y, y - 2.36), .9 - mx), np.maximum(-post, np.maximum(z - 4.45, -4.6 - z))); bw = np.maximum(np.maximum(1.60 - y, y - 2.34), np.maximum(mx - .92, z + 4.6)); dr = np.min([np.maximum(np.maximum(np.abs(z - q) - .50, x + .9), np.maximum(.52 - y, y - 2.36)) for q in (3.32, -.68)], 0)
+        gl = np.min([ws, sd, bw, dr], 0); c = np.maximum(b, -np.maximum(gl, -(b + .022)))
+        for q in (3.32, -.68): c += .010 * ((np.minimum(np.abs(z - q), np.abs(np.abs(z - q) - .56)) < .012) & (y > .45) & (y < 2.44) & (x < -.9))
+        arch = np.minimum(np.hypot(y - .50, z - 3.0), np.hypot(y - .50, z + 2.75)) - .62; c = np.maximum(c, -np.maximum(arch, .74 - mx)); band = (y > .55) & (y < 1.38); add(np.where(band, 9, c), PAINT); add(np.where(band, c, 9), PLASTIC_); add(b + .021, GLASS_)
+        # the rails of the doors, bumpers, lamps, the board that says where it goes, mirrors, the box on the roof
+        add(np.min([cap(P, (-1.20, .75, q), (-1.20, 2.2, q), .016) for q in (3.32, -.68)], 0), STEEL_); add(np.minimum(box(P, (0, .50, 4.98), (1.14, .13, .06), .04), box(P, (0, .50, -4.98), (1.14, .13, .05), .04)), RUBBER)
+        add(np.minimum(box(M, (.86, .86, 4.97), (.20, .10, .03), .03), box(M, (1.02, 1.10, -4.97), (.07, .24, .02), .015)), LIGHT); add(box(P, (0, 2.62, 4.80), (.82, .13, .03), .02), RUBBER); add(box(P, (0, 2.62, 4.835), (.62, .070, .006), .004), LIGHT)
+        add(np.minimum(cap(M, (1.10, 2.36, 4.72), (1.36, 2.30, 5.02), .016), box(M, (1.38, 2.08, 5.04), (.05, .20, .10), .03)), RUBBER); add(box(P, (0, 2.98, -1.6), (.72, .10, 1.1), .05) + .012 * (np.abs((z / .16) % 1 - .5) < .25), STEEL_)
+        t, r = [], []
+        for zz in (3.0, -2.75): a, d = wheel(M, 1.05, .50, zz, .50, .28); t.append(a); r.append(d)
+        add(np.minimum(*t), RUBBER); add(np.minimum(*r), STEEL_); return layers(D)
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); k = part == PLASTIC_; r[k] = .38; return c, r, m
+    size = ((-1.52, -.01, -5.10), (1.52, 3.14, 5.22), .0300, 14000)
+
+class Signal(Thing):
+    """A traffic light on its post. The lamps look along +z; what shines in them is lit by the game."""
+    coat = (.055, .060, .060); second = (.50, .36, .03); scale = 1.2; chip = .8; dirt = .35
+    def sdf(self, P):
+        x, y, z = P.T; D = []; add = lambda d, p: D.append((d, p))
+        add(np.minimum(cyl(P, (0, 0, 0), (0, 3.15, 0), .052, .01), cyl(P, (0, 0, 0), (0, .34, 0), .095, .02)), STEEL_); add(box(P, (0, 2.72, .13), (.155, .46, .11), .04), PAINT); add(box(P, (0, 2.72, .02), (.25, .56, .012), .03), RUBBER)
+        for q in (3.02, 2.72, 2.42):
+            h = np.hypot(x, y - q); add(np.maximum(np.maximum(np.abs(h - .118) - .010, -(y - q) - .02), np.abs(z - .31) - .08), PAINT); add(np.maximum(h - .102, np.abs(z - .235) - .012), RUBBER)
+        # for whoever walks: a button at the height of a hand
+        add(box(P, (0, 1.12, .075), (.055, .10, .035), .015), PLASTIC_); return layers(D)
+    size = ((-.28, -.01, -.12), (.28, 3.32, .42), .0085, 2600)
+
+class Shelter(Thing):
+    """Where one waits for the taxi: four posts, a roof of zinc, a back of slats, a bench, and the blue plate. Open towards +z."""
+    coat = (.030, .145, .33); second = (.62, .62, .58); scale = 1.6; chip = .7; dirt = .5; soil = (.23, .17, .12)
+    def sdf(self, P):
+        x, y, z = P.T; M = np.stack([np.abs(x), y, z], 1); mx = M[:, 0]; D = []; add = lambda d, p: D.append((d, p))
+        add(np.minimum(cyl(M, (1.62, 0, -.52), (1.62, 2.36, -.52), .036), cyl(M, (1.62, 0, .52), (1.62, 2.44, .52), .036)), STEEL_)
+        r = y - 2.42 - .06 * z; add(np.maximum(np.maximum(np.abs(r + .010 * np.sin(x * 48)) - .014, mx - 1.86), np.abs(z) - .80), STEEL_); add(np.maximum(np.maximum(np.abs(r) - .085, mx - 1.86), np.abs(z - .80) - .018), PAINT)
+        for h in (.62, .92, 1.22, 1.52, 1.82): add(box(P, (0, h, -.545), (1.62, .105, .013), .006), PAINT if h > 1.4 else WOOD_)
+        add(box(P, (0, .46, -.30), (1.28, .028, .17), .012) + .01 * (np.abs((z / .115) % 1 - .5) > .44), WOOD_); add(np.min([box(M, (.95, .23, -.30), (.024, .22, .13), .006)], 0), STEEL_)
+        add(cyl(P, (2.12, 0, .55), (2.12, 2.86, .55), .030), STEEL_); add(box(P, (2.12, 2.56, .59), (.27, .30, .012), .03), PAINT)
+        # a white minibus on it
+        X = x - 2.12; Y = y - 2.56; b = np.maximum(np.abs(X) - .175, np.abs(Y - .015) - .085); b = np.maximum(b, -np.maximum(np.abs(np.abs(X) - .085) - .055, np.abs(Y - .045) - .030)); b = np.minimum(b, np.hypot(np.abs(X) - .10, Y + .085) - .036); add(np.maximum(b, np.abs(z - .604) - .005), PLASTIC_); return layers(D)
+    size = ((-1.92, -.01, -.86), (2.44, 2.92, .90), .0150, 5200)
+
 class Suv(Thing):
     """A big dark four-wheel drive, the car of people who do not queue. Front along +z."""
     coat = (.010, .011, .013); scale = 1.5; chip = 9; dirt = .022; soil = (.10, .070, .045); ROUGH = {**Thing.ROUGH, PAINT: .24}
@@ -635,8 +683,8 @@ class BarCart(Trolley):
         t = (part == STEEL_) & (P[:, 1] > .855); c[t] = np.where((self._k[t] % 3 == 0)[:, None], v(.50, .33, .06), v(.45, .05, .03)); return c, r, m
     size = ((-.27, -.004, -.62), (.27, 1.02, .49), .0056, 5600)
 
-ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
-SIZE = dict(carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
+ALL = dict(caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, autocarro=Bus, semaforo=Signal, paragem=Shelter, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+SIZE = dict(semaforo=512, paragem=1024, autocarro=1024, carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):
         m = ALL[k]()

@@ -18,7 +18,7 @@ const PEN: Record<string, string> = {
   trocar: 'M4 8.500h14.500L15 5M20 15.500H5.500L9 19',
   lanterna: 'M7 3h10v3.500L14.800 10v10a1 1 0 0 1-1 1h-3.600a1 1 0 0 1-1-1V10L7 6.500zM12 13v2.500',
   arma: 'M3 6.500h18V11h-8.500l-.8 2.500H9L7.500 19.500H4L5.500 11H3zM11.700 13.500V11',
-  pausa: 'M9 5.500v13M15 5.500v13', mapa: 'M9 4 3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20', caderno: 'M7 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4',
+  vista: 'M12 4a3 3 0 1 0 .01 0M6.500 20v-3a5.500 5.500 0 0 1 11 0v3M3 9V5h4M21 9V5h-4', pausa: 'M9 5.500v13M15 5.500v13', mapa: 'M9 4 3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20', caderno: 'M7 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4',
   mais: 'M5 12h.01M12 12h.01M19 12h.01', dica: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z', planos: 'M6 21v-7a5 5 0 0 1 5-5h8M15.500 5.500 19 9l-3.500 3.500M6 14V3', saco: 'M5 9h14l1.200 11.500H3.800zM9 11V7a3 3 0 0 1 6 0v4',
   lista: 'M4 6l1.500 1.500L8 5M11.500 6.500H20M4 12.300l1.500 1.500L8 11.300M11.500 12.800H20M4 18.600l1.500 1.500L8 17.600M11.500 19H20', folego: 'M4 8.500c2.700-2.700 5.300 2.700 8 0s5.300-2.700 8 0M4 15.500c2.700-2.700 5.300 2.700 8 0s5.300-2.700 8 0', ampliar: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.300 15.300 20.500 20.500M10.500 7.700v5.600M7.700 10.500h5.600',
   gas: 'M12 20V5M5.500 11 12 4.500l6.500 6.500', travar: 'M12 4v15M5.500 13l6.500 6.500 6.500-6.500', mao: 'M12 5.500a6.500 6.500 0 1 0 .01 0zM10.500 15V9h2a1.800 1.800 0 0 1 0 3.700h-2M4 5.500a10.500 10.500 0 0 0 0 13M20 5.500a10.500 10.500 0 0 1 0 13',
@@ -98,6 +98,7 @@ const BUTTONS: Button[] = [
 ];
 /** What lies in the drawer. */
 const DRAWER: { id: string; pic: string; name: string; key: string; on(n: Now): boolean }[] = [
+  { id: 'vista', pic: 'vista', name: 'Ver-me por trás, ou pelos meus olhos', key: 'KeyY', on: () => true },
   { id: 'planos', pic: 'planos', name: 'Os meus planos', key: 'KeyO', on: (n) => n.plans },
   { id: 'dica', pic: 'dica', name: 'Mostra-me o caminho', key: 'KeyT', on: () => true },
   { id: 'saco', pic: 'saco', name: 'Esconder as armas', key: 'KeyB', on: (n) => n.bag },

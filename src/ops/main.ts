@@ -42,6 +42,11 @@ import { Panes } from './panes';
 import { Trail } from './trail';
 import { steady } from './fetching';
 import { CROWDS } from './crowds';
+import { Street } from './street';
+import { STREETS } from './streets';
+import { Tunnel } from './tunnel';
+import { Twin } from './twin';
+import { WORN } from './goods';
 import { Life } from './life';
 import { Mouse } from './mouse';
 import type { Keep } from './story';
@@ -179,6 +184,19 @@ let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far
 const singles = new Loose();
 let life: Life | null = null;
 let crowd: Crowd | null = null;
+let street: Street | null = null;
+let tunnel: Tunnel | null = null;
+const twin = new Twin();
+let dressing = '';
+/** Over his shoulder, or through his eyes. */
+function over(on = !twin.on) { twin.on = save.third = on; store(save); lens.cut(); if (state === 'play') hud.say('', on ? 'Vês-te por trás. Y volta aos teus olhos.' : 'Vês pelos teus olhos. Y volta a mostrar-te por trás.', 2.6); }
+/** The body behind which the camera goes wears what he wears. */
+function outfit() {
+  const n = (def && mission && WORN[`${def.id}.${mission.suit}`]) || 'palanca';
+  if (!twin.on || twin.worn === n || dressing === n) return;
+  dressing = n;
+  void fetchModel('people/' + n).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe)); twin.dress(n, man, lods.attach(man, n, [2.6, 6, 12])); }, () => { dressing = ''; });
+}
 /** At a wheel or a tiller. */
 const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
 const pedals = (): Pedals => { const a = (x: string, y: string) => (down.has(x) ? 1 : 0) - (down.has(y) ? 1 : 0); return riddle.open ? { gas: 0, wheel: 0, hand: false, horn: false } : { gas: a('KeyW', 'KeyS'), wheel: a('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') }; };
@@ -190,7 +208,8 @@ function gather(d: MissionDef) {
   if (!c) return;
   const names = [...new Set(d.people.filter((p) => p.role === 'civil').map((p) => p.model))].filter((n) => !/avo|menino|candengue|tomas/.test(n) && (!c.models || c.models.includes(n))).slice(0, 7), src = names.map((n) => ({ gltf: cast.find((a) => a.who.model === n)!.src, lists: lods.of(n) }));
   const shy = [...d.people.flatMap((p) => p.stops), ...d.uses.map((u) => ({ x: u.at[0], z: u.at[1] })), ...d.exits.map((u) => ({ x: u.at[0], z: u.at[1] })), { x: d.start[0], z: d.start[1] }];
-  crowd = new Crowd(c, src, level, shy, memory <= 4 ? 0.65 : 1);
+  crowd = new Crowd(c, src, level, shy, memory <= 4 ? 0.65 : 1, Street.need(street?.def, 12));
+  if (street) { street.fill(crowd); for (const o of [...(life?.taxis ?? []), ...(ride?.taxis ?? [])]) street.hand(o); }
   yard.add(crowd.group);
 }
 let fists: Fists, ghost: Ghost | null = null, lamp: THREE.LightShadow['map'] = null;
@@ -317,7 +336,7 @@ function reset() {
   caster(gun);
   // the torch keeps its shadow map from round to round
   if (lamp) { player.spot.shadow.map = lamp; player.spot.shadow.mapSize.set(lamp.width, lamp.height); } else { depthOnly(renderer, player.spot.shadow, 1024, 1024); lamp = player.spot.shadow.map; }
-  actors.add(player.gun, player.rig.root);
+  actors.add(player.gun, player.rig.root, twin.root);
   { const a = cast.find((q) => q.who.role === 'guard') ?? cast[0], man = clone(a.src.scene), skins: THREE.Object3D[] = []; lods.attach(man, a.who.model); man.traverse((o) => { if ((o as THREE.Mesh).isMesh) skins.push(o); }); caster(man, GHOST); for (const o of skins) o.visible = false; ghost = new Ghost(man); actors.add(ghost.root); }
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
@@ -342,7 +361,7 @@ function reset() {
 }
 function sleeve(c: [number, number, number]) { hands.tint[0].setRGB(...c); }
 /** Hands the settings of the mouse to the player. */
-function taste() { mouse.soft = save.soft; if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
+function taste() { twin.on = !!save.third; mouse.soft = save.soft; if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
 /** Light of the room on things that lie around. */
 function lightThings() {
   if (throws.live.length) level.probe(throws.live[0].p.clone().setY(throws.live[0].p.y + 0.5), canister);
@@ -795,6 +814,11 @@ function step(dt: number, real = dt) {
   player.safe = !mission ? !guards.some((g) => g.mood === 'combat') : mission.hot <= 0 && !guards.some((g) => g.alive && g.mood === 'combat' && g.sees);
   pant(dt);
   player.update(keys, cam, dt);
+  outfit();
+  { const j = mission?.story.job, on = state === 'play' && !sits && !player.scoped && player.hp > 0;
+    const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking });
+    if (third) player.rig.root.visible = false;
+    player.gun.visible = !third; }
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
   lens.blind = Math.max(0, lens.blind - dt * (lens.blind > 0.6 ? 0.22 : 0.34));
@@ -842,7 +866,7 @@ function step(dt: number, real = dt) {
     player.pos.x += nx * over * (1 - give);
     player.pos.z += nz * over * (1 - give);
   }
-  if (play) { life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
+  if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
   if (ride) {
     lens.shade(ride.deep);
     heavy.get('camiao')!.one = ride.truck;
@@ -906,7 +930,7 @@ function draw(dt: number) {
   s.needsUpdate = on && (pacer.look > 2 || shown_ % 2 === 0 || !s.intensity);
   s.intensity = on ? 1 : 0;
   if (on) level.follow(who);
-  ghost?.show(player, dt, on && !film);
+  ghost?.show(player, dt, on && !film, twin.root.visible ? twin.yaw : player.yaw);
   level.tick(clock, cam);
   things.show(cam.position);
   level.limits?.show(cam.position);
@@ -1074,7 +1098,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(m.sail ? ['bote', 'motor'] : []), ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor'] : []), ...(m.life?.lanes ?? []).map((l) => l.model), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi', ...(m.ride.others ?? []).map((q) => q.model)] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1200,18 +1224,21 @@ function stage(drawn?: Secret) {
   yard.clear();
   moved_.length = 0;
   for (const p of props.values()) singles.add(p.root);
-  life = d.life ? new Life(d.life, { level, player, snd, guards: () => guards, thing: s.thing }) : null;
+  street = STREETS[d.map] ? new Street(STREETS[d.map], level, s.thing) : null;
+  if (street) yard.add(street.group);
+  life = d.life ? new Life(d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
-  gather(d);
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }
   if (d.wagon) { s.wagon = new Wagon(y, put('vagao'), [0, 1, 2, 3, 4].map(() => put()), d.wagon.at, d.wagon.to); yard.add(s.wagon.group); level.refit(new THREE.Vector3(d.wagon.at[0], 0, d.wagon.at[1]), 8); }
   if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
   if (d.birds) { s.birds = new Birds(d.birds.slice(0, Number(secret.aves ?? d.birds.length)), snd); yard.add(s.birds.mesh); }
   if (d.ride && level.data.road) {
-    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi') }, { player, snd, hud, fx, level, people: () => guards });
+    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi'), other: (n) => put(n), street, folk: () => crowd?.on ?? [] }, { player, snd, hud, fx, level, people: () => guards });
     yard.add(ride.group);
+    { const r = ride.at(1.5); tunnel = new Tunnel({ at: [r.x, r.z], y: r.y, turn: r.h + Math.PI, up: -r.up }, level, import.meta.env.BASE_URL + 'ops/', lightAt); yard.add(tunnel.group); }
   }
+  gather(d);
   packed.bag = packed.o = null;
   // what is drawn by lot, and everything that shows it
   signs.set(d.signs ?? [], secret, level);
@@ -1577,11 +1604,12 @@ function press_(code: string) {
   down.add(code);
   fresh.add(code);
   // both hands are on the wheel
-  if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'Tab'].includes(code)) return;
+  if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'KeyY', 'Tab'].includes(code)) return;
   if (code === 'Space' && hud.wide) { hud.way(0); return; }
   if (code === 'Space') leap();
   if (code === 'KeyC') keys.crouch = !keys.crouch;
   if (code === 'KeyP') hud.toggleFps();
+  if (code === 'KeyY') over();
   if (code === 'KeyR') player.reload();
   if (code === 'KeyG') wind_();
   if (code === 'KeyH' && wind < 0 && letgo < 0) { const i = THROWS.findIndex((t) => t.id === held); for (let k = 1; k <= THROWS.length; k++) { const t = THROWS[(i + k) % THROWS.length]; if (bag[t.id]) { held = t.id; break; } } snd.click(0, 2600, 0.3); }
@@ -1600,4 +1628,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

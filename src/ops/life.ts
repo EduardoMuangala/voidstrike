@@ -3,6 +3,7 @@ import type { Guard } from './guard';
 import type { Collider, Level } from './level';
 import type { Player } from './player';
 import type { Sound } from './sound';
+import { DOORS, type Street } from './street';
 
 /** Something that goes along a line of points, over and over: a taxi on the avenue, a boat across the bay. */
 export interface Lane {
@@ -44,7 +45,7 @@ class Line {
     out.x = x0 + (x1 - x0) * f; out.z = z0 + (z1 - z0) * f; out.a = Math.atan2(x1 - x0, z1 - z0);
   }
 }
-interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; once?: () => void }
+interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; /** Where taxis stop, and the lights, as metres along the line. */ calls: { s: number; k: number }[]; reds: { s: number; k: number }[]; open: number; half: number; once?: () => void }
 
 /** Traffic, boats and cranes. Each is one light thing that knows its line and the brakes. */
 export class Life {
@@ -53,7 +54,7 @@ export class Life {
   private hooks: { d: Hook; o: THREE.Object3D; t: number; on: boolean; rope: THREE.Mesh }[] = [];
   private bars: { d: Bar; o: THREE.Group; k: number; wall: Collider }[] = [];
   private def: LifeDef;
-  private on: { level: Level; player: Player; snd: Sound; guards: () => Guard[]; thing: (n: string) => THREE.Object3D };
+  private on: { level: Level; player: Player; snd: Sound; guards: () => Guard[]; thing: (n: string) => THREE.Object3D; street?: Street | null };
   private t = 0;
   private q = { x: 0, z: 0, a: 0 };
 
@@ -84,8 +85,14 @@ export class Life {
   private put(d: Lane, l: Line, s: number, once?: () => void) {
     const o = this.on.thing(d.model);
     o.scale.setScalar(d.size ?? 1);
-    if (d.lamps) for (const x of [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, 0.85, d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
-    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, r: d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
+    if (d.lamps) for (const x of [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, 0.85, d.model === 'autocarro' ? 5.05 : d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
+    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, calls: [], reds: [], open: 0, half: d.model === 'camiao' || d.model === 'autocarro' ? 1.55 : 1.25, r: d.model === 'autocarro' ? 5.1 : d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
+    const { street } = this.on;
+    if (street && !d.boat && !once) {
+      const q = { x: 0, z: 0, a: 0 }, [ka, kb] = street.def.kerb ?? [1e9, 1e9];
+      if (DOORS[d.model]) for (const p of street.places) { const s = this.near(l, p); l.at(s, q); const k = street.stopAt(q.x, q.z, q.a); if (k >= 0) c.calls.push({ s, k }); }
+      street.zebras.forEach((x, k) => { for (let i = 0; i < l.n; i++) if (l.p[i * 2 + 1] < Math.max(ka, kb) && l.p[i * 2 + 1] > Math.min(ka, kb) && (l.p[i * 2] - x) * (l.p[i * 2 + 2] - x) <= 0) { c.reds.push({ s: i - 3.1 - c.r, k }); break; } });
+    }
     this.cars.push(c);
     return c;
   }
@@ -103,8 +110,12 @@ export class Life {
   /** Is a car about to run over this place? People wait at the kerb. */
   coming(p: THREE.Vector3) { return this.cars.some((c) => !c.d.boat && c.v > 1 && flat(c.o.position, p) < 9 && Math.cos(Math.atan2(p.x - c.o.position.x, p.z - c.o.position.z) - c.a) > 0.7); }
 
+  /** All that carry people for money. */
+  get taxis() { return this.cars.filter((c) => c.d.model === 'candongueiro').map((c) => c.o); }
+
   update(dt: number) {
-    const { level, player, snd } = this.on, q = this.q;
+    const { level, player, snd, street } = this.on, q = this.q;
+    street?.update(dt);
     this.t += dt;
     let loud: Car | null = null, far = 40;
     for (const c of this.cars) {
@@ -118,11 +129,26 @@ export class Life {
         look(player.pos, player.seat ? 1.9 : 1.35, player.seat ? 2.4 : 0.5);
         for (const o of this.cars) if (o !== c && !o.d.boat && Math.abs(turn(o.a - c.a)) < 1.2) look(o.o.position, 1.3, o.r);
         for (const g of this.on.guards()) if (g.alive && !g.hidden && Math.abs(g.pos.x - c.o.position.x) < 14 && Math.abs(g.pos.z - c.o.position.z) < 14) look(g.pos, 1.15, 0.4);
+        if (street) for (const g of street.onRoad) if (Math.abs(g.x - c.o.position.x) < 14 && Math.abs(g.z - c.o.position.z) < 8) look(g, c.half - 0.1, 0.4);
         if (room < 1.4 && c.v < 0.3 && c.horn < 0 && flat(player.pos, c.o.position) < 9) { c.horn = 5; snd.horn(c.o.position, c.d.model === 'camiao'); }
       }
       const h = c.halts.find((e) => e.s >= c.s - 0.5 && e.s - c.s < 14);
       let want = c.d.speed;
       if (h) want = Math.min(want, Math.sqrt(Math.max(0, 2 * 2.6 * (h.s - c.s - 0.2))));
+      const slow = (s: number) => { want = Math.min(want, Math.sqrt(Math.max(0, 2 * 2.4 * (s - c.s - 0.15)))); };
+      if (street) {
+        for (const e of c.reds) { const gap = e.s - c.s; if (gap > -0.6 && gap < 26 && street.red(e.k, c.v, gap)) slow(e.s); }
+        const e = c.calls.find((g) => g.s > c.s - 0.4 && g.s - c.s < 24);
+        if (e) {
+          slow(e.s);
+          if (c.v < 0.12 && e.s - c.s < 0.7) {
+            // it waits until the last one is off the step, but not for ever
+            if (!c.open) c.open = street.arrive(e.k, c.o, c.d.model);
+            c.open -= dt;
+            if (c.open <= -6 || (c.open <= 0 && !street.held(c.o))) { street.leave(c.o); c.open = 0; c.s = e.s + 0.5; } else if (c.open === 0) c.open = -0.01;
+          }
+        }
+      }
       if (room < 16) want = Math.min(want, Math.max(0, Math.sqrt(Math.max(0, 2 * 3.4 * (room - 1.3)))));
       // slower round corners
       c.l.at(c.s + 5, q);
@@ -144,7 +170,7 @@ export class Life {
       if (d < far && c.v > 0.4) { far = d; loud = c; }
       // nobody walks through a car, and a car that rolls hurts
       if (!c.d.boat && !player.seat && d < c.r + 1.6 && Math.abs(player.pos.y - y) < 1.5) {
-        const x = player.pos.x - q.x, z = player.pos.z - q.z, a = x * Math.sin(c.a) + z * Math.cos(c.a), b = x * Math.cos(c.a) - z * Math.sin(c.a), w = 1.25 - Math.abs(b), l = c.r + 0.25 - Math.abs(a);
+        const x = player.pos.x - q.x, z = player.pos.z - q.z, a = x * Math.sin(c.a) + z * Math.cos(c.a), b = x * Math.cos(c.a) - z * Math.sin(c.a), w = c.half - Math.abs(b), l = c.r + 0.25 - Math.abs(a);
         if (w > 0 && l > 0) { if (w < l) { player.pos.x += Math.cos(c.a) * Math.sign(b || 1) * w; player.pos.z -= Math.sin(c.a) * Math.sign(b || 1) * w; } else { player.pos.x += Math.sin(c.a) * Math.sign(a) * l; player.pos.z += Math.cos(c.a) * Math.sign(a) * l; if (c.v > 3.5) player.hurt(c.v * 4); } }
       }
     }

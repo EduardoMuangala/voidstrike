@@ -31,7 +31,7 @@ export class Chart {
     this.root.className = 'plan';
     this.root.hidden = true;
     const key = document.createElement('p');
-    key.innerHTML = '<span class="me">Tu</span><span class="ok">Saída</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="told">Falaram-te disto</span><span class="way">A tua marca: um toque põe ou tira</span><kbd>M</kbd> fecha o mapa';
+    key.innerHTML = '<span class="me">Tu</span><span class="warn">Reservado</span><span class="bad">Atacam à vista</span><span class="path">Trilho</span><span class="goal">O que fazer agora</span><span class="way">A tua marca</span><kbd>M</kbd> fecha o mapa';
     this.root.addEventListener('pointerdown', (e) => this.tip(e));
     for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) addEventListener(k, (e) => this.tip(e));
     for (const [c, pic, name] of [['shut', 'fechar', 'Fechar o mapa'], ['here', 'aqui', 'Onde estou']]) { const b = document.createElement('button'); b.type = 'button'; b.className = c; b.innerHTML = icon(pic); b.setAttribute('aria-label', name); b.onclick = () => (c === 'shut' ? this.toggle(false) : (this.centre = true)); this.root.append(b); }
@@ -153,13 +153,6 @@ export class Chart {
       used.push([cx, cy, w]);
       g.strokeStyle = '#050807d0'; g.lineWidth = 4; g.strokeText(t, cx, cy); g.fillStyle = '#a9f0bd'; g.fillText(t, cx, cy);
     }
-    // where to find a bar, a shop, somebody who knows something
-    const P0 = def.places ?? [];
-    for (const q of P0) {
-      const x = X(q.at[0]), y = Y(q.at[1]);
-      if (x < 0 || y < 0 || x > W || y > H || q.after) continue;
-      this.sign(g, x, y, q.icon, q.name, W, used);
-    }
     // where one is searched: a hand in a ring
     for (const q of def.checks ?? []) {
       const x = X(q.at[0]), y = Y(q.at[1]);
@@ -174,7 +167,7 @@ export class Chart {
     // what the cameras can see
     for (const q of def.cams ?? []) { const x = X(q.at[0]), y = Y(q.at[2]), r = Math.min(9, q.reach ?? 13) * s, a = -q.turn - Math.PI / 2, k = q.sweep + 0.4; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a - k, a + k); g.closePath(); g.fillStyle = '#ff503830'; g.fill(); g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = '#ff5038'; g.fill(); }
     for (const z of def.zones.slice(0, -1)) {
-      if (P0.some((q) => q.name === z.name)) continue;
+      
       const [a, b, c, d] = [Math.max(z.box[0], x0), Math.min(z.box[1], x1), Math.max(z.box[2], z0), Math.min(z.box[3], z1)];
       if (b - a < 1 || d - c < 1 || (b - a) * (d - c) > (x1 - x0) * (z1 - z0) * 0.34) continue;
       const px = Math.max(12, Math.min(19, (b - a) * s * 0.11));
@@ -207,6 +200,7 @@ export class Chart {
   }
 
   update(dt: number, m: Mission, p: Player) {
+    for (const q of m.def.places ?? []) if (Math.abs(q.at[0] - p.pos.x) + Math.abs(q.at[1] - p.pos.z) < 6) m.done.add('fui:' + q.name);
     if (!this.open || (this.t -= dt) > 0) return;
     this.t = 0.1;
     if (this.centre && this.finger) { this.centre = false; const v = this.view; v.k = this.near(v.k || 0.85); v.x = this.root.clientWidth / 2 - this.X(p.pos.x) * v.k; v.y = this.root.clientHeight / 2 - this.Y(p.pos.z) * v.k; this.hang(); }
@@ -247,12 +241,12 @@ export class Chart {
       g.fillStyle = '#fff';
       g.fillText(t, a, Y(z));
     };
-    if (m.level.ways) for (const e of m.def.exits) dot(e.at[0], e.at[1], '#58d07c', '');
-    // places that had to be found out about first
-    { const used: number[][] = []; for (const q of m.def.places ?? []) if (q.after && (m.done.has(q.after) || m.has.has(q.after))) this.sign(g, X(q.at[0]), Y(q.at[1]), q.icon, q.name, W, used); }
-    for (const q of m.marks) if (!['task', 'told', 'order', 'tap'].includes(q.kind)) dot(q.p.x, q.p.z, q.kind === 'target' ? '#ff5038' : q.kind === 'exit' ? '#58d07c' : '#f0b13a', q.text);
-    // what is to be done now, on every level of difficulty: a pin that cannot be missed
-    const goals = m.story.marks().filter((q) => q.kind !== 'tap' && q.text);
+    // only what he has seen for himself; the rest he has in his notebook
+    { const used: number[][] = []; for (const q of m.def.places ?? []) if (m.done.has('fui:' + q.name)) this.sign(g, X(q.at[0]), Y(q.at[1]), q.icon, q.name, W, used); }
+    const one = m.story.job ? null : m.goal();
+    if (one && one.kind !== 'task') dot(one.p.x, one.p.z, one.kind === 'target' ? '#ff5038' : one.kind === 'exit' ? '#58d07c' : '#f0b13a', one.text);
+    // what is to be done now, on every level of difficulty: a pin that cannot be missed, and only one
+    const goals = m.story.job ? m.story.marks().filter((q) => q.kind !== 'tap' && q.text) : one?.kind === 'task' ? [one] : [];
     const tags: [number, number, number][] = [];
     goals.sort((a, b) => Number(b.kind === 'told') - Number(a.kind === 'told')).forEach((q) => {
       const c = q.kind === 'told' ? '#7fe0c0' : '#ffd23f';

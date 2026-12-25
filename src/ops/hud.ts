@@ -121,7 +121,7 @@ export class Hud {
   private aim(list: Mark[], cam: THREE.PerspectiveCamera) {
     const r = this.ray;
     if (!r) return;
-    const q = this.guided ? list.find((m) => m.kind === 'task') : undefined;
+    const q = list[0]?.kind !== 'way' ? list[0] : undefined;
     show(r, !!q);
     if (!q) return;
     const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse);

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { ARSENAL, THROWS, type GunId, type ThrowId } from './arsenal';
 import { FORMS, KINDS, WORN, type Kind } from './goods';
+import { Line } from './line';
 import type { Mission } from './mission';
-import { pages } from './riddle';
 import type { Exhibit, Showcase } from './showcase';
 import type { Sound } from './sound';
 import { kz } from './story';
@@ -68,9 +68,10 @@ export class Bag {
     <section class="shelf"></section>
     <section class="stage"><button type="button" class="flip">${icon('trocar')}<span>Ver o outro lado</span></button></section>
     <section class="about"><small></small><h2></h2><p></p><dl></dl><div class="acts"></div><p class="no" role="status"></p></section>
-    <section class="book"><div></div><div></div></section>
+    <section class="book"></section>
     <footer></footer></div>`);
   private show: Showcase;
+  private line: Line;
   private snd: Sound;
   private load: (path: string, whole?: boolean) => Promise<THREE.Object3D>;
   private x: Reach;
@@ -89,6 +90,8 @@ export class Bag {
   constructor(show: Showcase, snd: Sound, x: Reach, load: (path: string, whole?: boolean) => Promise<THREE.Object3D>, words: (t: string) => string) {
     this.show = show; this.snd = snd; this.x = x; this.load = load; this.words = words;
     document.body.append(this.root);
+    this.line = new Line(snd, words);
+    this.root.querySelector('.book')!.append(this.line.root);
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]')) b.onclick = () => { this.snd.paper(); this.turn(b.dataset.tab as Tab); };
     q('.shut').onclick = () => this.close();
@@ -115,7 +118,6 @@ export class Bag {
     this.root.classList.toggle('finger', this.finger);
     this.round++;
     this.root.querySelector('.kumbu')!.textContent = kz(m.story.money);
-    this.root.querySelector('footer')!.textContent = this.finger ? 'Arrasta para rodar. Dois dedos aproximam.' : 'Arrasta para rodar, a roda aproxima. I mostra o que levas, N o caderno, Esc fecha.';
     this.fill();
     this.turn(tab);
   }
@@ -137,7 +139,8 @@ export class Bag {
     this.tab = tab;
     this.root.dataset.tab = tab;
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-current', String(b.dataset.tab === tab));
-    if (tab === 'notas') { const [a, b] = this.root.querySelectorAll<HTMLElement>('.book > div'); pages(a, [], this.m!.cases, 'Ainda não há nada para deslindar. Quando deres com um cofre fechado, as perguntas aparecem aqui.'); pages(b, this.m!.notes, []); a.scrollTop = b.scrollTop = 0; }
+    this.root.querySelector('footer')!.textContent = tab === 'notas' ? (this.finger ? 'Toca numa folha para a ler. Puxa-a para cima ou para baixo para a mudares de corda.' : 'Clica numa folha para a ler. Arrasta-a para outra corda, conforme te importa. N ou Esc fecha.') : this.finger ? 'Arrasta para rodar. Dois dedos aproximam.' : 'Arrasta para rodar, a roda aproxima. I mostra o que levas, N o caderno, Esc fecha.';
+    if (tab === 'notas') this.line.hang(this.m!);
   }
   /** Puts everything on the shelf. */
   private fill() {
@@ -212,6 +215,7 @@ export class Bag {
   private shown = '';
   /** Keys while it is open. */
   press(code: string) {
+    if (code === 'Escape' && this.tab === 'notas' && this.line.shut()) return;
     if (code === 'Escape' || (code === 'KeyI' && this.tab === 'coisas') || (code === 'KeyN' && this.tab === 'notas')) return this.close();
     if (code === 'KeyI' || code === 'KeyN' || code === 'Tab') return this.turn(code === 'KeyI' ? 'coisas' : code === 'KeyN' ? 'notas' : this.tab === 'notas' ? 'coisas' : 'notas');
     if (this.tab !== 'coisas') return;

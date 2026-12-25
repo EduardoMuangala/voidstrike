@@ -148,8 +148,8 @@ export const SAOPAULO: MissionDef = {
     { at: [3.35, 2.35, 9.75], turn: S, size: [0.42, 0.5], look: 'papel', text: ['SINO', '1: abre', '2: fecha', '3: FISCAL'], note: { title: 'Papel ao pé do sino', text: 'Um toque, o mercado abre. Dois, fecha. Três toques querem dizer que vem aí o fiscal, e quem não tem licença pega nas coisas e corre.' } },
   ],
   life: { lanes: [
-    { model: 'candongueiro', path: [[92, -58], [86, -28], [-86, -28], [-92, -58]], speed: 8, n: 2 }, { model: 'jipe', path: [[92, -58], [86, -28], [-86, -28], [-92, -58]], speed: 10, n: 1 },
-    { model: 'candongueiro', path: [[-92, -58], [-86, -24.6], [2, -25.6], [86, -25.6], [92, -58]], speed: 7.5, n: 2 },
+    { model: 'candongueiro', path: [[92, -58], [86, -27.9], [-4, -27.9], [-9, -26.9], [-17, -26.9], [-22, -27.9], [-86, -27.9], [-92, -58]], speed: 8, n: 2 }, { model: 'jipe', path: [[92, -58], [86, -27.9], [-4, -27.9], [-9, -26.9], [-17, -26.9], [-22, -27.9], [-86, -27.9], [-92, -58]], speed: 10, n: 1 },
+    { model: 'candongueiro', path: [[-92, -58], [-86, -24.4], [-4, -24.4], [6, -25.2], [22, -25.2], [86, -24.8], [92, -58]], speed: 7.5, n: 2 }, { model: 'autocarro', path: [[-92, -58], [-86, -24.4], [-4, -24.4], [6, -25.2], [22, -25.2], [86, -24.8], [92, -58]], speed: 7, n: 1 },
   ] },
   climbs: [{ at: [-15.2, -6.45], top: [-16.4, 2.94, -6.45], foot: [-14.9, 0.12, -6.45], down: 'Descer do sótão', up: 'Subir ao sótão dos panos' }],
   trails: [{ name: 'Pelas traseiras da galeria', path: [[-35.3, -19], [-35.3, 0], [-35.3, 13]] }],

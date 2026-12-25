@@ -24,6 +24,8 @@ export interface CrowdDef {
 const FRAMES = 24, CLIPS = ['walk', 'talk', 'dance', 'wait', 'phone', 'run', 'cower'] as const, WIDTH = 32;
 type Clip = (typeof CLIPS)[number];
 const LONG: Record<Clip, number> = { walk: 1, talk: 4, dance: 2.41, wait: 5, phone: 5, run: 1, cower: 3 };
+/** Where the one who takes the money hangs out of his taxi. */
+const LEAN = new THREE.Matrix4().makeTranslation(-0.80, 1.20, 0.60).multiply(new THREE.Matrix4().makeRotationZ(0.42)).multiply(new THREE.Matrix4().makeRotationY(-0.85)).multiply(new THREE.Matrix4().makeTranslation(0, -1.0, 0));
 const WALK = 1.15, RUN = 3.4;
 const CLOTH = [0xb8452e, 0x2f6f8f, 0xd9a13a, 0x3f7a4a, 0x7a3f6b, 0xd8d0bd, 0x34435e, 0xc9713a, 0x8a9a5b, 0xe4dccb, 0x5a2f2a, 0x4a8a86];
 
@@ -59,7 +61,13 @@ function film(src: GLTF): THREE.DataTexture {
   t.needsUpdate = true;
   return t;
 }
-interface One { kind: number; x: number; z: number; y: number; yaw: number; clip: Clip; t: number; size: number; tint: THREE.Color; amb: Float32Array; way: THREE.Vector3[]; i: number; at: number; stops: [number, number][]; rest: number; push: [number, number]; home: [number, number]; age: number }
+export interface One { kind: number; x: number; z: number; y: number; yaw: number; clip: Clip; t: number; size: number; tint: THREE.Color; amb: Float32Array; way: THREE.Vector3[]; i: number; at: number; stops: [number, number][]; rest: number; push: [number, number]; home: [number, number]; age: number;
+  /** Somebody else says where these go: they follow their way, and then stand, turned like this. */
+  hired?: boolean; turn?: number; idle?: Clip;
+  /** Not to be seen now: sits in a taxi. */
+  gone?: boolean;
+  /** Leans out of the window of this taxi. */
+  seat?: THREE.Object3D }
 
 export class Crowd {
   readonly group = new THREE.Group();
@@ -70,9 +78,9 @@ export class Crowd {
   private afraid = 0;
   private box = Array.from({ length: 6 }, () => new THREE.Vector3());
   /** `shy`: places where somebody or something stands already. */
-  constructor(d: CrowdDef, src: { gltf: GLTF; lists: THREE.BufferAttribute[] }[], level: Level, shy: { x: number; z: number }[], share: number) {
+  constructor(d: CrowdDef, src: { gltf: GLTF; lists: THREE.BufferAttribute[] }[], level: Level, shy: { x: number; z: number }[], share: number, more = 0) {
     this.level = level;
-    const count = Math.round([...(d.walk ?? []), ...(d.spots ?? [])].reduce((a, q) => a + q.n, 0));
+    const count = Math.round([...(d.walk ?? []), ...(d.spots ?? [])].reduce((a, q) => a + q.n, 0)) + more;
     for (const { gltf, lists } of src) {
       const m = gltf.scene.getObjectByProperty('isMesh', true) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, pic = film(gltf), mat = crowdMaterial(m.material.clone(), pic, !!d.white);
       mat.envMap = level.env[0]; mat.metalness = 0;
@@ -115,6 +123,14 @@ export class Crowd {
     }
     for (const w of d.walk ?? []) for (let i = 0; i < Math.round(w.n * share); i++) { const k = Math.floor(Math.random() * w.at.length), a = w.at[k], b = w.at[(k + 1) % w.at.length], u = Math.random(), x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u, ok = level.free(x, z); add(ok ? x : a[0], ok ? z : a[1], 0, 'walk', w.at); }
   }
+  /** One more, who goes where somebody else says. */
+  hire(x: number, z: number, yaw: number) {
+    const k = this.folk.length, q: One = { kind: k % this.kinds.length, x, z, y: this.level.ground(x, z), yaw, clip: 'wait', t: Math.random() * 20, size: 0.93 + Math.random() * 0.12, tint: new THREE.Color(CLOTH[(k * 7 + 3) % CLOTH.length]), amb: new Float32Array(9), way: [], i: 0, at: 0, stops: [], rest: 0, push: [0, 0], home: [x, z], age: Math.random(), hired: true };
+    this.light(q); this.folk.push(q);
+    return q;
+  }
+  /** Everybody there is. */
+  get on() { return this.folk; }
   get size() { return this.folk.length; }
   private light(q: One) {
     const b = this.box, h = new THREE.Vector3(q.x, q.y + 1.1, q.z); this.level.probe(h, b);
@@ -129,7 +145,16 @@ export class Crowd {
     const fear = this.afraid > 0;
     for (const q of this.folk) {
       const run = fear && q.stops.length > 0, v = run ? RUN : WALK, dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz);
-      if (q.stops.length && d < 90) {
+      if (q.hired) {
+        if (q.gone) continue;
+        q.clip = q.idle ?? 'wait';
+        if (q.seat) { const o = q.seat; if (!o.visible || d > 120) { q.x = o.position.x; q.z = o.position.z; } else { q.x = o.position.x; q.z = o.position.z; q.y = o.position.y; if ((q.age += dt) > 0.5) { q.age = 0; this.light(q); } } }
+        else if (q.i < q.way.length) {
+          const w = q.way[q.i], ax = w.x - q.x, az = w.z - q.z, l = Math.hypot(ax, az), ahead = d < 0.95 && -dx * ax - dz * az > 0;
+          if (l < 0.12) q.i++;
+          else if (!ahead || fear) { const u = fear ? 2.4 : 1.3, s = Math.min(l, u * dt), t = Math.atan2(Math.sin(Math.atan2(ax, az) - q.yaw), Math.cos(Math.atan2(ax, az) - q.yaw)); q.clip = 'walk'; q.x += (ax / l) * s; q.z += (az / l) * s; q.yaw += Math.max(-7 * dt, Math.min(7 * dt, t)); q.y = this.level.ground(q.x, q.z); q.t += s / ((0.55 + WALK * 0.30) * 2); q.turn = undefined; if ((q.age += dt) > 0.6) { q.age = 0; this.light(q); } }
+        } else if (q.turn !== undefined) { const t = Math.atan2(Math.sin(q.turn - q.yaw), Math.cos(q.turn - q.yaw)); q.yaw += Math.max(-3 * dt, Math.min(3 * dt, t)); }
+      } else if (q.stops.length && d < 90) {
         q.clip = q.rest > 0 && !run ? 'wait' : run ? 'run' : 'walk';
         if (q.rest > 0 && !run) q.rest -= dt;
         else if (q.i >= q.way.length) {
@@ -158,17 +183,21 @@ export class Crowd {
   show() {
     const n = this.kinds.map(() => [0, 0]), { m } = this, fear = this.afraid > 0; let c = 0;
     for (const q of this.folk) {
+      if (q.gone || (q.seat && !q.seat.visible)) continue;
       if (!sight.need(q.x, q.y + 0.9, q.z, 1.1, 1.1 * 170)) continue;
       const gap = sight.away(q.x, q.y + 1.2, q.z);
       if (gap < 0.55) continue;
       const far = gap / sight.near > 9 ? 1 : 0, k = this.kinds[q.kind], o = far ? k.low : k.mid, i = n[q.kind][far]++, a = (o.instanceMatrix as unknown as THREE.InterleavedBufferAttribute).data.array as Float32Array, e = i * WIDTH;
       const s = Math.sin(q.yaw) * q.size, w = Math.cos(q.yaw) * q.size;
-      m.set(w, 0, s, q.x, 0, q.size, 0, q.y, -s, 0, w, q.z, 0, 0, 0, 1).toArray(a, e);
+      m.set(w, 0, s, q.x, 0, q.size, 0, q.y, -s, 0, w, q.z, 0, 0, 0, 1);
+      // from the hips up, leaning over the sill
+      if (q.seat) { q.seat.updateMatrix(); m.copy(q.seat.matrix).multiply(LEAN); }
+      m.toArray(a, e);
       a.set(q.amb, e + 16);
-      const clip = CLIPS.indexOf(fear && !q.stops.length ? 'cower' : q.clip) * FRAMES, f = q.clip === 'dance' && !fear ? ((Body.beat / LONG.dance ) % 1) * FRAMES : (q.t % 1) * FRAMES, f0 = Math.floor(f);
-      a[e + 25] = clip + f0; a[e + 26] = clip + ((f0 + 1) % FRAMES); a[e + 27] = f - f0;
+      const clip = CLIPS.indexOf(fear && !q.stops.length && !q.hired ? 'cower' : q.clip) * FRAMES, f = q.clip === 'dance' && !fear ? ((Body.beat / LONG.dance ) % 1) * FRAMES : (q.t % 1) * FRAMES, f0 = Math.floor(f);
+      a[e + 25] = clip + f0; a[e + 26] = clip + ((f0 + 1) % FRAMES); a[e + 27] = f - f0 + (q.seat ? 2 : 0);
       a[e + 28] = q.tint.r; a[e + 29] = q.tint.g; a[e + 30] = q.tint.b;
-      if (!far) { m.makeTranslation(q.x, q.y + 0.02, q.z); this.shades.setMatrixAt(c++, m); }
+      if (!far && !q.seat) { m.makeTranslation(q.x, q.y + 0.02, q.z); this.shades.setMatrixAt(c++, m); }
     }
     this.kinds.forEach((k, i) => [k.mid, k.low].forEach((o, f) => { o.count = n[i][f]; o.visible = o.count > 0; const b = (o.instanceMatrix as unknown as THREE.InterleavedBufferAttribute).data; b.clearUpdateRanges(); b.addUpdateRange(0, o.count * WIDTH); b.needsUpdate = true; }));
     this.shades.count = c; this.shades.instanceMatrix.needsUpdate = true;

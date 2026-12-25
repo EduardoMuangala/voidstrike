@@ -58,8 +58,8 @@ export const BOUNDS: Record<string, Bounds> = {
     say: ['Para aí é mato cerrado. Nem os da equipa lá entram.', 'Sem trilho, na mata, ninguém volta. Procura outro caminho.'],
   },
   leba: {
-    areas: [box(270, 321, -10, 54), box(86, 128, -128, -101), box(191, 227, -142.5, -111), box(-41, 50.6, -44.4, 51), box(26, 44, -54, -43), way(9, [10, -51], [-64, -51])],
-    road: 7.8, trails: 4.6, edge: () => 'arame',
+    areas: [box(270, 312.4, -10, 54), box(86, 128, -128, -101), box(191, 227, -142.5, -111), box(-41, 50.6, -44.4, 51), box(26, 44, -54, -43), way(9, [10, -51], [-64, -51])],
+    road: 7.8, trails: 4.6, edge: (x, z) => (x > 305 && z > 23.5 && z < 36 ? 'nada' : 'arame'),
     say: ['A encosta é a pique e a cerca não é de enfeitar. Sobe pela estrada, ou por um trilho.', 'Para aí só há precipício. Volta à estrada.'],
   },
 };
