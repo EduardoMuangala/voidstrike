@@ -210,7 +210,7 @@ const luanda: MissionDef = {
   brief: [
     'Há uma taça de ouro com dois chifres no lugar das asas: a Taça da Palanca. Era a poupança de uma aldeia inteira, até a roubarem. Toda a gente julga que já a viu. Quase todos viram uma cópia.',
     'Dário Fontes vende essas cópias no clube dele, na Ilha. Esta noite há festa e a casa está cheia. Os clientes e o pessoal não têm culpa de nada.',
-    'À porta revistam toda a gente: com armas não passas da entrada. Há quem entre pelo beco de serviço e pela praia. O Dário não pode acabar a noite. Traz o telemóvel das contas, que ele fecha no cofre do escritório.',
+    'À porta revistam toda a gente. Há quem entre pelo beco de serviço e pela praia. O Dário não pode acabar a noite. Traz o telemóvel das contas, que ele fecha no cofre do escritório.',
   ],
   suits: {
     festa: { name: 'Roupa de festa', sleeve: [0.55, 1.1, 1.7] },
@@ -299,7 +299,7 @@ const luanda: MissionDef = {
     { at: [-25.35, 0.02, 17.35], turn: 0.7, size: [0.22, 0.28], look: 'papel', tilt: Math.PI / 2, reach: 2.6, text: ['68  ><  86', 'mãe: 68. filhos: 3', '3 + 3 = 06', '8606', '(já não serve)'], note: { title: 'Papel amarrotado, no escritório', text: '«A idade da mãe ao espelho: 68, 86. Os filhos a dobrar: 3, 06. 8606.» Está tudo riscado, com a data da semana passada.' } },
   ],
   cams: [{ at: [-14.25, 2.62, 18.6], turn: -2.75, sweep: 0.45, reach: 10 }, { at: [-27.35, 2.55, -8.8], turn: -Math.PI / 2, sweep: 0.95, reach: 13 }],
-  checks: [{ id: 'porta', at: [0, -28.6], r: 3.4, from: [0, -1], men: ['porta1', 'porta2'], opens: ['Entrada'], known: ['seguranca', 'empregado'], warn: 'À porta do clube revistam toda a gente. Com armas não entras: esconde-as com B, ou procura outra entrada no mapa (M).' }],
+  checks: [{ id: 'porta', at: [0, -28.6], r: 3.4, from: [0, -1], men: ['porta1', 'porta2'], opens: ['Entrada'], known: ['seguranca', 'empregado'], warn: 'À porta do clube revistam toda a gente. Ou procura outra entrada no mapa (M).' }],
   trails: [{ name: 'Pelo beco e pela areia', path: [[-26, -36], [-33, -32], [-33, -20.4], [-33, -6.8], [-31, 6.8], [-30.9, 18], [-27.2, 21.5], [-14, 22.5], [-1, 21], [-1, 16]] }],
   lines: VIP.map((text) => ({ voice: 'g1', text })),
   cup: { at: [21.45, 1.235, 14.85], model: 'copo', label: 'o gin do Dário', tag: 'copo' },
@@ -312,7 +312,6 @@ const luanda: MissionDef = {
     { title: 'Hora das contas', about: 'No escritório, a contar kumbu, fica de costas para a porta.', steps: [{ text: 'Saca o cartão do quadro da cozinha', done: (m) => m.has.has('cartao'), at: 'cartao' }, { text: 'Entra pela porta da praia quando ele estiver a fazer contas', done: (m) => m.at('contas') }, { text: 'Trata dele por trás, sem barulho', done: (m) => m.killed('strangled') }] },
   ],
   open: [
-    { who: 'Controlo', text: 'Palanca, chegaste à Ilha. Guarda a arma e entra como toda a gente.', s: 5 },
     { who: 'Controlo', text: 'O alvo é o de fato branco. O telemóvel é para mim, sem o abrires.', s: 5 },
   ],
   after: [{ who: 'Controlo', text: 'Acabou-se a festa. Sai com calma, como quem vai apanhar ar.', s: 4 }],
@@ -330,7 +329,7 @@ const benguela: MissionDef = {
   brief: [
     'Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'O navio Estrela do Sul larga hoje. O Pimenta anda de um lado para o outro para ver a carga subir: o escritório cor-de-rosa, o armazém, a grua, o navio e a linha do comboio.',
-    'No porto toda a gente traz colete e capacete. Sem isso não passas da cancela, e com uma arma também não: revistam quem entra. O navio não pode levar o Pimenta. Traz a lista de carga que ele fecha no cofre: ali diz quem encomendou tudo.',
+    'No porto toda a gente traz colete e capacete. Sem isso não passas da cancela. E revistam quem entra. O navio não pode levar o Pimenta. Traz a lista de carga que ele fecha no cofre: ali diz quem encomendou tudo.',
   ],
   suits: {
     rua: { name: 'Roupa de rua', sleeve: [0.75, 1.05, 1.5] },
@@ -415,7 +414,7 @@ const benguela: MissionDef = {
     ...YARD.map(([x, z, turn], i): Sign => ({ at: [x, 0, z + (turn ? -0.02 : 0.02)], up: 0.17, turn, size: [5.6, 0.36], look: 'erva', text: (s) => [s.caixas.split(',')[i] === s.cofre ? 'erva' : ''] })),
   ],
   cams: [{ at: [3.5, 3.1, -30.2], turn: 0.05, sweep: 0.75, reach: 17 }, { at: [11.15, 4.2, -11.0], turn: Math.PI / 2, sweep: 0.7, reach: 15 }, { at: [-20.95, 2.75, 1.4], turn: -Math.PI / 2, sweep: 0.3, reach: 11 }],
-  checks: [{ id: 'cancela', at: [0, -34.6], r: 4.6, from: [0, -1], men: ['cancela1', 'cancela2'], opens: ['Porto'], known: ['portuario'], need: ['estivador', 'marinheiro'], warn: 'Na cancela do porto revistam quem entra, e só passa quem tem colete. Com armas não passas: esconde-as com B, ou procura outro caminho no mapa (M).' }],
+  checks: [{ id: 'cancela', at: [0, -34.6], r: 4.6, from: [0, -1], men: ['cancela1', 'cancela2'], opens: ['Porto'], known: ['portuario'], need: ['estivador', 'marinheiro'], warn: 'Na cancela do porto revistam quem entra, e só passa quem tem colete. Ou procura outro caminho no mapa (M).' }],
   trails: [{ name: 'Muro partido', path: [[-24, -38.4], [-52.7, -36.8], [-58.4, -36], [-58.6, -7], [-58.8, 21], [-61, 28], [-57.4, 28], [-50, 20]] }],
   cup: { at: [-29.7, 0.722, 8.0], model: 'cup', label: 'o café do Pimenta', tag: 'cafe' },
   edges: [{ tag: 'porao', label: 'Empurrar para o porão', fate: 'fell', box: [1.2, 4.6, 43.6, 45.1] }],
@@ -520,7 +519,6 @@ const huila: MissionDef = {
     lines: [
       { at: 62, who: 'Controlo', text: 'Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?' },
       { at: 200, who: 'Controlo', text: 'Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.' },
-      { at: 330, who: 'Controlo', text: 'Revistam as pessoas e os carros. Com armas não passas. Deixa-as pelo caminho, ou arranja outro trilho.' },
       { at: 470, who: 'Controlo', text: 'Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.' },
       { at: 720, who: 'Controlo', text: 'Hoje vou estar com pouca rede. Faz isto depressa.' },
       { at: 896, who: 'Controlo', text: 'À tua direita há uma pedreira velha. É o último sítio onde cabe um jipe sem se ver.' },
@@ -551,7 +549,7 @@ const huila: MissionDef = {
     { at: [113.6, -8.75, -117.3], turn: Math.PI / 2, size: [1.0, 0.62], look: 'placa', ink: '#9c1c14', text: ['LEILÃO PRIVADO', 'Senha ou guia'] },
     { at: [5.55, 2.02, 16.86], turn: Math.PI, size: [0.56, 0.56], look: 'relogio', text: (s) => [s.hora], note: (s) => ({ title: 'Relógio da sala', text: `Está parado nas ${s.hora}.` }), reach: 3.4 },
   ],
-  checks: [{ id: 'posto', at: [111, -112.5], r: 7.5, from: [1, 0], men: ['posto1', 'posto2', 'posto3'], opens: ['Barreira do leilão'], known: ['guarda'], friends: ['cantoneiro'], word: 'senha', warn: 'Posto à frente: pedem a senha e revistam o jipe. Com armas não passas. Esconde-as com B, ou procura outro trilho no mapa (M).' }],
+  checks: [{ id: 'posto', at: [111, -112.5], r: 7.5, from: [1, 0], men: ['posto1', 'posto2', 'posto3'], opens: ['Barreira do leilão'], known: ['guarda'], friends: ['cantoneiro'], word: 'senha', warn: 'Posto à frente: pedem a senha e revistam o jipe. Ou procura outro trilho no mapa (M).' }],
   trails: [
     { name: 'Por trás da serra', path: [[199, -130], [188, -136], [173, -141], [157, -142], [143, -139], [128, -137.5], [112, -140], [97, -142], [82, -138], [69, -130], [57, -121], [47, -114], [38, -107.5], [27, -101], [18, -84], [10, -58]] },
     { name: 'Trilho dos cabritos', path: [[202, -89.4], [190, -93.2], [176, -97.2], [163, -100.8], [150, -106.4], [140, -106.6], [124, -105.8], [108, -105.0], [92, -104.4], [82, -105.0], [74, -106.0]] },
@@ -678,7 +676,7 @@ const maiombe: MissionDef = {
     { at: [33.6, 0, 31.25], up: 1.05, stake: true, turn: 0.35, size: [0.62, 0.46], look: 'placa', reach: 3.6, text: (s) => ['PAPAGAIOS', '2 punhados por bico', `Hoje: ${Number(s.aves) * 2} punhados`], note: (s) => ({ title: 'Ração das jaulas', text: `Dois punhados de milho por bico. Hoje: ${Number(s.aves) * 2} punhados.` }) },
     ...([['a', 'LIMBA', 17, -30, 2.9, Math.PI], ['b', 'TOLA', 52, 14, 2.9, 0.9], ['c', 'MOABI', 44, 58, 3.3, -Math.PI / 2 - 0.35]] as [string, string, number, number, number, number][]).map(([k, name, x, z, r, turn]): Sign => ({ at: [x + Math.sin(turn) * r, 0, z + Math.cos(turn) * r], up: 1.25, stake: true, turn, size: [0.72, 0.44], look: 'placa', reach: 4.2, text: (s) => [name, `CENA ${s[k]}`, 'Local de filmagem'], note: (s) => ({ title: `Chapa numa árvore: ${name.toLowerCase()}`, text: `Está marcada para a cena ${s[k]}.` }) })),
   ],
-  checks: [{ id: 'ponte', at: [-36, -27.4], r: 4.2, from: [0, -1], men: ['ponte'], opens: ['Ponte'], known: ['guarda'], need: ['trabalhador'], warn: 'Na ponte revistam quem passa, e só passa quem é da equipa do filme. Com armas não vais: esconde-as com B, ou atravessa o rio noutro sítio (M).' }],
+  checks: [{ id: 'ponte', at: [-36, -27.4], r: 4.2, from: [0, -1], men: ['ponte'], opens: ['Ponte'], known: ['guarda'], need: ['trabalhador'], warn: 'Na ponte revistam quem passa, e só passa quem é da equipa do filme. Ou atravessa o rio noutro sítio (M).' }],
   trails: [
     { name: 'Tronco caído', path: [[8, -66], [7.9, -52], [7.9, -36], [5.9, -20], [4.3, -14.9], [5.1, -12.1], [7.1, -6.5], [8.3, -3.7], [9.1, 0]] },
     { name: 'Vau do rio', path: [[8, -56], [9, -45], [14, -41], [28, -37], [42, -32], [51, -28], [57, -24], [60, -20], [62, -10], [62, 0], [60, 8], [57, 20], [56, 32], [53, 42], [47, 52]] },
@@ -719,14 +717,14 @@ export const ENDINGS: Record<string, { title: string; text: string[] }> = {
   verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Controlo a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
 };
 
-export interface Difficulty { /** Seconds without progress after which Controlo helps; 0 for never. */ hint: number; id: string; name: string; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
+export interface Difficulty { /** Seconds without progress after which Controlo helps; 0 for never. */ hint: number; id: string; name: string; /** Arrows on the ground. */ trail: boolean; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
   /** How sharp the other side is: seconds between roll calls, until the target misses his man, and until he knows a face (0: never). */
   wits: { roll: number; alone: number; face: number };
   /** Does Controlo speak up when something is about to go wrong? */
   guide: boolean }
 export const LEVELS: Difficulty[] = [
-  { id: 'medio', name: 'Normal', n: 1, hint: 90,  acuity: 1, damage: 1, regen: 15, escape: 75, calm: 32, more: false, marks: false, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 }, guide: true },
-  { id: 'dificil', name: 'Difícil', n: 2, hint: 0,  acuity: 1.4, damage: 1.35, regen: 9, escape: 45, calm: 45, more: true, marks: false, scan: false, ways: false, steps: false, faces: 4.5, ammo: 0.7, skill: { react: 0.27, spread: 0.86, hide: 0.75, tactics: 2, turns: 6, frags: 1, run: 3.9, soft: 0.72 }, wits: { roll: 60, alone: 8, face: 28 }, guide: false },
+  { id: 'medio', name: 'Normal', trail: true, n: 1, hint: 45,  acuity: 0.85, damage: 0.8, regen: 15, escape: 75, calm: 32, more: false, marks: true, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 }, guide: true },
+  { id: 'dificil', name: 'Difícil', trail: false, n: 2, hint: 0,  acuity: 1.4, damage: 1.35, regen: 9, escape: 45, calm: 45, more: true, marks: false, scan: false, ways: false, steps: false, faces: 4.5, ammo: 0.7, skill: { react: 0.27, spread: 0.86, hide: 0.75, tactics: 2, turns: 6, frags: 1, run: 3.9, soft: 0.72 }, wits: { roll: 60, alone: 8, face: 28 }, guide: false },
 ];
 
 /** What guards shout and mutter. Every line is recorded in three voices. */

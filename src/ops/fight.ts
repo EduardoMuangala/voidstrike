@@ -103,9 +103,11 @@ export class Fists {
         p.jar = Math.min(1.4, p.jar + 0.25);
         g.strike((this.hard ? 34 : 19) * (behind ? 2.2 : 1), from, this.world);
         this.onPunch?.(g.pos);
-      } else { this.rest = 0.10; }
+      } else { this.rest = 0.10; this.onMiss?.(); }
     }
     if (this.t > LONG) this.t = -1;
   }
   private mine = false;
+  /** The fist met nobody: maybe something else is in its way. */
+  onMiss?: () => void;
 }

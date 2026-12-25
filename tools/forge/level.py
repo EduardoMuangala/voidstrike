@@ -113,8 +113,11 @@ def wall(axis, at, a, b, holes=(), t=.1, m='plaster', h=None, foot='dark', base=
         seg(x, s, base, top); seg(s, e, base, y0); seg(s, e, y1, top); x = e
     seg(x, b, base, top)
 
+panes = []
 def window(axis, at, s, e, y0, y1, out, fr='wood', sill='concrete', bars=True):
     w = .03
+    # where the glass is: the game puts it in, together with the bars that go with it when it breaks
+    q = here(*((s + e) / 2, (y0 + y1) / 2, at) if axis == 'x' else (at, (y0 + y1) / 2, (s + e) / 2)); panes.append([*(round(float(v), 3) for v in q), round((e - s) / 2, 3), round((y1 - y0) / 2, 3), round(float(turned() + (0 if axis == 'x' else np.pi / 2)), 4), int(bool(bars))])
     def bar(u, y, hu, hy, d=.03, m=None, o=0):
         m = m or fr
         c, h = [u, y, at + o], [hu, hy, d]
@@ -557,7 +560,7 @@ def main():
     used = [k for i, k in enumerate(MATS) if (M == i).any()]; tiles = sorted({MAT[k]['tile'] for k in used if MAT[k]['tile']} | {'fabric'} | set(CFG.get('tiles', [])))
     data = dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
                 materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
-                colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props)
+                colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props, panes=[q for q in panes if q[3] > .35 and q[4] > .3 and q[1] - q[4] > .42])
     for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays'):
         if k in CFG: data[k] = CFG[k]
     if land:

@@ -83,7 +83,7 @@ export const HUILA: Tale = {
     p('empregada').stops = [f(-8.6, 13.95, { face: N, act: 'work', wait: 24 }), f(-6.2, 10.4, { face: N, act: 'work', wait: 12 })];
     delete (p('jardineiro').stops[2] as { say?: string }).say;
     d.checks![0].pass = 'guia';
-    d.checks![0].warn = 'Barreira à frente: pedem a senha ou uma guia de entrega, e revistam o jipe. Com armas não passas. Esconde-as com B, ou procura outro trilho no mapa (M).';
+    d.checks![0].warn = 'Barreira à frente: pedem a senha ou uma guia de entrega, e revistam o jipe. Ou procura outro trilho no mapa (M).';
     d.checks![0].bans = { carga: ['cantoneiro'] };
     d.tank = 'atestado';
     d.uses.push(
@@ -109,10 +109,10 @@ export const HUILA: Tale = {
       open: [{ who: 'Controlo', text: 'O depósito está seco. Há uma aldeia mesmo à tua frente. Resolve isso.', s: 5 }, { who: 'Controlo', text: 'E hoje ninguém sobe à casa do VIP sem uma razão. Arranja uma.', s: 4.5 }],
       skip: past,
       plans: { must: true, ask: 'Lá em cima há uma barreira: pedem a senha ou um papel, e revistam toda a gente. Como é que vais passar?', list: [
-        { id: 'guia', name: 'Com a guia da Dona Marta', about: 'Sobes como quem leva comida à casa do VIP. O mesmo papel serve no portão da quinta. Mas revistam-te, por isso as armas ficam cá em baixo.', cost: 'Quatro caixas, ou 10 000 Kz', known: (m) => m.done.has('sabe:guia') },
+        { id: 'guia', name: 'Com a guia da Dona Marta', about: 'Sobes como quem leva comida à casa do VIP. O mesmo papel serve no portão da quinta. Revistam-te, mas não tens nada a esconder.', cost: 'Quatro caixas, ou 10 000 Kz', known: (m) => m.done.has('sabe:guia') },
         { id: 'senha', name: 'Com a palavra do dia', about: 'O Armindo passa lá duas vezes por dia e sabe o que se diz. Só te abre a barreira: no portão da casa estás por tua conta.', cost: 'Um pitéu, ou 3 000 Kz', known: (m) => m.done.has('sabe:palavra') },
         { id: 'gado', name: 'Atrás dos bois do Martinho', about: 'Colete de cantoneiro e quatro bois à frente. Ninguém te revista, abrem-te a barreira e o portão, e ainda te pagam. Mas boi não tem pressa, e tu tens.', cost: 'Tempo. Ganhas 6 000 Kz', known: (m) => m.done.has('sabe:gado') },
-        { id: 'atalho', name: 'Por trás, a pé', about: 'Sem papéis e sem conversa, e levas as armas contigo. Só que quem te apanhar num atalho não te pede a guia.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:garganta') || m.done.has('sabe:trilho') },
+        { id: 'atalho', name: 'Por trás, a pé', about: 'Sem papéis e sem conversa. Só que quem te apanhar num atalho não te pede a guia.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:garganta') || m.done.has('sabe:trilho') },
       ] },
       tasks: [
         { id: 'lucas', text: 'Vai ao bar e puxa conversa com o Velho Lucas', at: 'lucas', done: (m) => m.story.spoke('lucas') || past(m), hints: ['Um bar à beira de uma estrada fechada está cheio de gente com tempo para falar.'] },
@@ -138,8 +138,8 @@ export const HUILA: Tale = {
         { id: 'colete', text: 'Veste o colete na casa dos cantoneiros', at: 'colete', when: (m) => plan(m, 'gado') || plan(m, 'boiada') || plan(m, 'estrondo'), done: (m) => vest(m) || past(m), hints: ['Quem arranja a estrada passa por todo o lado. Tem até casa própria, na pedreira.'] },
         { id: 'paiol', plan: 'estrondo', text: 'Fala com o Mestre Inácio, no paiol, e arranja uma carga', at: 'inacio', done: (m) => m.has.has('carga') || m.done.has('carga:posta') },
         { id: 'bois', text: 'Toca os bois pela estrada acima, devagar e por trás', at: 'bois', when: (m) => plan(m, 'gado') || plan(m, 'boiada'), done: (m) => m.done.has('bois:passaram') },
-        { id: 'guarda_guia', text: 'Mostra a guia na barreira, sem armas em cima', at: [111, -112.5], when: (m) => plan(m, 'guia') && !plan(m, 'boiada'), done: past },
-        { id: 'diz_senha', text: 'Diz a palavra do dia na barreira, sem armas em cima', at: [111, -112.5], when: (m) => plan(m, 'senha') && !plan(m, 'boiada'), done: past, hints: ['Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.'] },
+        { id: 'guarda_guia', text: 'Mostra a guia na barreira', at: [111, -112.5], when: (m) => plan(m, 'guia') && !plan(m, 'boiada'), done: past },
+        { id: 'diz_senha', text: 'Diz a palavra do dia na barreira', at: [111, -112.5], when: (m) => plan(m, 'senha') && !plan(m, 'boiada'), done: past, hints: ['Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.'] },
         { id: 'volta', text: 'Dá a volta à barreira pelo atalho que escolheste', at: [199, -128], when: (m) => plan(m, 'atalho') && !plan(m, 'boiada'), done: past, hints: ['Um cabreiro nunca anda pela estrada.', 'Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.'] },
         { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['O muro da quinta tem um portão. E tem um sítio onde acaba.'] },
       ] },

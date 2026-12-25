@@ -51,7 +51,7 @@ export const MAIANGA: MissionDef = {
       'Este ano o bolo ficou na casa de costura da Dona Luzia, na Maianga. Hoje entrega-se. Mas de manhã apareceu um bilhete debaixo da porta: «Às cinco e meia vão-vos assaltar.»',
       'A hora só foi combinada na quinta-feira, e só quatro pessoas de fora a ouviram. Uma delas falou.',
     ],
-    you: 'Chamam-te Palanca. Chegaste a Luanda sem nada, e ganhaste nome a encontrar o que os outros perdem. Hoje ligou-te um homem que se apresenta como Controlo. Não disse quem é. Disse só onde.',
+    you: 'Chamam-te Palanca. Chegaste a Luanda sem nada, e ganhaste nome a encontrar o que os outros perdem. Hoje ligou-te um homem que se apresenta como Controlo. Não disse quem é. Disse só onde. Não usas armas: prometeste-o ao teu avô. Usas a cabeça.',
     goal: 'Descobre quem vigia e quem falou, escolhe a tua maneira de os travar, e apanha o Faísca vivo.',
     lead: 'Estás na avenida, à entrada do largo. A casa de costura é a cor-de-rosa, do lado esquerdo.',
   },

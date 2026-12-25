@@ -7,7 +7,8 @@ import { WORD } from './logo';
 import { Music } from './music';
 import { ANGOLA, CITY, PINS, ROADS, STREETS, TRAIL } from './atlas';
 import { FILMS, span as takes } from './films';
-import { ARSENAL, PRIMARY, type GunId } from './arsenal';
+import { STEPS } from './steps';
+import { PRIMARY, type GunId } from './arsenal';
 import { LEVELS, MISSIONS, spot, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 import { kz, type Keep } from './story';
@@ -18,10 +19,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save extends Feel { /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save extends Feel { /** Arrows on the ground that lead to the next task. */ trail: boolean; /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', q: 'auto', trail: true, sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -91,11 +92,11 @@ const h = (html: string) => { const t = document.createElement('template'); t.in
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const stars = (n: number) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
 const KEYS: [string, [string, string][]][] = [
-  ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Q E', 'espreitar para os lados']]],
-  ['Arma', [['Rato', 'apontar'], ['Botão esquerdo', 'disparar'], ['Botão direito', 'usar a mira'], ['Roda', 'ampliar a mira, ou trocar de arma'], ['Shift a apontar', 'suster a respiração'], ['1 2', 'arma principal, pistola'], ['R', 'recarregar'], ['G', 'atirar granada (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
+  ['Mover', [['W A S D', 'andar'], ['Shift', 'correr (faz barulho)'], ['C', 'agachar'], ['Espaço', 'saltar, passar por cima de um muro ou entrar por uma janela'], ['V numa janela', 'partir o vidro com o cotovelo, sem grande barulho'], ['Q E', 'espreitar para os lados']]],
+  ['Distrair', [['Rato', 'olhar'], ['G', 'atirar uma cápsula ou fumo (mantém para ver o arco)'], ['H', 'escolher o que atiras'], ['F', 'lanterna']]],
   ['Jogo', [['Esc', 'pausa'], ['P', 'imagens por segundo']]],
-  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['Z', 'guardar ou tirar a arma'], ['B', 'esconder o saco das armas'], ['I', 'o que levas contigo: armas, cartões, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver a missão toda, passo a passo']]],
-  ['Lutar', [['Z', 'guardar a arma, para teres as mãos livres'], ['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
+  ['Agir', [['V', 'falar, usar, abrir, apanhar, eliminar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['I', 'o que levas contigo: cartões, chaves, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'ver a missão toda, passo a passo']]],
+  ['Lutar', [['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar e enforcar (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
 
@@ -212,7 +213,7 @@ export class Menu {
     this.music.show(this.covers);
     const items: [string, string][] = this.inGame
       ? [['pausa', 'Pausa'], ['guardados', 'Guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']]
-      : [['inicio', 'Início'], ['missoes', 'Missões'], ['ranking', 'Ranking'], ['guardados', 'Guardados'], ['treino', 'Treino'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
+      : [['inicio', 'Início'], ['missoes', 'Missões'], ['ranking', 'Ranking'], ['guardados', 'Guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']];
     const here = page === 'missao' || page === 'abertura' || page === 'resultado' ? 'missoes' : page === 'conta' ? 'ranking' : page;
     if (this.tabs !== items.join()) {
       this.tabs = items.join();
@@ -309,18 +310,7 @@ export class Menu {
     return f;
   }
 
-  private pair() { const d = h('<div class="pair"><div class="panel"></div><div class="panel"></div></div>'); d.firstElementChild!.append(this.pickLevel()); d.lastElementChild!.append(this.pickGun()); return d; }
-  private pickGun() {
-    const f = h('<fieldset class="pick"><legend>Arma principal</legend><div class="seg"></div><p></p></fieldset>'), box = f.querySelector('div')!, p = f.querySelector('p')!;
-    for (const id of PRIMARY) {
-      const w = ARSENAL[id], r = h(`<label><input type="radio" name="arma" value="${id}"${id === this.save.gun ? ' checked' : ''}><span>${w.name}</span></label>`);
-      r.querySelector('input')!.onchange = () => { this.save.gun = id; store(this.save); p.textContent = w.about; };
-      box.append(r);
-    }
-    p.textContent = ARSENAL[this.save.gun].about;
-    return f;
-  }
-
+  private pair() { const d = h('<div class="pair"><div class="panel"></div><div class="panel"></div></div>'); d.firstElementChild!.append(this.pickLevel()); d.lastElementChild!.remove(); return d; }
   /** A button that waits for the place to load. */
   private start(m: MissionDef | null, text: string, from?: Keep) {
     const b = h(`<button type="button" class="go" id="go" disabled>${orb('play')}<span>A carregar…</span></button>`) as HTMLButtonElement, say = (x: string) => { b.lastElementChild!.textContent = x; }, t = ++this.ticket;
@@ -359,10 +349,12 @@ export class Menu {
     // while the player reads, the place is already on its way
     void this.calls.prepare(m).catch(() => undefined);
     const T = m.people.filter((p) => p.role === 'target'), two = h('<div class="brief file"><div class="story"></div><aside></aside></div>'), story = two.firstElementChild!, side = two.lastElementChild!;
-    for (const p of m.brief) story.append(h(`<p>${p}</p>`));
-    story.append(h(`<h3>O que tens de fazer</h3>`), h(`<ul class="goals-list"><li>${m.mercy?.goal ?? `Elimina ${T[0]?.name}`}</li>${m.items.filter((i) => i.goal).map((i) => `<li>${i.goal}</li>`).join('')}${(m.extra ?? []).map((e) => `<li class="opt">${e.text}</li>`).join('')}${m.talk ? '<li class="opt">Ouve a conversa no escritório</li>' : ''}<li>Baza sem dar nas vistas</li></ul>`), ...(m.acts ? [h(`<h3>${m.acts.length} partes</h3>`), h(`<ol class="acts">${m.acts.map((a) => `<li><b>${a.title}</b><span>${a.about}</span></li>`).join('')}</ol>`)] : []));
+    story.append(h(`<p class="aim"><small>A tua missão</small>${m.intro?.goal ?? m.mercy?.goal ?? `Trata do ${T[0]?.name}`}</p>`), h('<h3>Passo a passo</h3>'), this.way(m));
+    const ways = (m.acts ?? []).flatMap((a) => a.plans?.list ?? []);
+    if (ways.length) story.append(h(`<h3>Maneiras de o fazer</h3>`), h(`<p class="ways">${ways.map((w) => `<span>${w.name}</span>`).join('')}</p>`), h('<p class="dim">Escolhes durante a missão, quando já souberes o que se passa. Podes mudar de ideias.</p>'));
+    story.append(this.tale(m.brief, 'O que se passa'));
     for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) side.append(h(`<figure class="panel"><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
-    side.append(this.pickLevel(), this.pickGun());
+    side.append(this.pickLevel(), h('<p class="dim">Vais sem arma. O que tens é a cabeça, as mãos e o que encontrares pelo caminho.</p>'));
     const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
     else row.append(this.button('Jogar', 'go', () => this.open('abertura', { mission: m }), 'play'));
@@ -385,9 +377,12 @@ export class Menu {
       facts([['No bolso', kz(k.money)], ['Vestido de', m.suits[k.suit]?.name ?? ''], ...(note ? [[`A última coisa que apontaste: ${note.title}`, note.text] as [string, string]] : [])]);
       row.append(this.start(m, 'Bora continuar', k));
     } else {
-      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="thread"><b>${place(MISSIONS, m) > 1 ? 'Até aqui' : 'Como começa'}.</b> ${THREAD[m.id].before}</p>`), ...(i?.story ?? m.brief).map((t) => h(`<p>${t}</p>`)));
+      const first = (STEPS[m.id] ?? [''])[0], key = (k: string) => `<kbd>${k}</kbd>`;
+      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="thread"><b>${place(MISSIONS, m) > 1 ? 'Até aqui' : 'Como começa'}.</b> ${THREAD[m.id].before}</p>`),
+        h(`<ol class="begin"><li><b>Onde estás</b>${i?.lead ?? m.place}</li><li><b>O que fazes primeiro</b>${first}.</li><li><b>Como</b>${this.level.trail ? 'Segue as setas douradas no chão.' : 'Lê a tarefa no canto do ecrã e procura o sítio no mapa.'} ${this.thumbs ? 'Quando chegares perto, toca no que aparece escrito para falar ou usar.' : `Quando chegares perto, carrega em ${key('V')} para falar ou usar. ${key('Tab')} mostra a missão toda, ${key('T')} dá-te uma pista.`}</li></ol>`),
+        this.tale(i ? [...i.story, i.you] : m.brief));
       if (min) clock_(min, `É o tempo que tens, e nem mais um minuto. ${m.limit!.why}`);
-      if (i) facts([['Porquê tu', i.you], ['O que tens de fazer', i.goal], ['Por onde começar', i.lead]]);
+      side.append(h('<h3>A missão toda</h3>'), this.way(m));
       const f = FILMS[m.id], known = this.save.films.includes(m.id);
       row.append(this.start(m, f && !known ? 'Ver a história' : 'Começar a missão'));
       if (f) side.append(h(`<p class="limit film-note">${ring(1, Math.round(f.told.reduce((n, q) => n + takes(q.say), 0) / 60), 'min')}<span><b>${f.title}.</b> ${known ? 'A história passa primeiro. Já a viste, por isso podes saltá-la.' : 'Primeiro vês a história, até ao fim: diz-te quem são eles e porque é que tens de ir. A missão começa logo a seguir.'}</span></p>`));
@@ -436,6 +431,10 @@ export class Menu {
       row, h(`<h3>Badges</h3>`), rank.shelf(me?.counts ?? s.counts)];
   }
 
+  /** The whole mission in plain steps. */
+  private way(m: MissionDef) { return h(`<ol class="plain">${(STEPS[m.id] ?? []).map((t) => `<li>${t}</li>`).join('')}</ol>`); }
+  /** The longer story, for whoever wants it. */
+  private tale(l: string[], name = 'Ler a história') { return h(`<details class="more"><summary>${name}</summary>${l.map((t) => `<p>${t}</p>`).join('')}</details>`); }
   private training() {
     this.mission = null;
     const row = h('<div class="row"></div>');
@@ -458,6 +457,7 @@ export class Menu {
       <label><span>Campo de visão</span><span class="num"><input name="fov" type="range" min="70" max="100" step="1"><b></b></span></label>
       ${this.thumbs ? '<label class="check"><input name="help" type="checkbox"><span>Ajuda a apontar<small>A mira abranda em cima de quem te ataca, e segue-o um bocado.</small></span></label>' : '<label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>'}
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
+      <label class="check"><input name="trail" type="checkbox"><span>Setas no chão<small>Mostram o caminho até à próxima tarefa, no nível Normal.</small></span></label>
       <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, ${this.thumbs ? 'um toque na lista mostra a missão toda.' : 'Tab mostra a missão toda, passo a passo.'}</small></span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
       ${this.thumbs ? '' : '<label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label>'}</section>
@@ -476,7 +476,7 @@ export class Menu {
     }
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
-    const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'dot', 'pin', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
+    const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'dot', 'pin', 'trail', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' || n === 'btn' || n === 'see' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];
@@ -498,7 +498,7 @@ export class Menu {
     if (this.thumbs) return [h('<h2>Comandos</h2>'), h(`<div class="keymap thumbs">${THUMBS.map(([t, l]) => `<section class="panel"><h3>${t}</h3><dl>${l.map(([k, d]) => `<dt><i>${pen(k)}</i></dt><dd>${d}</dd>`).join('')}</dl></section>`).join('')}</div>`),
       h('<p class="note">Os botões só aparecem quando servem para alguma coisa. Nas Definições mudas-lhes o tamanho e arrumas cada um onde te der jeito. Também dá para jogar com rato e teclado, se os ligares.</p>')];
     return [h('<h2>Comandos</h2>'), h(`<div class="keymap">${KEYS.map(([t, l]) => `<section class="panel"><h3>${t}</h3><dl>${l.map(([k, d]) => `<dt>${k.split(' ').length > 1 && k.length < 9 ? k.split(' ').map((x) => (x === 'a' ? '<span>a</span>' : `<kbd>${x}</kbd>`)).join('') : `<kbd>${k}</kbd>`}</dt><dd>${d}</dd>`).join('')}</dl></section>`).join('')}</div>`),
-      h('<p class="note">No canto do ecrã vês sempre onde estás, o que vestes e se podes estar ali. Com a arma guardada e a roupa certa, passas por quase toda a gente. Quem trabalha com essa roupa pode estranhar a tua cara.</p>')];
+      h('<p class="note">No canto do ecrã vês sempre onde estás, o que vestes e se podes estar ali. Com a roupa certa, passas por quase toda a gente. Quem trabalha com essa roupa pode estranhar a tua cara.</p>')];
   }
 
   private paused() {

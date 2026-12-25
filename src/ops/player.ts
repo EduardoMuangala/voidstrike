@@ -225,6 +225,71 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.rungs = { path, len: path.slice(1).reduce((l, p, i) => l + p.distanceTo(path[i]), 0), at: 0, k: 0 };
   }
+  /** Off the ground: how fast he rises, and where he left it. */
+  private air: { v: number; y: number } | null = null;
+  /** On his way over something, or through a window. */
+  private over: { a: THREE.Vector3; b: THREE.Vector3; top: number; t: number; T: number; edge: THREE.Vector3; side: THREE.Vector3 } | null = null;
+  get vaulting() { return !!this.over; }
+  get aloft() { return !!this.air; }
+  private get nimble() { return this.hp > 0 && !this.busy && !this.load && !this.tray && !this.free && !this.seat && !this.rungs && !this.over && !this.air && !this.talks && this.wading < 0.5 && this.drop < 1; }
+  /** Something in front that he can get over, up on or through: where he comes down, and how high it is. */
+  ledge(): { to: THREE.Vector3; top: number; d: number } | null {
+    if (!this.nimble) return null;
+    const l = this.level, y0 = this.pos.y, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), p = V(), at = (d: number) => [this.pos.x + fx * d, this.pos.z + fz * d] as const;
+    const free = (d: number, a: number, b: number, r: number) => { const [x, z] = at(d); p.set(x, 0, z); l.resolve(p, r, a, b); return Math.hypot(p.x - x, p.z - z) < 1e-3; };
+    let d0 = 0;
+    for (const d of [0.3, 0.45, 0.6, 0.75, 0.9]) if (!free(d, y0 + 0.43, y0 + 1.0, 0.2) || l.ground(...at(d)) > y0 + 0.43) { d0 = d; break; }
+    if (!d0) return null;
+    for (let h = 0.45; h <= 1.46; h += 0.05) {
+      if (!free(d0, y0 + h + 0.05, y0 + h + 0.95, 0.16) || l.ground(...at(d0)) > y0 + h + 0.05) continue;
+      for (let d = 0.12; d < d0 + 1.95; d += 0.12) {
+        const [x, z] = at(d), g = l.ground(x, z);
+        if (l.outside(x, z) || l.verge(x, z, 0.3, y0) || !free(d, y0 + h + 0.05, y0 + h + 0.95, 0.16) || g > y0 + h + 0.12) break;
+        if (d < d0 + 0.42 || g < y0 - 2.6 || (l.data.water !== undefined && g < l.data.water - 0.35) || !free(d, g + 0.43, g + 1.68, 0.29)) continue;
+        if (l.limits) { p.set(x, g, z); l.limits.hold(p, 0.32); if (Math.hypot(p.x - x, p.z - z) > 0.01) break; }
+        // and there has to be a way on from there
+        { let on = false; for (let i = 0; i < 8 && !on; i++) { on = true; for (const e of [0.35, 0.7, 1.05]) { const u = x + Math.sin(i * 0.785) * e, v = z + Math.cos(i * 0.785) * e; p.set(u, 0, v); l.resolve(p, 0.28, g + 0.43, g + 1.68); if (Math.hypot(p.x - u, p.z - v) > 1e-3 || Math.hypot(u - this.pos.x, v - this.pos.z) < 0.6) { on = false; break; } } } if (!on) continue; }
+        // up a step that he could walk is not worth it
+        if (g > y0 - 0.1 && g < y0 + 0.43 && h < 0.46 && free(d0, y0 + 0.5, y0 + 1.6, 0.28)) return null;
+        return { to: V(x, g, z), top: h, d: d0 };
+      }
+    }
+    return null;
+  }
+  /** Over what is in front, or simply up in the air. */
+  leap(): 'over' | 'up' | null {
+    if (!this.nimble) return null;
+    const q = this.ledge(), run = this.run;
+    if (q) {
+      const f = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), T = (0.58 + q.top * 0.32) * (1 - 0.22 * run);
+      this.over = { a: this.pos.clone(), b: q.to, top: this.pos.y + q.top, t: 0, T, edge: this.pos.clone().addScaledVector(f, q.d + 0.12).setY(this.pos.y + q.top + 0.04), side: V(f.z, 0, -f.x) };
+      this.vel.set(0, 0, 0);
+      this.reloadT = 0;
+      this.snd.rustle();
+      this.puff = Math.min(1, this.puff + 0.08);
+      return 'over';
+    }
+    this.air = { v: 3.55, y: this.pos.y };
+    this.puff = Math.min(1, this.puff + 0.06);
+    this.snd.rustle();
+    return 'up';
+  }
+  private vaults(dt: number) {
+    const o = this.over!, was = o.t;
+    o.t = Math.min(1, o.t + dt / o.T);
+    const k = o.t, e = k * k * (3 - 2 * k), S = THREE.MathUtils.smoothstep;
+    this.pos.x = o.a.x + (o.b.x - o.a.x) * e;
+    this.pos.z = o.a.z + (o.b.z - o.a.z) * e;
+    // crouched, his eye passes a good half metre above what he climbs over
+    const peak = Math.max(o.top - 0.40, o.a.y, o.b.y), up = o.a.y + (peak - o.a.y) * S(k, 0.02, 0.46);
+    this.pos.y = k < 0.56 ? up : peak + (o.b.y - peak) * S(k, 0.56, 1) ;
+    this.crouch = damp(this.crouch, k < 0.72 ? 1 : 0, 13, dt);
+    this.roll += Math.sin(k * Math.PI) * 0.0035;
+    this.noise = 0.5;
+    if (was < 0.3 && k >= 0.3) this.snd.step(undefined, 0.8);
+    this.reach = k < 0.6 ? { L: o.edge.clone().addScaledVector(o.side, 0.21), R: o.edge.clone().addScaledVector(o.side, -0.21), how: 'easy' } : null;
+    if (k >= 1) { this.pos.copy(o.b); this.over = null; this.reach = null; this.settled = false; this.snd.thud(this.pos); this.rock(0.10); }
+  }
   private climbs(dt: number) {
     const r = this.rungs!;
     this.noise = 0.2;
@@ -280,7 +345,7 @@ export class Player {
     if (alive && this.hurtT > (this.safe ? 3.5 : 8)) this.hp = Math.min(100, this.hp + dt * this.regen * (this.safe ? 1 : 0.35));
 
     // ---- movement
-    this.stow = damp(this.stow, this.free || this.away ? 1 : 0, 9, dt);
+    this.stow = damp(this.stow, this.free || this.away || this.over ? 1 : 0, this.over ? 16 : 9, dt);
     this.show();
     const aiming = k.ads && alive && !this.free && !this.away && this.reloadT <= 0 && this.swapT <= 0;
     const run = k.run && k.f > 0 && !k.ads && !k.crouch && this.reloadT <= 0 && alive && (!this.free || this.tray || this.load > 0);
@@ -292,6 +357,7 @@ export class Player {
     const h = 1.62 - this.crouch * 0.62, seat = this.seat;
     let v = 0;
     if (this.rungs) this.climbs(dt);
+    else if (this.over) this.vaults(dt);
     else if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
     const sp = (alive && !this.busy ? (this.load ? this.load * (run ? this.haste : 1) : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
     const go = V(-k.r, 0, k.f);
@@ -307,8 +373,16 @@ export class Player {
     const wall = this.level.limits;
     if (wall) this.told = wall.lean(wall.hold(this.pos, 0.32) && go.lengthSq() > 0.5, dt) ?? this.told;
     const floor = this.level.tread(this.pos, ax, az, this.pos.y, !this.swims);
+    if (this.air) {
+      // no farther than where he could have walked
+      const sea = this.level.data.water;
+      if (this.level.verge(this.pos.x, this.pos.z, 0.28, this.air.y) || (sea !== undefined && this.level.ground(this.pos.x, this.pos.z) < sea - 0.35 && this.level.ground(ax, az) > sea - 0.35)) { this.pos.x = ax; this.pos.z = az; this.vel.x = this.vel.z = 0; }
+      this.air.v -= 9.8 * dt;
+      this.pos.y += this.air.v * dt;
+      if (this.air.v < 0 && this.pos.y <= floor + 0.01) { const hard = -this.air.v; this.pos.y = floor; this.air = null; this.drop = 0; this.snd.step(undefined, 1.5); this.rock(Math.min(0.4, hard * 0.035)); this.noise = 0.6; }
+    }
     // steps are taken softly; from an edge one falls
-    if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
+    else if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
     this.settled = true;
     this.wading = this.level.wet(this.pos.x, this.pos.z);
@@ -318,8 +392,8 @@ export class Player {
     v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
     this.stride += (v * dt) / (run ? (this.load ? 0.95 : 1.15) : 0.78);
-    this.noise = v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
-    if (Math.floor(this.stride) !== s0 && v > 0.4) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
+    this.noise = this.air ? 0.2 : v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
+    if (Math.floor(this.stride) !== s0 && v > 0.4 && !this.air) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
     }
 
     this.ads = damp(this.ads, aiming && this.run < 0.4 ? 1 : 0, w.scope ? 8.5 : w.id === 'pistol' ? 14 : 11, dt);

@@ -66,7 +66,7 @@ NOVAS = """PALANCA: AS VOZES DAS HISTÓRIAS, DE LUANDA E DO PRÓPRIO PALANCA
 Este zip substitui o anterior. Tem tudo o que ainda falta gravar.
 
 São {FALAS} falas novas: a narração dos oito filmes de abertura e do filme final, toda a gente da Maianga, do São Paulo, do Rangel e do Mussulo,
-e tudo o que o Palanca diz: quando leva um tiro, quando responde às pessoas e quando regateia o preço.
+e tudo o que o Palanca diz: quando lhe dão um tiro, quando responde às pessoas e quando regateia o preço.
 Em quatro línguas dá {SONS} áudios. As que já gravaste estão no jogo. Não é preciso repetir nenhuma.
 
 

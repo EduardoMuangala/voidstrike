@@ -81,7 +81,7 @@ export const MAIOMBE: Tale = {
     p('lenhador').stops = [f(45.6, 55.6, { face: -0.6, act: 'work', wait: 40 }), f(36.4, 49.6, { face: 0.4, act: 'back', wait: 20 })];
     delete (p('cozinheira').stops[0] as { say?: string }).say;
     d.checks![0].card = 'ficha';
-    d.checks![0].warn = 'Na ponte pedem o crachá da equipa e revistam quem passa. Com armas não vais: esconde-as com B, manda-as à frente, ou atravessa noutro sítio (M).';
+    d.checks![0].warn = 'Na ponte pedem o crachá da equipa e revistam quem passa. Ou atravessa noutro sítio (M).';
     d.items.push({ id: 'pena', model: 'chave', at: [20.4, 5.2], turn: 0.4, label: 'Apanhar o que brilha no chão', name: 'Anilha de uma ave', look: 'Uma anilha de metal, com umas letras: «Papagaio 1, cena final». Quantos serão os outros?' });
     d.items.push({ id: 'envelope', model: 'folder', inside: 'cofre', at: [8.62, 42.1], turn: -0.5, label: 'Levar o envelope dos ordenados', name: 'Envelope dos ordenados', look: 'Três meses de trabalho de vinte pessoas, em notas pequenas. Por fora, a lápis: «Para o fim do filme».' });
     d.signs!.push(
@@ -119,7 +119,7 @@ export const MAIOMBE: Tale = {
       skip: over,
       tasks: [
         { id: 'armas', text: 'Manda as armas à frente, na canoa do Velho Simão', extra: true, at: 'simao', when: (m) => (m.armed && (plan(m, 'joana') || plan(m, 'compra'))) || m.done.has('saco:enviado'), done: (m) => m.done.has('saco:enviado') },
-        { id: 'ponte', text: 'Passa a ponte de crachá na mão, e sem armas', at: [-36, -27.4], when: (m) => plan(m, 'joana') || plan(m, 'compra'), done: over, hints: ['Na ponte olham para o crachá e apalpam os bolsos. Não olham para as canoas.'] },
+        { id: 'ponte', text: 'Passa a ponte de crachá na mão', at: [-36, -27.4], when: (m) => plan(m, 'joana') || plan(m, 'compra'), done: over, hints: ['Na ponte olham para o crachá e apalpam os bolsos. Não olham para as canoas.'] },
         { id: 'nado', text: 'Atravessa o rio a nado, longe da ponte e da torre', at: [35, -20], when: (m) => plan(m, 'nado'), done: over, hints: ['Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
         { id: 'tronco', text: 'Atravessa por cima da árvore caída', at: [5.9, -20], when: (m) => plan(m, 'tronco'), done: over, hints: ['Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
       ] },
@@ -136,7 +136,7 @@ export const MAIOMBE: Tale = {
       plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
         { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
         { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
-        { id: 'farda', name: 'Vestido de segurança', about: 'A farda deles abre-te a varanda, e ninguém estranha a arma. Mas primeiro tens de a sacar a alguém, e o Rocha conhece as caras todas.', cost: 'Um guarda a dormir', known: () => true },
+        { id: 'farda', name: 'Vestido de segurança', about: 'A farda deles abre-te a varanda. Mas primeiro tens de a sacar a alguém, e o Rocha conhece as caras todas.', cost: 'Um guarda a dormir', known: () => true },
       ] },
       tasks: [
         { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre') },

@@ -44,10 +44,6 @@ EU-014|dry|Podia ter ficado em casa.|Podia ter ficado em casa.|He could have sta
 EU-015|whispering, amused|Dorme bem, brada.|Dorme bem, irmão.|Sleep well, brother.|Dorme bem, irmão.
 EU-016|whispering, amused|Descansa só. Amanhã te dói a cabeça.|Descansa. Amanhã a cabeça dói.|Rest now. Your head will hurt tomorrow.|Descansa. Amanhã dói-te a cabeça.
 EU-017|whispering, amused|Desculpa lá, kota. Não é nada pessoal.|Foi mal, aí. Não é nada pessoal.|Sorry, friend. Nothing personal.|Desculpa lá. Não é nada pessoal.
-EU-018|alarmed|Tou seco! Porra, logo agora!|Tô sem bala! Porra, logo agora!|I'm out! Damn, of all times!|Estou sem balas! Porra, logo agora!
-EU-019|alarmed|Acabou! E agora, Palanca?|Acabou! E agora, Palanca?|Empty! Now what, Palanca?|Acabou! E agora, Palanca?
-EU-020|tense|Calma só, tou a carregar.|Calma, tô carregando.|Easy now, I'm reloading.|Calma, estou a carregar.
-EU-021|tense|Vai, vai, entra lá!|Vai, vai, entra aí!|Come on, come on, go in!|Vai, vai, entra lá!
 EU-022|whispering|Ih. Aquele tá a olhar bué.|Ih. Aquele tá olhando demais.|Uh-oh. That one's staring.|Ih. Aquele está a olhar muito.
 EU-023|whispering|Faz cara de nada, Palanca.|Faz cara de paisagem, Palanca.|Look like nothing's wrong, Palanca.|Faz cara de nada, Palanca.
 EU-024|relieved|Bazaram. Ufa.|Foram embora. Ufa.|They're gone. Phew.|Foram-se embora. Ufa.
@@ -711,3 +707,5 @@ E8-098||Tá certo. O resto levo eu.|Tá certo. O resto levo eu.|Right. I'll take
 E8-099||E ele aponta as horas onde?|E ele anota as horas onde?|Where does he write down the times?
 E8-100||Nem lhe toco, mãe.|Nem encosto, mãe.|I won't touch it.
 E8-101||Vai lá, que ele não gosta de esperar.|Vai lá, que ele não gosta de esperar.|Go on, he doesn't like to wait.
+EU-076|amused|Ups. Depois eu pago.|Ops. Depois eu pago.|Oops. I'll pay for that later.|Ups. Depois pago.
+EU-077|amused|Janela também é porta, né?|Janela também é porta, né?|A window's a door too, right?|Uma janela também é uma porta, não é?

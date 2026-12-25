@@ -11,6 +11,7 @@ const PEN: Record<string, string> = {
   mira: 'M12 5.500a6.500 6.500 0 1 0 .01 0zM12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5',
   escudo: 'M12 3 5 5.800v5.400c0 4.800 3 8 7 9.800 4-1.800 7-5 7-9.800V5.800z',
   recarregar: 'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.300h-4.300',
+  pulo: 'M14 3.500a2 2 0 1 0 .01 0zM12.500 9 8 11.500l-2-2.500M12.500 9l3.500 2.500 3-2M12.500 9l-.500 5 3.500 1.500-.500 4M12 14l-4 1.500L6 13M4 21h16',
   agachar: 'M13.500 3.500a2 2 0 1 0 .01 0zM12 9.500 7.500 13l5 2.800-1 5M12 9.500l3.500 3.300 4-.5M7.500 13 6 20.500',
   levantar: 'M12 3a2 2 0 1 0 .01 0zM12 9v6M12 9 8 12.500M12 9l4 3.500M12 15l-2.500 6M12 15l2.500 6',
   atirar: 'M8.500 10h7l1.500 3v3.500a4.500 4.500 0 0 1-4.500 4.500h-1A4.500 4.500 0 0 1 7 16.500V13zM10 10V6h4v4M14 6.500h3.500l1.500 4',
@@ -79,6 +80,7 @@ const BUTTONS: Button[] = [
   { id: 'fogo', pic: 'bala', name: 'Disparar', at: [86, 94, 80], mode: 'pe', on: (n) => n.gun || n.fists },
   { id: 'mira', pic: 'mira', name: 'Mira', at: [44, 178, 56], mode: 'pe', on: (n) => n.gun || n.fists },
   { id: 'agachar', pic: 'agachar', name: 'Agachar', at: [172, 46, 54], key: 'KeyC', mode: 'pe', on: () => true },
+  { id: 'saltar', pic: 'pulo', name: 'Saltar', at: [34, 246, 50], key: 'Space', mode: 'pe', on: () => true },
   { id: 'atirar', pic: 'atirar', name: 'Atirar', at: [180, 114, 54], key: 'KeyG', mode: 'pe', on: (n) => n.tosses > 0 },
   { id: 'recarregar', pic: 'recarregar', name: 'Carregar', at: [116, 180, 50], key: 'KeyR', mode: 'pe', on: (n) => n.gun && n.dry },
   { id: 'arma', pic: 'arma', name: 'Arma', at: [230, 38, 48], key: 'KeyZ', mode: 'pe', on: (n) => n.gun || n.away },
@@ -349,7 +351,7 @@ export class Touch {
 
 /** The same as the list of keys, for those who have none: a picture and what it does. */
 export const THUMBS: [string, [string, string][]][] = [
-  ['Andar e olhar', [['manche', 'Polegar esquerdo: arrasta para andar. Até à seta, corres'], ['mira', 'Polegar direito: arrasta em qualquer sítio livre para olhar à volta'], ['agachar', 'agachar e levantar'], ['esq', 'espreitar para os lados, enquanto carregas'], ['lanterna', 'lanterna']]],
+  ['Andar e olhar', [['manche', 'Polegar esquerdo: arrasta para andar. Até à seta, corres'], ['mira', 'Polegar direito: arrasta em qualquer sítio livre para olhar à volta'], ['agachar', 'agachar e levantar'], ['pulo', 'saltar, passar por cima de um muro ou entrar por uma janela'], ['esq', 'espreitar para os lados, enquanto carregas'], ['lanterna', 'lanterna']]],
   ['Agir', [['usar', 'O que podes fazer aparece escrito. Toca, ou mantém o dedo até encher'], ['trocar', 'a segunda ação, quando há duas: mudar de roupa, empurrar, largar'], ['atirar', 'mantém para ver o arco, larga para atirar']]],
   ['Arma', [['arma', 'tirar e guardar a arma; mostra as balas'], ['bala', 'disparar. Com o dedo lá, também viras'], ['mira', 'usar a mira, e deixar de usar'], ['recarregar', 'carregar a arma'], ['trocar', 'trocar de arma'], ['folego', 'suster a respiração, na mira telescópica'], ['ampliar', 'ampliar a mira telescópica']]],
   ['Lutar', [['punho', 'murro, quando há alguém à tua frente'], ['escudo', 'defender, enquanto carregas'], ['usar', 'por trás de alguém: agarrar e enforcar, mantendo o dedo até ao fim']]],

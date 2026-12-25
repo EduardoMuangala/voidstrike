@@ -3,7 +3,7 @@
  * in Brazil and in English; the first is the one the recordings are looked up by.
  */
 type Said = [ao: string, pt: string, br: string, en: string];
-export type Cry = 'hurt' | 'bad' | 'fight' | 'down' | 'sleep' | 'dry' | 'load' | 'seen' | 'lost' | 'tired' | 'punch' | 'throw' | 'poor' | 'near' | 'better';
+export type Cry = 'glass' | 'hurt' | 'bad' | 'fight' | 'down' | 'sleep' | 'dry' | 'load' | 'seen' | 'lost' | 'tired' | 'punch' | 'throw' | 'poor' | 'near' | 'better';
 export const CRIES: Record<Cry, Said[]> = {
   hurt: [
     ['Porra! Esses gajos também são chatos!', 'Porra! Estes gajos também são chatos!', 'Porra! Esses caras são chatos demais!', 'Damn! These guys are a pain!'],
@@ -61,10 +61,11 @@ export const CRIES: Record<Cry, Said[]> = {
     ['Tou liso, pá. Preciso de fazer uns trocos.', 'Estou sem dinheiro, pá. Preciso de fazer uns trocos.', 'Tô duro, cara. Preciso fazer uns trocados.', 'I\'m broke. I need to make some money.'],
   ],
   near: [['Essa passou perto!', 'Essa passou perto!', 'Essa passou perto!', 'That was close!'], ['Xé! Quase!', 'Eh! Quase!', 'Ei! Quase!', 'Whoa! Almost!']],
+  glass: [['Ups. Depois eu pago.', 'Ups. Depois pago.', 'Ops. Depois eu pago.', 'Oops. I\'ll pay for that later.'], ['Janela também é porta, né?', 'Uma janela também é uma porta, não é?', 'Janela também é porta, né?', 'A window\'s a door too, right?']],
   better: [['Tou melhor. Bora lá.', 'Estou melhor. Vamos lá.', 'Tô melhor. Bora lá.', 'I\'m better. Let\'s go.']],
 };
 /** How often each of them is heard, in seconds, and how much it matters: the more important one cuts the other short. */
-const REST: Record<Cry, [number, number]> = { hurt: [3.2, 3], bad: [22, 4], fight: [50, 2], down: [14, 1], sleep: [16, 1], dry: [14, 3], load: [30, 1], seen: [45, 1], lost: [40, 1], tired: [80, 0], punch: [12, 1], throw: [12, 1], poor: [20, 2], near: [9, 2], better: [60, 0] };
+const REST: Record<Cry, [number, number]> = { hurt: [3.2, 3], bad: [22, 4], fight: [50, 2], down: [14, 1], sleep: [16, 1], dry: [14, 3], load: [30, 1], seen: [45, 1], lost: [40, 1], tired: [80, 0], punch: [12, 1], throw: [12, 1], poor: [20, 2], near: [9, 2], glass: [25, 1], better: [60, 0] };
 
 /** What is known about him at this moment. */
 export interface Pulse { hp: number; hot: boolean; dry: boolean; loading: boolean; kills: number; kos: number; watched: boolean; winded: boolean; thrown: number; /** Somebody else is being listened to. */ quiet: boolean }

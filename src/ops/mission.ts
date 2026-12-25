@@ -47,6 +47,9 @@ export interface Stage {
   keep(k: Keep): void;
   /** Somebody of the other side says one of the usual lines. */
   bark(g: Guard, kind: Bark, now?: boolean): void;
+  /** Something to jump over in front of him, or a closed window; and the elbow that opens it. */
+  ahead(): { glass: boolean; over: boolean };
+  elbow(): boolean;
   /** The player says something: seconds until it is said. */
   speak(text: string): number;
 }
@@ -212,7 +215,7 @@ export class Mission {
       this.steps = k.steps ?? 0;
       this.rewinds = k.rewinds ?? 0;
       s.dress(def.suits[k.suit].sleeve);
-      if (k.bare) s.player.disarm();
+      s.player.disarm();
       // nobody gets up again because somebody looked away
       for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
       // and nobody has to begin again with a clock that has all but run out
@@ -224,7 +227,7 @@ export class Mission {
       for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? 'M abre o mapa. T pede uma pista. N abre o caderno e o bolso. O mostra os teus planos.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
+    if (!k) s.hud.say('', level.scan ? 'Segue as setas douradas. Tab mostra a missão toda. T pede uma pista.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
     this.goals(true);
   }
 
@@ -357,6 +360,8 @@ export class Mission {
   get welcome() { return !this.zone.suits || this.zone.suits.includes(this.suit) || this.free.has(this.zone.name); }
   /** Would a search find anything? */
   get armed() { return !this.s.player.bare; }
+  /** Where the arrows on the ground lead: to the first thing marked for the task at hand. Whoever plays the hard way finds it himself. */
+  get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking) return null; const q = this.marks.find((m) => m.kind === 'task') ?? (this.clear ? this.marks.find((m) => m.kind === 'exit') : undefined); return q ? q.p : null; }
   /** Is the bag with the guns hidden somewhere? */
   get packed() { return !!this.bag; }
   /** Anything about the player that cannot be talked away. */
@@ -478,7 +483,7 @@ export class Mission {
     this.worn.add(suit);
     this.s.dress(this.def.suits[suit].sleeve);
     this.s.snd.rustle();
-    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${this.def.suits[suit].armed ? ' Podes andar de arma na mão, que ninguém estranha.' : ' Guarda a arma (Z).'}`);
+    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${''}`);
   }
   /** Puts on clothes he has worn before, out of the bag. Says why, if that cannot be done here. */
   change(suit: string): string | void {
@@ -580,7 +585,8 @@ export class Mission {
     out.push(...this.checks.actions());
     if (this.story.laden) { for (const o of things.doors) if (o.k === o.want && !o.locked && !o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o)); return [...out, ...this.story.actions()]; }
     out.push(...this.story.actions());
-    if (player.climbing) return [];
+    if (player.climbing || player.vaulting) return [];
+    if (this.s.ahead().glass) out.push({ key: 'V', label: 'Partir o vidro', at: V(player.pos.x + Math.sin(player.yaw) * 1.1, 0, player.pos.z + Math.cos(player.yaw) * 1.1), reach: 1.6, plain: true, last: true, run: () => { this.s.elbow(); } });
     for (const c of d.climbs ?? []) for (const [a, b, label] of [[c.top, c.foot, c.down], [c.foot, c.top, c.up]] as const) if (Math.abs(player.pos.y - a[1]) < 1.2) out.push({ key: 'V', label, at: V(...a), reach: 1.5, plain: true, run: () => player.climb(player.pos.clone(), V(...b), c.at[0], c.at[1]) });
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
     const y = (x: number, z: number) => level.ground(x, z);
@@ -606,7 +612,7 @@ export class Mission {
         if (!target && !e && !d.mercy) out.push({ key: 'X', label: 'Enforcar até ao fim', at: g.pos, reach: 1.6, run: () => this.take(g, 'strangled', 3.4, 'X') });
       } else if (!this.sunk.has(g)) {
         const at = g.chest, suit = d.suits[g.suit];
-        if (player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.35, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
+        if (!player.bare && g.armed && !g.looted) out.push({ key: 'V', label: g.small ? 'Levar a pistola dele' : 'Levar a arma dele', at, reach: 1.5, hold: 0.35, run: () => { g.looted = true; g.drop(); player.arm([g.small ? 'pistol' : 'ak'], { [g.small ? 'pistol' : 'ak']: { ammo: g.small ? 9 : 22, reserve: g.small ? 15 : 30 } }); snd.rack(); } });
         else out.push({ key: 'V', label: 'Arrastar o corpo', at, reach: 1.5, run: () => { this.carried = g; player.free = true; player.load = 1.8; snd.rustle(); } });
         if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
@@ -720,7 +726,7 @@ export class Mission {
       mercy ? { text: 'Nem um alarme', ok: s.alarms === 0 } : { text: spared ? 'Resolvido sem mortes' : 'Pareceu um acidente', ok: natural || (spared && s.kills === 0) },
     ];
     const stars = won ? 1 + checks.filter((c) => c.ok).length : 0;
-    const extra = [...(this.def.extra ?? []).map((e) => ({ text: e.text, ok: e.done(this) })), { text: 'Sem trocar de roupa', ok: this.worn.size === 0 }, { text: 'Sem disparar', ok: s.shots === 0 }];
+    const extra = [...(this.def.extra ?? []).map((e) => ({ text: e.text, ok: e.done(this) })), { text: 'Sem trocar de roupa', ok: this.worn.size === 0 }];
     if (won) text = [...text, ...(this.def.epilogue ?? []).filter((e) => e.when(this)).map((e) => e.text)];
     this.s.finish({ won, title, text, stars, rank: won ? ['', 'Carniceiro', 'Barulhento', 'Competente', 'Profissional', 'Palanca Negra'][stars] : 'Falhaste', checks, extra: won ? extra : undefined, way: won && !t.alive && !(mercy && !lost) ? HOW[t.fate] : undefined, time: this.time, ending });
   }
@@ -829,6 +835,7 @@ export class Mission {
     if (this.grab?.key) show.unshift({ key: this.grab.key, label: 'Aguenta, não largues', k: Math.min(1, this.grab.t / this.grab.len) });
     if (this.bag) show.push({ key: 'B', label: 'Apanhar as armas', k: 0 });
     else if (this.armed && !player.seat && !player.free && this.checks.ahead) show.push({ key: 'B', label: 'Esconder as armas aqui', k: 0 });
+    { const a = this.s.ahead(); if (a.over && !player.seat && !this.s.riddle.open && !this.story.talking) show.push({ key: 'Espaço', label: a.glass ? 'Atirar-te pela janela' : 'Saltar por cima', k: 0 }); }
     hud.prompts(show);
 
     // ---- an arm around the neck

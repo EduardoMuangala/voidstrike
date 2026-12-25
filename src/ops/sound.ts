@@ -499,6 +499,14 @@ export class Sound {
   tick() { if (this.ac) this.tone(this.out(undefined, 1, 0.3), 0, 0.05, 0.5, 2100, 2100, 'square'); }
   /** Coins and notes, taken or given. */
   coins(got: boolean) { if (this.ac) { const o = this.out(undefined, 1, 0.5); for (let i = 0; i < 5; i++) { const t = i * 0.055 + Math.random() * 0.02; this.tone(o, t, 0.09, 0.22, 3100 + Math.random() * 1900 + (got ? i * 160 : -i * 160), 2900 + Math.random() * 1500, 'triangle'); } this.hiss(o, 0.05, 0.2, 0.35, 'highpass', 4200, 2600); } }
+  /** A window goes to pieces, and the pieces reach the floor. */
+  pane(p: THREE.Vector3) {
+    if (!this.ac) return;
+    const o = this.out(p, 9, 1.1);
+    this.hiss(o, 0, 0.05, 1.1, 'bandpass', 1900, 1200, 1.2); this.hiss(o, 0.01, 0.34, 0.9, 'highpass', 4200, 7000, 0.7);
+    for (let i = 0; i < 16; i++) { const t = 0.03 + Math.random() ** 1.6 * 1.1, f = 2300 + Math.random() * 5200; this.tone(o, t, 0.05 + Math.random() * 0.12, 0.10 + 0.16 * Math.random(), f, f * 0.985, 'sine'); }
+    for (let i = 0; i < 5; i++) this.hiss(o, 0.32 + Math.random() * 0.5, 0.05, 0.35, 'highpass', 5200, 6500, 1);
+  }
   glass() { if (this.ac) { const o = this.out(undefined, 1, 0.4); this.tone(o, 0, 0.16, 0.3, 2350, 2300, 'sine'); this.tone(o, 0.02, 0.10, 0.2, 3910, 3850, 'sine'); this.hiss(o, 0, 0.03, 0.5, 'highpass', 5000, 3000); } }
   /** Glasses on the floor. */
   shatter() { if (this.ac) { const o = this.out(undefined, 1, 0.8); this.hiss(o, 0, 0.09, 1.1, 'highpass', 3600, 2200); this.tone(o, 0, 0.05, 0.3, 240, 120); for (let i = 0; i < 9; i++) { const t = 0.02 + i * 0.045 + Math.random() * 0.03, f = 2600 + Math.random() * 3600; this.tone(o, t, 0.10, 0.16, f, f * 0.97, 'sine'); this.hiss(o, t, 0.03, 0.35, 'highpass', 5200, 3600); } } }

@@ -38,6 +38,8 @@ import { Serra } from './serra';
 import { Fists } from './fight';
 import { Crowd } from './crowd';
 import { Hero } from './hero';
+import { Panes } from './panes';
+import { Trail } from './trail';
 import { steady } from './fetching';
 import { CROWDS } from './crowds';
 import { Life } from './life';
@@ -235,6 +237,8 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 /** Everybody takes their place for a new round. */
 function reset() {
   hero.reset();
+  panes?.reset();
+  trail_?.hide();
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   actors.clear();
   yard.clear();
@@ -291,16 +295,19 @@ function reset() {
   player = new Player(arms, gear, level, snd);
   player.probe = hands.probe;
   fists = new Fists(player, snd, () => guards, world);
+  fists.onMiss = () => { elbow(); };
   fists.onPunch = (at) => { noise(at, 7, false); mission?.violence(); };
   player.onFire = playerFire;
-  player.outfit([save.gun, 'pistol'], diff.ammo);
+  // he goes without a weapon, always: his head, his hands, and what lies around
+  player.outfit(['pistol'], diff.ammo);
+  player.disarm();
   player.regen = diff.regen;
   taste();
   world.acuity = def ? diff.acuity : 1;
   world.skill = diff.skill;
   world.squad.reset();
   throws.clear();
-  for (const t of THROWS) bag[t.id] = t.count;
+  for (const t of THROWS) bag[t.id] = t.id === 'capsula' || t.id === 'fumo' ? t.count : 0;
   held = 'capsula';
   wind = letgo = -1;
   lens.blind = lens.shock = lens.scope = 0;
@@ -382,6 +389,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   let heard = 0, headed = false, last: THREE.Vector3 | null = null;
   for (const d of dirs) {
     const wall = level.raycast(o, d, 90);
+    panes?.pierce(o, o.clone().addScaledVector(d, wall?.t ?? 90));
     const lens_ = cams.shot(o, d, wall?.t ?? 90);
     if (lens_) { fx.impact(lens_.root.position, new THREE.Vector3(0, 1, 0), 'metal', a, 1); snd.impact(lens_.root.position, true); }
     let max = wall?.t ?? 90, hit: { g: Guard; t: number; part: string } | null = null;
@@ -409,6 +417,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
 /** A charge meant for rock: louder and dirtier than anything that is thrown by hand. */
 function charge(p: THREE.Vector3) {
   const d = p.distanceTo(player.eye), light = lightAt(p), floor = level.ground(p.x, p.z);
+  crash = true; panes?.blast(p, 16); crash = false;
   snd.blast(p, d * 0.45);
   for (const [x, y, z] of [[0, 0.2, 0], [0.9, 0.7, -0.6], [-0.7, 1.1, 0.8]]) fx.blast(p.clone().add(new THREE.Vector3(x, y, z)), light, floor);
   throws.clouds.push({ p: p.clone().setY(floor + 1.3), r: 0.6, t: 0 });
@@ -422,6 +431,7 @@ function burst(kind: ThrowId, p: THREE.Vector3, by: Guard | null) {
   const d = p.distanceTo(player.eye), open = level.clear(p.clone().setY(p.y + 0.2), player.eye), light = lightAt(p);
   if (kind === 'fragmentacao') {
     snd.blast(p, d);
+    crash = true; panes?.blast(p, 9); crash = false;
     fx.blast(p, light, level.ground(p.x, p.z));
     player.rock(Math.max(0, 1 - d / 18));
     if (open && d < 7.5 && state === 'play') player.hurt(175 * Math.pow(1 - d / 7.5, 1.25) * (by ? menu.level.damage : 1));
@@ -484,6 +494,7 @@ const world: GuardWorld = {
     fx.smoke(o, d, amb(g.probe));
     const end = o.clone().addScaledVector(d, Math.min(wall?.t ?? 60, 60));
     if (Math.random() < 0.4) fx.tracer(o, end);
+    panes?.pierce(o, end);
     if (t > 0 && miss < 0.24 && t < (wall?.t ?? 60)) player.hurt((g.small ? 13 + Math.random() * 7 : 17 + Math.random() * 9) * menu.level.damage);
     else {
       if (t > 0 && miss < 1.2) { snd.crack(player.eye); player.rock(0.06); }
@@ -506,6 +517,41 @@ function utter(text: string) {
   return s;
 }
 let thrown = 0;
+/** The way to the next task, drawn on the ground. */
+let trail_: Trail | null = null, strode = 0, facing_ = false;
+/** Windows with glass in them. */
+let panes: Panes | null = null, crash = false, ahead = { glass: false, over: false }, aheadT = 0;
+/** Glass breaks, and everybody near hears it. */
+function shattered(p: { mid: THREE.Vector3 }) {
+  snd.pane(p.mid);
+  if (state !== 'play') return;
+  // a noise worth a look, but nobody takes it for a shot
+  noise(p.mid, crash ? 19 : 11, false);
+  hero.cry('glass', hud.speaking || riddle.open);
+}
+/** The elbow, wrapped in a sleeve. */
+function elbow() {
+  const p = panes?.before(player.pos, player.yaw);
+  if (!p) return false;
+  crash = false;
+  const f = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  player.grab(p.mid.clone().setY(player.eye.y - 0.15));
+  panes!.smash(p, player.eye.clone().addScaledVector(f, 0.6).setY(player.eye.y - 0.2), f, 1.4);
+  return true;
+}
+/** Space: over it, through it, or just up. */
+function leap() {
+  if (!player || riddle.open || mission?.story.talking) return;
+  const to = player.ledge(), way = player.leap();
+  if (way !== 'over' || !to || !panes) return;
+  const a = player.pos.clone().setY(player.pos.y + to.top + 0.5), h = panes.cross(a, to.to.clone().setY(a.y));
+  if (!h) return;
+  // through the closed window: loud, and not without a scratch
+  crash = true;
+  panes.smash(h.p, h.at, to.to.clone().sub(player.pos).setY(0).normalize(), 3.2);
+  crash = false;
+  player.hurt(6);
+}
 const hero = new Hero(utter);
 /** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
 /** What is said to the player can be heard. What they tell each other can only be read, and only when it matters. */
@@ -699,7 +745,7 @@ function now_(): Now {
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, run: keys.run,
-    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bag: !p.bare || !!mission?.packed, plans: !!mission?.story.chapter?.plans,
+    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bag: false, plans: !!mission?.story.chapter?.plans,
   };
 }
 /** `real`: how long it was in truth, when the computer could not keep up. A story goes by that, or its voice would run ahead of it. */
@@ -826,6 +872,14 @@ function step(dt: number, real = dt) {
     if (player.hp <= 0) lens.dead = Math.min(1, overT / 1.6);
     if (overT > 2.2 && !menu.visible) { release(); hud.root.hidden = true; menu.open('resultado', { result: result! }); }
   }
+  // whoever sets off does not need the list any more
+  if (hud.wide && mission && player.speed > 1) { if ((strode += player.speed * dt) > 3) { hud.way(0); strode = 0; } } else strode = 0;
+  panes?.update(dt);
+  { const g = state === 'play' && mission && save.trail && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; trail_?.update(dt, player.pos, g, player.probe[2].x);
+    // he begins with his face to where he has to go
+    if (facing_ && g) { const a = trail_?.heading; if (a !== null && a !== undefined) { player.yaw = a; player.pitch = 0.10; } facing_ = false; } }
+  // what can be climbed is looked for a few times a second
+  if (state === 'play' && (aheadT -= dt) <= 0) { aheadT = 0.18; ahead = { glass: !sits && !!panes?.before(player.pos, player.yaw), over: !sits && !!player.ledge() }; }
   if (state === 'play') hero.tick(dt, {
     hp: player.hp, hot: (mission?.hot ?? 0) > 0 || (!mission && guards.some((g) => g.alive && g.mood === 'combat')), dry: !player.bare && !player.away && player.ammo <= 0, loading: player.reloading, kills: mission?.stats.kills ?? 0, kos: mission?.stats.ko ?? 0,
     watched: guards.some((g) => g.alive && !g.hidden && g.mood === 'suspect'), winded: player.puff > 0.93, thrown, quiet: hud.speaking || riddle.open || !!mission?.story.talking,
@@ -836,7 +890,7 @@ function step(dt: number, real = dt) {
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
   hud.remains = mission?.left ?? null;
-  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? 'SEM ARMAS\n' + `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
+  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
@@ -1049,6 +1103,13 @@ async function visit(m: MissionDef | null) {
     things = laid!.t;
     things.onDoor = (d, on) => snd.door(d.mid, on, d.data.kind === 'ferro' || d.data.kind === 'vidro');
     laid!.put();
+    panes?.dispose();
+    panes = new Panes(level);
+    panes.onBreak = shattered;
+    level.group.add(panes.group);
+    trail_?.dispose();
+    trail_ = new Trail(level);
+    level.group.add(trail_.mesh);
     level.group.add(things.group);
     solid = level.size;
     scene.add(level.group);
@@ -1134,7 +1195,7 @@ function stage(drawn?: Secret) {
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1375,7 +1436,8 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   snd.beep();
   menu.playing(m);
   // the first thing one sees is the way through the whole mission
-  hud.way(m && !from ? 14 : 0, true);
+  hud.way(m && !from ? 45 : 0, true);
+  facing_ = !!m && !from;
   resume();
 }
 function resume() {
@@ -1516,6 +1578,8 @@ function press_(code: string) {
   fresh.add(code);
   // both hands are on the wheel
   if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'Tab'].includes(code)) return;
+  if (code === 'Space' && hud.wide) { hud.way(0); return; }
+  if (code === 'Space') leap();
   if (code === 'KeyC') keys.crouch = !keys.crouch;
   if (code === 'KeyP') hud.toggleFps();
   if (code === 'KeyR') player.reload();
@@ -1524,7 +1588,6 @@ function press_(code: string) {
   if (code === 'Digit1') player.draw(player.carry[0]);
   if (code === 'Digit2') player.draw(player.carry[1]);
   if (code === 'KeyZ') player.hide();
-  if (code === 'KeyB') mission?.stash();
   if (code === 'KeyT') mission?.scan();
   if (code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
   if (code === 'KeyI' || code === 'KeyN') rummage(code === 'KeyI' ? 'coisas' : 'notas');
@@ -1537,4 +1600,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { speak, get crowd() { return crowd; }, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

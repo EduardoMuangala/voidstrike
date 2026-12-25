@@ -5,6 +5,7 @@ import { Flora, type FloraData } from './flora';
 import { forget, type Press } from './press';
 import { Parts, lean, still, type Piece } from './sight';
 import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
+import { barred, type PaneData } from './panes';
 import { picture } from './fetching';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
@@ -43,6 +44,8 @@ interface LevelData {
   ground?: GroundData;
   flora?: FloraData;
   decks?: number[][];
+  /** Windows with glass in them, see panes.ts. */
+  panes?: PaneData[];
   doors?: DoorData[];
   props?: PropData[];
   /** Size of a step when looking for paths, in metres. */
@@ -418,7 +421,7 @@ export class Level {
       if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); reach.push(this.big ? (size < 3 && !f && this.indoors(x, z) ? 0.6 : 1) * SIZES[size][1] : Infinity); }
       return keys.get(k)!;
     };
-    const A = new THREE.Vector3(), B = new THREE.Vector3();
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), glazed = this.data.panes ?? [];
     let at = 0;
     for (const { g, name, from, tri } of parts) {
       const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, L = g.attributes.uv1;
@@ -438,6 +441,8 @@ export class Level {
       }
       for (let i = 0; i < tri.length; i += 3) {
         const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 3);
+        // the bars of a window go with its glass
+        if (glazed.length) { const b = barred(glazed, P.getX(q[0]), P.getY(q[0]), P.getZ(q[0])); if (b && b === barred(glazed, P.getX(q[1]), P.getY(q[1]), P.getZ(q[1])) && b === barred(glazed, P.getX(q[2]), P.getY(q[2]), P.getZ(q[2]))) continue; }
         const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, r = sizes ? sizes[i / 3] : 9, c = piece(cx, cz, kind === 2 || kind > 5.5 ? 3 : SIZES.findIndex((z) => r <= z[0]));
         all[c].push(...t);
         if (name !== 'paper' && kind !== 3 && !away(cx, cz)) cast[c].push(...t);
@@ -472,7 +477,7 @@ export class Level {
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
   reflects(x: number, z: number) { const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
-  private outside(x: number, z: number) { const b = this.data.inside; if (this.data.walk && !this.data.walk.some((w) => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
+  outside(x: number, z: number) { const b = this.data.inside; if (this.data.walk && !this.data.walk.some((w) => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
   /** Height of the bare ground. */
   land(x: number, z: number) {
     const G = this.data.ground, H = this.high;
@@ -727,6 +732,16 @@ export class Level {
         p.z += -c.s * dx + c.c * dz;
       }
     }
+  }
+  /** Is there the edge of a drop or of deep water within this radius, for somebody who left the ground at height y? */
+  verge(x: number, z: number, r: number, y: number) {
+    const i = Math.floor((x - this.bx) / BUCKET), j = Math.floor((z - this.bz) / BUCKET);
+    for (let v = j - 1; v <= j + 1; v++) for (let u = i - 1; u <= i + 1; u++) for (const c of this.buckets[v * this.bw + u] ?? NONE) {
+      if (c.mat !== 'edge' || c.off || c.y + c.hy < y - 0.6 || c.y - c.hy > y + 1.8) continue;
+      const px = x - c.x, pz = z - c.z, lx = Math.abs(c.c * px - c.s * pz) - c.hx, lz = Math.abs(c.s * px + c.c * pz) - (c.round ? c.hx : c.hz);
+      if (lx < r && lz < r) return true;
+    }
+    return false;
   }
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
   tread(p: THREE.Vector3, ax: number, az: number, y: number, dry = false) {

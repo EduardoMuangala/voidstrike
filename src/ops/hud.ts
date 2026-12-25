@@ -104,7 +104,7 @@ export class Hud {
     const sig = list.map((p) => p.key + p.label).join('|');
     if (sig !== this.sig) {
       this.sig = sig;
-      this.keys_.replaceChildren(...list.map((p) => { const d = document.createElement('div'), k = document.createElement('kbd'), t = document.createElement('span'); k.textContent = p.key; t.textContent = p.label; d.append(k, t); d.dataset.b = 'Key' + p.key; return d; }));
+      this.keys_.replaceChildren(...list.map((p) => { const d = document.createElement('div'), k = document.createElement('kbd'), t = document.createElement('span'); k.textContent = p.key; t.textContent = p.label; d.append(k, t); d.dataset.b = p.key === 'Espaço' ? 'Space' : 'Key' + p.key; return d; }));
     }
     list.forEach((p, i) => (this.keys_.children[i] as HTMLElement).style.setProperty('--k', String(p.k)));
   }
@@ -127,7 +127,7 @@ export class Hud {
     if (!q) return;
     const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse);
     (r.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(p.x, -p.z).toFixed(2)}rad)`;
-    set(r.lastElementChild as HTMLElement, `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}`);
+    set(r.lastElementChild as HTMLElement, `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}${q.icon === 'fala' && !this.slim ? '  (V para falar)' : ''}`);
   }
   /** Where he is on the way through the mission. */
   course(steps: string[], step: number) {
@@ -153,7 +153,7 @@ export class Hud {
       const d = el('', li); el('', d, 'b').textContent = this.words(t);
       if (i === this.step) { const u = el('', d, 'ul'); for (const g of this.list.filter((q) => !q.done && !q.sub && !q.extra).slice(0, 4)) el('', u, 'li').textContent = this.words(g.text); }
     });
-    el('foot', this.route, 'p').textContent = this.slim ? 'Toca na lista para fechar. Volta a abri-la quando quiseres.' : 'Tab fecha. Carrega em Tab sempre que quiseres ver isto outra vez.';
+    el('foot', this.route, 'p').textContent = first ? (this.slim ? 'Toca aqui para começar. Depois segue as setas douradas no chão.' : 'Espaço para começar. Depois segue as setas douradas no chão.') : this.slim ? 'Toca na lista para fechar. Volta a abri-la quando quiseres.' : 'Tab fecha. Carrega em Tab sempre que quiseres ver isto outra vez.';
   }
   goals(list: Goal[], flash = false) {
     this.list = list;

@@ -17,6 +17,10 @@ Uma aldeia sem banco guardou o ouro de todos numa taça, para um dia fazer uma e
 | **Dário, Moreira, Pimenta** | Um vende as cópias, outro faz-as, o outro leva-as | Dinheiro |
 | **Ivo Sarmento** | Comprou a taça verdadeira ao rapaz de óculos, sem fazer perguntas | Não ficar sozinho com ela |
 
+## Porque é que ele não usa armas
+
+O Domingos fez-lhe prometer duas coisas: trazer a taça de volta, e nunca pegar numa arma. «Uma arma só ensina os outros a ter medo, e com medo ninguém te diz onde está nada.» Por isso o Palanca entra sempre de mãos vazias. Ganha com conversa, disfarces, enigmas, acidentes e paciência. Os outros é que andam armados.
+
 ## O que aconteceu antes
 
 1. Durante trinta anos, cada família deu um bocadinho de ouro. O Mestre Firmino fundiu tudo numa taça com dois chifres. O Domingos não pagou nada pelo feitio.

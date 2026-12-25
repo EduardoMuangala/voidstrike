@@ -45,10 +45,11 @@ for (const m of MISSIONS) {
   if (gate) for (const t of [HERD.gate, HERD.who]) add(set, gate.voice, t, 'calm', gate.name, gate.name);
 }
 // what the player says himself: his answers, by mission, and what he says anywhere. `all`: the words in every language, where the game has them
-const HOW = { hurt: 'in pain, annoyed', bad: 'weak, breathless', fight: 'tense', down: 'dry', sleep: 'whispering, amused', dry: 'alarmed', load: 'tense', seen: 'whispering', lost: 'relieved', tired: 'out of breath', punch: 'cocky', throw: 'shouting', poor: 'embarrassed', near: 'startled', better: 'relieved' };
+const HOW = { hurt: 'in pain, annoyed', bad: 'weak, breathless', fight: 'tense', down: 'dry', sleep: 'whispering, amused', dry: 'alarmed', load: 'tense', seen: 'whispering', lost: 'relieved', tired: 'out of breath', punch: 'cocky', throw: 'shouting', poor: 'embarrassed', near: 'startled', better: 'relieved', glass: 'amused' };
 const me = (set, text, more = {}) => { if (!sets[set].some((l) => l.text === text)) sets[set].push({ who: 'palanca', voice: 'palanca', text, mood: 'calm', name: 'Palanca', ...more }); };
 sets.eu = [];
-for (const [k, l] of Object.entries(CRIES)) for (const all of l) me('eu', all[0], { all, how: HOW[k], mood: k === 'bad' ? 'weak' : k === 'hurt' || k === 'dry' || k === 'throw' ? 'loud' : 'calm' });
+// he goes unarmed, so what he would say about bullets is never heard
+for (const [k, l] of Object.entries(CRIES)) if (k !== 'dry' && k !== 'load') for (const all of l) me('eu', all[0], { all, how: HOW[k], mood: k === 'bad' ? 'weak' : k === 'hurt' || k === 'dry' || k === 'throw' ? 'loud' : 'calm' });
 me('eu', DEAL[0], { all: DEAL });
 for (const t of ['Já agora, outro mambo.', 'Tá bem. Valeu.']) me('eu', t);
 const answers = (m) => (m.talks ?? []).flatMap((t) => Object.values(t.nodes).flatMap((n) => (n.ask ?? []).map((r) => [t, r]))), often = {};
