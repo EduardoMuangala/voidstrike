@@ -429,10 +429,12 @@ export class Sound {
     this.hiss(o, 0.1 + n * 0.105, 0.09, 0.5, 'bandpass', 2600, 2000, 2);
   }
   /** Loads a file with many lines in it, one packed after the other. Only what is said is ever unpacked. */
-  async reel(name: string, url: string, at: Reel['at']) {
+  async reel(name: string, url: string, at: Reel['at'], still: () => boolean = () => true) {
     if (this.reels.has(name)) return;
     // some have their words in this language already, and no sound yet
-    this.reels.set(name, { data: Object.values(at).some((q) => q[1]) ? await (await fetch(url)).arrayBuffer() : new ArrayBuffer(0), at });
+    const data = Object.values(at).some((q) => q[1]) ? await (await fetch(url)).arrayBuffer() : new ArrayBuffer(0);
+    // somebody may have chosen another language in the meantime, and the two are never mixed
+    if (still()) this.reels.set(name, { data, at });
   }
   /** For the stories: the way out past the small microphone. */
   get desk() { return this.ac ? { ac: this.ac, out: this.master } : null; }

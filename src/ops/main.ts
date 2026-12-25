@@ -1072,25 +1072,30 @@ requestAnimationFrame(beat);
 
 let arms_: GLTF[] = [];
 let voices: Record<string, Record<string, Cut>> = {};
-/** In which language the voices are; what has not been recorded in it is heard in Portuguese. */
+/** In which language the voices are, and the only one that is ever fetched; what has not been recorded in it is read, not heard. */
 let tongue = '';
 /** Without the voices there is still a game, so a missing file does not stop it. */
-const recordings = (n: string) => (tongue && voices[n] ? snd.reel(n, `${BASE}voz/${tongue}/${n}.mp3`, voices[n]).catch((e) => console.warn('voz', n, e)) : Promise.resolve());
+const recordings = (n: string, id = tongue) => (id && voices[n] ? snd.reel(n, `${BASE}voz/${id}/${n}.mp3`, voices[n], () => tongue === id).catch((e) => console.warn('voz', n, e)) : Promise.resolve());
 async function speak(id: string) {
   if (id === tongue) return;
   tongue = id;
   snd.hush();
-  voices = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
-  await Promise.all(['guia', 'seguranca', 'eu', 'telefone', 'rua', ...(def ? [def.id, 'eu_' + def.id] : [])].map(recordings));
+  voices = {};
+  const list = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
+  if (tongue !== id) return;
+  voices = list;
+  await Promise.all([...new Set(['guia', 'seguranca', 'eu', 'telefone', 'rua', ...[def, wanted].flatMap((m) => (m ? [m.id, 'eu_' + m.id] : []))])].map((n) => recordings(n)));
 }
+const tongues = fetch(BASE + 'voz/linguas.json').then((r) => r.json()).then((l) => { menu.tongues = l; }, () => undefined).then(() => { if (!save.picked) menu.ask(); });
 /** Everything that every place needs. */
 const common = (async () => {
   // embedded textures then load as plain images, which works under stricter page policies than fetch(blob:)
   Reflect.deleteProperty(window, 'createImageBitmap');
   const [arms, gun, mag] = await Promise.all(['bracos', 'carbine', 'mag'].map(fetchModel));
   models = { arms, gun, mag };
-  menu.tongues = await fetch(BASE + 'voz/linguas.json').then((r) => r.json()).catch(() => menu.tongues);
-  await speak(save.tongue && !(save.tongue in menu.tongues) ? 'ao' : save.tongue);
+  await tongues;
+  // nothing is fetched before he has said which language he wants
+  if (save.picked) await speak(save.tongue && !(save.tongue in menu.tongues) ? 'ao' : save.tongue);
   arms_ = await Promise.all(['pistol', 'shotgun', 'marksman', 'smoke', 'flash', 'frag'].map((n) => fetchModel('guns/' + n)));
 })();
 let ready = false, job: Promise<void> = Promise.resolve(), wanted: MissionDef | null = MISSIONS[0];
@@ -1502,7 +1507,7 @@ function quit() {
   menu.open('inicio');
 }
 function options() {
-  void speak(save.tongue);
+  if (save.picked) void speak(save.tongue);
   taste();
   touch.lay();
   hud.subtitles = save.subs;
