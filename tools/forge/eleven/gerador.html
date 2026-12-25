@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mukixi: gerador de vozes</title>
+<title>Palanca: gerador de vozes</title>
 <style>
 :root { --bg: #0d1211; --card: #141c1a; --well: #0f1615; --line: #2a3733; --txt: #eef2ee; --dim: #a7b4ad; --amber: #f0b13a; --ok: #74d39c; --bad: #ff9484; color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -60,7 +60,7 @@ td .who { color: var(--dim); display: block; }
 </head>
 <body>
 <header>
-  <h1>Mukixi: gerador de vozes</h1>
+  <h1>Palanca: gerador de vozes</h1>
   <p class="dim">Gera {FALAS} falas do jogo na tua conta da ElevenLabs e devolve um zip com os nomes certos. Usa o Chrome ou o Edge.</p>
 </header>
 <main>
@@ -211,7 +211,7 @@ async function library(a) {
 }
 const shelf = () => S.lib[`${L().iso}/${accent()}`] ?? [];
 /** Where each part is heard, and how much it says. The guide and the guards are everywhere. */
-const MAPS = ['LU', 'MA', 'PO', 'SL'], places = Object.fromEntries(D.voices.map((v) => [v.id, new Set(D.lines.filter((l) => l.v === v.id).flatMap((l) => (MAPS.includes(l.c.slice(0, 2)) ? [l.c.slice(0, 2)] : MAPS)))])), lot = Object.fromEntries(D.voices.map((v) => [v.id, D.lines.filter((l) => l.v === v.id).length]));
+const MAPS = ['LU', 'MA', 'PO', 'SL', 'MG', 'SP', 'RG', 'MU'], places = Object.fromEntries(D.voices.map((v) => [v.id, new Set(D.lines.filter((l) => l.v === v.id).flatMap((l) => (MAPS.includes(l.c.slice(0, 2)) ? [l.c.slice(0, 2)] : MAPS)))])), lot = Object.fromEntries(D.voices.map((v) => [v.id, D.lines.filter((l) => l.v === v.id).length]));
 /** A voice for everyone. Whoever says most chooses first; age counts, the accent counts more, and two who meet on a map only share a voice when there is no other way. */
 async function cast() {
   const say = $('#casting');

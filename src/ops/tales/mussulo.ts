@@ -75,7 +75,7 @@ export const MUSSULO: MissionDef = {
   },
   uses: [
     { id: 'encher', at: [1.0, -189.4], y: 0.8, reach: 2.6, label: 'Encher o depósito do barco', needs: 'bidao', hold: 2.2, plain: true, once: true, mark: 'Barco do Mestre Adão', run: (m) => { m.has.delete('bidao'); m.flag('gasolina'); m.note('Cheira a gasolina e a peixe. O barco está pronto.', 4); } },
-    { id: 'som', at: [4.6, 9.4], y: 1.3, reach: 1.9, label: 'Puxar a ficha do som', hold: 1.0, mark: 'Cabos do som', when: (m) => m.story.act >= 2 && !m.done.has('martelo'), run: hush },
+    { id: 'som', at: [4.6, 9.4], y: 1.3, reach: 2.6, label: 'Puxar a ficha do som', hold: 1.0, mark: 'Cabos do som', when: (m) => m.story.act >= 2 && !m.done.has('martelo'), run: hush },
     { id: 'parabens', at: [0, 8.0], y: 1.6, reach: 2.6, label: 'Pedir ao DJ que cante os parabéns ao Capitão', hold: 0.6, plain: true, once: true, mark: 'DJ Tarrafa', when: (m) => plan(m, 'convite') && m.story.act === 3 && m.done.has('acordado'), run: (m) => { m.flag('parabens'); m.note('«Silêncio na praia! O dono da casa faz anos!» Cem pessoas viram-se para o palco, e os seguranças com elas.', 7); for (const id of ['pista', 'praia1', 'cerca']) { const g = man(m, id); if (g?.calm) g.reroute([f(id === 'pista' ? -9 : id === 'praia1' ? 0 : 10.6, id === 'cerca' ? -4 : 3.4, { face: N, act: 'cross', wait: 140 }), f(8, -12, { face: S, wait: 30 })]); } } },
     { id: 'livra', at: [48.6, 8.0], y: 1.1, reach: 2.6, label: 'Tirar a corrente ao Mestre Firmino', hold: 1.6, plain: true, once: true, mark: 'Mestre Firmino', when: (m) => m.story.act === 3 && m.zone.name === 'Barracão dos barcos', run: (m) => { m.flag('livre'); m.note('A corrente cai. Ele fica a olhar para o tornozelo, como se não fosse dele.', 5); } },
   ],

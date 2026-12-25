@@ -41,6 +41,7 @@ export class Hud {
   private line: HTMLElement;
   private keys_ = el('keys', this.root);
   private goals_ = el('goals', this.root);
+  private route = el('route', this.root);
   private state = el('state', this.root);
   private eye = el('eye', this.root);
   private marks_ = el('marks', this.root);
@@ -106,15 +107,74 @@ export class Hud {
     list.forEach((p, i) => (this.keys_.children[i] as HTMLElement).style.setProperty('--k', String(p.k)));
   }
 
-  /** What is to be done stands on the picture all the time. Whoever folds it away sees it again for a moment when it changes. */
+  /** What is to be done stands on the picture all the time. Whoever has it put away sees it again for a moment when it changes. */
   pinned = true;
-  /** Folds the list away or brings it back; says whether it is there now. */
-  fold() { this.goalT = 0; return (this.pinned = !this.pinned); }
+  /** The steps of this mission, and which of them is at hand. */
+  private steps: string[] = [];
+  private step = 0;
+  private list: Goal[] = [];
+  private ray: HTMLElement | null = null;
+  private wayT = 0;
+  private turned = false;
+  /** The arrow turns towards the first thing that is marked for the task, wherever one looks. */
+  private aim(list: Mark[], cam: THREE.PerspectiveCamera) {
+    const r = this.ray;
+    if (!r) return;
+    const q = list.find((m) => m.kind === 'task') ?? list.find((m) => m.kind === 'target' || m.kind === 'exit');
+    show(r, !!q);
+    if (!q) return;
+    const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse);
+    (r.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(p.x, -p.z).toFixed(2)}rad)`;
+    set(r.lastElementChild as HTMLElement, `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}`);
+  }
+  /** Where he is on the way through the mission. */
+  course(steps: string[], step: number) {
+    const fresh = this.steps !== steps, on = !fresh && step !== this.step;
+    if (!fresh && !on) return;
+    this.steps = steps; this.step = step; this.goals_.dataset.sig = '';
+    // each new step is shown large for a moment, with all that is behind and ahead
+    this.turned = on && steps.length > 0;
+  }
+  get wide() { return this.wayT > 0; }
+  /** Shows the whole way through the mission for so many seconds; 0 puts it away. */
+  way(s: number, first = false) {
+    this.wayT = s;
+    this.route.classList.toggle('on', s > 0);
+    this.root.classList.toggle('routing', s > 0);
+    if (s <= 0 || !this.steps.length) return;
+    this.route.replaceChildren();
+    el('', this.route, 'small').textContent = first ? 'O que tens de fazer nesta missão' : `Passo ${this.step + 1} de ${this.steps.length}`;
+    const ol = el('', this.route, 'ol');
+    this.steps.forEach((t, i) => {
+      const li = el(i < this.step ? 'done' : i === this.step ? 'now' : '', ol, 'li');
+      el('', li, 'i').textContent = i < this.step ? '✓' : String(i + 1);
+      const d = el('', li); el('', d, 'b').textContent = this.words(t);
+      if (i === this.step) { const u = el('', d, 'ul'); for (const g of this.list.filter((q) => !q.done && !q.sub && !q.extra).slice(0, 4)) el('', u, 'li').textContent = this.words(g.text); }
+    });
+    el('foot', this.route, 'p').textContent = this.slim ? 'Toca na lista para fechar. Volta a abri-la quando quiseres.' : 'Tab fecha. Carrega em Tab sempre que quiseres ver isto outra vez.';
+  }
   goals(list: Goal[], flash = false) {
+    this.list = list;
+    if (this.turned) { this.turned = false; this.way(6); }
     const sig = list.map((g) => g.text + g.done).join('|');
     if (this.goals_.dataset.sig !== sig) {
       this.goals_.dataset.sig = sig;
-      this.goals_.replaceChildren(...list.map((g) => { const d = document.createElement('div'); d.textContent = this.words(g.text); if (g.done) d.className = 'done'; else if (g.sub) d.className = 'sub'; else if (g.extra) d.className = 'extra'; return d; }));
+      this.goals_.replaceChildren();
+      this.ray = null;
+      const n = this.steps.length;
+      if (n) {
+        const top = el('steps', this.goals_, 'p');
+        this.steps.forEach((_, i) => { el(i < this.step ? 'done' : i === this.step ? 'now' : '', top, 'i').textContent = i < this.step ? '✓' : String(i + 1); });
+        el('step', this.goals_, 'b').textContent = this.words(this.steps[this.step] ?? '');
+      }
+      let k = 0, lit = false;
+      for (const g of list) {
+        const first = !lit && !g.done && !g.sub && !g.extra, d = el(g.done ? 'done' : g.sub ? 'sub' : g.extra ? 'extra' : first ? 'now' : '', this.goals_);
+        d.textContent = this.words(g.text);
+        d.dataset.n = g.done ? '✓' : g.sub ? '?' : g.extra ? '+' : String(++k);
+        if (first) lit = true;
+      }
+      if (n && lit) { this.ray = el('ray', this.goals_, 'p'); el('', this.ray, 'i').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg>'; el('', this.ray, 'span'); this.ray.hidden = true; }
       flash = true;
     }
     if (!flash) return;
@@ -178,6 +238,7 @@ export class Hud {
   /** Which way a live grenade lies. */
   alert(a: number | null) { show(this.bomb, a !== null); if (a !== null) this.bomb.style.transform = `rotate(${a}rad)`; }
   marks(list: Mark[], cam: THREE.PerspectiveCamera) {
+    this.aim(list, cam);
     while (this.pool.length < list.length) { const m = el('mark', this.marks_); el('', m, 'i'); el('', m, 'span'); this.pool.push(m); }
     const w = innerWidth, h = innerHeight, em = this.em * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
     this.pool.forEach((m, i) => {
@@ -248,9 +309,10 @@ export class Hud {
       const [len, words] = q?.play?.() ?? [0, ''];
       this.left = q ? (len ? len + 0.35 : q.s) : 0;
       this.loud = len > 0;
-      if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, len > 0 ? words : q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
+      if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, words || q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
     this.goalT -= dt;
+    if (this.wayT > 0 && (this.wayT -= dt) <= 0) this.way(0);
     this.goals_.classList.toggle('on', this.pinned || this.goalT > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');

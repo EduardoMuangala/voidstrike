@@ -306,7 +306,7 @@ export class Player {
     // here the mission ends, whatever lies beyond
     const wall = this.level.limits;
     if (wall) this.told = wall.lean(wall.hold(this.pos, 0.32) && go.lengthSq() > 0.5, dt) ?? this.told;
-    const floor = this.level.tread(this.pos, ax, az, this.pos.y);
+    const floor = this.level.tread(this.pos, ax, az, this.pos.y, !this.swims);
     // steps are taken softly; from an edge one falls
     if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }

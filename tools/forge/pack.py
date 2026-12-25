@@ -15,7 +15,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import voices as V
 FF = V.tool(); SR = V.SR
-SETS = dict(guia=('GU', 'O guia'), seguranca=('SE', 'Seguranças e pessoal'), luanda=('LU', 'Luanda'), maiombe=('MA', 'Maiombe'), benguela=('PO', 'Porto'), huila=('SL', 'Serra da Leba'))
+SETS = dict(guia=('GU', 'O guia'), seguranca=('SE', 'Seguranças e pessoal'), luanda=('LU', 'Luanda'), maiombe=('MA', 'Maiombe'), benguela=('PO', 'Porto'), huila=('SL', 'Serra da Leba'),
+    maianga=('MG', 'Maianga'), saopaulo=('SP', 'São Paulo'), rangel=('RG', 'Rangel'), mussulo=('MU', 'Mussulo'),
+    **{'filme_' + k: (c, 'Filme: ' + n) for k, c, n in [('maianga', 'H1', 'Maianga'), ('saopaulo', 'H2', 'São Paulo'), ('rangel', 'H3', 'Rangel'), ('mussulo', 'H4', 'Mussulo'), ('luanda', 'HL', 'Luanda'), ('maiombe', 'HM', 'Maiombe'), ('benguela', 'HB', 'Benguela'), ('huila', 'HS', 'Serra da Leba')]})
 # who they are, for the choice of a voice: sex and age, and what is special about them
 CAST = {
     'Controlo': 'homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular', 'A visita': 'homem, 45 anos. A mesma voz de Controlo, mas na sala', 'Sarmento': 'homem, 65 anos. O VIP. Voz grave, educada, segura de si',
@@ -60,7 +62,7 @@ def mux(cards, x, path):
 def coded(script):
     """The rows of the script by code, and the code of each line of a part. It keeps it, wherever the line stands in the game by now."""
     rows = {r['codigo']: r for r in csv.DictReader(open(script, encoding='utf-8-sig'), delimiter=';')}; of = {}; [of.setdefault((r['parte'], r['personagem'], r['texto']), k) for k, r in rows.items()]
-    return rows, lambda s, l: of.get((SETS[s][1], l['name'] or l['voice'], l['text']))
+    return rows, lambda s, l: of.get((SETS[s][1], l['name'] or l['voice'], l.get('say') or l['text']))
 def sound(path): return np.frombuffer(subprocess.run([FF, '-loglevel', 'error', '-i', path, '-vn', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, 'f4').astype(float)
 def tidy(x):
     """Without the silence at both ends, and as loud as all the others."""
@@ -99,8 +101,8 @@ def words(path, script, lang):
         if s not in SETS: continue
         # what one person says twice has one recording, the last
         for key, t in {f"{V.who(l)}|{l['text']}": said[code_of(s, l)] for l in ls if code_of(s, l)}.items():
-            own = t != key.split('|', 1)[1]; at = index[s].pop(key, [0, 0, 0])[:3]; n += own
-            if at[1] or own: index[s][key] = at + ([t] if own else [])
+            own = t != key.split('|', 1)[1]; q = index.setdefault(s, {}); at = q.pop(key, [0, 0, 0])[:3]; n += own
+            if at[1] or own: q[key] = at + ([t] if own else [])
     json.dump(index, open(path, 'w'), ensure_ascii=False, separators=(',', ':')); print(lang, n, 'legendas próprias')
 if __name__ == '__main__':
     if sys.argv[1] == 'words': words(sys.argv[2], json.load(open(sys.argv[3])), sys.argv[4])

@@ -9,6 +9,7 @@ const { SEARCH } = await import('../../src/ops/checks.ts');
 const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
 const { MORE } = await import('../../src/ops/story.ts');
+const { FILMS, span } = await import('../../src/ops/films.ts');
 
 const sets = { guia: [], seguranca: [] };
 /** `who` is what the game looks for, `name` what the one is called who records it somewhere else. */
@@ -42,4 +43,6 @@ for (const m of MISSIONS) {
   const gate = set === 'huila' && m.people.find((q) => q.name === 'Reis');
   if (gate) for (const t of [HERD.gate, HERD.who]) add(set, gate.voice, t, 'calm', gate.name, gate.name);
 }
+// the story before each mission: the game looks for it by the code of the picture, `say` is what is read
+for (const [id, list] of Object.entries(FILMS)) sets['filme_' + id] = list.told.map((l) => ({ who: 'narrador', voice: 'narrador', text: l.id, say: l.say, mood: 'calm', name: 'Narrador', secs: +span(l.say).toFixed(1) }));
 console.log(JSON.stringify(sets, null, 1));

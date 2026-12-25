@@ -431,7 +431,8 @@ export class Sound {
   /** Loads a file with many lines in it, one packed after the other. Only what is said is ever unpacked. */
   async reel(name: string, url: string, at: Reel['at']) {
     if (this.reels.has(name)) return;
-    this.reels.set(name, { data: await (await fetch(url)).arrayBuffer(), at });
+    // some have their words in this language already, and no sound yet
+    this.reels.set(name, { data: Object.values(at).some((q) => q[1]) ? await (await fetch(url)).arrayBuffer() : new ArrayBuffer(0), at });
   }
   /** For the stories: the way out past the small microphone. */
   get desk() { return this.ac ? { ac: this.ac, out: this.master } : null; }
@@ -475,7 +476,7 @@ export class Sound {
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
       return is;
     }
-    return [0, text];
+    return [0, this.said(who, text)];
   }
 
   /** Cloth, a boot scraping and no air. */

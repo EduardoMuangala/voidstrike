@@ -100,7 +100,7 @@ const DRAWER: { id: string; pic: string; name: string; key: string; on(n: Now): 
   { id: 'dica', pic: 'dica', name: 'Pedir uma dica', key: 'KeyT', on: () => true },
   { id: 'saco', pic: 'saco', name: 'Esconder as armas', key: 'KeyB', on: (n) => n.bag },
   { id: 'outro', pic: 'trocar', name: 'Mudar o que atiras', key: 'KeyH', on: (n) => n.kinds },
-  { id: 'lista', pic: 'lista', name: 'Esconder ou mostrar objetivos', key: 'Tab', on: () => true },
+  { id: 'lista', pic: 'lista', name: 'Ver a missão toda, passo a passo', key: 'Tab', on: () => true },
 ];
 
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
@@ -236,7 +236,7 @@ export class Touch {
     if (!b?.closest('.drawer') && b?.dataset.b !== 'mais') this.open(false);
     if (b) { f.as = 'button'; f.b = b.dataset.b!; f.el = b; b.classList.add('down'); this.buzz(8); this.fingers.set(e.pointerId, f); this.press(f.b, true); return; }
     f.as = this.zone(e);
-    f.list = !!t.closest('.goals');
+    f.list = !!t.closest('.goals, .route');
     if ([...this.fingers.values()].some((q) => q.as === f.as)) return;
     this.fingers.set(e.pointerId, f);
     if (f.as === 'stick') { this.stick.classList.add('held'); this.place(f.x0, f.y0); this.push(f); }
@@ -266,7 +266,7 @@ export class Touch {
     this.fingers.delete(e.pointerId);
     if (f.as === 'button') { f.el?.classList.remove('down'); this.press(f.b!, false); return; }
     if (f.as === 'stick') this.rest();
-    // a tap on the list folds it, a longer way across it is just walking
+    // a tap on the list shows the whole mission, another puts it away, a longer way across it is just walking
     if (f.list && e.type === 'pointerup' && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 9) { this.wires.press('Tab'); this.wires.lift('Tab'); }
   }
   /** A button that is no longer there lets go of what it held. */

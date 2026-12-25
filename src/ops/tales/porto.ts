@@ -102,7 +102,7 @@ export const PORTO: Tale = {
     d.dark = { after: 28, run: (m) => { if (m.story.act === 2 && !halted(m)) { m.done.add('carga:parada'); m.note('Meio minuto às escuras. Os guinchos arrefeceram, e já ninguém sabe onde ia a conta. A carga parou.', 7); m.goals(true); } } };
     d.uses.push(
       { id: 'diario', at: [26.2, 44.7], y: 3.85, reach: 1.7, label: 'Ler o diário de bordo', hold: 0.4, plain: true, mark: 'Diário de bordo', run: (m) => { const q = solve(m.s.secret.maquinas.split(',').map(Number), 0b0111, 0b0100); m.read('Diário de bordo', `«O Tomé jura que não mexeu em nada. Mas eu ouvi três cliques: ${q.join(', ')}. E depois um silêncio que nunca tinha ouvido neste navio.»`); } },
-      { id: 'copias2', at: [-15.2, 49.6], y: -1.5, reach: 1.9, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Taças iguais, todas de ouro falso, deitadas em palha. Ficou gravado, com o carimbo do Pimenta.') },
+      { id: 'copias2', at: [-15.2, 49.6], y: -1.5, reach: 2.6, label: 'Filmar as quatro caixas', hold: 2, plain: true, once: true, mark: 'Caixas do porão', run: (m) => m.note('Taças iguais, todas de ouro falso, deitadas em palha. Ficou gravado, com o carimbo do Pimenta.') },
       { id: 'descansa', at: [-17.6, 52.0], y: -2.3, reach: 1.3, label: 'Deixar comida ao músico', hold: 0.6, plain: true, once: true, when: (m) => m.has.has('comida'), run: (m) => m.note('Ele não diz nada, mas guarda metade para depois.') },
     );
   },

@@ -1,4 +1,5 @@
 import type { Fact, Reasoning } from './cases';
+import { STEPS } from './steps';
 import * as THREE from 'three';
 import { Checks, type CheckDef } from './checks';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
@@ -99,6 +100,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ACCIDENT: Fate[] = ['poison', 'crushed', 'drowned', 'fell', 'burnt'];
 const HOW: Partial<Record<Fate, string>> = { poison: 'Envenenado', crushed: 'Esmagado', drowned: 'Afogado', fell: 'Caiu', burnt: 'Eletrocutado', strangled: 'Em silêncio, por trás', shot: 'A tiro', ko: 'Apanhado' };
 
+const NONE: string[] = [];
 export class Mission {
   def: MissionDef;
   level: Difficulty;
@@ -325,7 +327,8 @@ export class Mission {
   killed(f: Fate) { return this.target.fate === f; }
 
   goals(flash = false) {
-    const d = this.def, g: Goal[] = this.story.goals();
+    const d = this.def, g: Goal[] = this.story.goals(), steps = STEPS[d.id] ?? NONE;
+    this.s.hud.course(steps, this.clear ? steps.length - 1 : this.story.act);
     // the contract itself comes last
     if (!d.acts || this.story.last) g.push({ text: d.mercy?.goal ?? `Elimina ${this.target.name}`, done: this.settled });
     else return this.s.hud.goals(g, flash);

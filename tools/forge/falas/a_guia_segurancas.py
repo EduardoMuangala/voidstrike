@@ -62,3 +62,6 @@ MORE = {
 'Dona Rita': ("Fala, filho.", "Fala, meu filho.", "Go on, child."), 'Senhor Martinho': ("Diz só, mô filho.", "Fala, meu filho.", "Go on, son."), 'Mestre Inácio': ("Fala baixo, mano.", "Fala baixo.", "Keep your voice down."), 'O cabreiro': ("Hum. Fala.", "Fala.", "Hm? Go on."), 'Reis': ("Fala rápido.", "Fala rápido.", "Make it fast."), 'Dona Luzia': ("Conta, conta.", "Conta, conta.", "Do tell."),
 'Senhor Tiago': ("Diz.", "Diga.", "Yes?"), 'Dona Glória': ("Diz depressa.", "Diga, depressa.", "Quickly now."),
 }
+
+# for whoever has no way of his own
+MORE_ = [("Fala só.", "Pode falar.", "Go ahead."), ("Diz ainda.", "Fala aí.", "Tell me."), ("Tô a ouvir.", "Estou ouvindo.", "I'm listening."), ("Conta só.", "Conta.", "Go on.")]

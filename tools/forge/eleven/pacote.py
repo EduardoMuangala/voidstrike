@@ -11,11 +11,11 @@ from eleven.vozes import VOZES, OF, LINGUAS, SOTAQUE, GIRIAS
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
-HERE = os.path.dirname(os.path.abspath(__file__)); NAME, NOVO = 'mukixi_vozes', 'mukixi_falas_novas'
+HERE = os.path.dirname(os.path.abspath(__file__)); NAME, NOVO = 'palanca_vozes', 'palanca_vozes_das_historias'
 quote = lambda t: t.replace('«', '“').replace('»', '”')
 slug = lambda t: re.sub(r'\W+', '_', unicodedata.normalize('NFD', t).encode('ascii', 'ignore').decode().strip()).strip('_')
 
-LEIA = """MUKIXI: VOZES PARA GERAR NA ELEVENLABS
+LEIA = """PALANCA: VOZES PARA GERAR NA ELEVENLABS
 
 São {FALAS} falas, em quatro línguas: angolano com gírias, português de Portugal, brasileiro e inglês.
 
@@ -25,7 +25,7 @@ O CAMINHO RÁPIDO (a página faz tudo)
 1. Tira tudo do zip e abre 2_gerador_de_vozes.html com o Chrome ou o Edge.
 2. Vai a elevenlabs.io/app/developers/api-keys e cria uma chave. Em Expire After escolhe uns dias, para ela deixar de servir depois.
 3. Cola a chave na página e carrega em Ligar. A chave vai só para a ElevenLabs. Não a mandes a mais ninguém, nem a mim.
-4. Escolhe a língua e carrega em «Escolher por mim». A página distribui 18 vozes pelas {GENTE} personagens.
+4. Escolhe a língua e carrega em «Escolher por mim». A página distribui 19 vozes pelas {GENTE} personagens.
 5. Carrega em «Testar uma fala de cada voz». Ouve, e troca as que não gostares.
 6. Carrega em «Gerar tudo» e espera. Se fechares a página, o que já está feito fica guardado.
 7. Descarrega o zip, junta-o à conversa e diz qual é a língua. Eu ponho no jogo.
@@ -61,31 +61,52 @@ Abre a pasta 4, escolhe a língua e a voz. Cola uma fala de cada vez em Text to 
 Guarda cada som com o código no nome, por exemplo LU-034.mp3, e manda-me a pasta.
 As palavras entre [ ] dizem ao Eleven v4 como se fala. Ele não as lê em voz alta.
 """
-NOVAS = """MUKIXI: SÓ AS FALAS NOVAS
+NOVAS = """PALANCA: AS VOZES DAS HISTÓRIAS E DE LUANDA
 
-São {FALAS} falas que entraram com os planos, os bois, o paiol e o rio. Em quatro línguas dá {SONS} áudios.
-As outras 527 já estão no jogo. Não é preciso repetir nenhuma.
+São {FALAS} falas novas: a narração dos oito filmes que abrem as missões, e toda a gente da Maianga, do São Paulo, do Rangel e do Mussulo.
+Em quatro línguas dá {SONS} áudios. As que já gravaste estão no jogo. Não é preciso repetir nenhuma.
 
 
 COMO FAZER
 
 1. Usa as mesmas 18 vozes da primeira vez. O número é o mesmo: V06 continua a ser o velho com histórias, V11 o barulhento, e assim por diante.
-2. Há duas pessoas novas: o Senhor Martinho fala com a V11, e o Mestre Inácio com a V05.
+2. Há uma voz nova, a V19: o Narrador. É o Palanca a contar a história dele. Escolhe uma voz de homem quente e calma, porque é a que mais se ouve.
 3. As palavras entre [ ] dizem como se fala. Não são para ler em voz alta.
-4. Guarda cada som em MP3 com o código no nome, por exemplo SL-111.mp3, dentro da pasta da língua:
+4. Guarda cada som em MP3 com o código no nome, por exemplo MG-027.mp3 ou H1-01.mp3, dentro da pasta da língua:
 
    1_angolano
    2_portugal
    3_brasileiro
    4_ingles
 
-5. Junta as quatro pastas num zip e manda-mo aqui. Eu ponho no jogo, ao lado das que já lá estão.
+5. Junta as quatro pastas num zip e manda-mo aqui. Eu ponho no jogo.
+
+Podes mandar por partes. Se só tiveres tempo para uma, começa pela narração: são os códigos que começam por H.
+
+
+OS TEMPOS
+
+Ao lado de cada fala está quanto ela deve durar, em segundos. É uma conta feita pelo tamanho do texto, não uma medida.
+Não tens de acertar ao segundo: nos filmes, cada imagem espera que a voz acabe.
+A folha «Filmes» do guião mostra a que segundo entra cada frase, filme a filme.
+
+
+OS CÓDIGOS
+
+H1 Maianga, H2 São Paulo, H3 Rangel, H4 Mussulo, HL Luanda (Ilha), HM Maiombe, HB Benguela, HS Serra da Leba: a narração dos filmes
+MG Maianga, SP São Paulo, RG Rangel, MU Mussulo: as pessoas das missões
+SL-131: uma fala do Velho Lucas, que mudou com a história da taça
+
+
+CRÉDITOS
+
+Com o modelo Eleven v4, cada letra custa 1 crédito. Cada língua pede cerca de {CADA} mil, e as quatro juntas cerca de {TODAS} mil.
 
 
 O QUE HÁ NO ZIP
 
 2_gerador_de_vozes.html     a página que gera tudo, se usares a tua conta da ElevenLabs
-3_guiao_completo.xlsx       as falas novas nas quatro línguas, com a voz de cada uma
+3_guiao_completo.xlsx       as falas novas nas quatro línguas, com a voz e o tempo de cada uma
 4_textos_para_copiar        os mesmos textos, voz a voz
 """
 CLONAR = """TEXTO PARA CLONAR UMA VOZ ANGOLANA
@@ -104,6 +125,19 @@ Eu ri. Esse meu primo tem sempre maka com alguma coisa! Vesti a camisa, calcei o
 No fim, não era maka nenhuma. Era o aniversário dele. Tava lá toda a gente, com música, funje, e um bolo deste tamanho. Olha, nunca me senti tão feliz e tão enganado ao mesmo tempo. Estamos juntos!
 """
 
+def secs(l, k='pt-AO'):
+    """About how long it takes to say. The stories go by the clock of the game (span in films.ts)."""
+    t = l['text'][k]
+    if l['who'] == 'Narrador': return round(max(4.5, len(t.split()) / 2.5 + 1.4 + len(re.findall(r'[.?!»]\s', t)) * .3) - 1.2, 1)
+    return round(max(.8, len(t) / 14.5 + .3), 1)
+def films(L):
+    """Every picture of every story: when its sentence begins and ends."""
+    out, at, last = [], 0, ''
+    for l in L:
+        if l['who'] != 'Narrador': continue
+        if l['part'] != last: at, last = 0, l['part']
+        s = secs(l, 'pt-PT'); clock = lambda x: f'{int(x // 60)}:{x % 60:04.1f}'; out.append([l['part'][7:], l['code'], clock(at + .6), clock(at + .6 + s), s, quote(l['text']['pt-AO'])]); at += s + 1.2
+    return out
 def heard(L): return [v for v in VOZES if any(OF[l['who']] == v[0] for l in L)]
 def page(L):
     d = dict(lines=[dict(c=l['code'], w=l['who'], v=OF[l['who']], h=l['how'], t=l['text']) for l in L], alias={g[0]: g[2] for g in GIRIAS if g[2]}, sotaque=SOTAQUE,
@@ -124,8 +158,9 @@ def rows(w, data, top, bold=(), fill=()):
         for j, x in enumerate(r, 1): c = w.cell(top + i, j, x); c.font = F(bold=j in bold); c.alignment = Alignment(vertical='top', wrap_text=True); c.border = Border(bottom=line); j in fill and setattr(c, 'fill', PatternFill('solid', fgColor=FILL))
 def book(L, path):
     wb = Workbook(); a = wb.active; a.title = 'Como usar'; a.sheet_view.showGridLines = False; n = len(L) + 1; order = [x[0] for x in LINGUAS]
-    f = sheet(wb, 'Falas', ['Código', 'Lugar', 'Voz', 'Personagem', 'Como se diz (Eleven v4)'] + [x[1] for x in LINGUAS], [10, 15, 7, 19, 19, 52, 52, 52, 52]); f.freeze_panes = 'F2'
-    rows(f, [[l['code'], l['part'], OF[l['who']], l['who'], f"[{l['how']}]" if l['how'] else ''] + [quote(l['text'][k]) for k in order] for l in L], 2, bold=(1,)); f.auto_filter.ref = f'A1:I{n}'
+    f = sheet(wb, 'Falas', ['Código', 'Lugar', 'Voz', 'Personagem', 'Como se diz (Eleven v4)'] + [x[1] for x in LINGUAS] + ['Tempo, cerca de (s)'], [10, 17, 7, 19, 19, 52, 52, 52, 52, 11]); f.freeze_panes = 'F2'
+    rows(f, [[l['code'], l['part'], OF[l['who']], l['who'], f"[{l['how']}]" if l['how'] else ''] + [quote(l['text'][k]) for k in order] + [secs(l)] for l in L], 2, bold=(1,)); f.auto_filter.ref = f'A1:J{n}'
+    if films(L): rows(sheet(wb, 'Filmes', ['Filme', 'Código', 'Entra', 'Acaba', 'Tempo, cerca de (s)', 'Narração (angolano)'], [18, 10, 10, 10, 12, 90]), films(L), 2, bold=(2,))
     v = sheet(wb, 'Vozes', ['Voz', 'Papel', 'Quem fala', 'Idade', 'Jeito', 'Falas', 'Descrição para o Voice Design (junta no início a frase da língua)'] + [f'A tua voz: {x[2]}' for x in LINGUAS], [7, 20, 32, 11, 38, 8, 62, 22, 22, 22, 22], 3)
     v['A1'] = 'Escreve nas células amarelas o nome da voz que escolheste para cada papel. A linha a itálico é só um exemplo.'; v['A1'].font = F(bold=True)
     rows(v, [['Ex.', 'Segurança', 'Segurança 1', '35 anos', 'Frases curtas, pouca paciência.', '', 'Male, 32-40. Good quality. Persona: experienced club doorman.', 'Mateus (clonado)', 'Rui, seco', 'Caio, firme', 'Marcus, stern']], 4)
@@ -134,7 +169,7 @@ def book(L, path):
     g = sheet(wb, 'Gírias', ['Palavra', 'O que quer dizer', 'Como a página a escreve para a voz'], [20, 48, 36]); rows(g, [[x[0], x[1], x[2] or 'igual'] for x in GIRIAS], 2, bold=(1,))
     # ---- the first sheet: what there is, and how much of it
     a.column_dimensions['A'].width = 30; [setattr(a.column_dimensions[c], 'width', 18) for c in 'BCDE']
-    a['A1'] = 'Mukixi: guião das vozes'; a['A1'].font = F(size=16, bold=True); a['A2'] = 'Todas as falas do jogo que têm voz, em quatro línguas.'; a['A2'].font = F(color='5B6560')
+    a['A1'] = 'Palanca: guião das vozes'; a['A1'].font = F(size=16, bold=True); a['A2'] = 'Todas as falas do jogo que têm voz, em quatro línguas.'; a['A2'].font = F(color='5B6560')
     for i, h in enumerate(['Língua', 'Falas', 'Letras (créditos)', 'Sotaque na biblioteca'], 1): c = a.cell(4, i, h); c.font = F(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor=INK); c.alignment = Alignment(vertical='center', wrap_text=True)
     a.row_dimensions[4].height = 30; a.column_dimensions['D'].width = 26
     for i, x in enumerate(LINGUAS):
@@ -151,7 +186,7 @@ def texts(L, out):
         d = f'{out}/{i}_{slug(short).lower()}'; os.makedirs(d)
         for v in heard(L):
             own = [l for l in L if OF[l['who']] == v[0]]; b = [f'VOZ {v[0][1:]}: {v[1].upper()}', f"Quem fala: {', '.join(v[5])} ({v[4]})", f'Jeito: {v[6]}', f'Falas: {len(own)}', '', 'Descrição para o Voice Design:', f'{design} {v[7]}', '', 'Cola uma fala de cada vez, com o modelo Eleven v4, e guarda o som com o código no nome.', '', '=' * 60, '']
-            for l in own: b += [l['code'], (f"[{l['how']}] " if l['how'] else '') + quote(l['text'][k]), '']
+            for l in own: b += [f"{l['code']}   (cerca de {str(secs(l, k)).replace('.', ',')} s)", (f"[{l['how']}] " if l['how'] else '') + quote(l['text'][k]), '']
             open(f'{d}/{v[0]}_{slug(v[1])}.txt', 'w', encoding='utf-8-sig', newline='\r\n').write('\n'.join(b))
 
 def main(out, new=False):

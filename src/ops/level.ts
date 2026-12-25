@@ -729,7 +729,12 @@ export class Level {
     }
   }
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
-  tread(p: THREE.Vector3, ax: number, az: number, y: number) {
+  tread(p: THREE.Vector3, ax: number, az: number, y: number, dry = false) {
+    // whoever cannot swim stops where the water would close over him, and does not walk off a pier
+    if (dry && this.data.water !== undefined) {
+      const w = this.data.water - 1.05, deep = (x: number, z: number) => this.ground(x, z) < w;
+      if (deep(p.x, p.z) && !deep(ax, az)) { if (!deep(p.x, az)) p.z = az; else if (!deep(ax, p.z)) p.x = ax; else { p.x = ax; p.z = az; } }
+    }
     if (this.cellars.length && this.under(ax, az, y)) {
       const c = this.under(p.x, p.z, y) ?? this.under(p.x, az, y) ?? this.under(ax, p.z, y) ?? this.under(ax, az, y)!;
       if (!this.under(p.x, p.z, y)) { if (this.under(p.x, az, y)) p.z = az; else { p.x = ax; if (!this.under(ax, p.z, y)) p.z = az; } }

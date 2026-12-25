@@ -66,8 +66,11 @@ class Teller {
   /** Still speaking? */
   busy = false;
   constructor(snd: Sound) { this.snd = snd; }
+  /** The language that is read. */
+  static tongue = '';
   /** The best Portuguese voice of this computer. A man's, from Europe if possible, since the storyteller is one. */
   static voice() {
+    if (Teller.tongue === 'en') return ('speechSynthesis' in window && speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang) && /natural|neural|premium|enhanced|daniel|david|guy|google uk english male/i.test(v.name))) || null;
     const all = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang)) : [];
     const worth = (v: SpeechSynthesisVoice) => (/natural|neural|premium|enhanced|melhorad/i.test(v.name) ? 40 : 0) + (/pt[-_](PT|AO)/i.test(v.lang) ? 30 : 0) + (/duarte|ant[oó]nio|cristiano|joaquim|julio|j[uú]lio|donato|fabio|humberto|nicolau|valerio|daniel|felipe|ricardo/i.test(v.name) ? 14 : 0) + (/google/i.test(v.name) ? 8 : 0) + (/joana|raquel|catarina|fernanda/i.test(v.name) ? 6 : 0) - (/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|espeak/i.test(v.name) ? 60 : 0);
     const best = all.sort((a, b) => worth(b) - worth(a))[0];
@@ -105,6 +108,8 @@ const h = (html: string) => { const t = document.createElement('template'); t.in
 export interface FilmOptions {
   /** Has it been seen to the end before? Only then can it be skipped. */
   seen: boolean;
+  /** The language of the voices. */
+  tongue?: string;
   subs: boolean; vol: number; /** Voices are wanted. */ aloud: boolean;
   /** Is it watched on something without keys? */
   finger?: boolean;
@@ -143,6 +148,7 @@ export class Film {
     this.name = name;
     this.o = o;
     this.score = new Score(studio.snd);
+    Teller.tongue = o.tongue ?? '';
     this.teller = new Teller(studio.snd);
     this.stages = o.video ? [] : shots.map((s) => new Stage(studio, s));
     for (const s of this.stages) { studio.scene.add(s.group); s.tune = (t, over) => this.score.set(t, over); }
@@ -194,7 +200,9 @@ export class Film {
     const s = this.stages[i], q = s.shot, told = this.film.told.find((x) => x.id === q.id)!, lead = i ? 0.45 : 4.0, { snd, level } = this.studio;
     this.voiced = { from: lead, to: lead + span(told.say) - 1.1, parts: [] };
     this.long = s.long = this.voiced.to + 1.0;
-    this.line = told.say;
+    // in the language of the voices, once its words are there
+    const own = this.studio.snd.said(['narrador'], q.id);
+    this.line = own === q.id ? told.say : own;
     this.studio.veil(q.veil ?? null);
     s.begin();
     this.studio.lens.cut();

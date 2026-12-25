@@ -1264,7 +1264,8 @@ function cutting(id: string) {
   let p = extras.get(id);
   if (!p) extras.set(id, (p = Promise.all([...new Set(NEEDS[id] ?? [])].map(async (path) => { roll.set(path, await fetchModel(path)); })).then(async () => { videos ??= await fetch(`${BASE}filmes/filmes.json`).then((r) => r.json()).catch(() => ({})); })));
   p.catch(() => { extras.delete(id); });
-  return p;
+  // the words come with the language, which may have changed since
+  return p.then(() => recordings('filme_' + id));
 }
 function studio(): Studio {
   const model = (path: string) => { const g = roll.get(path); if (!g) throw new Error(`the story did not ask for ${path}`); return g; };
@@ -1315,7 +1316,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void) {
     then(left);
     told = null;
   };
-  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, finger: touch.on, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
+  const f = new Film(studio(), m.id, SHOTS[m.id], { seen: save.films.includes(m.id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: m.title, when: `${m.province}. ${m.when}`, video: videos?.[m.id] && `${BASE}filmes/${videos[m.id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;
@@ -1353,10 +1354,12 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
       void cloud.start(m!.id, now.level.n + 1).then((run) => { now.run = run; });
     }
   }
-  else hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
+  else hud.course([], 0), hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
   state = 'play';
   snd.beep();
   menu.playing(m);
+  // the first thing one sees is the way through the whole mission
+  hud.way(m && !from ? 14 : 0, true);
   resume();
 }
 function resume() {
@@ -1510,7 +1513,7 @@ function press_(code: string) {
   if (code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
   if (code === 'KeyI' || code === 'KeyN') rummage(code === 'KeyI' ? 'coisas' : 'notas');
   if (code === 'KeyO') mission?.story.choose();
-  if (code === 'Tab' && mission) { save.pin = hud.fold(); store(save); mission.goals(save.pin); }
+  if (code === 'Tab' && mission) hud.way(hud.wide ? 0 : 20);
   if (code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 }
 function lift_(code: string) { if (fresh.has(code)) brief.add(code); else down.delete(code); if (code === 'KeyG') release_(); }
@@ -1518,4 +1521,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { get crowd() { return crowd; }, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { speak, get crowd() { return crowd; }, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb = false, from?: Keep) { enter(m, from); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

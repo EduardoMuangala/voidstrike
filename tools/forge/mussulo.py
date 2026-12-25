@@ -34,7 +34,7 @@ def cais(x, z, half, n, y=.10):
             for q in np.linspace(-half + .3, half - .3, n): tube('bark', (s * 1.42, -4, q), (s * 1.42, y + .55, q), .09, 8); rod(s * 1.42, y + .2, q, .10, .5, 'wood')
 def embarcadouro():
     box('calcada', (0, -.06, -212.5), (60, .06, 8.2), solid=False, skip='d'); box('concrete', (0, -.6, -204.1), (60, .62, .35)); box('asphalt', (0, -.09, -226), (90, .03, 6.5), solid=False, skip='d'); box('concrete', (0, .02, -221), (90, .10, .3), solid=False)
-    cais(*PIER, 8.6, 6); [lampada(1.42, z, 2.4, .1) for z in (-203, -196, -189)]
+    deck(0, -205.1, 60, 1.6, .0); cais(*PIER, 8.6, 6); [lampada(1.42, z, 2.4, .1) for z in (-203, -196, -189)]
     with at(-9.5, 0, -209.4, 180): venda.shell(2.4, 1.7, 2.6, 'teal', None, front=[(-1.5, .6, 1.0, 1.9)], back=[(1.2, 2.1, 0, 2.05)]); box('marble', (-.45, 1.0, 1.75), (1.15, .02, .24), solid=False); K.bulb(0, 2.1, .3)
     with at(11, 0, -210, 180): venda.bar(seats=((-3.2, 1.2), (2.4, 1.2)))
     for x in (-19, -15, 5, 20, 25): box('timber', (x, .46, -207.2), (.9, .03, .2), solid=False); [box('concrete', (x + s * .7, .22, -207.2), (.08, .22, .18), solid=False) for s in (-1, 1)]; solid(x, .25, -207.2, .9, .25, .2, 'wood')
@@ -50,9 +50,15 @@ def wreck():
         for z, w, h in ((-13, 2.2, 1.7), (-8, 3.4, 1.9), (0, 3.8, 1.8), (8, 3.6, 1.7), (13.5, 2.4, 2.3)): box('hullred' if abs(z) > 9 else 'hull', (0, -.6, z), (w, h, 4.2 if abs(z) < 9 else 2.4), tilt=t)
         box('crust', (.5, 2.2, 9.5), (2.4, 1.7, 2.6), tilt=t); [box('dark', (.9 + i * 1.2, 2.9, 6.86), (.35, .3, .02), solid=False, tilt=t) for i in (-1, 0, 1)]; tube('crust', (0, 1, -6), (1.4, 8.6, -5), .16, 8); tube('crust', (.7, 5, -5.5), (3.6, 7.2, -1), .07, 6); tube('propria', (1.4, 8.6, -5), (1.42, 8.9, -5), .16, 8, True)
     for x, z, s in ((52, -106, 1.6), (56, -101, 1.2), (88, -108, 1.8), (62, -130, 1.4), (47, -110, 1.1)): prop('pedra', x, WATER - .5, z, x * 7 % 360, s)
+def passadico():
+    """From the jetty over the shallows, and down to the sand."""
+    x = JET[0]; z0, z1, z2 = -31.4, -23.0, -19.6; y = g(x, z2) + .02
+    deck(x, (z0 + z1) / 2, 1.5, (z1 - z0) / 2, .10); box('timber', (x, .05, (z0 + z1) / 2), (1.5, .05, (z1 - z0) / 2))
+    n = 7; [box('timber', (x, .10 + (y - .10) * (i + .5) / n - .04, z1 + (z2 - z1) * (i + .5) / n), (1.5, .04, (z2 - z1) / n / 2 + .01), solid=False) for i in range(n)]; deck(x, (z1 + z2) / 2, 1.5, (z2 - z1) / 2, min(y, .10))
+    for s in (-1, 1): [(tube('bark', (x + s * 1.42, -4, q), (x + s * 1.42, .65, q), .09, 8), rod(x + s * 1.42, .3, q, .10, .5, 'wood')) for q in (-28.6, -25.6, -23.0)]
 def festa():
     # the jetty, and a row of lanterns that leads up to the party
-    cais(*JET, 9.6, 7); deck(JET[0], -30.6, 1.9, 1.5, g(-20, -28.7), .10, 90); [lampada(JET[0] + 1.42, z, 2.2, .1) for z in (-49, -42, -35)]; [lampada(x, z) for x, z in ((-22, -27), (-18, -23), (-17, -18), (-9, -13))]
+    cais(*JET, 9.6, 7); passadico(); [lampada(JET[0] + 1.42, z, 2.2, .1) for z in (-49, -42, -35)]; [lampada(x, z) for x, z in ((-22, -27), (-18, -23), (-17, -18), (-9, -13))]
     # floor to dance on, with lamps strung across
     box('planks', (0, -.03, -3), (9, .09, 7), solid=False); deck(0, -3, 9, 7, .06); posts = [(-9.4, -10.4), (9.4, -10.4), (9.4, 4.4), (-9.4, 4.4)]
     for x, z in posts: tube('timber', (x, -.2, z), (x, 4.3, z), .07, 8); rod(x, 1.6, z, .09, 1.6, 'wood')
