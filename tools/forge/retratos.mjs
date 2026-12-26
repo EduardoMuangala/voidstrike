@@ -7,6 +7,7 @@ const out = process.env.PASTA ?? new URL('../../public/ops/people/', import.meta
 const at = process.env.LUGAR ?? 'http://localhost:5173/';
 // yaw of the body, turn and tilt of the head, where the key light stands, the place
 const POSE = {
+  faria: { yaw: -22, turn: 10, tilt: 1, nod: 1, key: [-1.5, 1.1, 1.6], map: 'baia', at: .4, warm: 0xffd9a8, rim: 0xffc98a, y: 1.668, power: 30 },
   dario: { yaw: 24, turn: -10, tilt: 2, nod: -2, key: [1.5, 1.1, 1.6], map: 'ilha', warm: 0xffd2a0, rim: 0xff8f5a, y: 1.668, at: .3 },
   duarte: { yaw: -22, turn: 12, tilt: -1, nod: 1, key: [-1.4, 1.2, 1.6], map: 'porto', at: .35, power: 28, warm: 0xfff0dc, rim: 0xbfe0ff, y: 1.668 },
   vip: { yaw: 26, turn: -14, tilt: 0, nod: 0, key: [1.5, 1.3, 1.5], map: 'leba', at: .62, power: 30, warm: 0xffe2bd, rim: 0xffc98a, y: 1.668 },
