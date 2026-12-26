@@ -20,7 +20,7 @@ const black = (m: Mission) => { m.power(false); m.flag('escuro'); m.s.snd.power(
 
 /** Whoever is on watch in the alley goes and looks after the splice, every evening before the light fails. */
 const WATCH: Tail = {
-  id: 'beco', who: 'beco', way: [{ at: [16.8, 5.6] }, { at: [9.0, 1.2], look: 2.6 }, { at: [2.0, 1.0] }, { at: [-1.4, 5.8], look: 3 }, { at: [0.6, 14.6] }, { at: [0.8, 22.4], look: 2.4 }, { at: [6.0, 27.8] }, { at: [16.8, 27.4], act: 'phone', face: E }],
+  id: 'beco', who: 'beco', way: [{ at: [16.8, 5.6] }, { at: [9.0, 1.2], look: 2.6 }, { at: [2.0, 1.0] }, { at: [-1.4, 5.8], look: 3 }, { at: [-1.5, 14.6] }, { at: [-1.6, 22.4], look: 2.4 }, { at: [-1.0, 28.4] }, { at: [16.8, 27.4], act: 'phone', face: E }],
   go: 'O homem do beco saiu com um rolo de fio às costas. Segue-o, sem que ele te veja: vai dar uma volta ao cabo.', seen: 'Ele olhou para trás e deu por ti. Voltou para o beco a assobiar. Dá-lhe um minuto, e segue-o de mais longe.', lost: 'Perdeste-o entre as casas. Ele volta sempre ao beco: espera por ele à entrada.',
   end: (m) => { m.flag('achou:fundicao'); m.story.point(['Cabo preto', 'Fundição']); m.read('Onde o homem do beco foi', 'Foi de poste em poste, sempre a olhar para cima, para um cabo preto da grossura de um pulso. O cabo passa por cima dos telhados e desce atrás da serralharia que fechou às seis. Está quente.'); const g = man(m, 'beco'); m.later(5, () => g?.settle()); },
 };
@@ -85,7 +85,7 @@ export const RANGEL: MissionDef = {
     { id: 'damas1', role: 'civil', model: 'estivador2', suit: 'bairro', voice: 't2', safe: [-2, 14], stops: [f(-2.21, 9.22, { face: E, act: 'sit', wait: 999, say: 'Vinte minutos certos. Nem o candongueiro é tão pontual.' })] },
     { id: 'damas2', role: 'civil', model: 'relojoeiro', suit: 'bairro', voice: 't1', name: 'Kota Simplício', safe: [-3, 14], stops: [f(-3.39, 9.58, { face: W, act: 'sit', also: 'work', wait: 999 })] },
     { id: 'rua1', role: 'civil', model: 'empregada', suit: 'bairro', voice: 'f1', size: 0.94, safe: [-30, 1], stops: [f(-30, 0.8, { face: W, wait: 5 }), f(2, 0.6, { face: S, act: 'phone', wait: 14 }), f(30.4, 1.4, { face: E, wait: 6 })] },
-    { id: 'rua2', role: 'civil', model: 'convidado', suit: 'bairro', voice: 't1', safe: [-4, 26], stops: [f(-1.6, 27.4, { face: N, act: 'cross', wait: 22 }), f(0.8, 12.0, { face: W, wait: 7 })] },
+    { id: 'rua2', role: 'civil', model: 'convidado', suit: 'bairro', voice: 't1', safe: [-4, 26], stops: [f(-1.6, 27.4, { face: N, act: 'cross', wait: 22 }), f(-1.4, 12.0, { face: W, wait: 7 })] },
   ],
   start: [6.4, -21.4, 0.05], flee: [20, -26.6],
   exits: [{ at: [4.6, -22.4], label: 'Apanhar o candongueiro' }],

@@ -543,6 +543,9 @@ export class Level {
       fragmentShader: `uniform vec3 c, d, mist; varying vec3 v;
         float h( float x ) { return fract( sin( x * 91.7 ) * 4375.5 ); }
         float n( float x ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( h( i ), h( i + 1. ), f ); }
+        float m( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); float o = i.x + i.y * 57.; return mix( mix( h( o ), h( o + 1. ), f.x ), mix( h( o + 57. ), h( o + 58. ), f.x ), f.y ); }
+        // clouds lie on a ceiling: they get smaller and closer towards the horizon
+        float clouds( vec3 q ) { vec2 u = q.xz / ( max( q.y, 0. ) + .22 ) + 40.; u += .6 * m( u * 1.3 ); return ( m( u * vec2( 1.1, 1.7 ) ) * .54 + m( u * vec2( 2.9, 4.3 ) ) * .27 + m( u * 9.3 ) * .13 + m( u * 21. ) * .06 - .5 ) * 1.45 + .5; }
         void main(){ vec3 q = normalize( v ), k; float a = atan( q.x, q.z ), y = q.y, e_ = q.x * 1.9 + q.z * 1.2; // e_ goes round without a seam
         ` + [`
           a *= 14.; float i = floor( a ), top = .03 + .13 * h( i ); k = c * ( 1.9 - y ) * .75 + vec3( 1., .8, .5 ) * pow( max( dot( q, d ), 0. ), 24. ) * 6.;
@@ -565,23 +568,23 @@ export class Level {
           else { float s = floor( a * 38. ), sx = fract( a * 38. ) - .5; k += step( .88, h( s ) ) * vec3( 1.3, 1.05, .7 ) * exp( -( sx * sx * 260. + ( y - .006 ) * ( y - .006 ) * 260000. ) ); }`, `
           // a hot afternoon on the coast: bare hills above the town on one side, the open sea on the other
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ), land_ = smoothstep( .12, -.12, q.z ); k = mix( c * vec3( 1.55, 1.42, 1.18 ), c * vec3( .62, .86, 1.12 ), smoothstep( 0., .55, up ) ); k += vec3( 1., .72, .40 ) * ( pow( s, 1400. ) * 160. + pow( s, 40. ) * 2.2 + pow( s, 5. ) * .55 );
-          float cl = n( e_ * 3. + y * 4. ) * .6 + n( e_ * 9. - y * 30. ) * .3 + n( e_ * 21. + y * 70. ) * .14; k = mix( k, c * vec3( 1.75, 1.5, 1.28 ), smoothstep( .52, .85, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .55 );
+          float cl = clouds( q ); k = mix( k, c * vec3( 1.75, 1.5, 1.28 ), smoothstep( .52, .85, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .55 );
           for ( int i = 0; i < 2; i++ ) { float o = float( i ), r = ( .058 - o * .030 + ( .055 - o * .024 ) * ( n( a * ( 3.1 + o * 2.7 ) + o * 4. ) + .28 * n( a * ( 13. + o * 9. ) ) ) - .02 ) * land_; vec3 e = mix( vec3( .74, .60, .46 ), vec3( .50, .36, .23 ), o ) * c * ( .82 + .30 * n( a * 60. + y * 160. ) ); k = mix( k, e, ( 1. - smoothstep( r - .0016, r + .0016, y ) ) * land_ ); }`, `
           // first sun over the plateau: fire behind the trees, and on the other side the shadow of the earth sinking into the haze of the plain
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ); vec2 f = normalize( d.xz ); float t = dot( normalize( q.xz + 1e-5 ), f ) * .5 + .5; k = c * mix( vec3( .95, .98, 1.12 ), vec3( .50, .74, 1.12 ), smoothstep( .05, .8, up ) );
           vec3 low = mix( mix( c * vec3( .72, .78, 1.02 ), c * vec3( 1.25, .92, .98 ), smoothstep( .015, .12, y ) ), vec3( 2.7, 1.42, .66 ), pow( t, 3. ) ); k = mix( k, low, exp( -up * mix( 6.5, 4., t ) ) ); k += vec3( 1., .62, .30 ) * ( pow( s, 1200. ) * 120. + pow( s, 60. ) * 2.6 + pow( s, 7. ) * .7 );
-          float cl = n( e_ * 2.4 + y * 7. ) * .6 + n( e_ * 8. - y * 34. ) * .32 + n( e_ * 19. + y * 80. ) * .14; k = mix( k, mix( c * vec3( 1.35, .98, 1.0 ), vec3( 3.0, 1.55, .80 ), t * t ), smoothstep( .50, .80, cl ) * smoothstep( .05, .14, y ) * smoothstep( .55, .2, y ) * .6 );
+          float cl = clouds( q ); k = mix( k, mix( c * vec3( 1.35, .98, 1.0 ), vec3( 3.0, 1.55, .80 ), t * t ), smoothstep( .50, .80, cl ) * smoothstep( .05, .14, y ) * smoothstep( .55, .2, y ) * .6 );
           if ( t > .3 ) { float r = .012 + .022 * n( a * 7. ) + .008 * n( a * 41. ); k = mix( k, vec3( .16, .12, .10 ), ( 1. - smoothstep( r - .002, r + .002, y ) ) * smoothstep( .3, .55, t ) ); }
           k = mix( k, mist * vec3( .92, .96, 1.08 ), smoothstep( .012, -.03, y ) * smoothstep( .75, .45, t ) );`, `
           // the city by day: towers and blocks of flats standing in the haze, one row behind the other
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ); k = mix( c * vec3( 1.50, 1.38, 1.18 ), c * vec3( .60, .84, 1.12 ), smoothstep( 0., .55, up ) ); k += vec3( 1., .74, .44 ) * ( pow( s, 1400. ) * 160. + pow( s, 40. ) * 2. + pow( s, 5. ) * .5 );
-          float cl = n( e_ * 3. + y * 4. ) * .6 + n( e_ * 9. - y * 30. ) * .3 + n( e_ * 21. + y * 70. ) * .14; k = mix( k, c * vec3( 1.75, 1.55, 1.36 ), smoothstep( .54, .86, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .5 );
+          float cl = clouds( q ); k = mix( k, c * vec3( 1.75, 1.55, 1.36 ), smoothstep( .54, .86, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .5 );
           for ( int r = 0; r < 3; r++ ) { float o = float( r ), w = a * ( 15. + o * 9. ) + o * 3.7, i = floor( w ), x = fract( w ), t = ( .15 - o * .040 ) * pow( h( i + o * 31. ), 2.4 ) + .030 - o * .004 + .012 * h( i * 3.1 );
             vec3 e = mix( c * vec3( 1.02, .98, .96 ), c * vec3( .62, .56, .50 ), o * .5 ) * ( .80 + .34 * h( i + 7. ) ); float win = step( .32, fract( x * ( 5. + floor( 4. * h( i ) ) ) ) ) * step( .35, fract( y * 190. ) );
             k = mix( k, e * mix( 1., .80 - .10 * o, win ), ( 1. - smoothstep( t - .001, t + .001, y ) ) * step( .04, x ) * step( x, .96 ) ); }`, `
           // the bay before sunset: gold over the water in the west, the towers of the town behind whoever looks at it
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ), t = dot( normalize( q.xz + 1e-5 ), normalize( d.xz ) ) * .5 + .5, land_ = smoothstep( .05, -.12, q.z ); k = c * mix( mix( vec3( 1.02, .98, 1.06 ), vec3( 2.5, 1.45, .74 ), t * t * t ), vec3( .52, .72, 1.04 ), smoothstep( -.02, .62, up ) ); k += vec3( 1., .62, .28 ) * ( pow( s, 1300. ) * 130. + pow( s, 50. ) * 2.4 + pow( s, 6. ) * .6 );
-          float cl = n( e_ * 2.6 + y * 5. ) * .6 + n( e_ * 9. - y * 34. ) * .3 + n( e_ * 23. + y * 80. ) * .14; k = mix( k, c * mix( vec3( 1.25, 1.02, 1.05 ), vec3( 3.1, 1.75, .92 ), t * t ), smoothstep( .50, .82, cl ) * smoothstep( .05, .15, y ) * smoothstep( .66, .22, y ) * .62 );
+          float cl = clouds( q ); k = mix( k, c * mix( vec3( 1.25, 1.02, 1.05 ), vec3( 3.1, 1.75, .92 ), t * t ), smoothstep( .50, .82, cl ) * smoothstep( .05, .15, y ) * smoothstep( .66, .22, y ) * .62 );
           for ( int r = 0; r < 2; r++ ) { float o = float( r ), w = a * ( 17. + o * 11. ) + o * 3.7, i = floor( w ), x = fract( w ), e = ( ( .13 - o * .045 ) * pow( h( i + o * 31. ), 2.6 ) + .026 ) * land_; vec3 f = c * mix( vec3( 1.02, .90, .84 ), vec3( .70, .60, .54 ), o ) * ( .8 + .3 * h( i + 7. ) ); k = mix( k, f, ( 1. - smoothstep( e - .001, e + .001, y ) ) * step( .04, x ) * step( x, .96 ) * land_ ); }
           k = mix( k, mix( c * vec3( 1.05, .95, .95 ), vec3( 2.1, 1.25, .70 ), t * t * t ), exp( -abs( y ) * 38. ) * .55 );`][this.data.backdrop] + `
           gl_FragColor = vec4( k, 1. ); }`,
@@ -599,7 +602,7 @@ export class Level {
     this.env = this.data.eyes.slice(0, quick ? 1 : 6).map((p) => {
       this.flora?.around(new THREE.Vector3(p[0], p[1], p[2]));
       const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
-      const cam = new THREE.CubeCamera(0.05, 170, rt);
+      const cam = new THREE.CubeCamera(0.05, 480, rt);
       cam.position.set(p[0], p[1], p[2]);
       cam.update(renderer, scene);
       const t = pm.fromCubemap(rt.texture).texture;

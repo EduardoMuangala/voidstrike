@@ -526,7 +526,7 @@ def main():
         for part, f in (('INDIRECT', sun), ('DIRECT', False)):
             li.energy = SUN_E if f else 0
             # the lamps are many and small, so they need more rays than the sky; without bounces those are cheap
-            more = 1 if tag == 'day' else 9 if part == 'DIRECT' else 2 if CFG.get('nightground') else 1; sc.cycles.sample_clamp_indirect = 12 if tag == 'day' else 5
+            more = 1 if tag == 'day' else CFG.get('lampspp', 9) if part == 'DIRECT' else 2 if CFG.get('nightground') else 1; sc.cycles.sample_clamp_indirect = 12 if tag == 'day' else 5
             for q, o, im, n in todo: co.hide_render = q != 'p'; sc.cycles.samples = n if q == 'p' else n * more; a = bake({part}, o, im); R[tag + q] = a if part == 'INDIRECT' else R[tag + q] + a
     # without electricity: sky and sun. A flood light is a lamp too, so it goes with the others.
     if os.environ.get('RAW'): R = dict(np.load(f'{out}/raw.npz'))  # only the work after the light, on what was baked before

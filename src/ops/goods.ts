@@ -107,6 +107,7 @@ export const FORMS: Record<string, Form> = {
 };
 /** Who wears the same: the clothes are shown on a dummy that has his figure. */
 export const WORN: Record<string, string> = {
+  'baia.grupo': 'tecnico', 'baia.fotografo': 'capitao',
   'luanda.festa': 'convidado', 'luanda.empregado': 'empregado', 'luanda.seguranca': 'seguranca',
   'benguela.rua': 'palanca', 'benguela.estivador': 'estivador', 'benguela.portuario': 'portuario', 'benguela.marinheiro': 'marinheiro',
   'huila.campo': 'palanca', 'huila.pessoal': 'operario2', 'huila.guarda': 'guarda1', 'huila.cantoneiro': 'estivador2',

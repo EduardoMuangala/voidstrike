@@ -32,7 +32,7 @@ const SUPPER: Tail = {
 };
 /** Somebody has seen the light in the safe, and thinks of the reward. */
 const TELLS: Hunt = {
-  id: 'ajudante', who: 'ajudante', way: [[-4, 34.4], [-12, 28], [-21, 21], [-30, 15], [-38, 13.4]], go: 'O ajudante viu-te sair com os papéis, e corre para a torre a dar o alarme! Apanha-o!',
+  id: 'ajudante', who: 'ajudante', way: [[-4, 34.4], [-11, 30.2], [-19.6, 29.6], [-21, 21], [-30, 15], [-38, 13.4]], go: 'O ajudante viu-te sair com os papéis, e corre para a torre a dar o alarme! Apanha-o!',
   got: (m) => { m.flag('calou:ajudante'); m.note('«Eu não vi nada! Também a mim me devem três meses!» Ficou calado, e do teu lado.', 6); m.later(3, () => man(m, 'ajudante')?.settle()); },
   lost: (m) => { m.flag('deu:alarme'); m.note('Chegou à torre e deu o alarme. Vêm dois homens ver a casa. Sai daí, e mistura-te com a equipa.', 7); for (const id of ['ronda1', 'ronda2']) man(m, id)?.hear(m.where.clone(), false, m.world); m.later(5, () => man(m, 'ajudante')?.settle()); },
 };
