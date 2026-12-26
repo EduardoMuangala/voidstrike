@@ -22,6 +22,7 @@ export interface Tray { list: [string, number, string][]; n: number; room: numbe
 
 /** Starts a recording: how many seconds it takes, 0 when there is none, and its words in the language in which it is heard. */
 export type Play = () => [number, string];
+interface Said_ { who: string; text: string; s: number; play?: Play; keep: number }
 
 const el = (cls: string, to: HTMLElement, tag = 'div') => { const e = document.createElement(tag); e.className = cls; to.append(e); return e; };
 const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
@@ -61,7 +62,8 @@ export class Hud {
   private stampT = 0;
   private badgeSig = '';
   private pool: HTMLElement[] = [];
-  private queue: { who: string; text: string; s: number; play?: Play }[] = [];
+  private queue: Said_[] = [];
+  private toast = el('toast', this.root);
   private left = 0;
   private goalT = 0;
   private osdT = 0;
@@ -87,16 +89,39 @@ export class Hud {
 
   /** Puts what is said about keys into other words, where there are none. */
   words = (t: string) => t;
-  /** Queues a line; `play` starts its recording and says how long that is. `now` drops whatever was waiting. */
-  say(who: string, text: string, s = 1.4 + text.length * 0.055, now = false, play?: Play) {
-    if (now) { this.queue.length = 0; this.left = 0; }
-    this.queue.push({ who, text: this.words(text), s, play });
+  /** Queues a line; `play` starts its recording and says how long that is. `now` takes the word from whoever has it. `keep`: worth hearing to the end, so that whoever was
+   *  interrupted begins again as soon as nobody is in a conversation any more. */
+  say(who: string, text: string, s = 1.4 + text.length * 0.055, now = false, play?: Play, keep = 0) {
+    if (!who && !play) return this.note(text, s);
+    const q = { who, text: this.words(text), s, play, keep };
+    if (!now) { this.queue.push(q); return; }
+    const cut = this.live && this.live.keep > 0 && this.left > 1.3 ? { ...this.live, keep: this.live.keep - 1 } : null;
+    this.queue = [q, ...(cut ? [cut] : []), ...this.queue.filter((x) => x.keep > 0)];
+    this.left = 0; this.live = null;
   }
+  /** Nothing more is heard from this one. */
+  drop(who: string) { this.queue = this.queue.filter((q) => q.who !== who); if (this.live?.who === who) { this.live = null; this.left = 0; } }
+  private gauge_ = el('gauge', this.root);
+  private gaugeSig = '';
+  /** Something that rises or runs out while he does this: a word for how it stands, how full it is, and whether that is good. Null puts it away. */
+  gauge(text: string | null, k = 0, tone: 'ok' | 'warn' | 'bad' = 'ok') {
+    const sig = text === null ? '' : text + tone;
+    if (sig !== this.gaugeSig) { this.gaugeSig = sig; this.gauge_.className = 'gauge ' + tone + (text === null ? '' : ' on'); if (text !== null) { this.gauge_.replaceChildren(); el('', this.gauge_, 'span').textContent = text; el('', this.gauge_, 'i'); } }
+    if (text !== null) this.gauge_.style.setProperty('--k', String(Math.max(0, Math.min(1, k))));
+  }
+  private live: Said_ | null = null;
+  /** Is he in the middle of something, so that what can wait has to wait? */
+  busy: () => boolean = () => false;
+  private notes: { text: string; s: number; title: string }[] = [];
+  private noteT = 0;
+  private noteAge = 0;
+  /** Something to be read and not to be heard. It has a place of its own, so that it never takes the words from anybody. */
+  note(text: string, s = 4, title = '') { this.notes.push({ text: this.words(text), s, title }); if (this.notes.length > 3) this.notes.splice(0, this.notes.length - 3); }
   private loud = false;
   /** Is a voice to be heard, or about to be? Notes on the screen do not count. */
   get heard() { return (this.left > 0 && this.loud) || this.queue.some((q) => q.play); }
   get speaking() { return this.left > 0 || this.queue.length > 0; }
-  hush() { this.queue.length = 0; this.left = 0; }
+  hush() { this.queue.length = 0; this.left = 0; this.live = null; this.notes.length = 0; this.noteT = 0; }
   toggleFps() { this.fps_.hidden = !this.fps_.hidden; }
   fps(t: string) { set(this.fps_, t); }
 
@@ -317,11 +342,18 @@ export class Hud {
     show(this.air, air >= 0);
     if (air >= 0) this.air.style.setProperty('--k', String(air));
     if ((this.left -= dt) <= 0) {
-      const q = this.queue.shift();
+      const wait = this.busy(), i = this.queue.findIndex((x) => !(wait && x.keep > 0)), q = i < 0 ? undefined : this.queue.splice(i, 1)[0];
       const [len, words] = q?.play?.() ?? [0, ''];
       this.left = q ? (len ? len + 0.35 : q.s) : 0;
+      this.live = q ?? null;
       this.loud = len > 0;
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, words || q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
+    }
+    this.noteAge += dt;
+    if ((this.noteT -= dt) <= 0 || (this.notes.length && this.noteAge > 1.6)) {
+      const n = this.notes.shift();
+      if (n) { this.toast.replaceChildren(); if (n.title) el('', this.toast, 'b').textContent = n.title; el('', this.toast, 'span').textContent = n.text; this.noteT = n.s; this.noteAge = 0; this.toast.classList.add('on'); }
+      else if (this.noteT <= 0) this.toast.classList.remove('on');
     }
     this.goalT -= dt;
     if (this.meT > 0 && (this.meT -= dt) <= 0) this.me_.classList.remove('on');

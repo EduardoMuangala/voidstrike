@@ -106,7 +106,7 @@ export const HUILA: Tale = {
   },
   acts: [
     { title: 'A aldeia', about: 'O jipe está seco, e lá em cima a estrada só abre a convidados. Na aldeia há quem suba à casa do VIP todas as semanas. Descobre como, e escolhe a tua maneira.',
-      open: [{ who: 'Controlo', text: 'O depósito está seco. Há uma aldeia mesmo à tua frente. Resolve isso.', s: 5 }, { who: 'Controlo', text: 'E hoje ninguém sobe à casa do VIP sem uma razão. Arranja uma.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'O depósito está seco. Há uma aldeia mesmo à tua frente. Resolve isso.', s: 5 }, { who: 'Imbondeiro', text: 'E hoje ninguém sobe à casa do VIP sem uma razão. Arranja uma.', s: 4.5 }],
       skip: past,
       plans: { must: true, ask: 'Lá em cima há uma barreira: pedem a senha ou um papel, e revistam toda a gente. Como é que vais passar?', list: [
         { id: 'guia', name: 'Com a guia da Dona Marta', about: 'Sobes como quem leva comida à casa do VIP. O mesmo papel serve no portão da quinta. Revistam-te, mas não tens nada a esconder.', cost: 'Quatro caixas, ou 10 000 Kz', known: (m) => m.done.has('sabe:guia') },
@@ -126,7 +126,7 @@ export const HUILA: Tale = {
         { id: 'bar', text: 'Faz uns trocos no bar e apanha os mujimbos', extra: true, at: 'lucas', when: (m) => m.story.spoke('lucas'), done: (m) => m.done.has('trabalho:bar') },
       ] },
     { title: 'A subida', about: 'Sobe a serra, passa a barreira, e decide como é que entras na casa. A pedreira fica a meio da subida: é o último sítio para te preparares.',
-      open: [{ who: 'Controlo', text: 'Sobe com calma. Eles ouvem os motores muito antes de verem os carros.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Sobe com calma. Eles ouvem os motores muito antes de verem os carros.', s: 5 }],
       plans: { ask: 'A casa é grande e está cheia de seguranças. Como é que entras?', list: [
         { id: 'frente', name: 'Pela porta, com boa conversa', about: 'O Reis guarda o portão. Com a guia da Marta ou a medalha do Lucas, deixa-te passar. De mãos a abanar, só com gasosa.', cost: 'Guia, medalha ou 8 000 Kz', known: () => true },
         { id: 'boiada', name: 'Atrás dos bois', about: 'O Reis está à espera dos bois do almoço. Quem os entrega entra com eles, e ninguém lhe pergunta nada enquanto estiver de colete.', cost: 'Tempo. Ganhas 6 000 Kz', known: (m) => m.done.has('sabe:gado') },
@@ -144,7 +144,7 @@ export const HUILA: Tale = {
         { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['O muro da quinta tem um portão. E tem um sítio onde acaba.'] },
       ] },
     { title: 'A quinta', about: 'O VIP ainda dorme. Torna-te da casa, descobre os hábitos dele, e deixa que o acordem quando estiveres pronto.',
-      open: [{ who: 'Controlo', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
       plans: { must: true, ask: 'O VIP faz tudo pela mesma ordem, todas as manhãs. Onde é que o apanhas?', list: [
         { id: 'miradouro', way: 0, name: 'No miradouro', about: 'Vai ver a serra sozinho, e falta lá um bocado de grade. O Teles fica uns passos atrás dele.', cost: 'Tens de lá estar primeiro', known: (m) => m.done.has('sabe:miradouro') },
         { id: 'piscina', way: 1, name: 'Na piscina', about: 'Agarra-se ao corrimão molhado, e o fio da bomba passa mesmo ao lado. Parece um acidente, e tu já estás longe.', cost: 'Dois minutos no terraço', known: (m) => m.done.has('sabe:piscina') },
@@ -167,7 +167,7 @@ export const HUILA: Tale = {
       ] },
     { title: 'O VIP', about: 'O VIP acordou. Café, miradouro, piscina, música, escritório: por esta ordem, todas as manhãs. A visita espera por ele.',
       set: (m, again) => m.comes(['sarmento', 'teles'], again),
-      open: [{ who: 'Controlo', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
       tasks: [
         { id: 'hora', text: 'Descobre o número do cofre do Sarmento', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Um homem que pára um relógio não esquece aquela hora.'] },
       ] },

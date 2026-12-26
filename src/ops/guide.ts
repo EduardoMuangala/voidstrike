@@ -58,7 +58,7 @@ export class Guide {
     this.last.set(k, this.t);
     this.quiet = 9;
     // a danger is worth more than a note on the screen
-    m.tellMe({ who: 'Controlo', text: list[n % list.length] }, true);
+    m.tellMe({ who: 'Imbondeiro', text: list[n % list.length] }, true);
     return true;
   }
 

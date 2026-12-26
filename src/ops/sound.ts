@@ -14,6 +14,9 @@ export class Sound {
   private reels = new Map<string, Reel>();
   private crush!: WaveShaperNode;
   private duck!: GainNode;
+  /** Everything but the voice that is listened to: it steps back while somebody speaks. */
+  private bed!: GainNode;
+  private vox!: GainNode;
   private ear = new THREE.Vector3();
   private right = new THREE.Vector3(1, 0, 0);
 
@@ -38,7 +41,10 @@ export class Sound {
     // whatever adds up beyond full scale is rounded off instead of cracking
     const soft = new Float32Array(1025);
     for (let i = 0; i < 1025; i++) soft[i] = Math.tanh((i / 512 - 1) * 2.4) * 0.985;
-    this.dry.connect(this.duck).connect(hp).connect(lp).connect(comp).connect(this.master);
+    this.bed = new GainNode(a, { gain: 1 });
+    this.vox = new GainNode(a, { gain: 0.95 });
+    this.vox.connect(this.duck);
+    this.dry.connect(this.bed).connect(this.duck).connect(hp).connect(lp).connect(comp).connect(this.master);
     this.master.connect(new GainNode(a, { gain: 1 / 2.4 })).connect(new WaveShaperNode(a, { curve: soft })).connect(a.destination);
     this.crush.connect(new BiquadFilterNode(a, { type: 'highpass', frequency: 60 })).connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 8200 })).connect(this.master);
     const ir = a.createBuffer(2, a.sampleRate * 1.3, a.sampleRate);
@@ -56,6 +62,8 @@ export class Sound {
     this.tone_ = { hum: loop(new BiquadFilterNode(a, { type: 'lowpass', frequency: 240 }), 0.05), osc: og, rain: loop(new BiquadFilterNode(a, { type: 'bandpass', frequency: 2100, Q: 0.35 }), 0) };
     this.ambient();
   }
+  /** Everything stands still, in the middle of a word if need be, and goes on from there. */
+  hold(on: boolean) { if (this.ac && this.ac.state !== 'closed') void (on ? this.ac.suspend() : this.ac.resume()); }
   volume(v: number) { this.level = v; if (this.ac) this.master.gain.value = v; }
   private place = { power: true, rain: 0, open: false };
   /** Seconds into the music, while there is some. */
@@ -71,7 +79,14 @@ export class Sound {
     this.tone_.rain.gain.setTargetAtTime(this.place.rain, t, 0.4);
   }
 
-  listen(p: THREE.Vector3, right: THREE.Vector3) { this.ear.copy(p); this.right.copy(right); }
+  listen(p: THREE.Vector3, right: THREE.Vector3) {
+    this.ear.copy(p); this.right.copy(right);
+    const v = this.speech, a = this.ac, m = v?.from?.();
+    if (!v || !a || !m || !v.pan) return;
+    const d = m.sub(this.ear), l = d.length(), t = a.currentTime;
+    v.pan.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, d.dot(this.right) / (l + 0.8))), t, 0.06);
+    v.far!.gain.setTargetAtTime((v.loud * 3.4) / (3.4 + Math.max(0, l - 1)), t, 0.08);
+  }
 
   private out(p?: THREE.Vector3, ref = 3, gain = 1, wall = false) {
     const a = this.ac!;
@@ -444,12 +459,27 @@ export class Sound {
     return null;
   }
   /** Forgets all recordings. */
-  hush() { this.reels.clear(); this.ready.clear(); }
-  private talk: AudioBufferSourceNode | null = null;
-  /** Whoever speaks in his ear is cut off. */
-  cut() { try { this.talk?.stop(); } catch { /* it had ended */ } this.talk = null; }
+  hush() { this.cut(); this.reels.clear(); this.ready.clear(); }
+  /** The one voice that is listened to. There is never a second one: whoever begins to speak takes the word from whoever had it. */
+  private speech: { src: AudioBufferSourceNode; g: GainNode; far?: GainNode; pan?: StereoPannerNode; from?: () => THREE.Vector3; loud: number } | null = null;
+  private word = 0;
+  /** Is somebody being listened to at this moment? */
+  get speaking() { return !!this.speech; }
+  /** Whoever speaks falls silent, as one does who is interrupted: at once, but not with a crack. */
+  cut(over = 0.09) {
+    this.word++;
+    const v = this.speech, a = this.ac;
+    this.speech = null;
+    if (!v || !a) return;
+    const t = a.currentTime;
+    v.g.gain.setValueAtTime(1, t); v.g.gain.linearRampToValueAtTime(0, t + over);
+    try { v.src.stop(t + over + 0.02); } catch { /* it had ended */ }
+    this.bed.gain.setTargetAtTime(1, t + over, 0.3);
+  }
   /** A telephone that wants to be answered. */
-  phone() { if (!this.ac) return; const o = this.out(undefined, 1, 0.55); for (const b of [0, 0.95]) for (let i = 0; i < 3; i++) for (const [k, f] of [[0, 1318], [0.075, 1568], [0.15, 1976]]) this.tone(o, b + i * 0.24 + k, 0.09, 0.30, f, f, 'triangle'); for (const b of [0, 0.95]) this.tone(o, b, 0.62, 0.22, 74, 72, 'sawtooth'); }
+  phone(k = 1) { if (!this.ac) return; const o = this.out(undefined, 1, 0.55 * k); for (const b of [0, 0.95]) for (let i = 0; i < 3; i++) for (const [k, f] of [[0, 1318], [0.075, 1568], [0.15, 1976]]) this.tone(o, b + i * 0.24 + k, 0.09, 0.30, f, f, 'triangle'); for (const b of [0, 0.95]) this.tone(o, b, 0.62, 0.22, 74, 72, 'sawtooth'); }
+  /** It rings at the other end. */
+  dial() { if (this.ac) this.tone(this.out(undefined, 1, 0.16), 0, 1.0, 0.5, 425, 425, 'sine'); }
   /** The sliding door of a taxi: it runs along its rail and bangs. */
   slide(p: THREE.Vector3, opens: boolean) { if (!this.ac) return; const o = this.out(p, 4.5, 0.9); this.hiss(o, 0, 0.5, 0.45, 'bandpass', opens ? 700 : 950, opens ? 1000 : 600, 1.4); this.hiss(o, 0.50, 0.09, opens ? 0.7 : 1.5, 'lowpass', 900, 200); this.tone(o, 0.50, 0.14, opens ? 0.35 : 0.9, 130, 62, 'triangle'); }
   /** The words of a line in the language in which it is heard. */
@@ -472,15 +502,35 @@ export class Sound {
   private ready = new Map<string, AudioBuffer>();
   /**
    * Plays a recorded line and returns how long it is, or 0 when there is none, and its words in the language that is spoken. Whoever says it is looked for by name first,
-   * then by voice. In the room it comes from the speaker's mouth; over the headset it sits in the ear.
+   * then by voice. In the room it comes from the speaker's mouth; over the headset it sits in the ear. `aside`: said in the street or under one's breath, and nobody falls silent for it.
    */
-  line(who: string[], text: string, o: { p?: THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number } = {}): [number, string] {
+  line(who: string[], text: string, o: { p?: THREE.Vector3; /** Where he is while he goes on speaking. */ from?: () => THREE.Vector3; wall?: boolean; radio?: boolean; gain?: number; aside?: boolean } = {}): [number, string] {
+    if (!o.aside) this.cut();
+    const turn = this.word;
     for (const r of this.reels.values()) for (const w of who) {
       const key = `${w}|${text}`, q = r.at[key];
       if (!q) continue;
       const a = this.ac, is: [number, string] = [q[2], q[3] ?? text];
       if (!a || !q[1]) return is;
-      const play = (buffer: AudioBuffer) => { const src = new AudioBufferSourceNode(a, { buffer }); src.connect(o.radio ? this.out(undefined, 1, (o.gain ?? 1) * 0.95) : this.out(o.p, 3.4, (o.gain ?? 1) * 1.35, o.wall)); if (!o.radio) src.connect((this.near ??= new AnalyserNode(a, { fftSize: 256 }))); src.start(); if (o.radio) this.talk = src; }, had = this.ready.get(key);
+      const play = (buffer: AudioBuffer) => {
+        // somebody else has begun in the meantime
+        if (!o.aside && turn !== this.word) return;
+        const src = new AudioBufferSourceNode(a, { buffer }), g = new GainNode(a, { gain: 1 }), k = o.gain ?? 1;
+        src.connect(g);
+        if (o.aside) { g.connect(o.radio ? this.out(undefined, 1, k * 0.95) : this.out(o.p, 3.4, k * 1.35, o.wall)); src.start(); return; }
+        const v = (this.speech = { src, g, loud: k * 1.35 } as NonNullable<Sound['speech']>), wet = new GainNode(a, { gain: o.radio ? 0.12 : 0.55 });
+        if (o.radio) { const near = new GainNode(a, { gain: k * 0.95 }); g.connect(near).connect(this.vox); near.connect(wet).connect(this.wet); }
+        else {
+          const l = o.p ? o.p.distanceTo(this.ear) : 1;
+          v.far = new GainNode(a, { gain: (v.loud * 3.4) / (3.4 + Math.max(0, l - 1)) }); v.pan = new StereoPannerNode(a); v.from = o.from ?? (o.p ? () => o.p!.clone() : undefined);
+          const dull = new BiquadFilterNode(a, { type: 'lowpass', frequency: o.wall ? 900 : l > 12 ? 3500 : 12000 });
+          g.connect(dull).connect(v.far).connect(v.pan).connect(this.vox); v.pan.connect(wet).connect(this.wet);
+          g.connect((this.near ??= new AnalyserNode(a, { fftSize: 256 })));
+        }
+        src.onended = () => { if (this.speech !== v) return; this.speech = null; this.bed.gain.setTargetAtTime(1, a.currentTime, 0.35); };
+        this.bed.gain.setTargetAtTime(0.5, a.currentTime, 0.10);
+        src.start();
+      }, had = this.ready.get(key);
       if (had) play(had);
       else void a.decodeAudioData(r.data.slice(q[0], q[0] + q[1])).then((b) => { this.ready.set(key, b); if (this.ready.size > 24) this.ready.delete(this.ready.keys().next().value!); play(b); }).catch(() => undefined);
       return is;

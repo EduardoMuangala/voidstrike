@@ -15,7 +15,7 @@ export const FILMS: Record<string, Film> = {
       { id: 'H1-02', say: 'Cheguei cá há muitos anos, com uma mala, um nome emprestado, e uma promessa feita a um velho.' },
       { id: 'H1-03', say: 'Aprendi a cidade a pé. A Maianga ensinou-me a cumprimentar. O São Paulo, a regatear. O Rangel, a andar às escuras.' },
       { id: 'H1-04', say: 'E foi assim que ganhei fama: o homem que encontra o que os outros perdem. Um filho. Um camião. O rádio de um pai.' },
-      { id: 'H1-05', say: 'Um dia ligou-me um homem que não disse quem era. Disse só: chama-me Controlo. E trazia sempre uma morada.' },
+      { id: 'H1-05', say: 'Um dia ligou-me um homem que não disse quem era. Disse só: chama-me Imbondeiro. E trazia sempre uma morada.' },
       { id: 'H1-06', say: 'Nesta cidade nada acontece sozinho. Um assalto aqui. Uma luz que se apaga ali. Um ourives que não volta para casa.' },
       { id: 'H1-07', say: 'Puxas uma ponta, e vem o bairro seguinte agarrado. Sete bairros. Sete problemas. Um fio só.' },
       { id: 'H1-08', say: 'E ao fundo do fio, uma taça de ouro com dois chifres. A poupança de uma aldeia inteira. A minha. Procuro-a desde menino.' },
@@ -145,7 +145,7 @@ export const FILMS: Record<string, Film> = {
       { id: 'HF-05', say: 'Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira.' },
       { id: 'HF-06', say: 'O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau.' },
       { id: 'HF-07', say: 'A escola tem quatro salas e uma janela virada para o campo. Por cima da porta há um nome. O meu avô já pode olhar as pessoas na cara.' },
-      { id: 'HF-08', say: 'Quem encontra o que os outros perdem nunca tem descanso. Ontem o telefone voltou a tocar. E não era o Controlo.' },
+      { id: 'HF-08', say: 'Quem encontra o que os outros perdem nunca tem descanso. Ontem o telefone voltou a tocar. E não era o Imbondeiro.' },
     ],
   },
 };

@@ -34,7 +34,7 @@ export interface Task {
   at?: string | string[] | [number, number];
   done: (m: Mission) => boolean;
   when?: (m: Mission) => boolean;
-  /** Said by Controlo when the player gets nowhere, one after the other. */
+  /** Said by Imbondeiro when the player gets nowhere, one after the other. */
   hints?: string[];
   /** Worth doing, not needed. */
   extra?: boolean;
@@ -62,6 +62,8 @@ export interface Act {
   skip?: (m: Mission) => boolean;
   /** Looked at four times a second while this part lasts. */
   tick?: (m: Mission) => void;
+  /** What can be done with the hands in this part besides the usual, wherever people happen to be. */
+  hands?: (m: Mission) => (Action | null)[];
   /** Puts the world as this part of the story needs it; `again` when it is taken up from here. */
   set?: (m: Mission, again: boolean) => void;
 }
@@ -437,26 +439,40 @@ export class Story {
     }
     const must = open.filter((t) => !t.extra);
     if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
-    // ---- a word from Controlo for whoever gets nowhere
+    // ---- a word from Imbondeiro for whoever gets nowhere
     const t = must.find((q) => !done(q));
     if (!t) return;
     if (this.aim !== t.id) { this.aim = t.id; this.hint = 0; this.stuck = 0; }
     if (m.hot > 0 || this.now || j || s.riddle.open) return;
     this.stuck += 0.25;
-    const every = m.level.hint;
-    if (every > 0 && t.hints && this.hint < t.hints.length && this.stuck > every * (1 + this.hint * 0.6) && !s.hud.speaking) this.tip();
+    // he calls again when nothing has come of it for a long time, sooner when the player does not even move
+    const every = m.level.hint || 210, still = flat(p.pos, this.was) < 3;
+    if (!still) { this.was.copy(p.pos); this.idle = 0; } else if (!p.busy && !m.showing) this.idle += 0.25;
+    if (this.calls && (this.stuck > every * (1.6 + this.hint * 0.8) || (this.idle > 50 && this.stuck > 40)) && !m.uneasy && !s.hud.speaking && this.calls(this.idle > 50 || !this.near ? 'parado' : 'perto')) { this.idle = 0; this.stuck = Math.min(this.stuck, every * (0.8 + this.hint * 0.8)); }
+  }
+  private idle = 0;
+  private was = new THREE.Vector3(1e6, 0, 0);
+  /** Rings the telephone in his pocket; false when that cannot be now. */
+  calls: ((kind: 'parado' | 'perto') => boolean) | null = null;
+  /** Is what he is looking for within a few steps of him? */
+  get near() { const n = this.next.mark; return !!n && flat(n.p, this.s.player.pos) < 11; }
+  /** Something came of it after all. */
+  moved() { this.stuck = Math.max(0, this.stuck - 45); this.idle = 0; }
+  /** What there is to say about the task at hand: where to go, or what to do there, said plainly. Empty when there is nothing left. */
+  advice(): string[] {
+    const { m } = this, a = this.chapter, l = a?.tasks.find((q) => q.lock && this.mine(q) && !q.done(m)), f = l && this.open_(l.lock!).find((q) => q.where && !m.done.has('ajuda:' + q.id)), t = a?.tasks.find((q) => !q.extra && this.mine(q) && !q.done(m));
+    this.stuck = 0;
+    // a lock gives way to thinking, but one may ask where to look for the next piece
+    if (f && (t === l || !t?.hints?.length || this.hint > 0)) { m.done.add('ajuda:' + f.id); this.hint = 0; m.goals(); return [f.where!]; }
+    if (!t?.hints?.length) return [];
+    m.stats.hints++;
+    return [t.hints[Math.min(this.hint++, t.hints.length - 1)]];
   }
   /** The next hint for the task at hand; false when there is none left. */
   tip() {
-    const a = this.chapter, l = a?.tasks.find((q) => q.lock && this.mine(q) && !q.done(this.m)), f = l && this.open_(l.lock!).find((q) => q.where && !this.m.done.has('ajuda:' + q.id)), t = a?.tasks.find((q) => !q.extra && this.mine(q) && !q.done(this.m));
-    // a lock gives way to thinking, but one may ask where to look for the next piece
-    if (f && (t === l || !t?.hints?.length || this.hint > 0)) { this.m.done.add('ajuda:' + f.id); this.stuck = 0; this.hint = 0; this.m.note(f.where!, 7); this.m.goals(); return true; }
-    if (!t?.hints?.length) return false;
-    const h = t.hints[Math.min(this.hint, t.hints.length - 1)];
-    this.hint++;
-    this.stuck = 0;
-    this.m.tellMe({ who: 'Controlo', text: h }, true);
-    return true;
+    const l = this.advice();
+    for (const text of l) this.m.tellMe({ who: 'Imbondeiro', text }, true, 1);
+    return l.length > 0;
   }
 
   /** The ways that are known, how many there are, and the one he has picked. */

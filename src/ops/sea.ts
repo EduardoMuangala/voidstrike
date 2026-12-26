@@ -106,7 +106,7 @@ export class Sail implements Local {
   /** The engine dies, and the current has the boat. */
   private die() {
     this.state = 'adrift'; this.mend = 0; this.bad = true; this.s.snd.engine('stop'); this.s.snd.zap(this.pos.clone());
-    this.long = this.left = this.hard ? 96 : 78; this.from.copy(this.pos); this.flood = 0.12; this.begin(); this.m.flag('avariou'); this.s.hud.say('Controlo', 'Parou-te o motor? Tens as ferramentas a bordo. A corrente vai para os destroços. Despacha-te.');
+    this.long = this.left = this.hard ? 96 : 78; this.from.copy(this.pos); this.flood = 0.12; this.begin(); this.m.flag('avariou'); this.s.hud.say('Imbondeiro', 'Parou-te o motor? Tens as ferramentas a bordo. A corrente vai para os destroços. Despacha-te.');
   }
   private begin() { this.todo = [...FAULTS[this.faults[this.mend]].steps]; this.work = null; this.draw(); }
   private draw() {

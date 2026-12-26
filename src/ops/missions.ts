@@ -312,9 +312,9 @@ const luanda: MissionDef = {
     { title: 'Hora das contas', about: 'No escritório, a contar kumbu, fica de costas para a porta.', steps: [{ text: 'Saca o cartão do quadro da cozinha', done: (m) => m.has.has('cartao'), at: 'cartao' }, { text: 'Entra pela porta da praia quando ele estiver a fazer contas', done: (m) => m.at('contas') }, { text: 'Trata dele por trás, sem barulho', done: (m) => m.killed('strangled') }] },
   ],
   open: [
-    { who: 'Controlo', text: 'O alvo é o de fato branco. O telemóvel é para mim, sem o abrires.', s: 5 },
+    { who: 'Imbondeiro', text: 'O alvo é o de fato branco. O telemóvel é para mim, sem o abrires.', s: 5 },
   ],
-  after: [{ who: 'Controlo', text: 'Acabou-se a festa. Sai com calma, como quem vai apanhar ar.', s: 4 }],
+  after: [{ who: 'Imbondeiro', text: 'Acabou-se a festa. Sai com calma, como quem vai apanhar ar.', s: 4 }],
   won: [
     'A música só parou às quatro da manhã. No dia seguinte o clube abriu na mesma, com outro nome à porta, e ninguém fez perguntas.',
     'O telemóvel nem palavra-passe tinha. As cópias vêm todas do mesmo sítio: um filme que anda a ser rodado há três anos no Maiombe, e que ninguém viu.',
@@ -428,14 +428,14 @@ const benguela: MissionDef = {
     { title: 'Café das cinco', about: 'Bebe sempre na varanda, virado para o navio, e nem olha para o copo.', steps: [{ text: 'Saca as gotas para dormir, no fundo do armazém', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no café da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
   ],
   open: [
-    { who: 'Controlo', text: 'Palanca, estás no porto. Sem colete não passas da cancela.', s: 4.5 },
-    { who: 'Controlo', text: 'A lista é para queimar. Não percas tempo a ler.', s: 4.5 },
+    { who: 'Imbondeiro', text: 'Palanca, estás no porto. Sem colete não passas da cancela.', s: 4.5 },
+    { who: 'Imbondeiro', text: 'A lista é para queimar. Não percas tempo a ler.', s: 4.5 },
   ],
-  after: [{ who: 'Controlo', text: 'Um a menos. Só falta quem manda. Sai daí.', s: 4 }],
+  after: [{ who: 'Imbondeiro', text: 'Um a menos. Só falta quem manda. Sai daí.', s: 4 }],
   won: [
     'O Estrela do Sul não largou. De manhã, alguém abriu as caixas no cais: quarenta taças iguaizinhas, e cada uma jurava que era a única.',
     'A lista diz quem compra tudo: Ivo Sarmento, um VIP que ninguém vê, com casa na Serra da Leba. E diz que o transporte foi pago pela Casa, a mesma que te passa os salos. As iniciais: T. V.',
-    'O VIP vai fazer um leilão privado, e recebe uma visita ao nascer do sol. O Controlo quer o VIP fora do caminho. Tu queres saber quem é a visita.',
+    'O VIP vai fazer um leilão privado, e recebe uma visita ao nascer do sol. O Imbondeiro quer o VIP fora do caminho. Tu queres saber quem é a visita.',
   ],
 };
 
@@ -518,13 +518,13 @@ const huila: MissionDef = {
     car: 'jipe', from: 44, to: 1214, trucks: [330, 610, 870], top: 884, stop: 33.6,
     others: [{ model: 'camiao', s: 120, up: true }, { model: 'candongueiro', s: -20, up: true }, { model: 'camiao', s: 420, up: true }, { model: 'jipe', s: 540, up: true }, { model: 'candongueiro', s: 190 }, { model: 'jipe', s: 760 }], oxen: { at: 668 }, gate: 1043.2,
     lines: [
-      { at: 62, who: 'Controlo', text: 'Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?' },
-      { at: 200, who: 'Controlo', text: 'Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.' },
-      { at: 470, who: 'Controlo', text: 'Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.' },
-      { at: 720, who: 'Controlo', text: 'Hoje vou estar com pouca rede. Faz isto depressa.' },
-      { at: 896, who: 'Controlo', text: 'À tua direita há uma pedreira velha. É o último sítio onde cabe um jipe sem se ver.' },
-      { at: 1110, who: 'Controlo', text: 'Já ouvi o teu jipe. Deixa-o na estrada, antes do portão.' },
-      { at: 1150, who: 'Controlo', text: 'Não me chames mais. Falamos quando estiver feito.' },
+      { at: 62, who: 'Imbondeiro', text: 'Último contrato, Palanca. Fato de linho, bigode branco. Mais ninguém interessa, ouviste?' },
+      { at: 200, who: 'Imbondeiro', text: 'Fecharam a estrada por causa do leilão. Há uma barreira na última perna, com seguranças.' },
+      { at: 470, who: 'Imbondeiro', text: 'Com os faróis acesos veem-te da serra toda. Apagados, não vês tu. Escolhe.' },
+      { at: 720, who: 'Imbondeiro', text: 'Hoje vou estar com pouca rede. Faz isto depressa.' },
+      { at: 896, who: 'Imbondeiro', text: 'À tua direita há uma pedreira velha. É o último sítio onde cabe um jipe sem se ver.' },
+      { at: 1110, who: 'Imbondeiro', text: 'Já ouvi o teu jipe. Deixa-o na estrada, antes do portão.' },
+      { at: 1150, who: 'Imbondeiro', text: 'Não me chames mais. Falamos quando estiver feito.' },
     ],
   },
   secrets: (r) => {
@@ -579,10 +579,10 @@ const huila: MissionDef = {
     { title: 'Trezentos metros', about: 'No miradouro falta um bocado de grade. O Teles fica cá atrás, a fumar.', steps: [{ text: 'Põe-te no miradouro antes dele, e aguenta', done: (m) => m.at('miradouro') }, { text: 'Dá-lhe um empurrão dali abaixo', done: (m) => m.killed('fell') }] },
     { title: 'Água fria', about: 'Agarra-se ao corrimão da piscina todas as manhãs, com os pés na água.', steps: [{ text: 'Veste a roupa do estendal', done: (m) => m.suit !== 'campo', at: 'farda' }, { text: 'Liga o fio da bomba ao corrimão', done: (m) => m.done.has('bomba') || m.done.has('armadilha'), at: 'bomba' }, { text: 'Aguenta até ele ir à piscina', done: (m) => m.done.has('armadilha') }] },
     { title: 'Café feito à mão', about: 'Ninguém entra na cozinha quando ele faz o café. Mas a chávena fica lá sozinha.', steps: [{ text: 'Saca o remédio das roseiras, na garagem', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o na chávena da cozinha', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele beber', done: (m) => m.drunk }] },
-    { title: 'A voz de Controlo', about: 'Apanha a conversa do escritório antes de decidires.', steps: [{ text: 'Encosta-te ao escritório quando ele for ter com a visita', done: (m) => m.has.has('gravacao') }, { text: 'Decide: o VIP, Controlo, os dois ou nenhum', done: () => false }] },
+    { title: 'A voz do Imbondeiro', about: 'Apanha a conversa do escritório antes de decidires.', steps: [{ text: 'Encosta-te ao escritório quando ele for ter com a visita', done: (m) => m.has.has('gravacao') }, { text: 'Decide: o VIP, Imbondeiro, os dois ou nenhum', done: () => false }] },
   ],
   open: [
-    { who: 'Controlo', text: 'Tens um jipe à beira da estrada. Sobe como quiseres, mas chega lá sem barulho.' },
+    { who: 'Imbondeiro', text: 'Tens um jipe à beira da estrada. Sobe como quiseres, mas chega lá sem barulho.' },
   ],
   talk: {
     tag: 'escritorio', near: 9, proof: 'gravacao',
@@ -590,10 +590,10 @@ const huila: MissionDef = {
       { who: 'Sarmento', text: 'O teu homem calou-me o Dário, o Moreira e o Pimenta. Numa semana.', s: 4.5 },
       { who: 'A visita', text: 'Calou-os por nós dois, senhor Sarmento.', s: 2.8 },
       { who: 'Sarmento', text: 'E o Palanca? Também sabe demais.', s: 3.5 },
-      { who: 'A visita', text: 'O Palanca faz o que Controlo lhe diz. E Controlo sou eu.', s: 4.5 },
+      { who: 'A visita', text: 'O Palanca faz o que o Imbondeiro lhe diz. E o Imbondeiro sou eu.', s: 4.5 },
     ],
   },
-  after: [{ who: 'Controlo', text: 'Excelente trabalho. Vai para casa, Palanca.', s: 4 }],
+  after: [{ who: 'Imbondeiro', text: 'Excelente trabalho. Vai para casa, Palanca.', s: 4 }],
   won: [],
 };
 
@@ -695,10 +695,10 @@ const maiombe: MissionDef = {
     { title: 'Assunto dele', about: 'Ao pontão vai sozinho, e nem o Rocha se chega.', steps: [{ text: 'Espera por ele no pontão', done: (m) => m.at('pontao') }, { text: 'Dá-lhe um empurrão para o rio', done: (m) => m.killed('drowned') }] },
   ],
   open: [
-    { who: 'Controlo', text: 'Palanca, estás no mato. O estúdio fica depois do rio, para norte.', s: 5 },
-    { who: 'Controlo', text: 'O caderno é para mim. Não percas tempo a ler.', s: 4 },
+    { who: 'Imbondeiro', text: 'Palanca, estás no mato. O estúdio fica depois do rio, para norte.', s: 5 },
+    { who: 'Imbondeiro', text: 'O caderno é para mim. Não percas tempo a ler.', s: 4 },
   ],
-  after: [{ who: 'Controlo', text: 'Menos um. Sai daí antes que contem os homens.', s: 4 }],
+  after: [{ who: 'Imbondeiro', text: 'Menos um. Sai daí antes que contem os homens.', s: 4 }],
   won: [
     'Nessa tarde ninguém gritou «ação». A equipa arrumou as ferramentas, e o filme acabou de vez.',
     'No caderno, as cópias fazem todas a mesma viagem: Duarte Pimenta, transportes, Porto. E ao lado de cada uma, a mesma assinatura: «Palanca».',
@@ -712,15 +712,15 @@ export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, told(
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {
-  ordem: { title: 'Contrato cumprido', text: ['O VIP não desceu para o leilão, e a taça ficou sem dono. Durou uma semana.', 'O Tomás Varela ficou com ela, e com as cópias todas. E continuou a assinar «Controlo».', 'Na segunda-feira, outro madié recebeu um salo. Na fotografia estás tu.'] },
+  ordem: { title: 'Contrato cumprido', text: ['O VIP não desceu para o leilão, e a taça ficou sem dono. Durou uma semana.', 'O Tomás Varela ficou com ela, e com as cópias todas. E continuou a assinar «Imbondeiro».', 'Na segunda-feira, outro madié recebeu um salo. Na fotografia estás tu.'] },
   corte: { title: 'Conta fechada', text: ['O rádio calou-se a meio da serra. Nunca mais ninguém te chamou «Palanca».', 'A Casa deu o Tomás Varela como desaparecido. No leilão, os convidados secaram duas horas à espera de um dono que não desceu.', 'Ficaste com as contas, o caderno, a lista de carga e a gravação. E com uma taça de ouro embrulhada num cobertor, no banco de trás do jipe. Uma semana depois, na tua aldeia, alguém começou a medir um terreno a passos.'] },
-  verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Controlo a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
+  verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Imbondeiro a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
 };
 
-export interface Difficulty { /** Seconds without progress after which Controlo helps; 0 for never. */ hint: number; id: string; name: string; /** Arrows on the ground. */ trail: boolean; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
+export interface Difficulty { /** Seconds without progress after which Imbondeiro helps; 0 for never. */ hint: number; id: string; name: string; /** Arrows on the ground. */ trail: boolean; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
   /** How sharp the other side is: seconds between roll calls, until the target misses his man, and until he knows a face (0: never). */
   wits: { roll: number; alone: number; face: number };
-  /** Does Controlo speak up when something is about to go wrong? */
+  /** Does Imbondeiro speak up when something is about to go wrong? */
   guide: boolean }
 export const LEVELS: Difficulty[] = [
   { id: 'medio', name: 'Normal', trail: true, n: 1, hint: 45,  acuity: 0.85, damage: 0.8, regen: 15, escape: 75, calm: 32, more: false, marks: false, scan: true, ways: true, steps: false, faces: 2.2, ammo: 1, skill: { react: 0.5, spread: 1.05, hide: 1.1, tactics: 1, turns: 4, frags: 0.5, run: 3.3, soft: 1 }, wits: { roll: 120, alone: 14, face: 55 }, guide: true },
@@ -772,6 +772,6 @@ export const CONTROL_LINES = {
 /** What someone without a name is called in the subtitles, by clothes. */
 export const TRADE: Record<string, string> = { bar: 'Dona do bar', loja: 'Dono da loja', oficina: 'Mecânico', maquinista: 'Maquinista', empregado: 'Empregado', cozinha: 'Cozinheira', cliente: 'Cliente', gerente: 'Chefe de sala', capataz: 'Recrutador', festa: 'DJ', mercado: 'Vendedora', mel: 'Vendedora de mel', candongueiro: 'Motorista', trabalhador: 'Equipa do filme', estivador: 'Estivador', marinheiro: 'Marinheiro', escrita: 'Conferente', escritorio: 'Escriturário', camionista: 'Camionista', pescador: 'Pescador', pessoal: 'Pessoal da casa', pastor: 'Pastor', seguranca: 'Segurança', portuario: 'Segurança' };
 /** Whose voice a name has. */
-export const VOICES: Record<string, string> = { Controlo: 'controlo', 'A visita': 'controlo' };
+export const VOICES: Record<string, string> = { Imbondeiro: 'controlo', 'A visita': 'controlo' };
 /** The short name used in subtitles. */
 export const short = (name: string) => name.split(' ').at(-1)!;

@@ -236,15 +236,25 @@ def calcada(d):
     for a in (-1, 0, 1):
         for b in (-1, 0, 1): cx, cy = i + a, j + b; px, py = cx + .5 + jx[cy + 1, cx + 1], cy + .5 + jy[cy + 1, cx + 1]; e = np.maximum(np.abs(X - px), np.abs(Y - py)) + .10 * np.hypot(X - px, Y - py); m = e < d1; d2 = np.where(m, d1, np.minimum(d2, e)); ids = np.where(m, (cy % n) * n + cx % n, ids); d1 = np.where(m, e, d1)
     g = d2 - d1; jo = 1 - sm(.05, .17, g); k = r.random(n * n)[ids]; cx, cy = (ids % n + .5) / n, (ids // n + .5) / n; w = (cy * 2 + .13 * np.sin(cx * 2 * np.pi)) % 1; dark = (w > .5) ^ (r.random(n * n)[ids] > .985)
-    c = np.where(dark[..., None], np.array([.050, .052, .055]), np.array([.50, .475, .42])) * (.80 + .36 * k + .06 * spec(.6, 302, 40))[..., None]; c = mix(c, [.13, .115, .095], jo * .9); c = mix(c, [.24, .20, .15], sm(.3, 1.4, spec(1.5, 303)) * .35)
+    c = np.where(dark[..., None], np.array([.170, .163, .152]), np.array([.425, .398, .345])) * (.80 + .36 * k + .06 * spec(.6, 302, 40))[..., None]; c = mix(c, [.13, .115, .095], jo * .9); c = mix(c, [.24, .20, .15], sm(.3, 1.4, spec(1.5, 303)) * .35)
     return c, 1.3 * (1 - jo) + .30 * k + .10 * spec(.6, 304, 40), np.clip(.50 + .30 * jo + .10 * k, .1, 1), 1.7
+
+def lajeta(d):
+    """A square that is walked on every day: slabs of 60 x 40 cm, worn round at the edges, red dust in the joints and wherever nobody treads."""
+    nx, ny = 4, 6; r = (yy * ny).astype(int); wob = .0016 * spec(1.1, 501, 6); u = ((xx + wob) * nx + .5 * (r % 2)) % 1; v = ((yy + wob) * ny) % 1; g = np.minimum(np.minimum(u, 1 - u) / nx, np.minimum(v, 1 - v) / ny) + .0010 * spec(.8, 502, 24)
+    ids = (((xx + wob) * nx + .5 * (r % 2)).astype(int) % nx) + ((yy + wob) * ny).astype(int) % ny * nx; rnd = np.random.default_rng(503).random((nx * ny, 3))[ids]; j = 1 - sm(.0022, .0058, g); edge = 1 - sm(.004, .020, g)
+    fine, mid, big = spec(.45, 504, 70), spec(1.1, 505, 8), spec(1.7, 506); pit = spots(420, .0010, .0032, 507); gum = spots(26, .004, .008, 508)
+    c = mix(flat([.345, .318, .278]), [.300, .262, .215], rnd[..., 0]) * (.93 + .13 * rnd[..., 1] + .055 * mid + .045 * fine)[..., None]
+    dust = np.clip(.62 * sm(-.35, 1.2, big + .35 * mid) + .45 * edge, 0, 1); c = mix(c, [.335, .245, .170], dust * .55); c = mix(c, [.215, .150, .100], j * .72); c = mix(c, [.17, .155, .135], pit * .45); c = mix(c, [.15, .14, .13], gum * .35)
+    cr = np.abs(spec(1.5, 509, 4)); cr = (1 - sm(0, .010, cr)) * (rnd[..., 2] > .80) * (1 - j); c = mix(c, [.16, .125, .095], cr * .7)
+    return c, .14 * fine + .22 * mid - 1.15 * j - .35 * edge - .5 * pit - .8 * cr + .30 * rnd[..., 1], np.clip(.84 + .08 * dust + .04 * fine, .1, 1), 1.7
 
 def brick(d):
     """Bare cement blocks and red brick walls of houses that are never finished: brick, 24 x 8 cm."""
     ny, nx = 16, 6; r = (yy * ny).astype(int); u = (xx * nx + .5 * (r % 2)) % 1; v = (yy * ny) % 1; g = np.minimum(np.minimum(u, 1 - u) / nx, np.minimum(v, 1 - v) / ny) + .0012 * spec(.8, 291, 30); j = 1 - sm(.0030, .0070, g); ids = (((xx * nx + .5 * (r % 2)).astype(int) % nx) + r * nx) % 96; k = np.random.default_rng(17).random((96, 2))[ids]; f = spec(.5, 292, 50)
     c = mix(flat([.36, .135, .070]), [.27, .085, .045], k[..., 0]) * (1 + .10 * f + .12 * spec(1.5, 293))[..., None]; c = mix(c, [.33, .30, .27], j * .85); c = mix(c, [.13, .10, .08], sm(.4, 1.4, spec(1.4, 294, 1, .3, 1)) * .45); return c, .20 * f - 1.2 * j + .35 * k[..., 1], .88 + .04 * f, 2.0
 
-ALL = dict(balastro=balastro, telha=telha, capim=capim, calcada=calcada, litter=litter, mud=mud, moss=moss, bark=bark, planks=planks, zinc=zinc, thatch=thatch, sand=sand, azulejo=azulejo, brick=brick, ribs=ribs, asphalt=asphalt, block=block, stucco=stucco, parquet=parquet, marble=marble, stone=stone, grass=grass, leaves=leaves, plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
+ALL = dict(balastro=balastro, telha=telha, capim=capim, calcada=calcada, lajeta=lajeta, litter=litter, mud=mud, moss=moss, bark=bark, planks=planks, zinc=zinc, thatch=thatch, sand=sand, azulejo=azulejo, brick=brick, ribs=ribs, asphalt=asphalt, block=block, stucco=stucco, parquet=parquet, marble=marble, stone=stone, grass=grass, leaves=leaves, plaster=plaster, floor=floor, concrete=concrete, wood=wood, ceiling=ceiling, metal=metal, card=card, fabric=fabric)
 
 def run(a):
     k, d = a; c, h, r, s = ALL[k](d)

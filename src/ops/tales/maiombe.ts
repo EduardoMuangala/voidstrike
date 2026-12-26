@@ -99,7 +99,7 @@ export const MAIOMBE: Tale = {
   },
   acts: [
     { title: 'A aldeia', about: 'O estúdio fica do outro lado do rio, e a ponte só abre a quem é da equipa. Na aldeia há quem precise de ajuda, e quem tenha um crachá a mais. Escolhe como é que passas.',
-      open: [{ who: 'Controlo', text: 'O Moreira não está no estúdio. Vai e vem pelo rio, quando lhe convém.', s: 5 }, { who: 'Controlo', text: 'Antes do rio há uma aldeia. Sem crachá da equipa, a ponte está fechada para ti.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'O Moreira não está no estúdio. Vai e vem pelo rio, quando lhe convém.', s: 5 }, { who: 'Imbondeiro', text: 'Antes do rio há uma aldeia. Sem crachá da equipa, a ponte está fechada para ti.', s: 5 }],
       skip: over,
       plans: { must: true, ask: 'O estúdio está do outro lado do rio. Como é que passas?', list: [
         { id: 'joana', name: 'Com o crachá do marido da Joana', about: 'Ela não o vende por dinheiro nenhum. Mas tem o filho a arder em febre, e a Mãe Zefa precisa de quem vá ao mato por ela. Entras pela ponte, já de roupa da equipa.', cost: 'Cinco raízes, nem um kwanza', known: (m) => m.done.has('sabe:joana') },
@@ -125,7 +125,7 @@ export const MAIOMBE: Tale = {
         { id: 'tronco', text: 'Atravessa por cima da árvore caída', at: [5.9, -20], when: (m) => plan(m, 'tronco'), done: over, hints: ['Um rio tem sempre um sítio onde se atravessa a pé. E árvores que caem.'] },
       ] },
     { title: 'Silêncio, vamos filmar', about: 'Trabalha, come com a equipa, e descobre o que é que traz o Moreira ao estúdio.',
-      open: [{ who: 'Controlo', text: 'Estás do lado de lá. Não olhes para as armas dos seguranças. Trabalha, como os outros.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Estás do lado de lá. Não olhes para as armas dos seguranças. Trabalha, como os outros.', s: 5 }],
       tasks: [
         { id: 'roupa', text: 'Tira roupa de trabalho do estendal, antes que te topem', at: 'roupa', when: (m) => !worker(m) || m.done.has('roupa'), done: worker },
         { id: 'nome', text: 'Dá o nome ao Mestre Rui, que manda na equipa', at: 'capataz', done: (m) => m.done.has('trabalho:latas'), hints: ['Quem anda com um papel na mão, no meio de quem anda com um martelo, é quem manda.'] },
@@ -133,7 +133,7 @@ export const MAIOMBE: Tale = {
         { id: 'sabe', text: 'Descobre o que é que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Moreira não vem pelas pessoas. Vem pelo que se pode filmar uma vez só.', 'Há um homem sozinho, na clareira, ao pé de uma árvore que levou três meses a construir.'] },
       ] },
     { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
-      open: [{ who: 'Controlo', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Controlo', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Controlo', text: 'O que queremos está no cofre do Moreira. Descobre como é que ele guarda o código.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Imbondeiro', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Imbondeiro', text: 'O que queremos está no cofre do Moreira. Descobre como é que ele guarda o código.', s: 5 }],
       plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
         { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
         { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
@@ -171,7 +171,7 @@ export const MAIOMBE: Tale = {
       ] },
     { title: 'Ação', about: 'O Moreira vem de lancha com o Rocha. Varanda, aves, árvore, troncos, pontão: ele dá sempre a mesma volta. Quando estiver feito, baza com o caderno.',
       set: (m, again) => m.comes(['moreira', 'rocha'], again),
-      open: [{ who: 'Controlo', text: 'Já ouço o motor no rio. Chapéu de palha, e o Rocha atrás dele.', s: 4.5 }, { who: 'Controlo', text: 'Deixa-o fazer a volta do costume. Só tens de estar num dos sítios antes dele.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Já ouço o motor no rio. Chapéu de palha, e o Rocha atrás dele.', s: 4.5 }, { who: 'Imbondeiro', text: 'Deixa-o fazer a volta do costume. Só tens de estar num dos sítios antes dele.', s: 4.5 }],
       tasks: [
         { id: 'chega', text: 'Espera que o Moreira desembarque', done: (m) => m.done.has('chegou') },
         { id: 'sinal', text: 'Dá o sinal ao Bernardo, quando o Moreira estiver à frente da árvore', extra: true, at: 'lenhador', when: (m) => plan(m, 'arvore') && (friends(m) || m.done.has('bernardo:pago')), done: (m) => m.done.has('cunha') },

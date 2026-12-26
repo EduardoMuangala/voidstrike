@@ -48,6 +48,33 @@ const OWN: Record<string, [Said, Said]> = {
 /** Everything that is said on the telephone before this mission. */
 export const call = (id: string): Told[] => { const o = OWN[id]; return o ? [{ say: FIRST }, { say: o[0], sheet: 'hoje' }, { say: o[1], sheet: 'precisas' }, { say: LAST[0], sheet: 'regras' }, { say: LAST[1] }, { say: LAST[2] }] : []; };
 
+/** What he says when he calls again in the middle of a mission, or is called: how it begins, that one is close, that there is no more to say, and how it ends. */
+export type Again = 'parado' | 'perto' | 'liga' | 'nada' | 'fim';
+export const AGAIN: Record<Again, Said[]> = {
+  parado: [
+    ['Palanca, sou eu, o Imbondeiro. Estás parado há muito tempo. O que é que se passa?', 'Palanca, sou eu, o Imbondeiro. Estás parado há muito tempo. O que é que se passa?', 'Palanca, sou eu, o Imbondeiro. Você está parado há muito tempo. O que está acontecendo?', 'Palanca, it is me, Imbondeiro. You have been standing still for a long time. What is going on?'],
+    ['Palanca, não te vejo a avançar. Passa-se alguma coisa? Ouve bem o que te vou dizer.', 'Palanca, não te vejo a avançar. Passa-se alguma coisa? Ouve bem o que te vou dizer.', 'Palanca, não estou vendo você avançar. Aconteceu alguma coisa? Escuta bem o que vou te dizer.', 'Palanca, you are not getting anywhere. Is something wrong? Listen closely to what I am about to tell you.'],
+    ['Ainda estás aí? Quem fica muito tempo no mesmo sítio dá nas vistas. Faz assim.', 'Ainda estás aí? Quem fica muito tempo no mesmo sítio dá nas vistas. Faz assim.', 'Você ainda está aí? Quem fica muito tempo no mesmo lugar chama atenção. Faz assim.', 'Are you still there? Whoever stays in one place too long gets noticed. Do this.'],
+    ['Perdeste o fio à história, Palanca? Acontece aos melhores. Eu digo-te por onde é.', 'Perdeste o fio à história, Palanca? Acontece aos melhores. Eu digo-te por onde é.', 'Perdeu o fio da história, Palanca? Acontece com os melhores. Eu te digo por onde é.', 'Lost the thread, Palanca? It happens to the best. I will tell you the way.'],
+  ],
+  perto: [
+    ['Estás mesmo ao pé, Palanca. Olha bem à tua volta.', 'Estás mesmo ao pé, Palanca. Olha bem à tua volta.', 'Você está bem perto, Palanca. Olha bem ao seu redor.', 'You are right next to it, Palanca. Take a good look around.'],
+    ['Estás quente. É aí, a poucos passos de ti.', 'Estás quente. É aí, a poucos passos de ti.', 'Está quente. É aí, a poucos passos de você.', 'You are warm. It is right there, a few steps from you.'],
+  ],
+  liga: [
+    ['Diz, Palanca. Mas fala baixo.', 'Diz, Palanca. Mas fala baixo.', 'Fala, Palanca. Mas fala baixo.', 'Go ahead, Palanca. But keep your voice down.'],
+    ['Imbondeiro. Estou a ouvir-te.', 'Imbondeiro. Estou a ouvir-te.', 'Imbondeiro. Estou te ouvindo.', 'Imbondeiro. I am listening.'],
+    ['Outra vez? Está bem. Toma atenção.', 'Outra vez? Está bem. Toma atenção.', 'De novo? Tudo bem. Presta atenção.', 'Again? All right. Pay attention.'],
+  ],
+  nada: [
+    ['Sobre isso já te disse tudo o que sei. Abre o caderno e lê com calma: a resposta já te passou pelas mãos.', 'Sobre isso já te disse tudo o que sei. Abre o caderno e lê com calma: a resposta já te passou pelas mãos.', 'Sobre isso já te disse tudo o que sei. Abre o caderno e lê com calma: a resposta já passou pelas suas mãos.', 'I have told you all I know about that. Open your notebook and read it slowly: the answer has already been in your hands.'],
+  ],
+  fim: [
+    ['Vai lá. Com cabeça.', 'Vai lá. Com cabeça.', 'Vai lá. Com cabeça.', 'Go on. Use your head.'],
+    ['Qualquer coisa, liga-me.', 'Qualquer coisa, liga-me.', 'Qualquer coisa, me liga.', 'Anything else, call me.'],
+  ],
+};
+
 /** The street. `passa`: the one at the taxi window, on the move; `para`: at the stop; `lota`: whoever fills the taxis, to somebody close by; `deixa`: when that one goes on. */
 export type Shout = 'passa' | 'para' | 'fecha' | 'lota' | 'deixa';
 export const SHOUTS: Record<Shout, Said[]> = {

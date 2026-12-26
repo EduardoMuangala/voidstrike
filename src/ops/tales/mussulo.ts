@@ -96,7 +96,7 @@ export const MUSSULO: MissionDef = {
   jobs: [{ id: 'gelo', kind: 'haul', from: [24, -207.8], to: [3.4, -203.2], n: 4, pay: 4000, what: 'caixas de gelo', arms: 1 }],
   acts: [
     { title: 'O embarcadouro', about: 'Só se chega ao Mussulo de barco. Arranja quem te empreste um, gasolina para a viagem, e uma maneira de entrares numa festa onde toda a gente veste de branco.',
-      open: [{ who: 'Controlo', text: 'Embarcadouro da Ilha. Aquelas luzes do outro lado são a tua festa.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Embarcadouro da Ilha. Aquelas luzes do outro lado são a tua festa.', s: 4.5 }],
       plans: { must: true, ask: 'À festa só entra quem parece ser de lá. Como é que vais?', list: [
         { id: 'convite', way: 0, name: 'Convidado', about: 'Todo de branco, com uma pulseira no pulso. Andas por onde quiseres, menos nas traseiras. A Lisete vende as últimas pulseiras.', cost: '5 000 Kz', known: () => true },
         { id: 'gelo', way: 1, name: 'Ajudante do gelo', about: 'Faltam braços lá do outro lado. De avental preto passas para trás da cerca, e ninguém convida um ajudante para dançar.', cost: 'Quatro caixas de gelo', known: () => true },
@@ -111,7 +111,7 @@ export const MUSSULO: MissionDef = {
         { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Primeiro as caixas, depois o avental.'] },
       ] },
     { title: 'A travessia', about: 'Cinco boias até ao Mussulo. Segue-as pela ordem, e não confies no motor.',
-      open: [{ who: 'Controlo', text: 'Cinco boias. Pela ordem. Fora do canal há areia, e um cargueiro que já lá ficou.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Cinco boias. Pela ordem. Fora do canal há areia, e um cargueiro que já lá ficou.', s: 5 }],
       set: (m, again) => { m.flag('barco:pronto'); if (again) { const p = m.s.player; p.pos.set(0.4, m.s.level.ground(0.4, -194), -194); p.yaw = 0; } },
       tasks: [
         { id: 'embarca', text: 'Entra no barco', at: [0.8, -190], done: (m) => m.done.has('embarcou') },
@@ -119,7 +119,7 @@ export const MUSSULO: MissionDef = {
         { id: 'arranja', text: 'Arranja o motor antes de bateres nos destroços', when: (m) => m.done.has('avariou'), done: (m) => m.done.has('arranjou'), extra: true, hints: ['Grita é rede. Tosse é água. Fumo é a mangueira. E desliga-o sempre primeiro.'] },
       ] },
     { title: 'Toda a gente de branco', about: 'O Capitão está nesta festa. Descobre quem é, e onde está o Mestre Firmino.',
-      open: [{ who: 'Controlo', text: 'Estás no Mussulo. Um deles é o dono disto tudo. Ouve quem o serve.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Estás no Mussulo. Um deles é o dono disto tudo. Ouve quem o serve.', s: 4.5 }],
       set: (m, again) => { if (again) { const p = m.s.player; p.pos.set(-20, m.s.level.ground(-20, -40), -40); p.yaw = 0; m.local?.load?.({ chegou: 1 }); } },
       tasks: [
         { id: 'barman', text: 'Descobre o que o Capitão bebe', at: 'barman', done: (m) => m.done.has('sabe:bebida') },
@@ -129,7 +129,7 @@ export const MUSSULO: MissionDef = {
         { id: 'quem', text: 'Vê bem os quatro senhores da festa, e diz à Dona Zita qual deles é', at: 'zita', lock: 'quem', when: (m) => m.done.has('sabe:martelo'), done: (m) => m.done.has('sabe:alvo'), hints: ['O Arménio, o Belmiro, o Cândido e o Delfim. Chega-te a cada um e olha para a mão, para os pés e para o copo.', 'Só um deles bate certo nas três coisas.'] },
       ] },
     { title: 'O martelo', about: 'O Capitão foi limpar o molho da camisa, sozinho, para o lado das palmeiras. Tem a chave ao pescoço. Depois, o Mestre.',
-      open: [{ who: 'Controlo', text: 'Vai sozinho, e vai furioso. Não vais ter outra ocasião destas.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Vai sozinho, e vai furioso. Não vais ter outra ocasião destas.', s: 4 }],
       set: (m) => { m.flag('sabe:alvo'); const g = man(m, 'h' + lot(m)); if (g?.alive) g.reroute([f(-60, 15, { face: E, act: 'work', wait: 9999, tag: 'sozinho' })]); m.story.point(['Barracão dos barcos']); },
       tick: (m) => { const g = man(m, 'h' + lot(m)); if (g && !g.alive && !m.done.has('apanhado')) { m.flag('apanhado'); m.give('chave', 'Tens a chave do barracão.'); for (const d of m.s.things.doors) if (d.data.lock === 'barracao') d.locked = false; } follow(m, trek(m)); },
       tasks: [

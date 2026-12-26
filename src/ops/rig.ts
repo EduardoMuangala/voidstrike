@@ -149,9 +149,9 @@ export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat
 
 /** What people have in their hands, in the space of the thing itself: a glass stands on its bottom, a phone has its screen towards -X and its top at +Y, a board lies with its top away from the reader. */
 export type Thing = 'drink' | 'phone' | 'read';
-const TAKE: Record<Thing, { hold: Hold } & Partial<Record<Side, Clasp>>> = {
+export const TAKE: Record<Thing, { hold: Hold } & Partial<Record<Side, Clasp>>> = {
   drink: { hold: HOLDS.glass, R: { p: V(0, 0.058, 0), f: V(0.8, 0, 0.6), t: V(0, 1, 0), c: [0.077, 0, -0.050] } },
-  phone: { hold: HOLDS.phone, L: { p: V(0, -0.012, 0), f: V(0, 0.5, 0.866), t: V(0, 0.866, -0.5), c: [0.070, 0, -0.025] } },
+  phone: { hold: HOLDS.phone, L: { p: V(0, -0.030, 0), f: V(0, 0.80, 0.60), t: V(0, 0.60, -0.80), c: [0.074, 0, -0.018] } },
   read: { hold: HOLDS.edge, L: { p: V(0.105, 0, -0.03), f: V(-1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] }, R: { p: V(-0.105, 0, -0.03), f: V(1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] } },
 };
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
@@ -200,13 +200,13 @@ export class Body {
     const drop = 0.035 + 0.02 * s.aim + s.crouch * 0.30 + run * 0.04 + dip * 0.045 * big;
     const hips = r.at.hips.set(
       Math.sin(ph) * 0.022 * mv + Math.sin(this.t * 0.5) * 0.008 * (1 - mv) + sway * 0.065 * big,
-      (0.97 - drop) * (1 - sit) + 0.53 * sit - Math.cos(ph * 2) * (0.016 + 0.02 * run) * mv + br * 0.002,
+      (0.97 - drop) * (1 - sit) + 0.53 * sit - Math.cos(ph * 2) * (0.014 + 0.012 * run) * mv + br * 0.002,
       -0.02 * s.aim - s.crouch * 0.08 - sit * 0.10);
     const turn = 0.34 * s.aim; // bladed stance, left foot forward
-    const hq = r.rot.hips.setFromEuler(E(0.04 + run * 0.10 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv + Math.sin(bt * 0.5) * 0.22 * dn, -Math.sin(ph) * 0.035 * mv + sway * 0.13 * big, 'YXZ'));
+    const hq = r.rot.hips.setFromEuler(E(0.04 + run * 0.055 + dir.y * mv * 0.03 + s.crouch * 0.15, -turn * 0.6 + Math.sin(ph) * 0.10 * mv + Math.sin(bt * 0.5) * 0.22 * dn, -Math.sin(ph) * 0.035 * mv + sway * 0.13 * big, 'YXZ'));
     if (sit > 0.01) hq.multiply(R().setFromAxisAngle(X, -0.16 * sit));
     const reel = s.daze ?? 0;
-    const lean = Math.sin(this.t * 3.1) * 0.16 * reel + 0.05 * s.aim + s.crouch * 0.22 + run * 0.12 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
+    const lean = Math.sin(this.t * 3.1) * 0.16 * reel + 0.05 * s.aim + s.crouch * 0.22 + run * 0.065 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
     r.place('spine');
     r.rot.spine.setFromEuler(E(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv - sway * 0.06, 'YXZ'));
     r.place('chest');
@@ -238,7 +238,7 @@ export class Body {
     if (h || (s.held > 0.01 && !small)) for (const sd of ['L', 'R'] as const) {
       const sg = sd === 'L' ? 1 : -1, H = r.at.head, hr = r.rot.head, C = r.at.chest, cr = r.rot.chest, tr = Math.sin(this.t * 23 + sg) * 0.012;
       // arms hang and swing against the legs
-      const at = T(sg * (0.235 + 0.02 * run), -0.47 + 0.20 * run, 0.05 - sg * Math.cos(ph) * (0.17 + 0.16 * run) * mv + 0.12 * run).applyQuaternion(cr).add(C), pole = T(sg * 0.35, -0.2, -1);
+      const at = T(sg * (0.222 + 0.02 * run), -0.47 + 0.17 * run, 0.05 - sg * Math.cos(ph) * (0.15 + 0.09 * run) * mv + 0.11 * run).applyQuaternion(cr).add(C), pole = T(sg * 0.35, -0.2, -1);
       const to = (k: number, x: number, y: number, z: number, q: THREE.Quaternion, o: THREE.Vector3, px: number, py: number, pz: number) => {
         if (k < 0.01) return;
         const e = k * k * (3 - 2 * k);
@@ -259,12 +259,12 @@ export class Body {
         const sip = THREE.MathUtils.smoothstep(Math.sin(this.t * 1.25), 0.25, 0.8);
         to(h.back, sg * 0.05, -0.30, -0.185, cr, C, sg, 0, -0.5);
         if (h.read > 0.01) take('read', h.read, 0, -0.115 + 0.004 * br, 0.315, R().copy(cr).multiply(R().setFromAxisAngle(X, -0.62)), cr, C, sg * 0.7, -1, -0.1);
-        if (h.phone > 0.01) take('phone', h.phone, 0.093, 0.052, 0.026, R().copy(hr).multiply(R().setFromEuler(E(-0.62, 0.10, -0.16, 'YXZ'))), hr, H, 0.9, -0.9, 0.15);
+        if (h.phone > 0.01) take('phone', h.phone, 0.089, 0.040, 0.030, R().copy(hr).multiply(R().setFromEuler(E(-0.62, 0.10, -0.16, 'YXZ'))), hr, H, 0.62, -1.0, 0.42);
         if (h.drink > 0.01) take('drink', h.drink, -0.13 + 0.125 * sip, -0.38 + 0.325 * sip, 0.27 - 0.115 * sip, R().copy(hr).multiply(R().setFromAxisAngle(X, -0.95 * sip)), hr, H, -0.9, -0.8, 0.1);
         to(h.up, sg * 0.21, 0.06 + tr, 0.16, hr, H, sg, -0.6, 0.1);
         to(h.throat, sg * 0.045, -0.095 + tr, 0.10, hr, H, sg * 0.8, -0.8, 0.2);
         to(h.sit, sg * 0.15, -0.40, 0.30, cr, C, sg, -0.4, -0.4);
-        to(h.cross, -sg * 0.10, -0.035 - sg * 0.035, 0.205 + sg * 0.022, cr, C, sg, -0.75, -0.1);
+        to(h.cross, -sg * 0.040, -0.030 - sg * 0.024, 0.200 - sg * 0.020, cr, C, sg, -0.80, -0.15);
         to(h.carry, sg * 0.17, -0.20, 0.34, cr, C, sg, -0.8, -0.2);
         // hands that speak: one leads, the other answers
         const g1 = Math.sin(this.t * 2.1 + this.own * 9), g2 = Math.sin(this.t * 3.4 + this.own * 5 + sg);
@@ -305,7 +305,7 @@ export class Body {
       } else {
         const k = (f - duty) / (1 - duty), e = k * k * (3 - 2 * k);
         along = (-0.5 + e) * stride * 2 * duty;
-        lift = Math.sin(k * Math.PI) * (0.085 + run * 0.16);
+        lift = Math.sin(k * Math.PI) * (0.075 + run * 0.10);
         roll = (1 - k) * (0.65 + run * 0.5) - k * 0.28;
       }
       along *= mv; lift *= mv; roll *= mv;

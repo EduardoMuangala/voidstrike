@@ -5,7 +5,7 @@ import { Body, Rig, rest, type Stance } from './rig';
 
 const UP = new THREE.Vector3(0, 1, 0), near = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt)), turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** What he is doing with his hands, as others see it. */
-export interface Doing { carries: boolean; grabs: boolean; fists: boolean; punch: number; talks: boolean }
+export interface Doing { carries: boolean; grabs: boolean; fists: boolean; punch: number; talks: boolean; /** The telephone: 0 in his pocket, 1 in front of him, 2 at his ear. */ phone: number }
 
 /** The player as others see him, for whoever would rather look over his shoulder: his body in the clothes he has on, and the camera behind it. */
 export class Twin {
@@ -26,10 +26,10 @@ export class Twin {
   private detail: (d: number) => void = () => undefined;
 
   /** Other clothes. */
-  dress(name: string, man: THREE.Object3D, detail: (d: number) => void) {
+  dress(name: string, man: THREE.Object3D, detail: (d: number) => void, phone: THREE.Object3D) {
     this.man?.removeFromParent();
     const rig = new Rig(man);
-    this.man = rig.root; this.body = new Body(rig); this.worn = name; this.detail = detail;
+    this.man = rig.root; this.body = new Body(rig); this.body.close = true; this.body.kit.phone = phone; rig.root.add(phone); this.worn = name; this.detail = detail;
     this.root.add(rig.root);
   }
   strip() { this.man?.removeFromParent(); this.man = this.body = null; this.worn = ''; }
@@ -45,7 +45,7 @@ export class Twin {
     const s = this.st, a = Math.sin(this.yaw), b = Math.cos(this.yaw), h = this.hands;
     s.vz = still ? 0 : p.vel.x * a + p.vel.z * b; s.vx = still ? 0 : p.vel.x * b - p.vel.z * a;
     s.crouch = near(s.crouch, p.low, 14, dt); s.look = near(s.look ?? 0, Math.max(-1.1, Math.min(1.1, turn(p.yaw - this.yaw))), 9, dt); s.nod = -Math.max(-0.5, Math.min(0.5, p.pitch * 0.5)); s.jab = near(s.jab ?? 0, d.punch, 24, dt);
-    h.carry = near(h.carry, d.carries ? 1 : 0, 9, dt); h.throat = near(h.throat, d.grabs ? 1 : 0, 12, dt); h.talk = near(h.talk, d.talks ? 1 : 0, 5, dt);
+    h.carry = near(h.carry, d.carries ? 1 : 0, 9, dt); h.throat = near(h.throat, d.grabs ? 1 : 0, 12, dt); h.talk = near(h.talk, d.talks ? 1 : 0, 5, dt); h.phone = near(h.phone, d.phone > 1 && !d.carries && !d.grabs ? 1 : 0, 6, dt);
     s.hands = d.fists && d.punch > 0.02 ? undefined : h;
     this.root.position.copy(p.pos); this.root.rotation.y = this.yaw;
     this.body!.tick(s, dt); this.body!.pose(s);

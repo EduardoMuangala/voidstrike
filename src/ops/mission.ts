@@ -24,6 +24,8 @@ export interface Stage {
   props: Record<string, THREE.Object3D>;
   tree?: Tree; logs?: Logs; load?: Load; wagon?: Wagon; birds?: Birds;
   noise(p: THREE.Vector3, r: number, loud: boolean): void;
+  /** How many passers-by there are within reach of a place. */
+  folk?(p: THREE.Vector3, r: number): number;
   /** Fire, dust and a bang; whoever is too close gets hurt. */
   blast(p: THREE.Vector3): void;
   /** The sleeves change with the clothes. */
@@ -247,19 +249,19 @@ export class Mission {
       for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? 'Tab: a missão e o que já sabes. T: mostra-me o caminho.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos.', 6);
+    if (!k) s.hud.say('', level.scan ? 'Tab: a missão e o que já sabes. T: mostra o caminho. L: liga ao Imbondeiro.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos. L liga ao Imbondeiro.', 6);
     this.goals(true);
   }
 
   // ---- voices
-  /** Controlo says something over the radio. */
-  tellMe(l: Line, now = false) { this.radio(l, now); }
+  /** Imbondeiro says something over the radio. */
+  tellMe(l: Line, now = false, keep = now ? 0 : 2) { this.radio(l, now, keep); }
   /** How this person is called on the screen. */
   called(g: Guard) { return g.name || (TRADE[g.suit] ?? 'Guarda'); }
   /** Somebody says something that was not meant for the player: it can be read, not heard. */
   overhear(who: string, text: string) { this.s.hud.say(who, text, undefined, true); }
-  private radio(l: Line, now = false) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true })); }
-  private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Controlo', text: CONTROL_LINES[k] }, now); }
+  private radio(l: Line, now = false, keep = 0) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true }), keep); }
+  private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Imbondeiro', text: CONTROL_LINES[k] }, now); }
   /** Words in the subtitles. They are heard as well when they are said to the player. */
   aloud(g: Guard, text: string, now = false, heard = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Segurança', text, undefined, now, !heard ? undefined : () => this.s.snd.line([g.name, g.voice], text, { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
   /** The player opens his mouth. Returns how long the other one has to listen. */
@@ -288,7 +290,7 @@ export class Mission {
       const from = this.from.get(id);
       const i = this.def.items.find((q) => q.id === id), g = this.good(id);
       if (i) out.push({ id, from, title: i.name ?? cap(i.label.replace(/^(Levar|Apanhar|Sacar|Ver) (a |o |os |as )?/, '')), text: (typeof i.look === 'function' ? i.look(s) : i.look) ?? i.got ?? i.say ?? '' });
-      else if (id === 'gravacao') out.push({ id, from, title: 'Gravação da conversa', text: 'O VIP e a visita, do princípio ao fim. O T. V. dos papéis é o Tomás Varela, e a voz dele tu conheces: é a do Controlo.' });
+      else if (id === 'gravacao') out.push({ id, from, title: 'Gravação da conversa', text: 'O VIP e a visita, do princípio ao fim. O T. V. dos papéis é o Tomás Varela, e a voz dele tu conheces: é a do Imbondeiro.' });
       else if (g) out.push({ id, from, title: g.name, text: typeof g.look === 'function' ? g.look(s) : g.look });
     }
     return out;
@@ -363,7 +365,7 @@ export class Mission {
     for (const e of d.extra ?? []) g.push({ text: e.text, done: e.done(this), extra: true });
     if (d.talk) {
       g.push({ text: 'Ouve a conversa', done: this.has.has('gravacao'), extra: true });
-      if (this.has.has('gravacao')) g.push({ text: 'O Controlo é ele. A decisão é tua', done: !this.s.targets[1].alive, extra: true });
+      if (this.has.has('gravacao')) g.push({ text: 'O Imbondeiro é ele. A decisão é tua', done: !this.s.targets[1].alive, extra: true });
     }
     if (this.clear) g.push({ text: 'Baza sem dar bandeira', done: false });
     this.s.hud.goals(g, flash);
@@ -385,6 +387,8 @@ export class Mission {
   /** Is the bag with the guns hidden somewhere? */
   get packed() { return !!this.bag; }
   /** Anything about the player that cannot be talked away. */
+  /** Has somebody begun to wonder about him? */
+  get uneasy() { return this.s.guards.some((g) => g.alive && !g.hidden && (g.mood === 'suspect' || g.mood === 'combat')); }
   get shady() { return this.crime || this.gun || this.burnt.has(this.suit); }
   /** Doing something that cannot be explained. */
   private get crime() { return !!this.grab || !!this.carried || this.crimeT > 0 || this.shotT < 2.5 || (this.hold.t > 0.25 && !this.hold.plain); }
@@ -398,7 +402,7 @@ export class Mission {
     if (this.crime || this.gun || this.burnt.has(this.suit)) return 1;
     if (g.role === 'target') return 0;
     // a man who runs where others stand guard has a reason for it
-    if (this.haste > 0.8 && g.role !== 'civil' && dist < 24) return this.welcome ? Math.min(0.9, 0.35 + this.haste * 0.2) : 1;
+    if (this.haste > 1.1 && g.role !== 'civil' && dist < (this.welcome ? 13 : 20)) return this.welcome ? Math.min(0.9, 0.35 + this.haste * 0.2) : 1;
     if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return 1;
     // staff know who works with them, and nobody else does
     if (g.role === 'civil') return !this.welcome && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
@@ -496,7 +500,7 @@ export class Mission {
     }
     this.leaving = -1;
     if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'fora do caminho'}`); for (const l of this.def.after) this.radio(l); }
-    else this.s.hud.say('', 'O rádio ficou mudo. O Controlo já não responde.', 5);
+    else this.s.hud.say('', 'O rádio ficou mudo. O Imbondeiro já não responde.', 5);
     this.goals(true);
   }
 
@@ -520,7 +524,7 @@ export class Mission {
   /** Lets go of something heavy. */
   loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
   release() { this.s.birds?.release(); this.s.snd.locker(); this.goals(true); }
-  read(who: string, text: string) { this.jot({ title: who, text }, true); this.s.snd.paper(); this.s.hud.say(who, text, Math.min(12, 3 + text.length * 0.05), true); }
+  read(who: string, text: string) { this.jot({ title: who, text }, true); this.s.snd.paper(); this.s.hud.note(text, Math.min(12, 3 + text.length * 0.05), who); }
   /** Is the bag at the player's feet? */
   private get bag() { const { player } = this.s; return !!this.sack && !player.seat && !player.free && flat(this.sack.at, player.pos) < 2; }
   /** Puts the guns into a bag and the bag on the ground, or takes it up again. In a hiding place nobody comes across it. */
@@ -542,9 +546,10 @@ export class Mission {
   jot(c: Clue, quiet = false) {
     if (this.notes.some((n) => n.title === c.title && n.text === c.text)) return;
     this.notes.push(c);
+    this.story?.moved();
     if (quiet) return;
     this.s.snd.pencil();
-    this.s.hud.say('', `Apontado no caderno (N): ${c.title}.`, 3.4);
+    this.s.hud.note(`Apontado no caderno (N): ${c.title}.`, 3.4);
   }
   // ---- what he has worked out about the locks that want thinking
   knows(f: Fact) { return f.known ? f.known(this) : !!f.told?.some((t) => this.notes.some((n) => n.title === t)); }
@@ -646,6 +651,7 @@ export class Mission {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
     }
+    for (const a of this.story.chapter?.hands?.(this) ?? []) if (a) out.push(a);
     for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), plain: l.plain, run: () => this.work(l.id) });
     if (d.power.label) out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
     for (const o of things.doors) if (o.k === o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o));
@@ -720,7 +726,7 @@ export class Mission {
   boom(p: THREE.Vector3) { this.alarm(p); }
   /** Marks what is around, and moves on to the next way of doing it. */
   scan() {
-    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.trail ? 20 : 9; if (this.story.tip()) this.stats.hints++; else this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
+    if (this.def.acts && !(this.story.last && this.level.ways && this.story.chapter.tasks.every((t) => t.extra || t.done(this)))) { if (!this.level.scan) return this.note('Aqui estás por tua conta, mano. Tens o mapa (M) e o caderno (N).'); this.scanT = this.level.trail ? 20 : 9; if (!this.story.tip()) this.note('Não há mais pistas para este mambo. Vê o caderno (N) e o mapa (M).'); this.goals(true); return; }
     if (this.level.ways && this.target.alive) this.way = (this.way + 1) % this.def.ways.length;
     if (!this.level.scan || this.scanWait > 0) return;
     this.scanT = this.level.trail ? 20 : 9;
@@ -776,10 +782,10 @@ export class Mission {
   private hurry(dt: number) {
     const { player: p, guards, level, world } = this.s, fast = p.speed > 3.3 && !p.seat && !this.over && p.hp > 0 && !this.story.job;
     if (!fast) { this.haste = Math.max(0, this.haste - dt * 0.55); return; }
-    const men = guards.filter((g) => g.alive && !g.hidden && (g.role === 'guard' || g.role === 'chief') && Math.abs(g.pos.y - p.pos.y) < 4 && flat(g.pos, p.pos) < 24), strict = !this.welcome;
+    const men = guards.filter((g) => g.alive && !g.hidden && (g.role === 'guard' || g.role === 'chief') && Math.abs(g.pos.y - p.pos.y) < 4 && flat(g.pos, p.pos) < (this.welcome ? 13 : 20)), strict = !this.welcome;
     if (!men.length || (men.length < 2 && !strict)) { this.haste = Math.max(0, this.haste - dt * 0.55); return; }
     const near = men.filter((g) => { const d = flat(g.pos, p.pos); return d < 8 || level.clear(g.head, p.eye); }), was = this.haste;
-    if (near.length) this.haste = Math.min(4, this.haste + dt * (0.55 + 0.18 * near.length) * (strict ? 1.4 : 1));
+    if (near.length) this.haste = Math.min(4, this.haste + dt * (0.19 + 0.05 * near.length) * (strict ? 2 : 1));
     // first a word in the ear, if there is somebody to say it
     if (this.haste > 0.45 && this.time - this.told > 40) { this.told = this.time; this.guide.tell('loud'); }
     // then the nearest one wants to know what the hurry is about, even if he has only heard it
@@ -972,7 +978,7 @@ export class Mission {
         this.talkT = 0.4;
         const who = l.who === 'A visita' ? B : T;
         hud.say(l.who, l.text, l.s, false, () => snd.line([l.who === 'A visita' ? 'controlo' : T.voice], l.text, { p: who.head, gain: 1.25, wall: !level.clear(player.eye, who.head) }));
-        if (this.talked === talk.lines.length) { this.has.add(talk.proof!); this.goals(true); hud.say('', 'Ficou tudo gravado. T. V. é o Tomás Varela, e o Tomás Varela é o Controlo.', 6); }
+        if (this.talked === talk.lines.length) { this.has.add(talk.proof!); this.goals(true); hud.say('', 'Ficou tudo gravado. T. V. é o Tomás Varela, e o Tomás Varela é o Imbondeiro.', 6); }
       }
     }
 

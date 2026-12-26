@@ -468,7 +468,6 @@ export class Menu {
       ${this.thumbs ? '<label class="check"><input name="help" type="checkbox"><span>Ajuda a apontar<small>A mira abranda em cima de quem te ataca, e segue-o um bocado.</small></span></label>' : '<label class="check"><input name="toggle" type="checkbox"><span>Carregar uma vez para apontar<small>Sem isto, apontas enquanto carregas no botão direito.</small></span></label>'}
       <label class="check"><input name="third" type="checkbox"><span>Ver-me por trás, em terceira pessoa (Y muda no jogo)</span></label>
       <label class="check"><input name="dot" type="checkbox"><span>Ponto de mira no ecrã</span></label>
-      <label class="check"><input name="trail" type="checkbox"><span>Setas no chão<small>Mostram o caminho no princípio, e quando pedes ajuda com T. Só no nível Normal.</small></span></label>
       <label class="check"><input name="pin" type="checkbox"><span>Objetivos sempre à vista<small>Em jogo, ${this.thumbs ? 'um toque na lista mostra a missão e o que já sabes.' : 'Tab mostra a missão e o que já sabes.'}</small></span></label>
       <label class="check"><input name="invert" type="checkbox"><span>Inverter o eixo vertical</span></label>
       ${this.thumbs ? '' : '<label class="check"><input name="raw" type="checkbox"><span>Rato direto<small>Ignora a aceleração do sistema. Desliga se usares um painel tátil.</small></span></label>'}</section>
@@ -487,7 +486,7 @@ export class Menu {
     }
     q<HTMLSelectElement>('q').value = s.q;
     q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
-    const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'third', 'dot', 'pin', 'trail', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
+    const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'third', 'dot', 'pin', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' || n === 'btn' || n === 'see' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }
     for (const n of checks) q<HTMLInputElement>(n).checked = s[n];

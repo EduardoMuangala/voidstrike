@@ -27,7 +27,7 @@ export const THREAD: Record<string, { day: string; before: string; after: string
     after: 'O caderno do Moreira diz por onde saem as cópias: o porto do Lobito, no navio Estrela do Sul, com o Duarte Pimenta. Cada carga vai assinada: Palanca.' },
   benguela: { day: 'Dia 13, quinta-feira', before: 'As cópias descem da floresta para o Lobito, e embarcam hoje à tarde. As cargas vão assinadas com o teu nome, por alguém que te conhece.',
     after: 'Na lista de carga, os três sócios estão riscados. Quem os riscou encomendou-te os três. Só faltam dois nomes: Ivo Sarmento, na Serra da Leba, e o teu.' },
-  huila: { day: 'Dia 15, sábado', before: 'O Controlo mandou-te atrás do Dário, do Moreira e do Pimenta. Só agora percebes que andaste a limpar o caminho a alguém. O último nome da lista é o teu.',
+  huila: { day: 'Dia 15, sábado', before: 'O Imbondeiro mandou-te atrás do Dário, do Moreira e do Pimenta. Só agora percebes que andaste a limpar o caminho a alguém. O último nome da lista é o teu.',
     after: 'Já sabes quem abriu a arca. O que fizeste com isso está feito.' },
 };
 /** Where a mission stands in the story, beginning with 1. */

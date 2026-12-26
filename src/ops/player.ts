@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ARSENAL, type GunId, type Weapon } from './arsenal';
 import { MOVING, SHADE, type Level } from './level';
 import { Digits, HOLDS, WAYS, type How, type Side } from './hands';
-import { Rig } from './rig';
+import { Rig, TAKE } from './rig';
 import type { Sound } from './sound';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -28,6 +28,8 @@ export interface Gear { root: THREE.Object3D; mag: THREE.Object3D | null }
 /** How the player likes to aim. */
 export interface Taste { sens: number; aim: number; invert: boolean; fov: number }
 
+/** Turns the screen of a telephone, which looks along -X, towards whoever holds it. */
+const FACING = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)));
 export class Player {
   pos = V(0, 0, 1.1);
   eye = V();
@@ -360,11 +362,13 @@ export class Player {
     else if (this.over) this.vaults(dt);
     else if (seat) { this.vel.set(0, 0, 0); this.noise = this.wading = this.drop = 0; this.settled = false; } else {
     const sp = (alive && !this.busy ? (this.load ? this.load * (run ? this.haste : 1) : run ? 4.5 : k.crouch ? 1.25 : k.ads ? 1.5 : 2.45) : 0) * (1 - Math.min(0.55, this.wading * 0.9));
-    const go = V(-k.r, 0, k.f);
+    const go = V(-k.r, 0, k.f), v0 = Math.hypot(this.vel.x, this.vel.z) + 0.3;
     if (go.lengthSq() > 1) go.normalize();
     go.multiplyScalar(sp).applyAxisAngle(V(0, 1), this.yaw);
-    this.vel.x = damp(this.vel.x, go.x, 10, dt);
-    this.vel.z = damp(this.vel.z, go.z, 10, dt);
+    // it takes a few steps to get up to speed, and one to stop
+    const pick = run && go.length() > v0 ? 4.5 : 10;
+    this.vel.x = damp(this.vel.x, go.x, pick, dt);
+    this.vel.z = damp(this.vel.z, go.z, pick, dt);
     const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
     // who crawls fits through where the wall has given way
@@ -391,7 +395,7 @@ export class Player {
     if (this.wading > 0.85 && !this.away && !this.bare) this.hide(true);
     v = Math.hypot(this.vel.x, this.vel.z);
     const s0 = Math.floor(this.stride);
-    this.stride += (v * dt) / (run ? (this.load ? 0.95 : 1.15) : 0.78);
+    this.stride += (v * dt) / (run ? (this.load ? 1.15 : 1.52) : k.crouch ? 0.80 : 0.98);
     this.noise = this.air ? 0.2 : v > 3 ? 1 : v > 1.7 ? 0.35 : 0;
     if (Math.floor(this.stride) !== s0 && v > 0.4 && !this.air) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
     }
@@ -424,19 +428,19 @@ export class Player {
     const fall = this.dead * this.dead * (3 - 2 * this.dead);
     const side = V(-1, 0, 0).applyAxisAngle(V(0, 1), this.yaw);
     const lx = this.lean * 0.36;
-    let ox = side.clone().multiplyScalar(lx + Math.sin(ph) * 0.022 * mv * q + rat(83, 1) * 0.004);
+    let ox = side.clone().multiplyScalar(lx + Math.sin(ph) * 0.016 * mv * q + rat(83, 1) * 0.004);
     const from = V(this.pos.x, this.pos.y + h * 0.95, this.pos.z), od = ox.length();
     if (od > 0.05) { const b = this.level.raycast(from, ox.clone().normalize(), od + 0.2); if (b) ox = ox.normalize().multiplyScalar(Math.max(0, b.t - 0.2)); }
-    this.eye.set(this.pos.x + ox.x, this.pos.y + h - Math.abs(Math.cos(ph)) * (0.028 + 0.035 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
+    this.eye.set(this.pos.x + ox.x, this.pos.y + h - Math.abs(Math.cos(ph)) * (0.021 + 0.012 * this.run) * mv * q - Math.abs(this.lean) * 0.05 + br * 0.004 + rat(97, 2) * 0.005, this.pos.z + ox.z);
     // the water never closes over his head
     if (this.wading > 0.4) this.eye.y = Math.max(this.eye.y, this.pos.y + this.wading + 0.17 + Math.sin(this.stride * 1.6) * 0.02);
     if (seat) this.eye.copy(seat.eye).add(V(rat(83, 1) * 0.006, br * 0.002 + rat(97, 2) * 0.007 - fall * 0.25, 0));
     else this.eye.y += (this.pos.y + 0.20 - this.eye.y) * fall;
     this.roll = damp(this.roll, 0, 6, dt);
-    const cr = (seat?.roll ?? 0) + this.sea * (Math.sin(this.t * 0.83) * 0.011 + Math.sin(this.t * 0.37 + 1) * 0.008) + this.roll + this.lean * 0.13 + Math.sin(ph) * (0.007 + 0.012 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
+    const cr = (seat?.roll ?? 0) + this.sea * (Math.sin(this.t * 0.83) * 0.011 + Math.sin(this.t * 0.37 + 1) * 0.008) + this.roll + this.lean * 0.13 + Math.sin(ph) * (0.0050 + 0.0035 * this.run) * mv * q + jit(1.1, 3) * 0.004 + rat(71, 4) * 0.011 + fall * 1.25;
     const cq = new THREE.Quaternion().setFromEuler(E(
-      (this.pitch + this.jolt) * (1 - fall) + (seat?.pitch ?? 0) + Math.abs(Math.sin(ph)) * 0.012 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
-      this.yaw + Math.cos(ph) * 0.007 * mv * q + jit(0.9, 5) * 0.0028 * q + rat(79, 3) * 0.0085, cr));
+      (this.pitch + this.jolt) * (1 - fall) + (seat?.pitch ?? 0) + Math.abs(Math.sin(ph)) * 0.0065 * mv * q + jit(1.3, 0) * 0.0028 * q + jit(9, 1) * 0.0022 * mv * q - this.kick * 0.13 + rat(89, 0) * 0.0095 - fall * 0.10,
+      this.yaw + Math.cos(ph) * 0.0045 * mv * q + jit(0.9, 5) * 0.0028 * q + rat(79, 3) * 0.0085, cr));
 
     // ---- weapon
     this.cd -= dt;
@@ -482,7 +486,7 @@ export class Player {
     this.rig.root.visible = !tube;
     cam.position.copy(this.eye);
     cam.quaternion.copy(tube ? this.gunQ : cq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1), Math.PI));
-    const z = this.magnification, close = (this.near += ((this.talks ? 1 : 0) - this.near) * (1 - Math.exp(-dt * 3.2))), wide = (this.taste.fov + this.run * 4) * (1 - 0.42 * close), narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
+    const z = this.magnification, close = (this.near += ((this.talks ? 1 : 0) - this.near) * (1 - Math.exp(-dt * 3.2))), wide = (this.taste.fov + this.run * 2.5) * (1 - 0.42 * close), narrow = (Math.atan(half(this.taste.fov) / (w.scope && !tube ? 1.25 : z)) * 360) / Math.PI, a = this.ads * this.ads * (3 - 2 * this.ads);
     const want = wide + (narrow - wide) * a;
     this.fov = tube || Math.abs(this.fov - want) > 25 ? want : damp(this.fov, want, 22, dt);
     const fov = this.fov + (tube ? 0 : Math.min(1.2, this.jar) * 2.6);
@@ -556,13 +560,18 @@ export class Player {
   /** Something is taken with the hand that is free for it. */
   grab(at: THREE.Vector3) { if (this.busy || this.reach || this.load || this.seat || this.grabT > 0) return; this.grabT = 0.42; this.grabAt.copy(at); }
   private grabT = 0;
+  /** What he holds while he telephones, where it is (0 in his pocket, 1 before his eyes, 2 at his ear), and how far the hand has got. */
+  phone: THREE.Object3D | null = null;
+  held = 0;
+  private tel = 0;
+  private ear = 0;
   private stoop = 0;
   private grabAt = V();
   private digits: Digits;
   /** Where an empty hand is held, in the world: in front of the chest, elbow bent, following the look and the step. */
   private open(sg: number) {
     const w = this.stride * Math.PI, m = Math.min(1, this.speed / 2.4), rn = this.run, s = Math.sin(w) * sg, t = performance.now() * 0.0013;
-    return V(sg * (0.150 + 0.02 * rn), -0.195 + Math.abs(Math.cos(w)) * 0.012 * m + 0.05 * rn * s + Math.sin(t + sg) * 0.004, 0.45 + s * (0.018 * m + 0.07 * rn) - 0.05 * rn)
+    return V(sg * (0.150 + 0.02 * rn), -0.195 + Math.abs(Math.cos(w)) * 0.012 * m + 0.026 * rn * s + Math.sin(t + sg) * 0.004, 0.45 + s * (0.014 * m + 0.034 * rn) - 0.03 * rn)
       .applyQuaternion(new THREE.Quaternion().setFromEuler(E(Math.max(-0.75, Math.min(0.75, this.pitch)) * 0.9, this.yaw - this.lead * 0.5, 0))).add(this.eye);
   }
   private pose() {
@@ -615,6 +624,20 @@ export class Player {
       const o = HOLDS.gun, pull = this.sinceShot < 0.09 ? 1 : 0;
       D.set('R', { i: [o.i[0] + 12 * pull, o.i[1] + 26 * pull, o.i[2] + 14 * pull], r: o.r, t: o.t }, 0.5);
       D.set('L', this.tossV > 0.3 ? HOLDS.fist : this.reloadT > 0 ? HOLDS.bar : w.holdL ?? HOLDS.fore, 0.35);
+    }
+    // the telephone: looked at while it rings, then at the ear, where only the elbow is still in the picture
+    if (this.phone) {
+      const free = idle && !this.reach && !this.load && !this.seat && this.grabT <= 0, k = (this.tel += ((free && this.held > 0 ? 1 : 0) - this.tel) * 0.14), e = (this.ear += ((this.held > 1 ? 1 : 0) - this.ear) * 0.12);
+      this.phone.visible = k > 0.03 && e < 0.9;
+      if (k > 0.03) {
+        const eye = this.eye.clone().applyMatrix4(inv), look = new THREE.Quaternion().setFromEuler(E(this.pitch, this.yaw, 0)).premultiply(bq.clone().invert()), at = V(0.105 + 0.065 * e, -0.125 + 0.03 * e - 0.30 * (1 - k), 0.40 - 0.34 * e).applyQuaternion(look).add(eye);
+        const pq = look.clone().multiply(new THREE.Quaternion().setFromEuler(E(-0.42 * (1 - e), -0.16, 0.10))).multiply(FACING), [w_, q_] = r.clasp('L', pq, at, TAKE.phone.L!), was = r.rot.handL.clone(), wrist = r.at.handL.clone().lerp(w_, k);
+        r.limb('armL', 'foreL', 'handL', wrist, V(0.55, -1, 0.05)); r.rot.handL.copy(r.rot.foreL);
+        r.turn('L', was.slerp(q_, k), 1);
+        D.set('L', HOLDS.phone, 0.4);
+        const back = q_.clone().invert().premultiply(r.rot.handL), off = at.clone().sub(w_).applyQuaternion(back).add(wrist);
+        this.phone.quaternion.copy(r.root.quaternion).multiply(back).multiply(pq); this.phone.position.copy(off).applyMatrix4(r.root.matrixWorld);
+      }
     }
     // a hand goes out, closes round something, and comes back with it
     if (this.grabT > 0) {

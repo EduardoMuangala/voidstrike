@@ -120,7 +120,7 @@ export const RANGEL: MissionDef = {
   jobs: [{ id: 'farinha', kind: 'haul', from: [6.2, -20.0], to: [6.9, 3.2], n: 4, pay: 4500, what: 'sacas de farinha', model: 'saca', arms: 1 }],
   acts: [
     { title: 'A caixa de vidro', about: 'Daqui a pouco a luz falta outra vez, e no posto médico a bateria só aguenta doze minutos. Põe o gerador a trabalhar.',
-      open: [{ who: 'Controlo', text: 'Rangel. A luz falta às oito e meia. Não é avaria nenhuma.', s: 4.5 }, { who: 'Controlo', text: 'Há um posto médico na rua de cima. Começa por aí.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Rangel. A luz falta às oito e meia. Não é avaria nenhuma.', s: 4.5 }, { who: 'Imbondeiro', text: 'Há um posto médico na rua de cima. Começa por aí.', s: 4 }],
       set: (m, again) => { if (!again) m.s.snd.toggle('gerador', true); },
       tasks: [
         { id: 'doutora', text: 'Fala com a Doutora Esperança, no posto médico', at: 'doutora', done: (m) => m.story.spoke('doutora'), hints: ['A casa branca e azul, com a cruz vermelha.'] },
@@ -129,14 +129,14 @@ export const RANGEL: MissionDef = {
         { id: 'gerador', text: 'Põe o gerador a trabalhar', at: 'gerador', when: (m) => m.has.has('vela') && m.has.has('gasolina'), done: (m) => m.done.has('gerador') },
       ] },
     { title: 'A conta que não dá', about: 'Alguém tem uma puxada num dos nove postes. Mede a corrente, vê o que as casas gastam, e descobre em que poste é que a conta não dá certa.',
-      open: [{ who: 'Controlo', text: 'O posto aguenta. Agora quero saber quem é que bebe a luz deste bairro.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'O posto aguenta. Agora quero saber quem é que bebe a luz deste bairro.', s: 4.5 }],
       tasks: [
         { id: 'pinca', text: 'Pede ao Bento que te ensine a medir', at: 'bento', done: (m) => m.has.has('pinca'), hints: ['Ele tem a ferramenta e não tem a perna. Tu tens a perna.'] },
         { id: 'puxada', text: 'Descobre em que poste está a puxada, e diz ao Bento', at: 'bento', lock: 'puxada', when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada'), hints: ['O que passa num poste, menos o que passa no seguinte, é o que está ligado a esse poste.', 'A tabela está na parede do Bento. As chapas dos postes dizem quantas casas são.', 'Começa pelo primeiro poste de cada linha: o que marcar demais, é a linha errada.'] },
         { id: 'cabo', text: 'Segue o cabo preto', at: 'cabo', when: (m) => m.done.has('puxada'), done: (m) => m.done.has('achou:fundicao') },
       ] },
     { title: 'Portões e grades', about: 'O forno está atrás da serralharia que fecha às seis. Escolhe a tua maneira de entrar, antes das oito e meia.',
-      open: [{ who: 'Controlo', text: 'Uma serralharia que fecha às seis e aquece às oito. Bonito.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Uma serralharia que fecha às seis e aquece às oito. Bonito.', s: 4 }],
       plans: { must: true, ask: 'A fundição tem uma porta para o beco, um portão para o pátio, e homens lá dentro. Como é que entras?', list: [
         { id: 'fato', way: 0, name: 'De eletricista', about: 'Um forno daqueles salta o disjuntor de vez em quando, e quem tem o forno parado não pede papéis a quem o vem arranjar. O Bento empresta o fato, e a ordem de serviço.', cost: 'Um favor ao Bento', known: (m) => m.done.has('sabe:disjuntor') },
         { id: 'pao', way: 1, name: 'Com o pão', about: 'O Senhor Arnaldo leva-lhes doze pães todas as noites. Se fores tu a levar o cesto, entras pela porta da frente e ninguém pára de mastigar para te perguntar o nome.', cost: 'Quatro sacas de farinha', known: (m) => m.done.has('sabe:pao') },
@@ -152,7 +152,7 @@ export const RANGEL: MissionDef = {
         { id: 'k_porta', plan: 'calada', text: 'Põe a dormir o homem da porta', at: 'porta', done: (m) => out(m, 'porta'), hints: ['Quando vai telefonar, fica de cara para a parede.'] },
       ] },
     { title: 'Vinte minutos', about: 'O forno arrancou, e o bairro ficou às escuras. Tens vinte minutos para entrar, apagar o forno, levar o molde e cortar a puxada.',
-      open: [{ who: 'Controlo', text: 'Oito e meia. Lá se foi a luz.', s: 3 }, { who: 'Controlo', text: 'Vinte minutos, Palanca. O forno, a puxada, e o molde. Por qualquer ordem.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Oito e meia. Lá se foi a luz.', s: 3 }, { who: 'Imbondeiro', text: 'Vinte minutos, Palanca. O forno, a puxada, e o molde. Por qualquer ordem.', s: 4.5 }],
       set: (m) => {
         black(m);
         m.note('O bairro inteiro apaga-se ao mesmo tempo. Só a caixa de vidro do posto continua acesa. E, ao fundo do beco, uma luz cor de laranja.', 7);
@@ -226,7 +226,7 @@ export const RANGEL: MissionDef = {
   ],
   extra: [{ id: 'brasa', text: 'Apanha também o Brasa', done: (m) => !m.target.alive }, { id: 'conta', text: 'Acerta na conta à primeira', done: (m) => m.done.has('puxada') && m.stats.wrongs === 0 }],
   open: [],
-  after: [{ who: 'Controlo', text: 'O Brasa já não derrete mais nada. Leva o molde.', s: 3.5 }],
+  after: [{ who: 'Imbondeiro', text: 'O Brasa já não derrete mais nada. Leva o molde.', s: 3.5 }],
   won: [
     'No dia seguinte, às oito e meia, a rua do fontanário inteira veio à porta, a olhar para os candeeiros. Oito e trinta e um. Oito e trinta e dois. Alguém começou a bater palmas.',
     'O molde é de gesso: metade de uma taça, ao contrário, com dois chifres no lugar das asas. O Mestre Firmino recusou fazê-lo. Fizeram-no sem ele, e partiram nove até acertar.',

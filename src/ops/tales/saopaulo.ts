@@ -164,20 +164,20 @@ export const SAOPAULO: MissionDef = {
   acts: [
     { title: 'Volto já', about: 'A banca do Mestre Firmino está fechada há três semanas. Vai à galeria dos ourives, e descobre o que é feito do aprendiz.',
       set: (m, again) => { if (!again) m.has.add('puncao'); },
-      open: [{ who: 'Controlo', text: 'São Paulo. O dono dessa caixinha tinha aí uma banca.', s: 4 }, { who: 'Controlo', text: 'Não és o único à procura. Pergunta pouco, e a pouca gente.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'São Paulo. O dono dessa caixinha tinha aí uma banca.', s: 4 }, { who: 'Imbondeiro', text: 'Não és o único à procura. Pergunta pouco, e a pouca gente.', s: 4.5 }],
       tasks: [
         { id: 'papel', text: 'Vai à galeria e vê a banca do Mestre Firmino', at: 'papel', done: (m) => m.done.has('papel') || m.done.has('sabe:marcas'), hints: ['A galeria fica do lado do sol, fora da nave.'] },
         { id: 'tobias', text: 'Fala com um vizinho em quem se possa confiar', at: 'Galeria dos ourives', when: (m) => m.done.has('papel'), done: (m) => m.done.has('sabe:marcas'), hints: ['Quem acerta relógios sabe guardar tempo. E segredos.', 'Mostra-lhe o que trazes no bolso.', 'Quem fala em cinquenta mil já escolheu o lado dele.'] },
       ] },
     { title: 'Dois chifres', about: 'O Nando deixa marcas nos pilares. O chifre comprido diz para onde, os pontos dizem quantos pilares, e um chifre partido quer dizer ao contrário. Segue-as.',
-      open: [{ who: 'Controlo', text: 'Um rapaz que deixa sinais quer ser encontrado. Mas só por quem os entende.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Um rapaz que deixa sinais quer ser encontrado. Mas só por quem os entende.', s: 5 }],
       tasks: [
         { id: 'marcas', text: 'Segue as marcas de pilar em pilar', done: (m) => m.done.has('achou:sitio'), hints: ['Começa na banca do Mestre: a primeira marca está na grade. Um ponto, um pilar.', 'As letras contam da rua para o cais. Os números contam dos ourives para o peixe.', 'Um chifre partido mente. Vai para o lado contrário.'] },
         { id: 'bate', text: 'Vai ao sítio que a última marca mostra', when: (m) => m.done.has('achou:sitio'), done: (m) => m.done.has('achou:nando'), hints: ['Lê outra vez o desenho da última marca. Neste mercado só há um sítio assim.'] },
       ] },
     { title: 'O aprendiz', about: 'Encontraste o Nando. Ganha-lhe a confiança, abre a gaveta do Mestre, e escolhe como é que o tiras daqui.',
       set: (m) => { const g = man(m, 'nando'), d = den(m); if (g) { g.enter(true, m.s.level); g.place(m.s.level, [f(d.at[0], d.at[1], { face: Math.atan2(d.door[0] - d.at[0], d.door[1] - d.at[1]), act: 'cross', wait: 9999 })]); } m.free.add('Armazém da fuba'); m.free.add('Casa do gelo'); },
-      open: [{ who: 'Controlo', text: 'Encontraste-o? Bem. Agora faz com que ele acredite em ti.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Encontraste-o? Bem. Agora faz com que ele acredite em ti.', s: 4.5 }],
       plans: { must: true, ask: 'Do outro lado do portão de carga está o candongueiro do Nelo. Entre o Nando e o portão estão os homens do Candimba. Como é que passam?', list: [
         { id: 'sacas', way: 0, name: 'Numa carrada de fuba', about: 'Seis sacas no carrinho, e uma delas respira. Com colete de carregador e uma guia carimbada, o homem do portão nem levanta os olhos.', cost: 'Um colete, uma guia, e boas costas', known: (m) => m.done.has('sabe:guia') },
         { id: 'olhos', way: 1, name: 'Dar-lhes que fazer', about: 'O do portão tem os sapatos sujos, e o da ronda não come desde ontem. O Zito engraxa, a Mãe Teresa serve, e enquanto eles olham para baixo, o Nando passa.', cost: 'Dois favores pagos', known: (m) => m.done.has('sabe:sapatos') && m.done.has('sabe:fome') },
@@ -197,7 +197,7 @@ export const SAOPAULO: MissionDef = {
         { id: 'k_ronda', plan: 'calada', text: 'Põe a dormir o homem que ronda o cais', at: 'ronda2', done: (m) => out(m, 'ronda2'), hints: ['Ele passa sempre pela galeria. As traseiras estão vazias.'] },
       ] },
     { title: 'O portão de carga', about: 'Está tudo pronto. Leva o Nando até ao candongueiro do Nelo, sem que nenhum deles lhe veja a cara.',
-      open: [{ who: 'Controlo', text: 'O candongueiro está à espera, com o motor ligado. É agora.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'O candongueiro está à espera, com o motor ligado. É agora.', s: 4 }],
       set: (m) => { m.story.point(['Candongueiro do Nelo']); m.free.add('Cais de carga'); },
       tick: (m) => follow(m, trek(m)),
       tasks: [
@@ -310,7 +310,7 @@ export const SAOPAULO: MissionDef = {
   ],
   extra: [{ id: 'pena', text: 'Não digas nada ao Pena', done: (m) => !m.done.has('pena:chamou') }, { id: 'marcas', text: 'Segue as marcas sem te enganares no pilar', done: (m) => m.done.has('achou:sitio') && !m.done.has('pilar:errado') }],
   open: [],
-  after: [{ who: 'Controlo', text: 'Esse já não atrapalha. O que conta é o rapaz.', s: 3.5 }],
+  after: [{ who: 'Imbondeiro', text: 'Esse já não atrapalha. O que conta é o rapaz.', s: 3.5 }],
   won: [
     'O Nelo pôs música, e o Nando adormeceu antes da primeira rotunda. Vai ficar em casa da Dona Luzia. Ela já lhe estava a fazer a cama.',
     'O caderno acaba numa encomenda sem nome: um molde em gesso, com dois chifres. O Mestre escreveu ao lado, duas vezes, a mesma palavra: «Recusei.»',

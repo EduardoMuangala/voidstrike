@@ -32,7 +32,7 @@ export const LUANDA: Tale = {
       'Quem anda a vender as cópias em Luanda é o Dário Fontes, dono do clube Maré Alta, na Ilha. Cada cliente paga bué de kumbu e jura segredo, porque acha que a dele é a única. Hoje o clube faz anos, e a casa vai rebentar.',
       'O Dário só aparece quando a pista está cheia. À porta revistam até a alma. Mas a gerente despediu dois empregados ontem, e quem anda de bandeja na mão passa por todo o lado.',
     ],
-    you: 'Trabalhas por encomenda. Chamam-te Palanca, e a voz que te passa os salos chama-se Controlo. Nunca lhe viste a cara. Diz que te escolheu porque nesta banda ninguém te conhece.',
+    you: 'Trabalhas por encomenda. Chamam-te Palanca, e a voz que te passa os salos chama-se Imbondeiro. Nunca lhe viste a cara. Diz que te escolheu porque nesta banda ninguém te conhece.',
     goal: 'Entra para o pessoal do clube, saca o telemóvel das contas do cofre do escritório, e faz com que o Dário não acabe a noite.',
     lead: 'Estás na avenida, em frente ao clube. A Tia Guida tem o quiosque, e é lá que o pessoal do clube bebe o café. Vai falar com ela.',
   },
@@ -93,7 +93,7 @@ export const LUANDA: Tale = {
   },
   acts: [
     { title: 'A avenida', about: 'O Dário ainda não chegou. À porta revistam, e pelo beco só entra quem trabalha. Descobre como é que se arranja um salo no clube, esta noite.',
-      open: [{ who: 'Controlo', text: 'O Dário só aparece quando a casa está cheia. Até lá, tens de ser da casa.', s: 5 }, { who: 'Controlo', text: 'Há duas portas. Numa revistam-te. Na outra só entra quem trabalha.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'O Dário só aparece quando a casa está cheia. Até lá, tens de ser da casa.', s: 5 }, { who: 'Imbondeiro', text: 'Há duas portas. Numa revistam-te. Na outra só entra quem trabalha.', s: 5 }],
       skip: staff,
       plans: { must: true, ask: 'Só há uma maneira de andar à vontade lá dentro: ser do pessoal. Como é que lá chegas?', list: [
         { id: 'referencias', name: 'Com camisa branca e boa fama', about: 'Uma camisa do Mestre Joaquim e um bilhete da Tia Guida. A Dona Alda contrata-te na hora, e ninguém estranha a tua cara. Vais ter de suar.', cost: 'Dois salos, e o kumbu fica contigo', known: (m) => m.done.has('sabe:vaga') || read(m, 'Anúncio na parede do clube') },
@@ -111,7 +111,7 @@ export const LUANDA: Tale = {
       ] },
     { title: 'Pessoal da casa', about: 'Trabalha como os outros, ouve tudo, e descobre como é que se entra no escritório.',
       set: (m, again) => { if (!again) m.give('escutas', 'Tens três escutas no bolso, do tamanho de um botão.'); m.moves('alda', [f(-11.6, -16.2, { face: 2.4, act: 'read', wait: 40 }), f(-20.6, -17.0, { face: S, act: 'cross', wait: 16 }), f(-15.8, -10.8, { face: N, act: 'back', wait: 12 })]); },
-      open: [{ who: 'Controlo', text: 'Agora trabalha, sorri e ouve. Quero saber o que ele guarda no escritório.', s: 5 }, { who: 'Controlo', text: 'Levas três escutas. Deixa-as onde ele costuma falar.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Agora trabalha, sorri e ouve. Quero saber o que ele guarda no escritório.', s: 5 }, { who: 'Imbondeiro', text: 'Levas três escutas. Deixa-as onde ele costuma falar.', s: 4.5 }],
       tasks: [
         { id: 'gelo', text: 'Faz o que a Dona Alda mandar', at: 'alda', done: (m) => m.done.has('trabalho:gelo'), hints: ['Quem acaba de chegar, carrega. E quem carrega passa por todas as portas.'] },
         { id: 'sala', text: 'Serve a sala e apanha os mujimbos', at: 'barman', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('trabalho:sala'), hints: ['Ao balcão há sempre bandejas à espera de mãos.', 'As mesas falam. Basta estar perto e parecer que não se ouve.'] },
@@ -122,7 +122,7 @@ export const LUANDA: Tale = {
         { id: 'disco', text: 'O DJ anda à procura de um disco. Saca-lho', extra: true, at: 'dj', done: (m) => m.done.has('musica') },
       ] },
     { title: 'Antes de ele chegar', about: 'A casa está a encher. Abre o cofre, escolhe onde é que o Dário vai cair, e deixa tudo preparado.',
-      open: [{ who: 'Controlo', text: 'O escritório está vazio até ele chegar. Aproveita.', s: 4 }, { who: 'Controlo', text: 'E deixa-lhe uma surpresa. Ele repete sempre os mesmos sítios.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'O escritório está vazio até ele chegar. Aproveita.', s: 4 }, { who: 'Imbondeiro', text: 'E deixa-lhe uma surpresa. Ele repete sempre os mesmos sítios.', s: 4.5 }],
       plans: { must: true, ask: 'O Dário faz todas as noites a mesma volta: VIP, palco, escritório, pontão. Onde é que lhe deixas a surpresa?', list: [
         { id: 'copo', way: 0, name: 'No copo dele', about: 'Só bebe do copo dele, no VIP. De bandeja na mão, ninguém te pergunta nada. As gotas para dormir estão no beco, ao pé das grades.', cost: 'Uma ida ao beco', known: (m) => m.done.has('sabe:copo') || m.has.has('veneno') },
         { id: 'palco', way: 1, name: 'No microfone', about: 'Todas as noites faz discurso. O amplificador está atrás do palco, à mão de quem lá passa. Se tiveres o disco dele, até escolhes a hora.', cost: 'Um minuto atrás do palco', known: (m) => m.done.has('sabe:disco') || m.done.has('quadro') },
@@ -140,7 +140,7 @@ export const LUANDA: Tale = {
         { id: 'p_contas', plan: 'contas', text: 'Fica com o cartão no bolso', at: 'cartao', done: (m) => m.has.has('cartao') },
       ] },
     { title: 'O homem da lancha', about: 'A meio da noite encosta uma lancha ao pontão, com uma mala para o Dário. Recebe-a tu, no lugar dele. Depois manda-o chamar.',
-      open: [{ who: 'Controlo', text: 'As escutas apanharam uma coisa. Vem aí uma lancha, com uma mala para o Dário.', s: 5 }, { who: 'Controlo', text: 'O homem nunca viu a cara dele. Vai buscar essa mala.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'As escutas apanharam uma coisa. Vem aí uma lancha, com uma mala para o Dário.', s: 5 }, { who: 'Imbondeiro', text: 'O homem nunca viu a cara dele. Vai buscar essa mala.', s: 4.5 }],
       plans: { ask: 'O homem da lancha faz uma pergunta, e só dá a mala a quem souber a resposta. Como é que lha sacas?', list: [
         { id: 'resposta', name: 'Com a resposta certa', about: 'A pergunta está na agenda. A resposta é o nome da terceira faixa do disco do Dário, e o DJ sabe-a de cor. Se acertares, ele ainda te trata por senhor.', cost: 'Uma conversa com o DJ', known: (m) => m.done.has('agenda') },
         { id: 'calada', name: 'Pela calada', about: 'Dás a volta por trás e pões o homem a dormir. A mala fica no chão. Mas se alguém ouvir, acabou-se a noite calma.', cost: 'Risco', known: () => true },
@@ -153,7 +153,7 @@ export const LUANDA: Tale = {
       ] },
     { title: 'O dono da casa', about: 'O Dário vem a caminho com o Teixeira. Repete sempre a mesma volta: VIP, palco, escritório, pontão. Só tens de estar onde escolheste.',
       set: (m, again) => m.comes(['dario', 'teixeira'], again),
-      open: [{ who: 'Controlo', text: 'Vem aí. Fato branco, e o Teixeira colado às costas.', s: 4 }, { who: 'Controlo', text: 'Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Vem aí. Fato branco, e o Teixeira colado às costas.', s: 4 }, { who: 'Imbondeiro', text: 'Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.', s: 5 }],
       tasks: [
         { id: 'chega', text: 'Espera que o Dário entre', done: (m) => m.done.has('chegou') },
         { id: 'lure', text: 'Pede a música dele ao DJ', extra: true, when: (m) => m.done.has('musica'), at: 'dj', done: (m) => m.done.has('tocou') },

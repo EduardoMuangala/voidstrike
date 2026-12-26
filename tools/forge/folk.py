@@ -235,7 +235,7 @@ class Folk:
     def dress(self, P, M, t, arms, hips, add):
         x, y, z = P.T; mx = M[:, 0]; f_ = self.fat; f = self.fem; k = self.top; al = (M - SH) @ ARM; low = smin(t, hips, .05); perp = np.linalg.norm(M - SH - al[:, None] * ARM, axis=1); hole = lambda k: np.minimum(al - k, .100 - perp)  # past this point the arm is bare
         neck = np.hypot(x, (z + .016) / 1.08); waist = .010 if not f else .006
-        def body(off, hem, drop=0.): d = smin(t, hips, .05) - off; d = smax(d, hem - y + .004 * np.sin(np.arctan2(x, z) * 5 + 1), .006); return d
+        def body(off, hem, drop=0.): d = smin(t, hips, .05) - off - (.0055 if hem < .99 else .0) * sm(hem + .055, hem + .006, y); d = smax(d, hem - y + .004 * np.sin(np.arctan2(x, z) * 5 + 1), .006); return d
         bare = True
         if k in ('tee', 'polo', 'regata'):
             d = body(.0095 if not f else .0070, self.hem); d = self.cloth(P, d, .0016, 11, (((.05, 1.05, .08), .13, .0036), ((.16, 1.36, .02), .07, .0030)))
@@ -249,8 +249,13 @@ class Folk:
             if k == 'camisa': d = smax(d, hole(sl), .005)
             elif self.sleevesup: fl = (M - EL) @ FORE; d = smax(d, fl - .045 + np.minimum(al - .2, 0) * -0, .005); q = np.linalg.norm(M - EL - fl[:, None] * FORE, axis=1); d = smin(d, np.maximum(np.abs(q - .052) - .006, np.abs(fl - .030) - .020), .004)
             else: fl = (M - WR) @ FORE; q = np.linalg.norm(M - WR - fl[:, None] * FORE, axis=1); d = smax(d, fl + .022, .004); d = smin(d, np.maximum(np.abs(q - .0375) - .0035, np.abs(fl + .036) - .016), .006)
-            op = .022 * sm(1.42, 1.54, y) if k == 'camisa' and not self.tie else 0 * y; d = smax(d, -np.maximum(np.maximum(mx - op, -z), 1.42 - y), .003); d += .0022 * ((np.abs(np.abs(x) - .017) < .0014) & (z > 0) & (y < 1.50)); add(smax(d, -(neck - .062), .004), TOP)
-            add(smax(smax(np.abs(neck - .0670 - .42 * np.maximum(1.552 - y, 0)) - .0044, np.abs(y - 1.538 + .24 * np.clip(z, 0, .2)) - .022, .004), np.where(z > .03, .004 + op * .8 - np.abs(x), -.03), .004), TOP)
+            loose = k != 'farda' and not self.tie; op = .026 * sm(1.435, 1.545, y) if loose else 0 * y; d = smax(d, -np.maximum(np.maximum(mx - op, -z), 1.42 - y), .003); d += .0022 * ((np.abs(np.abs(x) - .017) < .0014) & (z > 0) & (y < 1.50)); add(smax(d, -(neck - .062), .004), TOP)
+            add(smax(smax(np.abs(neck - .0670 - .42 * np.maximum(1.552 - y, 0)) - .0044, np.abs(y - 1.538 + .24 * np.clip(z, 0, .2)) - .022, .004), np.where(z > .012, .034 + op * .4 - np.abs(x), -.03), .004), TOP)
+            # one leaf on each side: from the button at the throat along the neck, and down to its point
+            pts = np.array([(.0045, 1.5120), (.0560, 1.5500), (.0720, 1.5300), (.0400, 1.4660)]) + (np.array([(.0075, -.012), (.004, .002), (.004, .002), (.012, -.006)]) if loose else 0); near_ = (z > -.005) & (y > 1.42) & (y < 1.60) & (mx < .12); leaf = np.full(len(P), 9., F)
+            if near_.any():
+                q = np.stack([mx[near_], y[near_]], 1); e = np.roll(pts, -1, 0) - pts; nrm = np.stack([-e[:, 1], e[:, 0]], 1) / np.linalg.norm(e, axis=1)[:, None]; side = np.max(((q[:, None] - pts[None]) * nrm[None]).sum(-1), 1); lie = np.maximum(np.minimum(d, np.maximum(neck - .0745 - .30 * np.maximum(1.552 - y, 0), -.02)), -9)[near_]; leaf[near_] = smax(np.abs(lie - .0030) - .0040, side, .0025)
+            add(leaf, TOP)
             for b in (1.46, 1.38, 1.30, 1.22, 1.14, 1.06, .98): add(np.maximum(np.maximum(np.hypot(x - .004, y - b) - .0055, d - .0030), -z), PLASTIC if k != 'farda' else METAL)
             if k == 'farda' or self.badge:
                 pk = np.maximum(np.maximum(np.abs(mx - .078) - .046, np.abs(y - 1.345) - .052), np.maximum(d - .0045, -z)); pk = np.maximum(pk, -np.maximum(np.abs(y - 1.375) - .0016, np.abs(mx - .078) - .05) + 0); add(pk, TOP); add(box(M, (.150, 1.5075, -.012), (.050, .006, .022), .004, rot(z=-22)), TOP)

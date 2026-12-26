@@ -13,6 +13,9 @@ export type Fate = '' | 'ko' | 'shot' | 'strangled' | 'poison' | 'crushed' | 'dr
 /** A place on someone's round. */
 export interface Stop { x: number; z: number; face?: number; wait?: number; act?: Act; also?: Act; /** With several, the lot of the round decides which. */ say?: string | string[]; /** Worth writing down, under this heading. */ clue?: string; tag?: string }
 
+/** A walk, or a run, with an end to it. */
+export interface Trek { way: { at: [number, number]; look?: number; face?: number; act?: Act }[]; speed: number; i: number; hold: number; face: number; on: boolean; done: boolean; act?: Act; tries: number }
+
 /** How well a side fights. */
 export interface Skill {
   /** Seconds before the first shot, how wide shots go, and how long someone stays down. */
@@ -604,9 +607,33 @@ export class Guard {
     return dist;
   }
 
+  /** Goes somewhere of his own accord, along these points, and nothing takes his mind off it. `look`: how long he stands there and looks round, back to where he came from. */
+  trek: Trek | null = null;
+  /** Sets off, at so many metres a second. */
+  set_off(way: Trek['way'], speed: number) { this.relax(); this.errand = null; this.heed = 0; this.chat = null; this.late = 0; this.path = []; this.trek = { way, speed, i: 0, hold: 0, face: this.yaw, on: false, done: false, tries: 0 }; }
+  /** That is over, and the usual round goes on. */
+  settle() { if (!this.trek) return; this.trek = null; this.path = []; this.there = false; this.late = 0.2; }
+  private hike(dt: number, w: GuardWorld): Move {
+    const t = this.trek!, h = this.st.hands;
+    if (h) for (const k in h) { const on = t.act === k && (t.hold > 0 || t.done) ? 1 : 0; h[k as keyof Hands] += (on - h[k as keyof Hands]) * Math.min(1, dt * 5); }
+    if (t.done) return { speed: 0, face: t.face };
+    if (t.hold > 0) { t.hold -= dt; return { speed: 0, face: t.face + Math.sin(t.hold * 1.9) * 0.55 }; }
+    if (!this.path.length) {
+      const q = t.way[t.i], near = Math.hypot(q.at[0] - this.pos.x, q.at[1] - this.pos.z) < 0.9;
+      if (t.on && !near && t.tries++ < 6) { this.go(V().set(q.at[0], 0, q.at[1]), w.level); return { speed: t.speed, face: this.yaw }; }
+      if (t.on) {
+        t.on = false; t.act = q.act; t.i++;
+        if (t.i >= t.way.length) { t.done = true; t.face = q.face ?? this.yaw; return { speed: 0, face: t.face }; }
+        if (q.look) { t.hold = q.look; t.face = q.face ?? this.yaw + Math.PI; return { speed: 0, face: t.face }; }
+      }
+      const n = t.way[t.i]; t.on = true; t.tries = 0; this.go(V().set(n.at[0], 0, n.at[1]), w.level);
+    }
+    return { speed: t.speed, face: this.yaw };
+  }
   /** The usual round, stop by stop. */
   private routine(dt: number, w: GuardWorld): Move {
     const h = this.st.hands, s = this.stop;
+    if (this.trek) return this.hike(dt, w);
     // somebody comes up and wants something
     if (this.heed > 0) {
       this.heed -= dt;
@@ -867,7 +894,7 @@ export class Guard {
     const s = this.st, aim = m.aim ?? 0;
     let face = m.face;
     // follow the path; keep the gun on the threat while moving
-    const mv = step_.set(0, 0, 0), seated = this.mood === 'patrol' && this.there && this.stop.act === 'sit';
+    const mv = step_.set(0, 0, 0), seated = this.mood === 'patrol' && !this.trek && this.there && this.stop.act === 'sit';
     this.seat += ((seated ? 1 : 0) - this.seat) * Math.min(1, dt * 3);
     if (this.seat < 0.02) this.seat = 0;
     if (m.speed > 0 && this.path.length) {

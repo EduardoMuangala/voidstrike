@@ -4,6 +4,7 @@ import type { Mission } from '../mission';
 import type { MissionDef } from '../missions';
 import { nameBoard } from '../signs';
 import type { Reply, Say } from '../story';
+import { hunt, tail, type Hunt, type Tail } from './acao';
 
 /**
  * Maianga, the first of the season. Twenty women have saved all year, a little every month, and today it is paid out. Somebody has sold the
@@ -25,9 +26,31 @@ const guilty = (m: Mission, name: string) => m.done.has('falou') && cases.spoke(
 /** Those who are still on their feet have had enough. */
 const scatter = (m: Mission) => {
   m.flag('preso');
-  for (const id of GANG) { const g = man(m, id); if (!g?.alive || g.away) continue; g.relax(); g.reroute([f(g.pos.x > 0 ? 43 : -43, -21.4)]); m.later(11, () => { if (g.alive && !m.over) g.enter(false, m.s.level); }); }
+  const last = man(m, 'marreta');
+  if (last?.alive && !last.away) m.later(2.6, () => { last.place(m.s.level, [f(...begin(m.where.x))]); m.flag('foge'); });
+  for (const id of GANG) { const g = man(m, id); if (!g?.alive || g.away || g === last) continue; g.relax(); g.reroute([f(g.pos.x > 0 ? 43 : -43, -21.4)]); m.later(11, () => { if (g.alive && !m.over) g.enter(false, m.s.level); }); }
   m.note('Os outros largaram tudo e bazaram, cada um para seu lado.', 5);
 };
+/** The man with the newspaper gets up at last, and leads to where the others are. */
+const PAPER: Tail = {
+  id: 'jornal', who: 'jornal', way: [{ at: [-8.6, -11.4] }, { at: [-1.0, -15.4], look: 2.6 }, { at: [8.4, -13.0] }, { at: [13.6, -7.4], look: 3 }, { at: [17.0, -6.2] }, { at: [22.4, -6.2], act: 'phone', face: S }],
+  go: 'O homem do jornal levantou-se, e vai-se embora com pressa. Segue-o a uns dez passos, sem que ele te veja.',
+  seen: 'Ele topou-te, e voltou para o banco a disfarçar. Afasta-te, deixa-o acalmar, e tenta outra vez com mais distância.', lost: 'Perdeste-o de vista. Ele volta sempre ao mesmo banco: espera lá por perto.',
+  end: (m) => { m.free.add('Beco da oficina'); m.s.snd.locker(); m.story.point(['Janela da oficina']); m.read('Onde o homem do jornal foi', 'Bateu três vezes na janela da oficina fechada. Lá dentro, alguém apagou a luz e tornou a acendê-la. É ali que eles estão.'); const g = man(m, 'jornal'); m.later(6, () => g?.settle()); },
+};
+/** Whoever is left with something in his pocket runs for it, on the side of the square where the player is. */
+const runs = (m: Mission): Hunt => {
+  const x = m.where.x;
+  return {
+    id: 'marreta', who: 'marreta', go: 'O Marreta foge com o telemóvel do Faísca! É lá que está o nome de quem pagou. Apanha-o!',
+    way: x > 15 ? [[40.4, -19.0], [24, -21.2], [6, -20.6], [0, -10], [-8, 4], [-14, 11.4], [-30, 15], [-41, 15.4]] : x < -15 ? [[-38.6, -13.4], [-40, 0], [-40, 14.8], [-20, 15], [-6, 9.6], [3.4, -1.6], [12, -18], [30, -21.4]] : [[16.4, -4], [10, 9.6], [-2, 13.6], [-14, 11.4], [-14.6, -6], [-11, -18.4], [-30, -21.4]],
+    got: (m) => { m.give('fone', 'Tens o telemóvel do Faísca. Lá dentro há um só número gravado: «Fato branco, Ilha».'); m.flag('largou'); m.later(3, () => { const g = man(m, 'marreta'); g?.set_off([{ at: [g.pos.x > 0 ? 43 : -43, -21.4] }], 2.6); m.later(12, () => g?.enter(false, m.s.level)); }); },
+    lost: (m) => { const g = man(m, 'marreta'); m.flag('caiu'); g?.enter(false, m.s.level); m.note('O Marreta saltou para um candongueiro em andamento. Mas o telemóvel caiu-lhe do bolso, ao pé do banco do jornal.', 7); },
+  };
+};
+/** Nothing is left to be done but to tell Dona Luzia: he is caught, and whoever ran has been run after. */
+const calm = (m: Mission) => (m.done.has('preso') || !m.target.alive) && (m.has.has('fone') || out(m, 'marreta') && !m.done.has('caiu'));
+const begin = (x: number): [number, number] => (x > 15 ? [40.2, -8.6] : x < -15 ? [-33.4, -13.2] : [14.2, -15.6]);
 /** What whoever talked has to say once he has been found out. */
 const confess = (ask: string, why: string, more: Reply[] = []): Record<string, Say> => ({
   culpado: { text: `Fala baixo, por favor! ${why}`, ask: [{ text: 'Conta-me tudo, e ninguém fica a saber.', go: 'plano' }, { text: ask, go: 'plano' }] },
@@ -55,7 +78,7 @@ export const MAIANGA: MissionDef = {
       'Este ano o bolo ficou na casa de costura da Dona Luzia, na Maianga. Hoje entrega-se. Mas de manhã apareceu um bilhete debaixo da porta: «Às cinco e meia vão-vos assaltar.»',
       'A hora só foi combinada na quinta-feira, e só quatro pessoas de fora a ouviram. Uma delas falou.',
     ],
-    you: 'Chamam-te Palanca. Chegaste a Luanda sem nada, e ganhaste nome a encontrar o que os outros perdem. Hoje ligou-te um homem que se apresenta como Controlo. Não disse quem é. Disse só onde. Não usas armas: prometeste-o ao teu avô. Usas a cabeça.',
+    you: 'Chamam-te Palanca. Chegaste a Luanda sem nada, e ganhaste nome a encontrar o que os outros perdem. Hoje ligou-te um homem que se apresenta como Imbondeiro. Não disse quem é. Disse só onde. Não usas armas: prometeste-o ao teu avô. Usas a cabeça.',
     goal: 'Descobre quem vigia e quem falou, escolhe a tua maneira de os travar, e apanha o Faísca vivo.',
     lead: 'Estás na avenida, à entrada do largo. A casa de costura é a cor-de-rosa, do lado esquerdo.',
   },
@@ -116,6 +139,7 @@ export const MAIANGA: MissionDef = {
     corrente: { name: 'Corrente e cadeado', look: 'A corrente é da geleira do bar. O cadeado fecha à primeira, e só abre a quem tem a chave. A chave ficou com o Tio Zeca.' },
     vela: { name: 'Cabo de vela', look: 'Um cabo preto, do tamanho de um palmo. Sem ele, um motor é só um peso.' },
     mangas: { name: 'Duas mangas', look: 'Maduras. A Dona Fina escolheu-as pelo cheiro.' },
+    fone: { name: 'Telemóvel do Faísca', look: 'Dos baratos, dos que se usam uma vez. Um só número gravado, sem nome: «Fato branco, Ilha».' },
     puncao: { name: 'Caixinha do punção', look: 'Madeira escura, com dois chifres gravados na tampa. Lá dentro, um punção de aço: a marca com que um ourives assina o ouro. Por baixo, a navalha: «Firmino e Abel, São Paulo».' },
   },
   uses: [
@@ -123,7 +147,8 @@ export const MAIANGA: MissionDef = {
     { id: 'olho_telhado', at: [15.4, 9.6], y: 2.2, reach: 6, label: 'Reparar no homem do telhado', hold: 0.9, plain: true, once: true, mark: 'Homem do telhado', when: (m) => !out(m, 'telhado'), run: (m) => { m.read('O homem do telhado', 'Finge que arranja uma antena. A antena não tem fio. Dali vê-se o largo inteiro, e a porta da Dona Luzia.'); count(m); } },
     { id: 'olho_carro', at: [-39.0, -17.2], y: 1.1, reach: 5.6, label: 'Reparar no jipe', hold: 0.9, plain: true, once: true, mark: 'Carro no beco', run: (m) => { m.read('O jipe do beco', 'Virado para a avenida, com a chave na ignição. A chapa da matrícula está presa com arame. Ninguém estaciona assim para ir comprar pão.'); count(m); } },
     { id: 'maco', at: [-11.6, -5.6], y: 0.3, reach: 1.9, label: 'Apanhar o maço de cigarros vazio', hold: 0.4, plain: true, once: true, when: (m) => m.story.act >= 1, run: (m) => m.read('Maço de cigarros, debaixo do banco', 'Vazio. Por dentro, um número escrito a caneta. O princípio ficou numa poça de café, mas o fim lê-se bem: acaba em 7.') },
-    { id: 'janela', at: [23.6, -7.0], y: 1.5, reach: 1.6, label: 'Encostar o ouvido à janela', hold: 2.2, plain: true, once: true, when: (m) => m.story.act < 3, mark: 'Janela da oficina', run: (m) => { m.flag('sabe:caixinha'); m.read('Escutado à janela da oficina', '«O kumbu é vosso. Eu só quero a caixinha de madeira, a dos dois chifres. O homem paga por ela mais do que há naquele cofre todo.»'); } },
+    { id: 'janela', at: [23.6, -7.0], y: 1.5, reach: 1.6, label: 'Encostar o ouvido à janela', hold: 2.2, plain: true, once: true, when: (m) => m.story.act < 3 && (m.done.has('seguiu:jornal') || m.story.act > 0), mark: 'Janela da oficina', run: (m) => { m.flag('sabe:caixinha'); m.read('Escutado à janela da oficina', '«O kumbu é vosso. Eu só quero a caixinha de madeira, a dos dois chifres. O homem paga por ela mais do que há naquele cofre todo.»'); } },
+    { id: 'fone', at: [-11.8, -4.6], y: 0.2, reach: 2, label: 'Apanhar o telemóvel do Faísca', hold: 0.4, once: true, mark: 'Telemóvel do Faísca', when: (m) => m.done.has('caiu') && !m.has.has('fone'), run: (m) => m.give('fone', 'Tens o telemóvel do Faísca. Lá dentro há um só número gravado: «Fato branco, Ilha».') },
     { id: 'vela', at: [-40.4, -19.5], y: 0.9, reach: 1.7, label: 'Tirar o cabo da vela ao jipe', hold: 2.4, once: true, mark: 'Motor do jipe', when: (m) => plan(m, 'cercar'), run: (m) => m.give('vela', 'Este jipe já não vai a lado nenhum. E quem dá à chave só descobre isso no fim.') },
     { id: 'botoes', at: [-24.9, -12.5], y: 0.5, reach: 1.8, label: 'Encher o cofre de botões e ferro velho', hold: 2, plain: true, once: true, mark: 'Cofre da Dona Luzia', when: (m) => plan(m, 'trocar') && m.done.has('trabalho:rolos'), run: (m) => m.note('Trinta quilos de botões, moedas velhas e tesouras partidas. Pesa como dinheiro, e soa como dinheiro.', 5) },
     { id: 'isco', at: [26.8, 5.6], reach: 2.2, label: 'Pôr a arca no fundo do pátio', needs: 'maquina', hold: 1.2, plain: true, once: true, mark: 'Fundo do pátio', when: (m) => plan(m, 'mentira'), run: (m) => { m.has.delete('maquina'); m.flag('isco'); m.note('Encostada à parede, meio tapada com um pano. Do portão, juras que é o cofre.', 5); } },
@@ -169,23 +194,25 @@ export const MAIANGA: MissionDef = {
   ],
   acts: [
     { title: 'O largo', about: 'Um bilhete avisou a Dona Luzia: às cinco e meia vão assaltar a kixikila. Fala com ela, e descobre quem já anda a vigiar a casa.',
-      open: [{ who: 'Controlo', text: 'Palanca, bem-vindo à Maianga. É o teu primeiro salo comigo. Se correr bem, há mais.', s: 5 }, { who: 'Controlo', text: 'Uma senhora recebeu um aviso. Fala com ela primeiro. Depois abre os olhos.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Palanca, bem-vindo à Maianga. É o teu primeiro salo comigo. Se correr bem, há mais.', s: 5 }, { who: 'Imbondeiro', text: 'Uma senhora recebeu um aviso. Fala com ela primeiro. Depois abre os olhos.', s: 5 }],
       tasks: [
-        { id: 'luzia', text: 'Fala com a Dona Luzia, na casa de costura', at: 'luzia', done: (m) => m.story.spoke('luzia'), hints: ['A casa cor-de-rosa, à esquerda de quem entra no largo.'] },
-        { id: 'caras', text: 'Pergunta ao Kota Moisés, na mesa do dominó, que caras novas viu hoje', at: 'moises', when: (m) => m.story.spoke('luzia'), done: (m) => noted(m, 'O Kota Moisés, sobre as caras novas') || eyes(m).length > 2, hints: ['Quem joga dominó no meio do largo vê toda a gente que chega.'] },
-        { id: 'olho1', text: 'Aproxima-te do homem do jornal, e repara nele', at: 'olho_jornal', when: told, done: (m) => m.done.has('olho_jornal') || out(m, 'jornal'), hints: ['O do jornal está num banco do largo, virado para a casa de costura.', 'Quem vigia finge que faz outra coisa. Procura quem faz sempre a mesma.'] },
-        { id: 'olho2', text: 'Vai até à banca do Edson, olha para o telhado ao lado, e repara no homem da antena', at: 'olho_telhado', when: told, done: (m) => m.done.has('olho_telhado') || out(m, 'telhado'), hints: ['O da antena está em cima, no telhado ao lado da banca do Edson. Da rua já o vês.'] },
-        { id: 'olho3', text: 'Procura o jipe no beco, atrás da casa de costura, e repara nele', at: 'olho_carro', when: told, done: (m) => m.done.has('olho_carro'), hints: ['O jipe está no beco, atrás da casa de costura, virado para a avenida.', 'Um está sentado, outro está em cima, e o terceiro não larga o carro.'] },
-        { id: 'janela', text: 'Descobre quem acendeu a luz na oficina fechada', extra: true, at: 'janela', when: (m) => noted(m, 'Conversa no bar, sobre a oficina') || noted(m, 'Porta da oficina') || noted(m, 'O Calisto, sobre a oficina'), done: (m) => m.done.has('janela') },
-      ] },
+        { id: 'luzia', text: 'Fala com a Dona Luzia, na casa de costura', at: 'luzia', done: (m) => m.story.spoke('luzia'), hints: ['A Dona Luzia está na casa cor-de-rosa, à esquerda de quem entra no largo. Entra e fala com ela.'] },
+        { id: 'caras', text: 'Pergunta ao Kota Moisés, na mesa do dominó, que caras novas viu hoje', at: 'moises', when: (m) => m.story.spoke('luzia'), done: (m) => noted(m, 'O Kota Moisés, sobre as caras novas') || eyes(m).length > 2, hints: ['O Kota Moisés joga dominó na mesa do meio do largo, e vê toda a gente que chega. Pergunta-lhe que caras novas viu hoje.'] },
+        { id: 'olho1', text: 'Aproxima-te do homem do jornal, e repara nele', at: 'olho_jornal', when: told, done: (m) => m.done.has('olho_jornal') || out(m, 'jornal'), hints: ['O homem do jornal está num banco do largo, virado para a casa de costura. Chega-te a ele e repara no jornal.'] },
+        { id: 'olho2', text: 'Vai até à banca do Edson, olha para o telhado ao lado, e repara no homem da antena', at: 'olho_telhado', when: told, done: (m) => m.done.has('olho_telhado') || out(m, 'telhado'), hints: ['Vai até à banca do Edson e olha para cima. O homem da antena está no telhado mesmo ao lado.'] },
+        { id: 'olho3', text: 'Procura o jipe no beco, atrás da casa de costura, e repara nele', at: 'olho_carro', when: told, done: (m) => m.done.has('olho_carro'), hints: ['O jipe está no beco, atrás da casa de costura, virado para a avenida. Dá a volta à casa e repara nele.'] },
+        { id: 'segue', text: 'Segue o homem do jornal, sem que ele te veja', at: 'jornal', when: (m) => eyes(m).length > 2, done: (m) => m.done.has('seguiu:jornal') || m.done.has('janela'), hints: ['Vai atrás do homem do jornal, a uns dez passos. Quando ele olhar para trás, pára, ou mete-te no meio das pessoas.'] },
+        { id: 'janela', text: 'Encosta o ouvido à janela da oficina, no beco ao lado da barbearia', at: 'janela', when: (m) => m.done.has('seguiu:jornal'), done: (m) => m.done.has('janela'), hints: ['A janela da oficina dá para o beco ao lado da barbearia do Calisto. Encosta o ouvido, e escuta até ao fim.'] },
+      ],
+      tick: (m) => { if (eyes(m).length > 2 && !m.done.has('janela')) tail(m, PAPER); } },
     { title: 'Quem falou', about: 'A hora só mudou na quinta-feira, e só quatro pessoas de fora a ouviram. Uma delas vendeu-a. Descobre qual, e fá-la dizer o resto.',
-      open: [{ who: 'Controlo', text: 'Três homens, e sabem a hora certa. Ninguém adivinha uma hora.', s: 4.5 }, { who: 'Controlo', text: 'Alguém do bairro falou. Não acuses ninguém sem teres a certeza.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Três homens, e sabem a hora certa. Ninguém adivinha uma hora.', s: 4.5 }, { who: 'Imbondeiro', text: 'Alguém do bairro falou. Não acuses ninguém sem teres a certeza.', s: 4.5 }],
       tasks: [
-        { id: 'falou', text: 'Descobre quem vendeu a hora, e diz o nome à Dona Luzia', at: 'luzia', lock: 'falou', done: (m) => m.done.has('falou'), hints: ['Três perguntas: quem soube da hora, quem viu o cofre, e de quem é um número.', 'Quem falha numa das três, está inocente.'] },
-        ...cases.MAIANGA.map((n, i) => ({ id: 'aperta' + i, text: `Vai falar com ${n.startsWith('Tio') ? 'o ' : n === 'Paulina' ? 'a ' : 'o '}${n}, e ouve tudo até ao fim`, at: ['edson', 'calisto', 'paulina', 'zeca'][i], when: (m: Mission) => guilty(m, n), done: (m: Mission) => m.done.has('sabe:plano'), hints: ['Quem tem medo fala, se não gritares.'] })),
+        { id: 'falou', text: 'Descobre quem vendeu a hora, e diz o nome à Dona Luzia', at: 'luzia', lock: 'falou', done: (m) => m.done.has('falou'), hints: ['São quatro nomes. O culpado soube a hora, viu o cofre, e tem um número que acaba em sete. Procura as quatro pistas, uma a uma.', 'Já tens tudo no caderno. Risca quem não esteve lá na quinta-feira, quem não viu o cofre, e quem tem outro número. O nome que sobrar, diz à Dona Luzia.'] },
+        ...cases.MAIANGA.map((n, i) => ({ id: 'aperta' + i, text: `Vai falar com ${n.startsWith('Tio') ? 'o ' : n === 'Paulina' ? 'a ' : 'o '}${n}, e ouve tudo até ao fim`, at: ['edson', 'calisto', 'paulina', 'zeca'][i], when: (m: Mission) => guilty(m, n), done: (m: Mission) => m.done.has('sabe:plano'), hints: ['Já sabes quem foi. Vai falar com essa pessoa sem gritar, e ouve até ao fim: ela diz-te por onde é que eles entram.'] })),
       ] },
     { title: 'Antes das cinco e meia', about: 'Já sabes como é que eles vêm. Escolhe a tua maneira de os travar, e deixa tudo pronto.',
-      open: [{ who: 'Controlo', text: 'Agora sabes mais do que eles. Usa isso.', s: 3.5 }, { who: 'Controlo', text: 'E traz-me o que está nessa caixinha. Isso interessa-me.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Agora sabes mais do que eles. Usa isso.', s: 3.5 }, { who: 'Imbondeiro', text: 'E traz-me o que está nessa caixinha. Isso interessa-me.', s: 4 }],
       plans: { must: true, ask: 'Eles vêm às cinco e meia, pelas traseiras. Como é que os travas?', list: [
         { id: 'trocar', way: 0, name: 'Trocar o que está no cofre', about: 'O kumbu sai dali dentro dos rolos de pano, à vista de toda a gente. No cofre ficam botões. Eles levam o saco para a oficina, vão contar, e tu fechas-lhes a porta por fora.', cost: 'Três viagens, e uma corrente', known: (m) => m.done.has('sabe:cofre') },
         { id: 'cercar', way: 1, name: 'Chamar o bairro', about: 'Na mulemba há uma jante pendurada. Quando toca, o largo inteiro vem à rua. Falta avisar três pessoas, e tratar do carro, para eles não terem por onde sair.', cost: 'Três favores', known: (m) => m.done.has('sabe:jante') },
@@ -193,22 +220,22 @@ export const MAIANGA: MissionDef = {
         { id: 'mentira', way: 3, name: 'Dar-lhes uma mentira', about: 'Quem vendeu a hora vende-lhes agora outro sítio: o pátio das grades, que só tem um portão. Lá dentro, uma arca que parece um cofre. Eles entram, tu fechas.', cost: 'Uma chamada, e uma corrente', known: (m) => m.done.has('sabe:mentira') },
       ] },
       tasks: [
-        { id: 'abre', plan: 'trocar', text: 'Convence a Dona Luzia a tirar o kumbu do cofre', at: 'luzia', done: (m) => m.done.has('cofre:aberto'), hints: ['Só ela abre aquele cofre. E só abre a quem lhe explicar porquê.'] },
-        { id: 'rolos', plan: 'trocar', text: 'Leva os rolos de pano para a geleira do Tio Zeca', at: 'luzia', when: (m) => m.done.has('cofre:aberto'), done: (m) => m.done.has('trabalho:rolos') },
-        { id: 'botoes', plan: 'trocar', text: 'Enche o cofre de botões', at: 'botoes', when: (m) => m.done.has('trabalho:rolos'), done: (m) => m.done.has('botoes') },
-        { id: 'corrente', plan: 'trocar mentira', text: 'Arranja uma corrente e um cadeado', at: 'zeca', done: (m) => m.has.has('corrente'), hints: ['Há uma geleira naquele bar que dorme acorrentada.'] },
-        { id: 'moises', plan: 'cercar', text: 'Pede ajuda ao Kota Moisés', at: 'moises', done: (m) => m.done.has('ajuda:moises'), hints: ['O kota só respeita quem sabe contar pedras.'] },
-        { id: 'zeca', plan: 'cercar', text: 'Pede ajuda ao Tio Zeca', at: 'zeca', done: (m) => m.done.has('ajuda:zeca'), hints: ['Quem carrega grades à hora do calor ganha um amigo.'] },
-        { id: 'fina', plan: 'cercar', text: 'Pede ajuda à Dona Fina', at: 'fina', done: (m) => m.done.has('ajuda:fina') },
-        { id: 'vela', plan: 'cercar', text: 'Tira o cabo da vela ao jipe do beco', at: 'vela', done: (m) => m.has.has('vela'), hints: ['O homem do jipe vai à esquina telefonar. Conta os passos dele.'] },
-        { id: 'k_jornal', plan: 'calada', text: 'Põe a dormir o homem do jornal', at: 'jornal', done: (m) => out(m, 'jornal'), hints: ['Quando se levanta para telefonar, fica de costas para o beco do bar.'] },
-        { id: 'k_telhado', plan: 'calada', text: 'Põe a dormir o homem do telhado', at: 'telhado', done: (m) => out(m, 'telhado'), hints: ['Há uma escada encostada à casa, do lado da rua de trás.'] },
-        { id: 'k_carro', plan: 'calada', text: 'Põe a dormir o homem do jipe', at: 'motorista', done: (m) => out(m, 'motorista'), hints: ['Vai muitas vezes à esquina. No beco, ninguém passa.'] },
-        { id: 'ligar', plan: 'mentira', text: 'Faz quem falou ligar ao Faísca com a mentira', done: (m) => m.done.has('mentira'), hints: ['Diz a quem falou que ligue ao Faísca. Ele acredita em tudo.'] },
-        { id: 'isco', plan: 'mentira', text: 'Leva a arca velha do quintal da Dona Luzia para o pátio das grades', at: ['maquina', 'isco'], done: (m) => m.done.has('isco'), hints: ['No quintal há uma arca de ferro, do tempo das máquinas a pedal.'] },
+        { id: 'abre', plan: 'trocar', text: 'Convence a Dona Luzia a tirar o kumbu do cofre', at: 'luzia', done: (m) => m.done.has('cofre:aberto'), hints: ['Só a Dona Luzia abre o cofre. Fala com ela, e explica-lhe que eles já sabem onde ele está.'] },
+        { id: 'rolos', plan: 'trocar', text: 'Leva os rolos de pano para a geleira do Tio Zeca', at: 'luzia', when: (m) => m.done.has('cofre:aberto'), done: (m) => m.done.has('trabalho:rolos'), hints: ['Os rolos de pano estão ao pé da montra da Dona Luzia. Leva os três à geleira do Tio Zeca, sem correr.'] },
+        { id: 'botoes', plan: 'trocar', text: 'Enche o cofre de botões', at: 'botoes', when: (m) => m.done.has('trabalho:rolos'), done: (m) => m.done.has('botoes'), hints: ['No quarto de trás há caixas de botões. Enche o cofre com isso, para o saco pesar como dinheiro.'] },
+        { id: 'corrente', plan: 'trocar mentira', text: 'Arranja uma corrente e um cadeado', at: 'zeca', done: (m) => m.has.has('corrente'), hints: ['O Tio Zeca tem uma corrente com cadeado na geleira do bar. Ou lhe pagas três mil, ou lhe levas as grades que estão no passeio.'] },
+        { id: 'moises', plan: 'cercar', text: 'Pede ajuda ao Kota Moisés', at: 'moises', done: (m) => m.done.has('ajuda:moises'), hints: ['O Kota Moisés só ajuda quem souber responder à pergunta do dominó. Conta as pontas da mesa depois de ele jogar.', 'Quando o kota põe o um-cinco, as pontas ficam seis e cinco. As tuas pedras servem nas duas, e a dele não. Responde que acabas tu.'] },
+        { id: 'zeca', plan: 'cercar', text: 'Pede ajuda ao Tio Zeca', at: 'zeca', done: (m) => m.done.has('ajuda:zeca'), hints: ['Leva ao Tio Zeca as quatro grades de gasosa que estão no passeio, ao pé do candongueiro. Depois disso, ele ajuda-te.'] },
+        { id: 'fina', plan: 'cercar', text: 'Pede ajuda à Dona Fina', at: 'fina', done: (m) => m.done.has('ajuda:fina'), hints: ['A Dona Fina vende fruta ao fundo do largo. Diz-lhe que vão roubar a kixikila: é o dinheiro da escola da neta dela.'] },
+        { id: 'vela', plan: 'cercar', text: 'Tira o cabo da vela ao jipe do beco', at: 'vela', done: (m) => m.has.has('vela'), hints: ['O jipe está no beco, atrás da casa de costura. Espera que o homem vá telefonar à esquina, e tira o cabo do motor.'] },
+        { id: 'k_jornal', plan: 'calada', text: 'Põe a dormir o homem do jornal', at: 'jornal', done: (m) => out(m, 'jornal'), hints: ['Quando o homem do jornal se levanta para telefonar, fica de costas. Chega-te por trás, agachado, e adormece-o.'] },
+        { id: 'k_telhado', plan: 'calada', text: 'Põe a dormir o homem do telhado', at: 'telhado', done: (m) => out(m, 'telhado'), hints: ['Há uma escada encostada à casa, do lado da rua de trás. Sobe por lá, e apanha o homem da antena pelas costas.'] },
+        { id: 'k_carro', plan: 'calada', text: 'Põe a dormir o homem do jipe', at: 'motorista', done: (m) => out(m, 'motorista'), hints: ['O homem do jipe vai muitas vezes telefonar à esquina. Espera por ele no beco, onde ninguém passa.'] },
+        { id: 'ligar', plan: 'mentira', text: 'Faz quem falou ligar ao Faísca com a mentira', done: (m) => m.done.has('mentira'), hints: ['Vai ter com quem vendeu a hora, e diz-lhe que ligue ao Faísca: o cofre mudou para o pátio das grades.'] },
+        { id: 'isco', plan: 'mentira', text: 'Leva a arca velha do quintal da Dona Luzia para o pátio das grades', at: ['maquina', 'isco'], done: (m) => m.done.has('isco'), hints: ['No quintal da Dona Luzia há uma arca de ferro, velha. Leva-a para o fundo do pátio das grades, atrás da barbearia.'] },
       ] },
     { title: 'Cinco e meia', about: 'O Faísca e o Marreta estão a sair da oficina. Já não há tempo para mais nada. Deixa-os vir, e fecha a armadilha.',
-      open: [{ who: 'Controlo', text: 'Porta da oficina a abrir. São dois. Vêm pelas traseiras.', s: 4 }, { who: 'Controlo', text: 'Vivo, Palanca. Um morto não me diz quem lhe pagou.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Porta da oficina a abrir. São dois. Vêm pelas traseiras.', s: 4 }, { who: 'Imbondeiro', text: 'Vivo, Palanca. Um morto não me diz quem lhe pagou.', s: 4 }],
       set: (m, again) => {
         const lie = plan(m, 'mentira'), swap = plan(m, 'trocar');
         if (again) m.done.delete('saiu');
@@ -219,21 +246,25 @@ export const MAIANGA: MissionDef = {
       },
       tick: (m) => {
         const T = m.target;
+        if (m.done.has('foge') && !m.done.has('caiu') && !m.has.has('fone')) hunt(m, runs(m));
+        if (!T.alive && !m.done.has('preso')) scatter(m);
         if (!T.alive || m.done.has('preso')) return;
         if (m.at('saida') || m.at('beco') || m.at('rua')) m.flag('saiu');
         if (m.at('fuga')) m.end(false, plan(m, 'mentira') ? 'Cheiraram a mentira' : 'A kixikila foi-se', plan(m, 'mentira') ? ['O pátio ficou aberto tempo a mais. O Faísca levantou o pano, viu uma arca vazia, e percebeu tudo.', 'Ele tem de entrar e ficar lá dentro. Assim que ele chegar ao fundo do pátio, fecha o portão.'] : ['O Faísca saiu pelo quintal com a caixinha debaixo do braço, e o jipe já ia na avenida.', 'Entre ele entrar e sair passa pouco tempo. Tens de lhe fechar a porta antes.']);
       },
       tasks: [
-        { id: 'saiu', text: 'Espera que o Faísca saia da oficina', done: (m) => m.done.has('saiu') },
-        { id: 'fecha1', text: 'Quando ele voltar para a oficina com o saco, fecha-lhe a porta por fora', at: 'cadeado_oficina', when: (m) => plan(m, 'trocar'), done: (m) => m.done.has('preso') },
-        { id: 'fecha2', text: 'Quando ele entrar pelo quintal, bate na jante da mulemba', at: 'Jante da mulemba', when: (m) => plan(m, 'cercar'), done: (m) => m.done.has('preso') },
-        { id: 'fecha3', text: 'Espera por ele no quarto do cofre, e agarra-o por trás', at: [-25.9, -9.4], when: (m) => plan(m, 'calada'), done: (m) => !m.target.alive || m.done.has('preso') },
-        { id: 'fecha4', text: 'Quando ele estiver ao fundo do pátio, fecha o portão com a corrente', at: 'Pátio das grades', when: (m) => plan(m, 'mentira'), done: (m) => m.done.has('preso') },
-        { id: 'fim', text: 'Fala com a Dona Luzia', at: 'luzia', when: (m) => m.done.has('preso') || !m.target.alive, done: (m) => m.has.has('puncao') },
+        { id: 'saiu', text: 'Espera que o Faísca saia da oficina', done: (m) => m.done.has('saiu'), hints: ['Eles estão a sair da oficina. Esconde-te perto do sítio da armadilha, e não te mostres.'] },
+        { id: 'fecha1', text: 'Quando ele voltar para a oficina com o saco, fecha-lhe a porta por fora', at: 'cadeado_oficina', when: (m) => plan(m, 'trocar'), done: (m) => m.done.has('preso'), hints: ['Espera que o Faísca entre na oficina com o saco. Só depois passas a corrente na porta das traseiras.'] },
+        { id: 'fecha2', text: 'Quando ele entrar pelo quintal, bate na jante da mulemba', at: 'Jante da mulemba', when: (m) => plan(m, 'cercar'), done: (m) => m.done.has('preso'), hints: ['Fica ao pé da mulemba, no meio do largo. Quando ele entrar no quintal da Dona Luzia, bate na jante.'] },
+        { id: 'fecha3', text: 'Espera por ele no quarto do cofre, e agarra-o por trás', at: [-25.9, -9.4], when: (m) => plan(m, 'calada'), done: (m) => !m.target.alive || m.done.has('preso'), hints: ['Fica no quarto do cofre, atrás da porta, agachado. Quando ele se debruçar sobre o cofre, agarra-o por trás.'] },
+        { id: 'fecha4', text: 'Quando ele estiver ao fundo do pátio, fecha o portão com a corrente', at: 'Pátio das grades', when: (m) => plan(m, 'mentira'), done: (m) => m.done.has('preso'), hints: ['Espera que ele chegue ao fundo do pátio e levante o pano. Só nessa altura fechas o portão com a corrente.'] },
+        { id: 'foge', text: 'Corre atrás do Marreta, e tira-lhe o telemóvel', at: 'marreta', when: (m) => m.done.has('foge') && !m.done.has('caiu'), done: (m) => m.has.has('fone') || m.done.has('caiu'), hints: ['O Marreta leva o telemóvel do Faísca, e é lá que está o número de quem pagou. Corre atrás dele, e corta caminho pelo largo.'] },
+        { id: 'caiu', text: 'Apanha o telemóvel, ao pé do banco do jornal', at: 'fone', when: (m) => m.done.has('caiu'), done: (m) => m.has.has('fone'), hints: ['O telemóvel do Faísca caiu ao pé do banco do jornal, no largo. Vai lá e apanha-o.'] },
+        { id: 'fim', text: 'Fala com a Dona Luzia', at: 'luzia', when: calm, done: (m) => m.has.has('puncao'), hints: ['Volta à casa de costura, e fala com a Dona Luzia. Ela tem uma coisa para te dar.'] },
       ] },
   ],
   talks: [
-    { who: 'luzia', reach: 2.8, start: (m) => (m.has.has('puncao') ? 'adeus' : m.story.act === 3 ? (m.done.has('preso') || !m.target.alive ? 'fim' : 'agora') : m.story.act === 2 && plan(m, 'trocar') ? (m.done.has('cofre:aberto') ? (m.done.has('trabalho:rolos') ? 'botoes' : 'leva') : 'abrir') : m.story.spoke('luzia') ? 'volta' : 'ola'),
+    { who: 'luzia', reach: 2.8, start: (m) => (m.has.has('puncao') ? 'adeus' : m.story.act === 3 ? (calm(m) ? 'fim' : 'agora') : m.story.act === 2 && plan(m, 'trocar') ? (m.done.has('cofre:aberto') ? (m.done.has('trabalho:rolos') ? 'botoes' : 'leva') : 'abrir') : m.story.spoke('luzia') ? 'volta' : 'ola'),
       nodes: {
         ola: { text: 'Se é para bainhas, só segunda-feira. Hoje não tenho cabeça para nada, meu filho.', ask: [{ text: 'Vim por causa do bilhete, mãe.', go: 'bilhete' }, { text: 'Mandaram-me ajudar. Chamam-me Palanca.', go: 'bilhete' }] },
         bilhete: { text: 'Fecha a porta. Vinte senhoras puseram aqui o ano inteiro delas. Às cinco e meia vêm receber. E de manhã, isto, por baixo da porta: «Hoje vão-vos assaltar.» Sem nome, sem nada.', clue: 'A Dona Luzia, sobre o bilhete', ask: [{ text: 'E adiar, mãe? Não dá?', go: 'adiar', once: true }, { text: 'Quem é que sabia da hora?', go: 'hora', once: true }] },
@@ -255,7 +286,7 @@ export const MAIANGA: MissionDef = {
     { who: 'moises', reach: 2.8, start: (m) => (m.story.act === 2 && plan(m, 'cercar') && !m.done.has('ajuda:moises') ? 'pede' : m.story.spoke('moises') ? 'volta' : 'ola'),
       nodes: {
         ola: { text: 'Senta-te, que em pé tapas-me o sol. Há quarenta anos que jogo nesta mesa, e nunca te vi.', ask: [{ text: 'O kota viu mais caras novas hoje?', go: 'caras', once: true }, { text: 'Quem é que anda pela casa da Dona Luzia?', go: 'quinta', once: true, when: (m) => m.done.has('sabe:hora') }, { text: 'Para que é aquela jante na árvore?', go: 'jante', once: true }, { text: 'Bom jogo, kota.' }] },
-        caras: { text: 'Três, desde o meio-dia. Um lê um jornal velho. Um arranja uma antena que não avariou. E o outro dorme de olhos abertos, dentro de um jipe, no beco. Nenhum deles me deu boa tarde.', clue: 'O Kota Moisés, sobre as caras novas', ask: [{ text: 'E o que é aquela jante na árvore?', go: 'jante', once: true }, { text: 'O kota vê tudo.' }] },
+        caras: { text: 'Três, desde o meio-dia. Um lê um jornal velho, naquele banco virado para a Luzia. Outro arranja uma antena que não avariou, no telhado ao lado do Edson. E o terceiro está dentro de um jipe, no beco atrás da casa de costura. Nenhum deles me deu boa tarde.', clue: 'O Kota Moisés, sobre as caras novas', ask: [{ text: 'E o que é aquela jante na árvore?', go: 'jante', once: true }, { text: 'O kota vê tudo.' }] },
         jante: { shows: ['Jante da mulemba'], text: 'Aquilo? É o nosso telefone. Quando ardeu a casa do Zeca, bati três vezes, e em dois minutos tinha o largo inteiro com baldes. Hoje ainda vêm. Mas só se confiarem em quem bate.', clue: 'O Kota Moisés, sobre a jante', run: (m) => m.flag('sabe:jante'), ask: [{ text: 'Tá apontado, kota.' }] },
         quinta: { text: ['Na quinta? Vi lá entrar o Edson, a Paulina e o Zeca. O Calisto não, que foi ao dentista.', 'Na quinta? Vi lá entrar o Edson, o Calisto e o Zeca. A Paulina não, que era dia de escola.', 'Na quinta? Vi lá entrar o Edson, o Calisto e a Paulina. O Zeca não, que foi buscar bebidas ao Rocha.', 'Na quinta? Vi lá entrar o Calisto, a Paulina e o Zeca. O Edson não, que tinha a banca fechada.'], clue: 'O Kota Moisés, sobre quinta-feira', ask: [{ text: 'E o cofre, sabe quem o carregou?', go: 'carregou', once: true }, { text: 'Obrigado, kota.' }] },
         carregou: { text: ['Isso foi uma comédia. O Edson, o Calisto e o Zeca, a suar. A Paulina ficou cá fora, a rir.', 'Isso foi uma comédia. O Edson, o Calisto e a Paulina, a suar. O Zeca ficou sentado, com as costas dele.', 'Isso foi uma comédia. O Calisto, a Paulina e o Zeca, a suar. O Edson nem o deixaram entrar.', 'Isso foi uma comédia. O Edson, a Paulina e o Zeca, a suar. O Calisto tinha um cliente a meio da barba.'], clue: 'O Kota Moisés, sobre o cofre', ask: [{ text: 'O kota devia escrever um livro.' }] },
@@ -321,9 +352,9 @@ export const MAIANGA: MissionDef = {
     { title: 'Atrás da porta', about: 'No quarto do cofre só há uma porta, e tu já lá estás.', steps: [{ text: 'Espera por ele no quarto', done: (m) => m.at('cofre') }, { text: 'Agarra-o por trás', done: (m) => !m.target.alive }] },
     { title: 'O pátio', about: 'Um portão, quatro paredes, e uma arca vazia.', steps: [{ text: 'Espera que ele chegue ao fundo do pátio', done: (m) => m.at('patio') }, { text: 'Fecha o portão com a corrente', done: (m) => m.done.has('preso'), at: 'cadeado_patio' }] },
   ],
-  extra: [{ id: 'escuta', text: 'Ouve o Faísca à janela da oficina', done: (m) => m.done.has('janela') }, { id: 'certeza', text: 'Não acuses nenhum inocente', done: (m) => m.done.has('falou') && m.stats.wrongs === 0 }],
+  extra: [{ id: 'corre', text: 'Apanha o Marreta antes que ele chegue ao candongueiro', done: (m) => m.has.has('fone') && !m.done.has('caiu') }, { id: 'certeza', text: 'Não acuses nenhum inocente', done: (m) => m.done.has('falou') && m.stats.wrongs === 0 }],
   open: [],
-  after: [{ who: 'Controlo', text: 'Bom trabalho. Agora a caixinha, Palanca. Fala com a senhora.', s: 4 }],
+  after: [{ who: 'Imbondeiro', text: 'Bom trabalho. Agora a caixinha, Palanca. Fala com a senhora.', s: 4 }],
   won: [
     'Às seis menos um quarto, vinte senhoras contaram o dinheiro duas vezes, e estava certo. Depois alguém pôs música, e a kixikila acabou como acaba sempre: a dançar.',
     'O Faísca não disse quem lhe pagou. Disse só que era um homem de fato branco, e que nunca o tinha visto suar.',
@@ -331,6 +362,7 @@ export const MAIANGA: MissionDef = {
   ],
   epilogue: [
     { when: (m) => m.done.has('ajuda:moises'), text: 'O Kota Moisés guardou-te um lugar à mesa do dominó. Diz que sabes contar.' },
+    { when: (m) => m.has.has('fone'), text: 'No telemóvel do Faísca havia um só número gravado, sem nome: «Fato branco, Ilha». Ligaste. Atendeu uma voz calma, com música ao fundo, e desligou.' },
     { when: (m) => m.done.has('sabe:plano'), text: 'Quem vendeu a hora foi, nessa mesma noite, pedir desculpa à Dona Luzia. Ela não disse nada. Pôs-lhe um prato à frente.' },
   ],
 };

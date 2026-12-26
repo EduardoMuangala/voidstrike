@@ -89,6 +89,8 @@ const LOADS: Record<Load, () => THREE.BufferGeometry> = {
 
 export class Crowd {
   readonly group = new THREE.Group();
+  /** How many of them are within reach of this place. */
+  around(p: THREE.Vector3, r: number) { let n = 0; for (const q of this.folk) if (!q.gone && !q.seat && Math.abs(q.x - p.x) < r && Math.abs(q.z - p.z) < r) n++; return n; }
   private kinds: { mid: THREE.InstancedMesh; low: THREE.InstancedMesh; mat: THREE.Material; pic: THREE.DataTexture; grip: Float32Array }[] = [];
   private folk: One[] = [];
   private shades: THREE.InstancedMesh;
@@ -100,7 +102,7 @@ export class Crowd {
     this.level = level;
     const count = Math.round([...(d.walk ?? []), ...(d.spots ?? [])].reduce((a, q) => a + q.n, 0)) + more;
     for (const { gltf, lists } of src) {
-      const m = gltf.scene.getObjectByProperty('isMesh', true) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, { pic, grip } = film(gltf), mat = crowdMaterial(m.material.clone(), pic, !!d.white);
+      const m = gltf.scene.getObjectByProperty('isMesh', true) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, { pic, grip } = film(gltf), mat = crowdMaterial(m.material.clone(), pic, !!d.white, (gltf.asset.extras as { bainha?: number } | undefined)?.bainha);
       mat.envMap = level.env[0]; mat.metalness = 0;
       const make = (ix: THREE.BufferAttribute | null) => {
         const g = new THREE.BufferGeometry();

@@ -45,7 +45,8 @@ import { CROWDS } from './crowds';
 import { Street } from './street';
 import { STREETS } from './streets';
 import { Tunnel } from './tunnel';
-import { Phone } from './phone';
+import { AGAIN } from './calls';
+import { Phone, Pocket } from './phone';
 import { Twin } from './twin';
 import { WORN } from './goods';
 import { Life } from './life';
@@ -198,7 +199,7 @@ function outfit() {
   const n = (def && mission && WORN[`${def.id}.${mission.suit}`]) || 'palanca';
   if (!twin.on || twin.worn === n || dressing === n) return;
   dressing = n;
-  void fetchModel('people/' + n).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe)); twin.dress(n, man, lods.attach(man, n, [2.6, 6, 12])); }, () => { dressing = ''; });
+  void fetchModel('people/' + n).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe)); twin.dress(n, man, lods.attach(man, n, [2.6, 6, 12]), kit('telemovel', twin.probe)); }, () => { dressing = ''; });
 }
 /** At a wheel or a tiller. */
 const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
@@ -260,7 +261,7 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 /** Everybody takes their place for a new round. */
 function reset() {
   hero.reset();
-  phone.drop();
+  phone.drop(); ringer.end();
   panes?.reset();
   trail_?.hide();
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
@@ -341,7 +342,8 @@ function reset() {
   caster(gun);
   // the torch keeps its shadow map from round to round
   if (lamp) { player.spot.shadow.map = lamp; player.spot.shadow.mapSize.set(lamp.width, lamp.height); } else { depthOnly(renderer, player.spot.shadow, 1024, 1024); lamp = player.spot.shadow.map; }
-  actors.add(player.gun, player.rig.root, twin.root);
+  player.phone = kit('telemovel', player.probe);
+  actors.add(player.gun, player.rig.root, twin.root, player.phone);
   { const a = cast.find((q) => q.who.role === 'guard') ?? cast[0], man = clone(a.src.scene), skins: THREE.Object3D[] = []; lods.attach(man, a.who.model); man.traverse((o) => { if ((o as THREE.Mesh).isMesh) skins.push(o); }); caster(man, GHOST); for (const o of skins) o.visible = false; ghost = new Ghost(man); actors.add(ghost.root); }
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
@@ -535,8 +537,8 @@ const world: GuardWorld = {
 };
 
 /** The player says something himself: it is heard close by, and stands above the subtitles. Returns how long it takes. */
-function utter(text: string) {
-  const [len, words] = snd.line(['palanca'], text, { radio: true }), s = len || Math.min(2.6, 0.7 + words.length * 0.036);
+function utter(text: string, aside = false) {
+  const [len, words] = snd.line(['palanca'], text, { radio: true, aside }), s = len || Math.min(2.6, 0.7 + words.length * 0.036);
   hud.me(words, s + 0.5);
   return s;
 }
@@ -576,7 +578,7 @@ function leap() {
   crash = false;
   player.hurt(6);
 }
-const hero = new Hero(utter);
+const hero = new Hero((t) => utter(t, hud.speaking || snd.speaking));
 /** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
 /** What is said to the player can be heard. What they tell each other can only be read, and only when it matters. */
 const TO_PLAYER = new Set<Bark>(['who', 'leave', 'last', 'gone']), WORTH_READING = new Set<Bark>(['roll', 'door', 'body', 'dead', 'sack', 'power', 'frag']);
@@ -586,7 +588,7 @@ function bark(g: Guard, kind: Bark, now = false) {
   if (d > 60 || !(heard || WORTH_READING.has(kind)) || (!heard && kind === lastBark && clock - lastAt < 10)) return;
   lastBark = kind;
   lastAt = clock;
-  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Segurança') : 'Rádio deles', t, undefined, now, heard ? () => snd.line([g.name, g.voice], t, { p: g.head, wall: !level.clear(player.eye, g.head) }) : undefined);
+  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Segurança') : 'Rádio deles', t, undefined, now, heard ? () => snd.line([g.name, g.voice], t, { p: g.head, from: () => g.head, wall: !level.clear(player.eye, g.head) }) : undefined);
 }
 
 function finish(r: Result) {
@@ -821,8 +823,8 @@ function step(dt: number, real = dt) {
   player.update(keys, cam, dt);
   outfit();
   { const j = mission?.story.job, on = state === 'play' && !sits && !player.scoped && player.hp > 0;
-    const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking });
-    if (third) player.rig.root.visible = false;
+    const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking, phone: ringer.held });
+    if (third) player.rig.root.visible = player.phone!.visible = false;
     player.gun.visible = !third; }
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
@@ -837,7 +839,7 @@ function step(dt: number, real = dt) {
   // dark corners hide people: about a hundredth of the light is too little to see by
   const l = amb(player.probe), seen = Math.min(1, Math.max(0, (Math.log10(l.r * 0.3 + l.g * 0.6 + l.b * 0.1 + 1e-5) + 1.9) / 1.7));
   lux += (Math.pow(l.g, 0.8) * 420 - lux) * Math.min(1, dt * 4);
-  world.visible = (0.42 + player.noise * 0.35 - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
+  world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
   { const v = mission?.local?.visible; if (v !== null && v !== undefined) world.visible = v; }
   // wading and running are heard, unless one is where one belongs
   const wade = player.wading > 0.12 && player.speed > 1.6;
@@ -886,6 +888,8 @@ function step(dt: number, real = dt) {
     cams.update(dt, level, player.eye, world.alive && mission.dazed <= 0 && (mission.shady || !mission.welcome) && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
   }
   riddle.update(dt);
+  if (play) ringer.update(dt);
+  player.held = ringer.held;
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
@@ -895,7 +899,7 @@ function step(dt: number, real = dt) {
     if (player.hp <= 0) finish(lost());
     else if (!def && guards.every((g) => !g.alive)) {
       if (player.pos.z < 1.6 && Math.abs(player.pos.x) < 1.2) finish({ won: true, title: 'Piso limpo', stars: 0, rank: '', checks: [], time, text: [`Saíste em ${Math.floor(time / 60)} min ${Math.floor(time % 60)} s com ${Math.round(player.hp)}% de saúde.`] });
-      else if (!hud.speaking && Math.random() < dt * 0.2) hud.say('Controlo', CONTROL_LINES.empty, undefined, false, () => snd.line(['controlo'], CONTROL_LINES.empty, { radio: true }));
+      else if (!hud.speaking && Math.random() < dt * 0.2) hud.say('Imbondeiro', CONTROL_LINES.empty, undefined, false, () => snd.line(['controlo'], CONTROL_LINES.empty, { radio: true }));
     }
   } else {
     overT += dt;
@@ -905,7 +909,7 @@ function step(dt: number, real = dt) {
   // whoever sets off does not need the list any more
   if (hud.wide && mission && player.speed > 1) { if ((strode += player.speed * dt) > 3) { hud.way(0); strode = 0; } } else strode = 0;
   panes?.update(dt);
-  { const g = state === 'play' && mission && save.trail && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; hud.guided = !!g; trail_?.update(dt, player.pos, g, player.probe[2].x);
+  { const g = state === 'play' && mission && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; hud.guided = !!g; trail_?.update(dt, player.pos, g, player.probe[2].x);
     // he begins with his face to where he has to go
     if (facing_ && g) { const a = trail_?.heading; if (a !== null && a !== undefined) { player.yaw = a; player.pitch = 0.10; } facing_ = false; } }
   // what can be climbed is looked for a few times a second
@@ -1148,7 +1152,7 @@ async function visit(m: MissionDef | null) {
     level.group.add(panes.group);
     trail_?.dispose();
     trail_ = new Trail(level);
-    level.group.add(trail_.mesh);
+    // it only tells which way is the right one; nothing is drawn on the ground
     level.group.add(things.group);
     solid = level.size;
     scene.add(level.group);
@@ -1234,7 +1238,7 @@ function stage(drawn?: Secret) {
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1243,7 +1247,7 @@ function stage(drawn?: Secret) {
   if (street) {
     yard.add(street.group);
     // the street shouts, but never over whoever has something to say to him
-    street.voice = (who, text, p) => { const l = p.distanceTo(player.eye); if (l > 26 || clock - cried < 2.6 || hud.speaking || phone.open || riddle.open || mission?.story.talking || state !== 'play') return false; cried = clock; snd.line([who], text, { p, wall: !level.clear(player.eye, p) }); return true; };
+    street.voice = (who, text, p) => { const l = p.distanceTo(player.eye); if (l > 26 || clock - cried < 2.6 || hud.speaking || phone.open || riddle.open || mission?.story.talking || state !== 'play') return false; cried = clock; snd.line([who], text, { p, aside: true, wall: !level.clear(player.eye, p) }); return true; };
   }
   life = d.life ? new Life(d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
@@ -1291,6 +1295,7 @@ function stage(drawn?: Secret) {
     yard.add(g);
   }
   mission = new Mission(d, menu.level, s);
+  mission.story.calls = (k) => !ringer.bad() && ringer.ring(k);
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
@@ -1378,6 +1383,11 @@ function trail(id = '', steps: number, over = false) {
 let told: Secret | null = null;
 /** What he has on him, taken out and looked at. */
 const phone = new Phone(snd, (t) => hud.words(t));
+/** The same one, in his pocket, once the mission is under way. */
+const ringer = new Pocket(snd, hud);
+ringer.advice = () => { const s = mission?.story; return s ? [...(s.near && ringer.state === 'talks' ? [AGAIN.perto[Math.floor(clock) % AGAIN.perto.length][0]] : []), ...s.advice()] : []; };
+ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.over || mission.story.talking || riddle.open || phone.open || player.hp <= 0;
+hud.busy = () => !!mission?.story.talking || riddle.open || phone.open;
 const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; } }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
 /** What only a story needs, by mission. It is let go again when the story is over. */
 const extras = new Map<string, Promise<void>>();
@@ -1491,6 +1501,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
 function resume() {
   if (touch.on) void whole();
   menu.close();
+  snd.hold(false);
   hud.root.hidden = false;
   if (pacer.rise()) apply();
   drag = false;
@@ -1499,6 +1510,7 @@ function resume() {
 function restart() { enter(def); }
 function quit() {
   release();
+  snd.cut(); snd.hold(false);
   state = 'menu';
   hud.root.hidden = true;
   reset();
@@ -1567,6 +1579,7 @@ function pause() {
   idle();
   // what the camera writes would only shine through the menu
   hud.root.hidden = true;
+  snd.hold(true);
   menu.open('pausa');
   stale = true;
 }
@@ -1626,7 +1639,7 @@ function press_(code: string) {
   down.add(code);
   fresh.add(code);
   // both hands are on the wheel
-  if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'KeyY', 'Tab'].includes(code)) return;
+  if (aboard() && !['KeyF', 'KeyM', 'KeyN', 'KeyP', 'KeyO', 'KeyT', 'KeyY', 'KeyL', 'Tab'].includes(code)) return;
   if (code === 'Space' && hud.wide) { hud.way(0); return; }
   if (code === 'Space') leap();
   if (code === 'KeyC') keys.crouch = !keys.crouch;
@@ -1639,6 +1652,7 @@ function press_(code: string) {
   if (code === 'Digit2') player.draw(player.carry[1]);
   if (code === 'KeyZ') player.hide();
   if (code === 'KeyT') mission?.scan();
+  if (code === 'KeyL') ringer.press();
   if (code === 'KeyM' && mission) { if (!chart.open) chart.load(level, def!, plan_()); chart.toggle(); }
   if (code === 'KeyI' || code === 'KeyN') rummage(code === 'KeyI' ? 'coisas' : 'notas');
   if (code === 'KeyO') mission?.story.choose();

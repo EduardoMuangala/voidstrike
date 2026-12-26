@@ -32,7 +32,7 @@ export function belongings(m: Mission, x: Reach): Belonging[] {
   if (m.sack) for (const id of m.sack.was.carry) out.push(gun(id, m.sack.was.stock[id], { id: 'saco:' + id, tag: 'No saco escondido', away: true }));
   for (const t of THROWS) if (x.bag[t.id] > 0) { const on = x.held() === t.id; out.push({ id: t.id, form: t.id, kind: 'arma', name: t.id === 'capsula' ? 'Cápsulas' : t.name, look: THROWN[t.id], tag: `${x.bag[t.id]}`, lit: on, acts: on ? undefined : [{ text: 'Passar a atirar isto', run: () => x.hold(t.id) }] }); }
   // ---- what belongs to him in every mission
-  out.push({ id: 'radio', form: 'radio', kind: 'equipamento', name: 'Rádio do Controlo', look: 'Canal 3. É por aqui que ele te fala ao ouvido, e nunca lhe viste a cara.', tag: 'Ligado', acts: m.level.scan ? [{ text: 'Pedir uma dica', run: () => m.scan() }] : undefined });
+  out.push({ id: 'radio', form: 'radio', kind: 'equipamento', name: 'Rádio do Imbondeiro', look: 'Canal 3. É por aqui que ele te fala ao ouvido, e nunca lhe viste a cara.', tag: 'Ligado', acts: m.level.scan ? [{ text: 'Pedir uma dica', run: () => m.scan() }] : undefined });
   out.push({ id: 'lanterna', form: 'lanterna', kind: 'equipamento', name: 'Lanterna', look: 'Com ela vês, e com ela te veem. De lado, mostra o que os dedos deixaram nas coisas.', tag: p.torch ? 'Acesa' : 'Apagada', lit: p.torch, acts: [{ text: p.torch ? 'Apagar' : 'Acender', run: () => x.torch() }] });
   out.push({ id: 'camara', form: 'camara', kind: 'equipamento', name: 'Câmara do peito', look: 'Grava tudo o que tens à frente. O que ela apanhar vale por prova.', tag: 'A gravar' });
   // ---- clothes: those on him, and those he has worn

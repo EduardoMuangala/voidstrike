@@ -108,7 +108,7 @@ export const PORTO: Tale = {
   },
   acts: [
     { title: 'Do lado de fora', about: 'O porto só deixa passar quem tem colete ou passe. Fala com quem vive da avenida, e escolhe a tua entrada.',
-      open: [{ who: 'Controlo', text: 'O Pimenta não está no porto. Só vem quando a carga pára. Primeiro, tens de entrar.', s: 5 }, { who: 'Controlo', text: 'Quem vende à porta de uma casa sabe sempre quem lá entra. Começa por aí.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'O Pimenta não está no porto. Só vem quando a carga pára. Primeiro, tens de entrar.', s: 5 }, { who: 'Imbondeiro', text: 'Quem vende à porta de uma casa sabe sempre quem lá entra. Começa por aí.', s: 5 }],
       skip: inside,
       plans: { must: true, ask: 'Na cancela pedem colete ou passe, e revistam quem entra. Como é que passas?', list: [
         { id: 'passe', name: 'Com o passe da Dona Rosa', about: 'Passe de fornecedora, com carimbo do Pimenta. Ou lho compras, ou cobras a dívida que o Zeferino tem com ela.', cost: '12 000 a 15 000 Kz, ou um favor', known: (m) => m.done.has('sabe:passe') },
@@ -127,7 +127,7 @@ export const PORTO: Tale = {
         { id: 'ganha', text: 'Faz uns trocos na avenida: há salo no bar e no camião', extra: true, at: ['Bar O Cais', 'Camião'], when: (m) => m.story.spoke('quitandeira'), done: (m) => m.done.has('trabalho:bar') || m.done.has('trabalho:camiao') },
       ] },
     { title: 'Um lugar lá dentro', about: 'Já estás no porto. Descobre o que é que tira o Pimenta da cidade, e arranja maneira de subir ao navio.',
-      open: [{ who: 'Controlo', text: 'Estás dentro. Agora descobre o que é que tira o Pimenta da cidade.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Estás dentro. Agora descobre o que é que tira o Pimenta da cidade.', s: 5 }],
       plans: { ask: 'No navio só sobe quem carrega ou quem navega. Como é que sobes?', list: [
         { id: 'estiva', name: 'Com o cartão de estiva', about: 'A Dulce precisa de braços. Carregas quatro caixas do armazém até ao navio, e ela dá-te o cartão. Ou compras-lho.', cost: 'Quatro caixas, ou 8 000 Kz', known: () => true },
         { id: 'marinheiro', name: 'Como se fosses da tripulação', about: 'De camisa branca, o homem da escada nem te olha. Se ainda não a tens, tens de voltar à loja do Amílcar.', cost: '9 000 Kz', known: (m) => m.done.has('sabe:marujo') || m.suit === 'marinheiro' },
@@ -139,7 +139,7 @@ export const PORTO: Tale = {
         { id: 'refeitorio', text: 'Vê o que está escrito no refeitório', extra: true, at: 'quadro', done: (m) => m.done.has('quadro') },
       ] },
     { title: 'A bordo do Estrela do Sul', about: 'Sobe ao navio, filma o que levam no porão, e faz parar a carga. Enquanto a grua mexer, o Pimenta não vem.',
-      open: [{ who: 'Controlo', text: 'Agora o navio. No porão há caixas que ninguém pesou. Quero-as filmadas.', s: 5 }, { who: 'Controlo', text: 'E faz parar aquela grua. Sem carga a subir, ele vem.', s: 4 }],
+      open: [{ who: 'Imbondeiro', text: 'Agora o navio. No porão há caixas que ninguém pesou. Quero-as filmadas.', s: 5 }, { who: 'Imbondeiro', text: 'E faz parar aquela grua. Sem carga a subir, ele vem.', s: 4 }],
       plans: { must: true, ask: 'A grua não pára sozinha. Como é que paras a carga?', list: [
         { id: 'maquinas', name: 'No quadro das máquinas', about: 'Desligas os guinchos lá em baixo, e ninguém percebe quem foi. Mas o Tomé não arreda pé: tens de o tirar de lá, com cigarros ou com kumbu.', cost: 'Um maço de cigarros, ou 10 000 Kz', known: (m) => m.done.has('sabe:maquinas') },
         { id: 'apagao', name: 'Às escuras', about: 'O quadro do porto está na cabine elétrica, do lado do comboio. Sem luz não há grua. Mas vem logo alguém ver o que se passa, e tens de aguentar meio minuto.', cost: 'Uma corrida', known: () => true },
@@ -158,7 +158,7 @@ export const PORTO: Tale = {
       ] },
     { title: 'O Pimenta', about: 'A carga parou, e o Pimenta vem a caminho com o guarda-costas. Anda sempre pelos mesmos sítios: varanda, gabinete, armazém, linha, grua e porão.',
       set: (m, again) => m.comes(['pimenta', 'valadas'], again),
-      open: [{ who: 'Controlo', text: 'Resultou. O Pimenta vem de carro, com o Valadas ao lado. Sai daí e escolhe bem o sítio.', s: 5 }, { who: 'Controlo', text: 'A lista de carga está no cofre do gabinete. É para queimar, não é para ler.', s: 4.5 }],
+      open: [{ who: 'Imbondeiro', text: 'Resultou. O Pimenta vem de carro, com o Valadas ao lado. Sai daí e escolhe bem o sítio.', s: 5 }, { who: 'Imbondeiro', text: 'A lista de carga está no cofre do gabinete. É para queimar, não é para ler.', s: 4.5 }],
       plans: { ask: 'O Pimenta vai andar pelo porto a gritar com toda a gente. Onde é que o esperas?', list: [
         { id: 'grua', way: 0, name: 'Debaixo da grua', about: 'Vai ver a carga de perto, com três toneladas por cima da cabeça. O quadro da grua larga tudo, se souberes os botões.', cost: 'Resolver o quadro da grua', known: (m) => !m.done.has('gancho') },
         { id: 'linha', way: 1, name: 'No meio da linha', about: 'Fala ao telefone entre os carris. Lá em cima há um vagão que só tem o travão de mão.', cost: 'Acertar na hora', known: (m) => m.done.has('quadro') || m.done.has('sabe:vagao') },
@@ -187,7 +187,7 @@ export const PORTO: Tale = {
         feito: { text: 'Ele pagou? Então ainda há milagres. Toma o passe, e não digas que fui eu.', run: (m) => { m.done.delete('rosa:dinheiro'); m.give('passe', 'Tens o passe da Dona Rosa. Com ele entras no porto mesmo sem colete, mas sem armas.'); }, ask: [{ text: 'Isto fica entre nós, mãe.' }, { text: 'E se isto der maka, há outra saída?', go: 'muro' }] },
         vendido: { text: 'Assim gosto. Mostra-o na mão, não digas o meu nome, e não leves armas, que eles revistam até as mangas.', run: (m) => m.give('passe', 'Tens o passe da Dona Rosa. Com ele entras no porto mesmo sem colete, mas sem armas.'), ask: [{ text: 'Valeu, Mãe Rosa.' }, { text: 'E se isto der maka, há outra saída?', go: 'muro' }] },
         muro: { shows: ['Buraco no muro'], text: 'No canto direito do muro há uma chapa encostada. Os miúdos passam por baixo. Tu, só de gatas.', clue: 'A Dona Rosa, sobre o buraco no muro', run: (m) => m.flag('buraco') },
-        ameaca: { text: 'Ai é assim? Toma lá. Mas olha que eu nunca me esqueço de uma cara.', run: (m) => { m.flag('rosa:zangada'); m.give('passe', 'Tens o passe, mas ela vai fazer queixa. Despacha-te a entrar.'); m.later(200, () => { m.has.delete('passe'); m.burnt.add('rua'); m.tellMe({ who: 'Controlo', text: 'A senhora da fruta foi à cancela fazer queixa. Já conhecem a tua cara.' }, true); }); } },
+        ameaca: { text: 'Ai é assim? Toma lá. Mas olha que eu nunca me esqueço de uma cara.', run: (m) => { m.flag('rosa:zangada'); m.give('passe', 'Tens o passe, mas ela vai fazer queixa. Despacha-te a entrar.'); m.later(200, () => { m.has.delete('passe'); m.burnt.add('rua'); m.tellMe({ who: 'Imbondeiro', text: 'A senhora da fruta foi à cancela fazer queixa. Já conhecem a tua cara.' }, true); }); } },
         fim: { text: 'Não te quero ver aqui parado com o meu passe na mão. Vai, vai.' },
       } },
     { who: 'camionista', start: (m) => (m.done.has('trabalho:camiao') && !m.done.has('zeferino:pago') ? 'pago' : m.story.job?.d.id === 'camiao' ? 'anda' : m.done.has('zeferino:pago') ? 'fim' : 'ola'),
