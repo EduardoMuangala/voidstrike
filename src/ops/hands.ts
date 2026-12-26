@@ -29,7 +29,7 @@ export const HOLDS = {
   bar: { i: [52, 70, 48], r: [54, 72, 50], t: [46, 34] } as Hold,
   hook: { i: [50, 78, 34], r: [52, 80, 36], t: [14, 10] } as Hold,
   /** The edges of something thin. */
-  phone: { i: [10, 20, 24], r: [13, 24, 28], t: [20, 10] } as Hold,
+  phone: { i: [-2, 3, 5], r: [0, 5, 8], t: [16, 14] } as Hold,
   edge: { i: [4, 6, 6], r: [5, 7, 7], t: [18, 4] } as Hold,
   /** The grip of a gun with the finger along the guard, and the other hand over it or under the barrel. */
   gun: { i: [14, 24, 14], r: [58, 74, 46], t: [40, 22] } as Hold,

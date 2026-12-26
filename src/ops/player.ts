@@ -631,7 +631,7 @@ export class Player {
       this.phone.visible = k > 0.03 && e < 0.9;
       if (k > 0.03) {
         const eye = this.eye.clone().applyMatrix4(inv), look = new THREE.Quaternion().setFromEuler(E(this.pitch, this.yaw, 0)).premultiply(bq.clone().invert()), at = V(0.105 + 0.065 * e, -0.125 + 0.03 * e - 0.30 * (1 - k), 0.40 - 0.34 * e).applyQuaternion(look).add(eye);
-        const pq = look.clone().multiply(new THREE.Quaternion().setFromEuler(E(-0.42 * (1 - e), -0.16, 0.10))).multiply(FACING), [w_, q_] = r.clasp('L', pq, at, TAKE.phone.L!), was = r.rot.handL.clone(), wrist = r.at.handL.clone().lerp(w_, k);
+        const pq = look.clone().multiply(new THREE.Quaternion().setFromEuler(E(0.38 * (1 - e), -0.16, 0.10))).multiply(FACING), [w_, q_] = r.clasp('L', pq, at, TAKE.phone.L!), was = r.rot.handL.clone(), wrist = r.at.handL.clone().lerp(w_, k);
         r.limb('armL', 'foreL', 'handL', wrist, V(0.55, -1, 0.05)); r.rot.handL.copy(r.rot.foreL);
         r.turn('L', was.slerp(q_, k), 1);
         D.set('L', HOLDS.phone, 0.4);

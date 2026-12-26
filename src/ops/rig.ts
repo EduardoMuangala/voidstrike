@@ -151,7 +151,7 @@ export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat
 export type Thing = 'drink' | 'phone' | 'read';
 export const TAKE: Record<Thing, { hold: Hold } & Partial<Record<Side, Clasp>>> = {
   drink: { hold: HOLDS.glass, R: { p: V(0, 0.058, 0), f: V(0.8, 0, 0.6), t: V(0, 1, 0), c: [0.077, 0, -0.050] } },
-  phone: { hold: HOLDS.phone, L: { p: V(0, -0.030, 0), f: V(0, 0.80, 0.60), t: V(0, 0.60, -0.80), c: [0.074, 0, -0.018] } },
+  phone: { hold: HOLDS.phone, L: { p: V(0, -0.030, 0), f: V(0, 0.80, 0.60), t: V(0, 0.60, -0.80), c: [0.082, 0.004, -0.034] } },
   read: { hold: HOLDS.edge, L: { p: V(0.105, 0, -0.03), f: V(-1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] }, R: { p: V(-0.105, 0, -0.03), f: V(1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] } },
 };
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
