@@ -1,5 +1,6 @@
 import type { Mission } from '../mission';
 import type { MissionDef } from '../missions';
+import { pick } from './acao';
 import { nameBoard } from '../signs';
 import { E, N, S, W, f, follow, lot, man, noted, out, plan, send, type Convoy } from './ajuda';
 
@@ -34,10 +35,10 @@ export const MUSSULO: MissionDef = {
     lead: 'Estás no embarcadouro da Ilha. O Mestre Adão está ao pé do pontão, com uma mão ligada.',
   },
   limit: { min: [80, 65, 50], by: 'A festa está quase a acabar', why: 'Quando a música parar de vez, levam o Mestre para outro lado.', late: 'A última canção acabou. Uma lancha saiu sem luzes, com um velho sentado à proa. De manhã, no barracão, só havia pó de ouro no chão.' },
-  mercy: { goal: 'Apanha o Capitão e leva o Mestre Firmino para o barco', done: (m) => m.done.has('salvo') && m.done.has('apanhado'), seen: 'É ele: o Capitão' },
+  mercy: { goal: 'Apanha o Capitão e leva o Mestre Firmino para o barco', done: (m) => m.done.has('salvo') && m.done.has('apanhado') && m.done.has('fugiu'), seen: 'É ele: o Capitão' },
   suits: { rua: { name: 'Roupa de rua', sleeve: [0.75, 1.05, 1.5] }, convidado: { name: 'Convidado, todo de branco', sleeve: [2.6, 2.6, 2.5] }, empregado: { name: 'Ajudante da festa', sleeve: [0.16, 0.17, 0.2] } },
   own: 'rua', quiet: true, money: 6000,
-  sail: { start: [4.2, -188.5, 0.9], pier: [0.6, -190.6, 1.2], buoys: [[58, -178], [106, -152], [108, -112], [66, -84], [14, -72]], end: [-16.4, -45], land: [-20, -43, 0], fails: 2, after: 14, rock: [74, -118, 11], walls: [[74, -118, 9], [68, -127, 6], [81, -108, 6], [52, -106, 3], [56, -101, 3], [88, -108, 3], [62, -130, 3], [47, -110, 3], [0, -196, 2.4], [0, -190, 2.4], [-20, -48, 2.6], [-20, -42, 2.6]], box: [-88, 124, -198, -30] },
+  sail: { start: [4.2, -188.5, 0.9], pier: [0.6, -190.6, 1.2], buoys: [[58, -178], [106, -152], [108, -112], [66, -84], [14, -72]], end: [-16.4, -45], land: [-20, -43, 0], fails: 2, after: 14, rock: [74, -118, 11], walls: [[74, -118, 9], [68, -127, 6], [81, -108, 6], [52, -106, 3], [56, -101, 3], [88, -108, 3], [62, -130, 3], [47, -110, 3], [0, -196, 2.4], [0, -190, 2.4], [-20, -48, 2.6], [-20, -42, 2.6]], box: [-88, 124, -198, -30], bar: [36, -132], home: [4.2, -186.5] },
   zones: [
     { name: 'Barracão dos barcos', box: [43.8, 54.2, 3.4, 10.6], suits: [], grave: true }, { name: 'Traseiras da festa', box: [30.2, 70, -14, 40], suits: ['empregado'] },
     { name: 'Palco', box: [-6, 6, 6, 11.2], suits: ['empregado'] }, { name: 'Atrás do balcão', box: [-23, -19.6, -2.6, 5.4], suits: ['empregado'] },
@@ -64,7 +65,7 @@ export const MUSSULO: MissionDef = {
     ...([['luzia', -26.6, -7.4, 0.9], ['rececao', -4, -7, 2.2], ['conferente', 14.8, -2.4, 0.4], ['doutora', 4.4, 1.6, -1.2]] as [string, number, number, number][]).map(([model, x, z, face], i) => ({ id: 'c' + i, role: 'civil' as const, model, suit: 'convidado', voice: 'f1', white: true, size: 0.94, safe: [0, 14] as [number, number], stops: [f(x, z, { face, act: i % 2 ? 'dance' as const : 'drink' as const, wait: 60 })] })),
   ],
   start: [-3.4, -212.4, 0], flee: [-20, -44],
-  exits: [{ at: [-18.6, -45], label: 'Largar com o Mestre', watched: 'Com esta maka, o barco não sai daqui sem levar tiros. Despista-os primeiro.' }],
+  exits: [{ at: [-3.4, -211.6], label: 'Levar o Mestre para o candongueiro' }],
   hides: [{ at: [36.6, 19.4], label: 'atrás das caixas' }, { at: [60, 18], label: 'na cabana dos pescadores' }, { at: [46, 24.4], label: 'atrás dos tambores' }, { at: [-63, 12], label: 'na vegetação' }],
   power: { at: [43.2, 21.2], y: 0.9, label: 'o gerador da festa', on: 'Ligar', off: 'Desligar' },
   items: [{ id: 'chave', model: 'chave', at: [-900, -900], y: 0, label: '', name: 'Chave do barracão', look: 'Pesada, com um cordel branco. O Capitão usava-a ao pescoço, por baixo da camisa.', when: () => false }],
@@ -103,43 +104,51 @@ export const MUSSULO: MissionDef = {
         { id: 'calada', way: 2, name: 'Pela sombra', about: 'Nem pulseira, nem avental. Encostas-te às palmeiras, pões a dormir quem for preciso, e só entras na luz quando não houver outro remédio.', cost: 'Sangue-frio', known: () => true },
       ] },
       tasks: [
-        { id: 'adao', text: 'Fala com o Mestre Adão, ao pé do pontão', at: 'adao', done: (m) => m.story.spoke('adao'), hints: ['Um homem com uma mão ligada, a olhar para um barco que não pode levar.'] },
-        { id: 'conselho', text: 'Pergunta-lhe o que faz o motor quando se zanga', at: 'adao', when: (m) => m.story.spoke('adao'), done: (m) => m.done.has('conselho') },
-        { id: 'bidao', text: 'Arranja um bidão de gasolina', at: 'nanda', when: (m) => m.story.spoke('adao'), done: (m) => m.has.has('bidao') || m.done.has('gasolina'), hints: ['A Dona Nanda guarda um atrás do balcão.'] },
-        { id: 'encher', text: 'Enche o depósito do barco', at: 'encher', when: (m) => m.has.has('bidao') || m.done.has('gasolina'), done: (m) => m.done.has('gasolina') },
-        { id: 'convite', plan: 'convite', text: 'Compra uma pulseira e a roupa branca à Lisete', at: 'lisete', done: (m) => m.suit === 'convidado' },
-        { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Primeiro as caixas, depois o avental.'] },
+        { id: 'adao', text: 'Fala com o Mestre Adão, ao pé do pontão', at: 'adao', done: (m) => m.story.spoke('adao'), hints: ['O Mestre Adão está ao pé do pontão, com uma mão ligada. Pede-lhe o barco emprestado.'] },
+        { id: 'conselho', text: 'Pergunta-lhe o que faz o motor quando se zanga', at: 'adao', when: (m) => m.story.spoke('adao'), done: (m) => m.done.has('conselho'), hints: ['Pergunta ao Mestre Adão como se arranja o motor. Vai avariar a meio, e só ele conhece os três barulhos que ele faz.'] },
+        { id: 'bidao', text: 'Arranja um bidão de gasolina', at: 'nanda', when: (m) => m.story.spoke('adao'), done: (m) => m.has.has('bidao') || m.done.has('gasolina'), hints: ['A Dona Nanda, do bar, vende um bidão de gasolina por mil kwanzas. Diz-lhe que é para o barco do Mestre Adão.'] },
+        { id: 'encher', text: 'Enche o depósito do barco', at: 'encher', when: (m) => m.has.has('bidao') || m.done.has('gasolina'), done: (m) => m.done.has('gasolina'), hints: ['O barco do Mestre Adão está ao fundo do pontão. Deita lá a gasolina.'] },
+        { id: 'convite', plan: 'convite', text: 'Compra uma pulseira e a roupa branca à Lisete', at: 'lisete', done: (m) => m.suit === 'convidado', hints: ['A Lisete, na bilheteira, vende a pulseira e a roupa branca por cinco mil. Sem isso não entras na festa.'] },
+        { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Leva as quatro caixas de gelo do Quim até ao pontão. Depois pede-lhe o avental de ajudante.'] },
       ] },
     { title: 'A travessia', about: 'Cinco boias até ao Mussulo. Segue-as pela ordem, e não confies no motor.',
       open: [{ who: 'Imbondeiro', text: 'Cinco boias. Pela ordem. Fora do canal há areia, e um cargueiro que já lá ficou.', s: 5 }],
       set: (m, again) => { m.flag('barco:pronto'); if (again) { const p = m.s.player; p.pos.set(0.4, m.s.level.ground(0.4, -194), -194); p.yaw = 0; } },
       tasks: [
-        { id: 'embarca', text: 'Entra no barco', at: [0.8, -190], done: (m) => m.done.has('embarcou') },
-        { id: 'boias', text: 'Segue as boias até ao Mussulo', when: (m) => m.done.has('embarcou'), done: (m) => m.done.has('atracou'), hints: ['A boia seguinte é a que pisca.', 'Se encalhares, marcha atrás.'] },
-        { id: 'arranja', text: 'Arranja o motor antes de bateres nos destroços', when: (m) => m.done.has('avariou'), done: (m) => m.done.has('arranjou'), extra: true, hints: ['Grita é rede. Tosse é água. Fumo é a mangueira. E desliga-o sempre primeiro.'] },
+        { id: 'embarca', text: 'Entra no barco', at: [0.8, -190], done: (m) => m.done.has('embarcou'), hints: ['O barco está no fim do pontão. Entra, e agarra o leme.'] },
+        { id: 'boias', text: 'Segue as boias até ao Mussulo', when: (m) => m.done.has('embarcou'), done: (m) => m.done.has('atracou'), hints: ['Segue as boias pela ordem, sempre para a que pisca. Se encalhares na areia, faz marcha atrás.'] },
+        { id: 'arranja', text: 'Arranja o motor antes de bateres nos destroços', when: (m) => m.done.has('avariou'), done: (m) => m.done.has('arranjou'), extra: true, hints: ['Se o motor gritou, limpa o hélice. Se tossiu, escoa o filtro e dá à bomba. Se deitou fumo, aperta a mangueira. Primeiro desligas, e no fim puxas a corda.'] },
       ] },
     { title: 'Toda a gente de branco', about: 'O Capitão está nesta festa. Descobre quem é, e onde está o Mestre Firmino.',
       open: [{ who: 'Imbondeiro', text: 'Estás no Mussulo. Um deles é o dono disto tudo. Ouve quem o serve.', s: 4.5 }],
       set: (m, again) => { if (again) { const p = m.s.player; p.pos.set(-20, m.s.level.ground(-20, -40), -40); p.yaw = 0; m.local?.load?.({ chegou: 1 }); } },
       tasks: [
-        { id: 'barman', text: 'Descobre o que o Capitão bebe', at: 'barman', done: (m) => m.done.has('sabe:bebida') },
-        { id: 'djs', text: 'Descobre com que mão ele pega nas coisas', at: 'dj', done: (m) => m.done.has('sabe:copo') },
-        { id: 'pes', text: 'Descobre o que ele calça', at: 'rapaz', done: (m) => m.done.has('sabe:pes') },
-        { id: 'martelo', text: 'Descobre o que é que a música esconde', at: 'zita', done: (m) => m.done.has('sabe:martelo'), hints: ['Se a música é para não se ouvir uma coisa, cala a música.', 'A Dona Zita está ao pé da cerca todas as noites. E não é surda.'] },
-        { id: 'quem', text: 'Vê bem os quatro senhores da festa, e diz à Dona Zita qual deles é', at: 'zita', lock: 'quem', when: (m) => m.done.has('sabe:martelo'), done: (m) => m.done.has('sabe:alvo'), hints: ['O Arménio, o Belmiro, o Cândido e o Delfim. Chega-te a cada um e olha para a mão, para os pés e para o copo.', 'Só um deles bate certo nas três coisas.'] },
+        { id: 'barman', text: 'Descobre o que o Capitão bebe', at: 'barman', done: (m) => m.done.has('sabe:bebida'), hints: ['O Edmar serve no bar da festa, debaixo do telhado de palha. Pergunta-lhe o que bebe o dono da casa.'] },
+        { id: 'djs', text: 'Descobre com que mão ele pega nas coisas', at: 'dj', done: (m) => m.done.has('sabe:copo'), hints: ['O DJ Tarrafa está no palco. Ele viu o Capitão a escrever: pergunta-lhe com que mão.'] },
+        { id: 'pes', text: 'Descobre o que ele calça', at: 'rapaz', done: (m) => m.done.has('sabe:pes'), hints: ['O Nelinho guarda os sapatos dos convidados, à entrada do pontão. Pergunta-lhe pelos sapatos do Capitão.'] },
+        { id: 'martelo', text: 'Descobre o que é que a música esconde', at: 'zita', done: (m) => m.done.has('sabe:martelo'), hints: ['A Dona Zita grelha peixe ao pé da cerca, e leva o jantar a quem está lá atrás. Pergunta-lhe o que é que há no barracão.', 'Se puxares a ficha do som, no palco, a música pára e ouve-se o que ela esconde.'] },
+        { id: 'quem', text: 'Vê bem os quatro senhores da festa, e diz à Dona Zita qual deles é', at: 'zita', lock: 'quem', when: (m) => m.done.has('sabe:martelo'), done: (m) => m.done.has('sabe:alvo'), hints: ['São quatro senhores: Arménio, Belmiro, Cândido e Delfim. Chega-te a cada um, e vê com que mão pega no copo, o que calça e o que bebe.', 'O Capitão é o único em que as três coisas batem certo: a mão, os sapatos e a bebida. Diz o nome dele à Dona Zita.'] },
       ] },
     { title: 'O martelo', about: 'O Capitão foi limpar o molho da camisa, sozinho, para o lado das palmeiras. Tem a chave ao pescoço. Depois, o Mestre.',
       open: [{ who: 'Imbondeiro', text: 'Vai sozinho, e vai furioso. Não vais ter outra ocasião destas.', s: 4 }],
       set: (m) => { m.flag('sabe:alvo'); const g = man(m, 'h' + lot(m)); if (g?.alive) g.reroute([f(-60, 15, { face: E, act: 'work', wait: 9999, tag: 'sozinho' })]); m.story.point(['Barracão dos barcos']); },
-      tick: (m) => { const g = man(m, 'h' + lot(m)); if (g && !g.alive && !m.done.has('apanhado')) { m.flag('apanhado'); m.give('chave', 'Tens a chave do barracão.'); for (const d of m.s.things.doors) if (d.data.lock === 'barracao') d.locked = false; } follow(m, trek(m)); },
+      hands: (m) => [pick(m, { who: 'h' + lot(m), flag: 'cordel', label: 'Cortar o cordel e tirar-lhe a chave', hold: 1.8, when: (m) => !m.done.has('apanhado'), run: (m) => { opens(m); m.note('Ele continua a esfregar a camisa. Nem deu pela falta.', 5); } })],
+      tick: (m) => { const g = man(m, 'h' + lot(m)); if (g && !g.alive && !m.done.has('apanhado')) opens(m); follow(m, trek(m)); },
       tasks: [
-        { id: 'apanha', text: 'Apanha o Capitão, sem barulho', at: [-60, 15], done: (m) => m.done.has('apanhado'), hints: ['Agarra-o por trás até adormecer. Está ao pé das palmeiras, do lado do bar.'] },
-        { id: 'livra', text: 'Abre o barracão e solta o Mestre Firmino', at: 'livra', when: (m) => m.done.has('apanhado'), done: (m) => m.done.has('livre'), hints: ['A porta fica virada para a festa. O homem da ronda dá a volta ao barracão: espera que ele passe.'] },
-        { id: 'fala', text: 'Fala com o Mestre', at: 'firmino', when: (m) => m.done.has('livre'), done: (m) => m.done.has('acordado') },
-        { id: 'parabens', text: 'Põe a festa toda a olhar para o palco', at: 'parabens', when: (m) => plan(m, 'convite') && m.done.has('acordado'), done: (m) => m.done.has('parabens') },
-        { id: 'limpa', text: 'Põe a dormir o homem da cerca', at: 'cerca', when: (m) => plan(m, 'calada') && m.done.has('acordado'), done: (m) => out(m, 'cerca') },
-        { id: 'limpa2', text: 'Põe a dormir o homem da ronda', at: 'ronda', when: (m) => plan(m, 'calada') && m.done.has('acordado'), done: (m) => out(m, 'ronda') },
-        { id: 'vai', text: 'Diz ao Mestre que vá para o pontão', at: 'firmino', when: (m) => m.done.has('acordado') && (!plan(m, 'convite') || m.done.has('parabens')) && (!plan(m, 'calada') || (out(m, 'cerca') && out(m, 'ronda'))), done: (m) => m.done.has('salvo'), hints: ['Vai pela praia. Os homens da areia andam de um lado para o outro: escolhe a altura.'] },
+        { id: 'apanha', text: 'Apanha o Capitão, sem barulho', at: [-60, 15], done: (m) => m.done.has('apanhado'), hints: ['O Capitão está sozinho, ao pé das palmeiras, do lado do bar, a limpar a camisa. Chega-te por trás: ou lhe tiras a chave sem ele dar por isso, ou o adormeces.'] },
+        { id: 'livra', text: 'Abre o barracão e solta o Mestre Firmino', at: 'livra', when: (m) => m.done.has('apanhado'), done: (m) => m.done.has('livre'), hints: ['A porta do barracão fica virada para a festa. Espera que o homem da ronda passe, abre com a chave, e tira a corrente ao Mestre.'] },
+        { id: 'fala', text: 'Fala com o Mestre', at: 'firmino', when: (m) => m.done.has('livre'), done: (m) => m.done.has('acordado'), hints: ['O Mestre Firmino está livre. Fala com ele: ele sabe para onde foi a taça.'] },
+        { id: 'parabens', text: 'Põe a festa toda a olhar para o palco', at: 'parabens', when: (m) => plan(m, 'convite') && m.done.has('acordado'), done: (m) => m.done.has('parabens'), hints: ['Vai ao palco e pede ao DJ que cante os parabéns ao Capitão. Toda a gente vai olhar para lá, seguranças também.'] },
+        { id: 'limpa', text: 'Põe a dormir o homem da cerca', at: 'cerca', when: (m) => plan(m, 'calada') && m.done.has('acordado'), done: (m) => out(m, 'cerca'), hints: ['O homem da cerca fica muito tempo de costas para as palmeiras. Chega-te por trás, agachado, e adormece-o.'] },
+        { id: 'limpa2', text: 'Põe a dormir o homem da ronda', at: 'ronda', when: (m) => plan(m, 'calada') && m.done.has('acordado'), done: (m) => out(m, 'ronda'), hints: ['O homem da ronda dá a volta ao barracão. Espera por ele do lado das caixas, e apanha-o pelas costas.'] },
+        { id: 'vai', text: 'Diz ao Mestre que vá para o pontão', at: 'firmino', when: (m) => m.done.has('acordado') && (!plan(m, 'convite') || m.done.has('parabens')) && (!plan(m, 'calada') || (out(m, 'cerca') && out(m, 'ronda'))), done: (m) => m.done.has('salvo'), hints: ['Diz ao Mestre que vá pela praia até ao pontão. Escolhe a altura em que os homens da areia estão longe.'] },
+      ] },
+    { title: 'A fuga', about: 'O Mestre está à espera ao pé do barco, e já deram pela falta dele. A lancha deles é mais rápida do que o teu barco, mas precisa de mais fundo.',
+      open: [{ who: 'Imbondeiro', text: 'Já deram pela falta do velho. A lancha deles é rápida, mas encalha onde o teu barco passa. Usa as coroas de areia.', s: 6 }],
+      set: (m, again) => { m.flag('salvo'); m.flag('apanhado'); if (again) { const p = m.s.player; p.pos.set(-19, m.s.level.ground(-19, -41), -41); p.yaw = Math.PI; m.local?.load?.({ chegou: 1 }); } },
+      tasks: [
+        { id: 'larga', text: 'Entra no barco com o Mestre', at: [-17.4, -45], done: (m) => m.done.has('largou'), hints: ['O barco está no pontão, onde o deixaste. Entra e liga o motor.'] },
+        { id: 'foge', text: 'Foge pela baía até ao embarcadouro da Ilha', when: (m) => m.done.has('largou'), done: (m) => m.done.has('fugiu'), hints: ['Vai direito à marca da coroa de areia. O teu barco passa por cima dela, e a lancha deles encalha.', 'Depois da coroa, segue as boias até ao embarcadouro, abranda, e atraca.'] },
       ] },
   ],
   talks: [
@@ -148,7 +157,7 @@ export const MUSSULO: MissionDef = {
       empresta: { text: 'Leva-o. Não quero dinheiro. Quero que me digas o que é que se passa naquela casa. Eu pesco ali ao lado, e há três semanas que oiço bater, por baixo da música. Só lhe falta gasolina.', clue: 'O Mestre Adão, sobre o barulho', ask: [{ text: 'E o motor, porta-se bem?', go: 'motor' }] },
       motor: { text: 'Tem feitio. Se gritar, apanhou rede: desliga, levanta-o e limpa o hélice. Se tossir, é água na gasolina: desliga, escoa o filtro, dá à bomba. Se deitar fumo, soltou-se a mangueira: desliga e aperta-a. No fim, sempre a corda. E vai despejando a água, que ele mete muita.', clue: 'O Mestre Adão, sobre o motor', run: (m) => { m.flag('conselho'); if (!m.has.has('ferramentas')) m.give('ferramentas', 'Tens a caixa de ferramentas do Mestre Adão.'); }, ask: [{ text: 'E se eu não conseguir?', go: 'corrente' }, { text: 'Desligar, limpar, puxar a corda. Percebi.' }] },
       corrente: { text: 'A corrente leva-te para os destroços do cargueiro. Tens minuto e meio, se tanto. Depois vou eu buscar-te a reboque, e gozo contigo até ao Natal.' },
-      volta: { text: 'Segue as boias, e não te armes em esperto com a areia.', ask: [{ text: 'Como era o motor, outra vez?', go: 'motor' }, { text: 'Até já, mestre.' }] },
+      volta: { text: 'Segue as boias, uma a uma. Mas guarda isto: a lancha deles precisa de metro e meio de água, e o meu barco passa com um palmo. Se um dia fugires deles, vai pela coroa de areia.', clue: 'O Mestre Adão, sobre a coroa de areia', ask: [{ text: 'Como era o motor, outra vez?', go: 'motor' }, { text: 'Até já, mestre.' }] },
     } },
     { who: 'nanda', reach: 3.4, start: (m) => (m.has.has('bidao') || m.done.has('gasolina') ? 'tem' : 'ola'), nodes: {
       ola: { text: 'Cerveja, cuca, ou conversa? A conversa é de graça.', ask: [{ text: 'Um bidão de gasolina, para o barco do Mestre Adão.', go: 'gas' }, { text: 'Quem é que manda naquela festa?', go: 'festa', once: true }, { text: 'Só conversa.' }] },
@@ -188,8 +197,8 @@ export const MUSSULO: MissionDef = {
     { who: 'firmino', reach: 2.8, start: (m) => (!m.done.has('livre') ? 'preso' : m.done.has('acordado') ? 'pronto' : 'ola'), nodes: {
       preso: { text: 'Mais uma hora, já disse. O ouro não tem pressa.' },
       ola: { text: 'O meu caderno! Onde é que… Foi o Nando, não foi? Está vivo? Então valeu a pena não ter assinado. E tu, quem és? Tens uns olhos que eu conheço.', ask: [{ text: 'Sou neto do Domingos. Da taça.', go: 'neto' }] },
-      neto: { text: 'O Domingos. Veio a pé, com o ouro embrulhado num lenço. Eu não lhe levei nada pelo feitio. Ouve: as outras taças são de pau e enganam ao longe. Queriam uma que enganasse ao perto. Obrigaram-me a marcá-la. Marquei-a com um chifre partido. Quem souber ler, sabe que é falsa.', clue: 'O Mestre Firmino, sobre a taça marcada', ask: [{ text: 'E para onde foi essa taça?', go: 'firma' }] },
-      firma: { text: 'Levou-a um senhor de óculos, de uma firma com nome de vento. Quatro Ventos, no Kinaxixi. Trazia debaixo do braço uma pasta cheia de escrituras de casas. Agora tira-me daqui, que já não aguento esta música.', clue: 'O Mestre Firmino, sobre a firma', run: (m) => m.flag('acordado'), ask: [{ text: 'Fique aqui. Eu venho dizer-lhe quando.' }] },
+      neto: { text: 'O Domingos. Veio a pé, com o ouro embrulhado num lenço. Eu não lhe levei nada pelo feitio. Ouve: as outras taças são de pau e enganam ao longe. Queriam uma que enganasse ao perto. Obrigaram-me a marcá-la. Marquei-a com um chifre partido. Quem souber ler, sabe que é falsa.', clue: 'O Mestre Firmino, sobre a taça marcada', ask: [{ text: 'E para onde foi essa taça?', go: 'malas' }] },
+      malas: { text: 'Levou-a um senhor de óculos, numa mala castanha. Mandou fazer quatro malas iguais. Amanhã, às cinco da tarde, atravessam as quatro a Marginal, no meio do ensaio do Carnaval, para ninguém saber qual delas leva a taça. Agora tira-me daqui, que já não aguento esta música.', clue: 'O Mestre Firmino, sobre as quatro malas', run: (m) => m.flag('acordado'), ask: [{ text: 'Fique aqui. Eu venho dizer-lhe quando.' }] },
       pronto: { text: 'As pernas ainda andam. Diz quando.', ask: [{ text: 'Agora. Pela praia, até ao pontão.', go: 'vai', when: (m) => (!plan(m, 'convite') || m.done.has('parabens')) && (!plan(m, 'calada') || (out(m, 'cerca') && out(m, 'ronda'))) && !m.done.has('salvo'), run: (m) => send(m, trek(m)) }, { text: 'Ainda não.' }] },
       vai: { text: 'Vou a cambalear, como quem bebeu. Ninguém incomoda um velho que bebeu.' },
     } },
@@ -200,11 +209,13 @@ export const MUSSULO: MissionDef = {
     { title: 'O ajudante', about: 'Ninguém olha para quem traz o gelo.', steps: [{ text: 'Descobre quem é o Capitão', done: (m) => m.done.has('sabe:alvo') }, { text: 'Solta o Mestre', done: (m) => m.done.has('livre') }] },
     { title: 'A sombra', about: 'Só te vêem quando já for tarde.', steps: [{ text: 'Descobre quem é o Capitão', done: (m) => m.done.has('sabe:alvo') }, { text: 'Solta o Mestre', done: (m) => m.done.has('livre') }] },
   ],
-  extra: [{ id: 'reboque', text: 'Atravessa a baía sem seres rebocado', done: (m) => !m.done.has('reboque') }, { id: 'silencio', text: 'Cala a música, nem que seja uma vez', done: (m) => m.done.has('calou') }],
+  extra: [{ id: 'cordel', text: 'Tira a chave ao Capitão sem lhe tocares num cabelo', done: (m) => m.done.has('cordel') }, { id: 'lancha', text: 'Foge sem que a lancha te apanhe', done: (m) => m.done.has('fugiu') && !m.done.has('abordado') }, { id: 'reboque', text: 'Atravessa a baía sem seres rebocado', done: (m) => !m.done.has('reboque') }, { id: 'silencio', text: 'Cala a música, nem que seja uma vez', done: (m) => m.done.has('calou') }],
   open: [], after: [],
-  won: ['A meio da baía, o Mestre Firmino pediu para desligares o motor. Só um bocadinho. Ficaram os dois a ouvir a água.', 'A taça que o obrigaram a marcar tem um chifre partido. É a única cópia que engana ao perto, e já foi vendida.', 'Quem a levou trabalha numa firma chamada Quatro Ventos, no Kinaxixi. Anda com uma pasta cheia de escrituras. Porque é que quem vende taças falsas há de vender casas?'],
-  epilogue: [{ when: (m) => noted(m, 'O Mestre Adão, sobre o barulho'), text: 'O Mestre Adão recebeu o barco de volta, e a história toda. Diz que a história valia mais do que o barco.' }],
+  won: ['A meio da baía, o Mestre Firmino pediu para desligares o motor. Só um bocadinho. Ficaram os dois a ouvir a água.', 'A taça que o obrigaram a marcar tem um chifre partido. É a única cópia que engana ao perto, e já foi vendida.', 'Amanhã, às cinco da tarde, quatro homens com malas iguais atravessam a Marginal. Só uma leva a taça. E vão acabar todas no mesmo sítio: a festa de anos de um homem de fato branco, na Ilha.'],
+  epilogue: [{ when: (m) => m.done.has('encalhou'), text: 'De manhã, os pescadores foram ver a lancha encalhada na coroa de areia. Ofereceram-se para a tirar. Pediram dez mil por cabeça.' }, { when: (m) => noted(m, 'O Mestre Adão, sobre o barulho'), text: 'O Mestre Adão recebeu o barco de volta, e a história toda. Diz que a história valia mais do que o barco.' }],
 };
+/** The key of the shed has changed hands. */
+function opens(m: Mission) { m.flag('apanhado'); m.give('chave', 'Tens a chave do barracão.'); for (const d of m.s.things.doors) if (d.data.lock === 'barracao') d.locked = false; }
 /** The music stops, and for once one can hear what is under it. */
 function hush(m: Mission) {
   m.flag('calou'); m.flag('sabe:martelo'); m.s.snd.power(false); m.s.snd.music(null); m.story.point(['Barracão dos barcos']);

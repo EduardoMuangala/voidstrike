@@ -33,8 +33,8 @@ export const maianga: Shot[] = [
     },
   },
   {
-    id: 'H1-05', at: [-40.2, 4, 180], tunes: { calma: 0.2, tensao: 0.55 }, take: { from: [-0.95, 1.70, -1.55], to: [-0.72, 1.66, -1.2], at: [0.1, 1.56, 0.6], fov: 34, look: 'frio', blur: 11, focus: [0.05, 1.6, 0] },
-    set: (s) => { const me = s.man('palanca', 0, 0, 14, { act: 'phone' }); return (t) => { me.eyes = s.w(mix(-1.5, 2.4, ramp(t, 2.6, 5.2)), 1.5, 6); }; },
+    id: 'H1-05', at: [-40.2, 4, 180], tunes: { calma: 0.2, tensao: 0.55 }, take: { from: [0.95, 1.66, 1.35], to: [0.74, 1.64, 1.08], at: [-0.03, 1.55, 0], fov: 34, look: 'frio', blur: 11, focus: [0.05, 1.6, 0] },
+    set: (s) => { const me = s.man('palanca', 0, 0, 14, { act: 'phone' }); return (t) => { me.eyes = s.w(mix(2.6, -1.4, ramp(t, 2.6, 5.2)), 1.5, 6); }; },
   },
   sheet('H1-06', (g, t) => town(g, t, { at: (i) => (i < 3 ? -9 : 1.2 + (i - 3) * 1.15) }), { tunes: { calma: 0.25, tensao: 0.5 } }),
   sheet('H1-07', (g, t) => town(g, t, { thread: [0.3, 4.4] }), { tunes: { calma: 0.25, tensao: 0.55 } }, 0.02),
@@ -49,7 +49,7 @@ export const maianga: Shot[] = [
   sheet('H1-09', (g, t) => country(g, t, [0.2, 5.0, 11.2, 17.0]), { tunes: { calma: 0.55, tensao: 0.35 } }, 0.03),
   {
     id: 'H1-10', at: [-19.9, -11.38, 90], tunes: { calma: 0.6 }, hear: STREET, take: { from: [1.35, 1.42, 1.0], to: [1.0, 1.30, 0.72], at: [-0.02, 1.02, -0.30], fov: 34, look: 'tarde', blur: 10, focus: [0, 1.15, -0.4] },
-    set: (s) => { const l = s.man('luzia', 0.02, -0.56, 0, { act: { sit: 1, work: 1 }, size: 0.94 }); s.light(0.9, 1.9, 1.4, 7, 0xffd8a8, 0, 7); return (t) => { l.eyes = t < 3.6 ? s.w(0.0, 0.8, 0.06) : s.w(0.4, 1.4, 4); }; },
+    set: (s) => { const l = s.man('luzia', 0.02, -0.56, 0, { act: { sit: 1, work: 1 }, size: 0.94 }); s.light(0.9, 1.9, 1.4, 7, 0xffd8a8, 0, 7); return (t) => { l.touch('R', s.w(0.13, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [-0.7, -0.6, -0.4] }); l.touch('L', s.w(-0.13, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [0.7, -0.6, -0.4] }); l.eyes = t < 3.6 ? s.w(0.0, 0.8, 0.06) : s.w(0.4, 1.4, 4); }; },
   },
   {
     id: 'H1-11', at: [-22.3, -14.2, 90], tunes: { calma: 0.55 }, hear: STREET, take: { from: [1.55, 1.95, 1.7], to: [1.05, 1.75, 1.35], at: [0, 1.02, 0], fov: 38, look: 'tarde', blur: 8, focus: [0, 1.0, 0] },
@@ -57,7 +57,7 @@ export const maianga: Shot[] = [
       const men = [s.man('luzia', 0.1, -0.86, 0, { act: 'work', size: 0.94 }), s.man('cozinheira', -1.55, 0.1, 82, { size: 0.94 }), s.man('empregada', -0.55, 0.98, 170, { size: 0.94 }), s.man('convidada2', 0.62, 1.02, 200, { size: 0.94 })];
       const notes = Array.from({ length: 9 }, (_, i) => { const o = s.slab(0.16, 0.035, 0.075, 'pano', -0.36 + (i % 5) * 0.19, 0.985 + 0.036 * (i > 4 ? 1 : 0), 0.06 + 0.10 * (i % 2), 8 * (i % 3) - 6, i % 2 ? '#8fa37a' : '#b98f5a'); return o; });
       s.light(0.4, 2.3, 0.6, 9, 0xffe0b0, 0, 8);
-      return (t) => { notes.forEach((o, i) => { o.visible = t > 0.4 + i * 0.55; }); men.forEach((m, i) => { m.eyes = i && t > 5.4 ? s.w(0.1, 1.45, -0.86) : s.w(0, 0.95, 0.1); }); men[0].touch('R', s.w(-0.36 + (Math.min(8, Math.floor((t - 0.4) / 0.55)) % 5) * 0.19, 1.04, 0.06), 1, { pole: [-0.6, -0.8, -0.2] }); };
+      return (t) => { notes.forEach((o, i) => { o.visible = t > 0.4 + i * 0.55; }); men.forEach((m, i) => { m.eyes = i && t > 5.4 ? s.w(0.1, 1.45, -0.86) : s.w(0, 0.95, 0.1); }); men[0].touch('L', s.w(0.30, 1.0, -0.40), 1, { pole: [0.6, -0.8, -0.2] }); men[0].touch('R', s.w(-0.36 + (Math.min(8, Math.floor((t - 0.4) / 0.55)) % 5) * 0.19, 1.04, 0.06), 1, { pole: [-0.6, -0.8, -0.2] }); };
     },
   },
   {

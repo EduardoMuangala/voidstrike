@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { mix, ramp, type P3, type Shot, type Stage } from '../cinema';
 
 /** The goldsmith who said no twice, and the apprentice who scratches his mark into pillars. */
@@ -9,10 +10,17 @@ export function horns(g: CanvasRenderingContext2D, x: number, y: number, r: numb
   g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.2, y - r * 0.32 * k, x - r * 0.52 * k, y - r * 0.3 * k, x - r * 0.62 * k, y - r * 0.66 * k); g.stroke();
   if (broken) { g.clearRect(x + r * 0.62, y - r * 0.86, r * 0.16, r * 0.4); }
 }
+/** A narrow iron bed that somebody left in a hurry. */
+function bed(s: Stage, x: number, z: number) {
+  const soft = (w: number, h: number, d: number, at: P3, tint: string, turn: number, lump: number) => { const q = s.slab(0.1, 0.1, 0.1, 'pano', at[0], at[1], at[2], turn, tint) as THREE.Mesh, g = new THREE.BoxGeometry(w, h, d, 22, 4, 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / (w / 2), c = p.getZ(i) / (d / 2), r = (1 - Math.pow(Math.abs(a), 6)) * (1 - Math.pow(Math.abs(c), 8)); p.setY(i, p.getY(i) * (0.35 + 0.65 * r) + lump * (Math.sin(a * 5 + c * 3) * Math.sin(c * 7 - a * 2) + 0.5 * Math.sin(a * 11 - c * 9)) * (p.getY(i) > 0 ? 1 : 0.4)); } g.computeVertexNormals(); q.geometry.dispose(); q.geometry = g; };
+  for (const e of [-1, 1]) { for (const i of [-1, 1]) s.slab(0.035, e < 0 ? 1.0 : 0.72, 0.035, 'tinta', x + i * 0.5, e < 0 ? 0.5 : 0.36, z + e * 1.02, 0, '#3a4148'); s.slab(1.0, 0.03, 0.03, 'tinta', x, e < 0 ? 0.98 : 0.70, z + e * 1.02, 0, '#3a4148'); for (let i = -3; i < 4; i++) s.slab(0.016, e < 0 ? 0.56 : 0.30, 0.016, 'tinta', x + i * 0.13, e < 0 ? 0.70 : 0.55, z + e * 1.02, 0, '#3a4148'); }
+  for (const i of [-1, 1]) s.slab(0.04, 0.05, 2.04, 'tinta', x + i * 0.49, 0.32, z, 0, '#3a4148');
+  soft(0.98, 0.17, 1.98, [x, 0.42, z], '#cfc7b4', 0, 0.004); soft(0.56, 0.15, 0.36, [x - 0.03, 0.56, z - 0.74], '#e8e2d4', 7, 0.006); soft(0.92, 0.10, 1.05, [x + 0.24, 0.52, z + 0.42], '#7a2c22', 16, 0.022);
+}
 const bench = (s: Stage) => s.light(0.35, 1.75, -0.2, 6, 0xffc890, 0.03, 6);
 export const saopaulo: Shot[] = [
   {
-    id: 'H2-01', at: [-31.5, 2.75, -90], tunes: { calma: 0.6 }, hear: HALL, take: { from: [-1.55, 1.56, 1.95], to: [-1.22, 1.48, 1.78], at: [0.06, 1.24, 0.98], fov: 36, look: 'lume', key: 0.95, blur: 11, focus: [0, 1.4, 1.0], open: 1.4 },
+    id: 'H2-01', at: [-31.5, 2.75, -90], tunes: { calma: 0.6 }, hear: HALL, take: { from: [-1.75, 1.60, 2.15], to: [-1.42, 1.54, 1.98], at: [0.06, 1.36, 0.98], fov: 36, look: 'lume', key: 0.95, blur: 11, focus: [0, 1.4, 1.0], open: 1.4 },
     set: (s) => { const m = s.man('firmino', 0.02, 0.95, 0, { act: { work: 1 } }); bench(s); s.light(-0.7, 1.05, 1.9, 2.4, 0xff7a30, 0.22, 4); return (t) => { m.eyes = t < 5 ? s.w(0.05, 0.86, 1.6) : s.w(0.9, 1.35, 0.4); }; },
   },
   {
@@ -36,7 +44,7 @@ export const saopaulo: Shot[] = [
     id: 'H2-05', at: [0, 0], floor: 60, tunes: { tensao: 0.7 }, hear: [{ kind: 'grilos', at: [3, 1, 2], r: 12 }], take: { from: [2.3, 1.75, 2.1], to: [1.95, 1.6, 1.75], at: [-0.1, 0.62, -0.3], fov: 38, look: 'luar', key: 0.5, blur: 7, focus: [0, 0.7, 0] },
     set: (s) => {
       s.slab(6, 0.1, 6, 'barro', 0, -0.05, 0, 0, '#8a7a6a'); s.slab(6, 3.2, 0.1, 'barro', 0, 1.6, -1.5, 0, '#a99a84'); s.slab(0.1, 3.2, 6, 'barro', -1.9, 1.6, 0, 0, '#a99a84');
-      s.slab(1.1, 0.36, 2.1, 'madeira', -0.6, 0.18, -0.3, 0, '#6a4a34'); s.slab(1.04, 0.14, 2.0, 'pano', -0.6, 0.43, -0.3, 0, '#c9c2b0'); s.slab(0.5, 0.12, 0.34, 'pano', -0.6, 0.55, -1.05, 6, '#e8e2d4'); s.slab(0.9, 0.05, 0.9, 'pano', -0.1, 0.5, 0.25, 24, '#7a2c22'); s.slab(0.4, 0.55, 0.4, 'madeira', 0.45, 0.27, -1.0, 0, '#5a3a24');
+      bed(s, -0.6, -0.3); s.slab(0.4, 0.55, 0.4, 'madeira', 0.45, 0.27, -1.0, 0, '#5a3a24');
       const l = s.light(0.45, 1.5, -0.9, 0, 0xffc080, 0, 8), g = s.glow(0.5, 0xffc080, 0.8); g.position.copy(s.w(0.45, 0.72, -1.0)); g.visible = false;
       return (t) => { const on = t > 4.2 && (t > 4.9 || Math.sin(t * 60) > 0.2); l.power = on ? 9 : 0; g.visible = on; };
     },
@@ -49,9 +57,9 @@ export const saopaulo: Shot[] = [
   {
     id: 'H2-08', at: [3.6, 3, 180], tunes: { calma: 0.35, tensao: 0.35 }, take: { from: [-1.05, 1.62, -1.15], to: [-0.82, 1.56, -0.92], at: [0.05, 1.42, -0.28], fov: 32, look: 'frio', blur: 9, focus: [0, 1.45, -0.26] },
     set: (s) => {
-      const n = s.man('nando', 0.12, -0.86, 0, {});
+      const n = s.man('nando', 0.12, -0.78, 0, {}), chalk = s.slab(0.014, 0.075, 0.014, 'pano', 0, 1.4, -0.3, 0, '#4a382a');
       s.page(0.30, 0.30, 900, (g, t) => { const w = g.canvas.width; g.clearRect(0, 0, w, w); g.strokeStyle = '#3a2c20'; g.lineCap = 'round'; g.lineWidth = w * 0.03; const k = ramp(t, 0.5, 3.4); if (k > 0) horns(g, w * 0.42, w * 0.68, w * 0.34, k); for (let i = 0; i < 3; i++) if (t > 4.2 + i * 0.5) { g.beginPath(); g.arc(w * (0.34 + i * 0.12), w * 0.84, w * 0.022, 0, 7); g.fillStyle = '#3a2c20'; g.fill(); } }, 0, 1.48, -0.246, { turn: 180, live: true, clear: true });
-      return (t) => { n.touch('R', s.w(mix(0.05, -0.08, ramp(t, 0.5, 3.4)) + 0.02 * Math.sin(t * 11), mix(1.40, 1.56, ramp(t, 0.5, 3.4)), -0.30), t < 6.2 ? 1 : 0, { pole: [-0.7, -0.7, -0.3] }); n.eyes = t < 5.6 ? s.w(0, 1.45, -0.2) : s.w(-3, 1.5, -4); };
+      return (t) => { const k = ramp(t, 0.5, 3.4), x = mix(0.05, -0.08, k) + 0.014 * Math.sin(t * 9), y = mix(1.40, 1.56, k), off = ramp(t, 5.6, 6.4); n.touch('R', s.w(x + 0.035, y - 0.05, -0.345), 1 - off, { pole: [-0.7, -0.7, -0.3] }); chalk.position.copy(s.w(x + 0.012, y - 0.018, -0.292)); chalk.rotation.set(-0.7, s.turn, 0.5, 'YXZ'); chalk.visible = off < 0.05; n.eyes = t < 5.6 ? s.w(0, 1.45, -0.2) : s.w(-3, 1.5, -4); };
     },
   },
   {

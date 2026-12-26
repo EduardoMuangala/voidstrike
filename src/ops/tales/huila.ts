@@ -1,3 +1,5 @@
+import { hunt, type Hunt } from './acao';
+import { man } from './ajuda';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -27,6 +29,13 @@ const charge = (x: number, z: number) => (m: Mission) => {
 };
 
 /** The mountain: a village with a dry petrol pump, a closed road, a house that wakes up, and a collector with a visitor. */
+/** The voice from the telephone has a pair of legs after all. */
+const VOICE: Hunt = {
+  id: 'varela', who: 'visita', way: [[0.4, 17.4], [0, 8.4], [0, -4], [4, -16], [2, -30], [-1, -42]], go: 'O Imbondeiro ouviu-te à porta! É o Tomás Varela, e foge para o portão com a pasta dos papéis. Apanha-o!',
+  got: (m) => { m.give('pasta', 'Tens a pasta do Tomás Varela, com as contas todas assinadas: «Imbondeiro».'); m.note('«Vinte e cinco anos, Palanca. Podíamos ter ficado ricos os dois.» Não respondeste.', 6); },
+  lost: (m) => { m.flag('varela:fugiu'); m.note('Chegou ao portão e meteu-se num carro. Mas a gravação ficou contigo, e uma voz não se nega.', 6); man(m, 'visita')?.enter(false, m.s.level); },
+};
+const since = new WeakMap<Mission, number>();
 export const HUILA: Tale = {
   money: 3000,
   brief: [
@@ -115,14 +124,14 @@ export const HUILA: Tale = {
         { id: 'atalho', name: 'Por trás, a pé', about: 'Sem papéis e sem conversa. Só que quem te apanhar num atalho não te pede a guia.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:garganta') || m.done.has('sabe:trilho') },
       ] },
       tasks: [
-        { id: 'lucas', text: 'Vai ao bar e puxa conversa com o Velho Lucas', at: 'lucas', done: (m) => m.story.spoke('lucas') || past(m), hints: ['Um bar à beira de uma estrada fechada está cheio de gente com tempo para falar.'] },
-        { id: 'caminhos', text: 'Descobre pelo menos duas maneiras de subir', at: ['Loja da Dona Marta', 'Camião do Armindo', 'Senhor Martinho', 'Dona Rita'], when: (m) => m.story.spoke('lucas'), done: (m) => ['guia', 'palavra', 'gado', 'garganta', 'trilho'].filter((w) => m.done.has('sabe:' + w)).length >= 2 || !!m.story.plan, hints: ['Um VIP também come. Alguém lhe manda a comida.', 'O camionista passa naquele posto duas vezes por dia. Alguma coisa lhes diz.', 'Alguém nesta aldeia já foi sócio do homem lá de cima.'] },
-        { id: 'guia', plan: 'guia', text: 'Saca a guia à Dona Marta: carrega as caixas, ou paga', at: 'marta', done: (m) => m.has.has('guia') || past(m), hints: ['Um VIP também come. Alguém lhe manda a comida.'] },
-        { id: 'senha', plan: 'senha', text: 'Saca a palavra do dia ao Armindo', at: 'camionista', done: (m) => m.done.has('sabe:senha') || past(m), hints: ['O camionista passa naquele posto duas vezes por dia. Alguma coisa lhes diz.'] },
-        { id: 'gado', plan: 'gado', text: 'Combina com o Senhor Martinho levar os bois', at: 'viz3', done: (m) => m.done.has('bois:meus') || past(m) },
-        { id: 'atalho', plan: 'atalho', text: 'Pergunta à Dona Rita por onde se passa por trás', at: 'vendedora', done: (m) => m.done.has('sabe:garganta') || m.done.has('sabe:trilho') || past(m) },
-        { id: 'gasolina', text: 'Arranja gasolina: paga ao Mestre Zeca, ou carrega as latas dele', at: 'zeca', when: (m) => m.story.spoke('lucas'), done: (m) => m.has.has('gasolina') || m.done.has('atestado'), hints: ['Onde há pneus velhos e mãos sujas de óleo, há um bidão guardado.', 'Um homem sozinho com um camião por descarregar troca muita coisa por um par de braços.'] },
-        { id: 'atesta', text: 'Atesta o jipe', at: 'jipe', when: (m) => m.has.has('gasolina') || m.done.has('atestado'), done: (m) => m.done.has('atestado') },
+        { id: 'lucas', text: 'Vai ao bar e puxa conversa com o Velho Lucas', at: 'lucas', done: (m) => m.story.spoke('lucas') || past(m), hints: ['O Velho Lucas está ao balcão do bar da aldeia. Pergunta-lhe quem sobe à casa do VIP, e como.'] },
+        { id: 'caminhos', text: 'Descobre pelo menos duas maneiras de subir', at: ['Loja da Dona Marta', 'Camião do Armindo', 'Senhor Martinho', 'Dona Rita'], when: (m) => m.story.spoke('lucas'), done: (m) => ['guia', 'palavra', 'gado', 'garganta', 'trilho'].filter((w) => m.done.has('sabe:' + w)).length >= 2 || !!m.story.plan, hints: ['A Dona Marta passa guias, o Armindo sabe a palavra do dia, o Martinho leva os bois, e a Dona Rita conhece os atalhos. Fala com pelo menos dois.'] },
+        { id: 'guia', plan: 'guia', text: 'Saca a guia à Dona Marta: carrega as caixas, ou paga', at: 'marta', done: (m) => m.has.has('guia') || past(m), hints: ['A Dona Marta tem a loja da aldeia. Leva-lhe as quatro caixas, ou paga dez mil, e ela dá-te a guia de entrega.'] },
+        { id: 'senha', plan: 'senha', text: 'Saca a palavra do dia ao Armindo', at: 'camionista', done: (m) => m.done.has('sabe:senha') || past(m), hints: ['O Armindo está ao pé do camião, na estrada. Leva-lhe um prato de comida, ou três mil, e ele diz-te a palavra do dia.'] },
+        { id: 'gado', plan: 'gado', text: 'Combina com o Senhor Martinho levar os bois', at: 'viz3', done: (m) => m.done.has('bois:meus') || past(m), hints: ['O Senhor Martinho está ao pé dos bois, à saída da aldeia. Oferece-te para os levar à casa do VIP.'] },
+        { id: 'atalho', plan: 'atalho', text: 'Pergunta à Dona Rita por onde se passa por trás', at: 'vendedora', done: (m) => m.done.has('sabe:garganta') || m.done.has('sabe:trilho') || past(m), hints: ['A Dona Rita guarda cabras na encosta. Pergunta-lhe por onde se passa sem ir pela barreira.'] },
+        { id: 'gasolina', text: 'Arranja gasolina: paga ao Mestre Zeca, ou carrega as latas dele', at: 'zeca', when: (m) => m.story.spoke('lucas'), done: (m) => m.has.has('gasolina') || m.done.has('atestado'), hints: ['O Mestre Zeca, da oficina, vende gasolina. Se não tens dinheiro, carrega-lhe as latas.'] },
+        { id: 'atesta', text: 'Atesta o jipe', at: 'jipe', when: (m) => m.has.has('gasolina') || m.done.has('atestado'), done: (m) => m.done.has('atestado'), hints: ['Leva o bidão ao jipe, e deita a gasolina no depósito.'] },
         { id: 'bar', text: 'Faz uns trocos no bar e apanha os mujimbos', extra: true, at: 'lucas', when: (m) => m.story.spoke('lucas'), done: (m) => m.done.has('trabalho:bar') },
       ] },
     { title: 'A subida', about: 'Sobe a serra, passa a barreira, e decide como é que entras na casa. A pedreira fica a meio da subida: é o último sítio para te preparares.',
@@ -134,14 +143,14 @@ export const HUILA: Tale = {
         { id: 'falesia', name: 'Pela beira do abismo', about: 'O muro acaba onde começa a falésia. Não pagas nada nem falas com ninguém, mas lá dentro és um estranho até arranjares roupa.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:falesia') || read(m, 'Placa junto ao muro') },
       ] },
       tasks: [
-        { id: 'sobe', text: 'Sobe a estrada da serra', at: [215, -118], done: (m) => m.where.y > -24 || past(m), hints: ['Quem anda à noite com os faróis acesos anuncia-se. Quem anda sem eles, cai.'] },
-        { id: 'colete', text: 'Veste o colete na casa dos cantoneiros', at: 'colete', when: (m) => plan(m, 'gado') || plan(m, 'boiada') || plan(m, 'estrondo'), done: (m) => vest(m) || past(m), hints: ['Quem arranja a estrada passa por todo o lado. Tem até casa própria, na pedreira.'] },
-        { id: 'paiol', plan: 'estrondo', text: 'Fala com o Mestre Inácio, no paiol, e arranja uma carga', at: 'inacio', done: (m) => m.has.has('carga') || m.done.has('carga:posta') },
-        { id: 'bois', text: 'Toca os bois pela estrada acima, devagar e por trás', at: 'bois', when: (m) => plan(m, 'gado') || plan(m, 'boiada'), done: (m) => m.done.has('bois:passaram') },
-        { id: 'guarda_guia', text: 'Mostra a guia na barreira', at: [111, -112.5], when: (m) => plan(m, 'guia') && !plan(m, 'boiada'), done: past },
-        { id: 'diz_senha', text: 'Diz a palavra do dia na barreira', at: [111, -112.5], when: (m) => plan(m, 'senha') && !plan(m, 'boiada'), done: past, hints: ['Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.'] },
-        { id: 'volta', text: 'Dá a volta à barreira pelo atalho que escolheste', at: [199, -128], when: (m) => plan(m, 'atalho') && !plan(m, 'boiada'), done: past, hints: ['Um cabreiro nunca anda pela estrada.', 'Há três maneiras de passar por uma porta: abri-la, dar-lhe a volta, ou apagar a luz.'] },
-        { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['O muro da quinta tem um portão. E tem um sítio onde acaba.'] },
+        { id: 'sobe', text: 'Sobe a estrada da serra', at: [215, -118], done: (m) => m.where.y > -24 || past(m), hints: ['Entra no jipe e sobe a serra. Vai devagar nas curvas, e apaga os faróis antes da barreira.'] },
+        { id: 'colete', text: 'Veste o colete na casa dos cantoneiros', at: 'colete', when: (m) => plan(m, 'gado') || plan(m, 'boiada') || plan(m, 'estrondo'), done: (m) => vest(m) || past(m), hints: ['A casa dos cantoneiros fica na pedreira, a meio da subida. Há lá um colete pendurado: veste-o.'] },
+        { id: 'paiol', plan: 'estrondo', text: 'Fala com o Mestre Inácio, no paiol, e arranja uma carga', at: 'inacio', done: (m) => m.has.has('carga') || m.done.has('carga:posta'), hints: ['O Mestre Inácio toma conta do paiol, na pedreira. Compra-lhe uma carga por oito mil, ou trabalha para ele.'] },
+        { id: 'bois', text: 'Toca os bois pela estrada acima, devagar e por trás', at: 'bois', when: (m) => plan(m, 'gado') || plan(m, 'boiada'), done: (m) => m.done.has('bois:passaram'), hints: ['Anda por trás dos bois, devagar. Se um deles parar, chega-te a ele e dá-lhe uma palmada.'] },
+        { id: 'guarda_guia', text: 'Mostra a guia na barreira', at: [111, -112.5], when: (m) => plan(m, 'guia') && !plan(m, 'boiada'), done: past, hints: ['Pára na barreira, e mostra a guia da Dona Marta ao guarda.'] },
+        { id: 'diz_senha', text: 'Diz a palavra do dia na barreira', at: [111, -112.5], when: (m) => plan(m, 'senha') && !plan(m, 'boiada'), done: past, hints: ['Pára na barreira, e diz ao guarda a palavra do dia que o Armindo te ensinou.'] },
+        { id: 'volta', text: 'Dá a volta à barreira pelo atalho que escolheste', at: [199, -128], when: (m) => plan(m, 'atalho') && !plan(m, 'boiada'), done: past, hints: ['Deixa o jipe antes da barreira, e segue o trilho das cabras que a Dona Rita te mostrou.', 'Também podes apagar a luz do posto, no quadro ao lado da estrada, e passar às escuras.'] },
+        { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['A casa do VIP fica no fim da estrada. Entra pelo portão, ou dá a volta pelo lado da falésia, onde o muro acaba.'] },
       ] },
     { title: 'A quinta', about: 'O VIP ainda dorme. Torna-te da casa, descobre os hábitos dele, e deixa que o acordem quando estiveres pronto.',
       open: [{ who: 'Imbondeiro', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
@@ -152,24 +161,26 @@ export const HUILA: Tale = {
         { id: 'escuta', way: 3, name: 'Ouvir primeiro, decidir depois', about: 'Há uma visita da cidade que não diz o nome. Se ouvires a conversa dos dois, podes sair daqui sem matar ninguém.', cost: 'Paciência, à porta do escritório', known: (m) => m.done.has('sabe:visita') },
       ] },
       tasks: [
-        { id: 'canto', text: 'Monta a carga num canto do muro, longe do estendal', at: [33.6, -46.8], when: (m) => plan(m, 'estrondo') && (m.has.has('carga') || m.done.has('carga:posta')), done: (m) => m.done.has('carga:rebentou') || farm(m) },
-        { id: 'entra', text: 'Entra na quinta sem dar nas vistas', at: 'portao1', done: (m) => farm(m) && (['pessoal', 'guarda'].includes(m.suit) || m.free.has('Quinta da Serra')), hints: ['Uma guia de entrega serve em mais do que uma porta.', 'A roupa da casa seca ao vento, longe da casa.'] },
-        { id: 'farda', text: 'Tira roupa da casa do estendal', at: 'farda', done: (m) => ['pessoal', 'guarda'].includes(m.suit), hints: ['Numa casa com empregados há sempre um estendal.'] },
-        { id: 'mesa', text: 'Ajuda a Dona Glória a servir o mata-bicho', at: 'empregada', when: (m) => m.suit === 'pessoal' || m.story.job?.d.id === 'mesa', done: (m) => m.done.has('trabalho:mesa'), hints: ['Quem leva uma chávena na mão atravessa qualquer sala.'] },
-        { id: 'habitos', text: 'Lê a agenda e aprende os hábitos do VIP', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['Um colecionador aponta tudo, até a hora do café.'] },
-        { id: 'sabe', text: 'Descobre onde o podes apanhar: escuta o pessoal da casa', at: 'jardineiro', done: (m) => !!m.story.plan, hints: ['O jardineiro e os guardas da falésia sabem onde a casa é perigosa.', 'Um corrimão molhado. Uma rosa bem tratada. Um miradouro com uma corda no lugar da grade.'] },
-        { id: 'p_mir', plan: 'miradouro', text: 'Vai ver o miradouro de perto, sem que te topem', at: 'Miradouro', done: (m) => been(m, 'miradouro', 44, 14, 6) },
-        { id: 'p_pis', plan: 'piscina', text: 'Liga o fio da bomba ao corrimão da piscina', at: 'bomba', done: (m) => m.done.has('bomba') || m.done.has('armadilha') },
-        { id: 'p_rem', plan: 'cafe', text: 'Saca o remédio das roseiras, na garagem', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed },
-        { id: 'p_cop', plan: 'cafe', text: 'Deita-o na chávena do VIP', at: 'copo', when: (m) => m.has.has('veneno') || m.dosed, done: (m) => m.dosed },
-        { id: 'p_vis', plan: 'escuta', text: 'Pergunta à Dona Luzia pela visita', at: 'lavadeira', done: (m) => m.done.has('sabe:visita') },
-        { id: 'acorda', text: 'Diz à Dona Glória que pode acordar o VIP', at: 'empregada', when: (m) => m.done.has('trabalho:mesa') && m.done.has('agenda') && ready(m), done: (m) => m.done.has('chamado'), hints: ['Há só uma pessoa nesta casa que lhe pode bater à porta do quarto.'] },
+        { id: 'canto', text: 'Monta a carga num canto do muro, longe do estendal', at: [33.6, -46.8], when: (m) => plan(m, 'estrondo') && (m.has.has('carga') || m.done.has('carga:posta')), done: (m) => m.done.has('carga:rebentou') || farm(m), hints: ['Monta a carga no canto do muro mais longe do estendal. Depois afasta-te, que rebenta sozinha.'] },
+        { id: 'entra', text: 'Entra na quinta sem dar nas vistas', at: 'portao1', done: (m) => farm(m) && (['pessoal', 'guarda'].includes(m.suit) || m.free.has('Quinta da Serra')), hints: ['Mostra a guia ou a medalha ao Reis, no portão. Sem nada na mão, ele pede oito mil.', 'Pela falésia ninguém te vê entrar. Vai logo ao estendal buscar roupa da casa.'] },
+        { id: 'farda', text: 'Tira roupa da casa do estendal', at: 'farda', done: (m) => ['pessoal', 'guarda'].includes(m.suit), hints: ['O estendal fica ao lado da casa, longe da porta. Tira de lá uma farda e veste-a.'] },
+        { id: 'mesa', text: 'Ajuda a Dona Glória a servir o mata-bicho', at: 'empregada', when: (m) => m.suit === 'pessoal' || m.story.job?.d.id === 'mesa', done: (m) => m.done.has('trabalho:mesa'), hints: ['A Dona Glória está na cozinha. Ajuda-a a servir o mata-bicho, e ouve o que os hóspedes dizem.'] },
+        { id: 'habitos', text: 'Lê a agenda e aprende os hábitos do VIP', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['A agenda do VIP está ao pé da porta da cozinha. Lê-a: tem as horas todas da manhã dele.'] },
+        { id: 'sabe', text: 'Descobre onde o podes apanhar: escuta o pessoal da casa', at: 'jardineiro', done: (m) => !!m.story.plan, hints: ['Fala com o jardineiro e com a Dona Luzia, no estendal. Eles sabem onde é que o VIP fica sozinho.'] },
+        { id: 'p_mir', plan: 'miradouro', text: 'Vai ver o miradouro de perto, sem que te topem', at: 'Miradouro', done: (m) => been(m, 'miradouro', 44, 14, 6), hints: ['O miradouro fica no fim do jardim. Vê onde falta a grade, e onde é que o Teles costuma parar.'] },
+        { id: 'p_pis', plan: 'piscina', text: 'Liga o fio da bomba ao corrimão da piscina', at: 'bomba', done: (m) => m.done.has('bomba') || m.done.has('armadilha'), hints: ['O fio da bomba está ao lado do corrimão da piscina. Liga um ao outro, e afasta-te da água.'] },
+        { id: 'p_rem', plan: 'cafe', text: 'Saca o remédio das roseiras, na garagem', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['O remédio das roseiras está na garagem, numa prateleira. Vai buscá-lo.'] },
+        { id: 'p_cop', plan: 'cafe', text: 'Deita-o na chávena do VIP', at: 'copo', when: (m) => m.has.has('veneno') || m.dosed, done: (m) => m.dosed, hints: ['A chávena do VIP está na bancada da cozinha. Deita lá as gotas quando ninguém estiver a olhar.'] },
+        { id: 'p_vis', plan: 'escuta', text: 'Pergunta à Dona Luzia pela visita', at: 'lavadeira', done: (m) => m.done.has('sabe:visita'), hints: ['A Dona Luzia está no estendal, e viu chegar a visita. Pergunta-lhe quem é.'] },
+        { id: 'acorda', text: 'Diz à Dona Glória que pode acordar o VIP', at: 'empregada', when: (m) => m.done.has('trabalho:mesa') && m.done.has('agenda') && ready(m), done: (m) => m.done.has('chamado'), hints: ['Está tudo pronto. Diz à Dona Glória, na cozinha, que já pode acordar o VIP.'] },
       ] },
     { title: 'O VIP', about: 'O VIP acordou. Café, miradouro, piscina, música, escritório: por esta ordem, todas as manhãs. A visita espera por ele.',
       set: (m, again) => m.comes(['sarmento', 'teles'], again),
       open: [{ who: 'Imbondeiro', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
+      tick: (m) => { if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
       tasks: [
-        { id: 'hora', text: 'Descobre o número do cofre do Sarmento', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Um homem que pára um relógio não esquece aquela hora.'] },
+        { id: 'varela', text: 'Apanha o Imbondeiro, antes que ele chegue ao portão', extra: true, at: 'visita', when: (m) => m.has.has('gravacao') && !m.done.has('varela:fugiu'), done: (m) => m.has.has('pasta'), hints: ['O Imbondeiro foge para o portão com a pasta. Corre a direito pelo jardim, e agarra-o antes da estrada.'] },
+        { id: 'hora', text: 'Descobre o número do cofre do Sarmento', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O código é a hora a que a Amélia o deixou. Vê a que horas parou o relógio da sala, e escreve-a com quatro algarismos.'] },
       ] },
   ],
   talks: [

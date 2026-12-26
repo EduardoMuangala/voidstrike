@@ -17,6 +17,8 @@ export interface SailDef {
   walls: [number, number, number][];
   /** The part of the sea one stays in. */
   box: [number, number, number, number];
+  /** Where a boat that draws little gets across the sand and a launch does not; and where one ties up on the way back. */
+  bar?: [number, number]; home?: [number, number];
 }
 /** What can be done to an engine at sea. `hold`: keep pressing; `tap`: as fast as one can; `aim`: press while the needle is in the light part. */
 interface Work { id: string; name: string; kind: 'hold' | 'tap' | 'aim'; n: number; how: string }
@@ -49,10 +51,15 @@ export class Sail implements Local {
   private work: Work | null = null; private k = 0; private hits = 0; private needle = 0; private press = false;
   private root: HTMLElement; private buoys: { o: THREE.Group; lamp: THREE.Mesh }[] = []; private wake: THREE.Mesh; private trail: { x: number; z: number; a: number; w: number }[] = [];
   private pool: THREE.Mesh; private ground = 0;
+  /** On the way back, with somebody aboard and a launch behind. */
+  private back = false; private way: [number, number][] = [];
+  private foe: { o: THREE.Object3D; pos: THREE.Vector3; yaw: number; v: number; aground: number; wait: number; hits: number; near: number } | null = null;
+  /** The launch, if there is one in this place. */
+  launch: (() => THREE.Object3D) | null = null;
   private d: SailDef; private m: Mission; private s: Stage; private boat: THREE.Object3D; private motor: THREE.Object3D; private pedals: () => Pedals; private water: number; private hard: boolean;
   constructor(d: SailDef, m: Mission, s: Stage, boat: THREE.Object3D, motor: THREE.Object3D, pedals: () => Pedals, hard: boolean) {
     this.hard = hard;
-    this.d = d; this.m = m; this.s = s; this.boat = boat; this.motor = motor; this.pedals = pedals; this.water = (s.level as unknown as { data: { water?: number } }).data.water ?? 0;
+    this.d = d; this.way = d.buoys; this.m = m; this.s = s; this.boat = boat; this.motor = motor; this.pedals = pedals; this.water = (s.level as unknown as { data: { water?: number } }).data.water ?? 0;
     this.group.add(boat, motor);
     for (const [i, [x, z]] of d.buoys.entries()) {
       const o = new THREE.Group(), body = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 12).translate(0, 0.7, 0), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x0c2415 : 0x330c08 })), lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8).translate(0, 1.6, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -72,8 +79,8 @@ export class Sail implements Local {
   private reset() { const [x, z, a] = this.d.start; this.pos.set(x, this.water, z); this.yaw = a; this.v = 0; this.next = 0; this.flood = 0; this.trail.length = 0; this.state = 'tied'; this.bad = false; this.place(0); }
   cover(_g: Guard, _d: number) { return this.state === 'helm' || this.state === 'adrift' ? 0 : null; }
   get moving() { return this.state === 'helm' || this.state === 'adrift'; }
-  get panel() { return this.state === 'adrift' ? 'BARCO  MOTOR PARADO\nÀ DERIVA' : `BARCO  ${Math.round(Math.abs(this.v) * 1.94)} nós\n${this.next < this.d.buoys.length ? `BOIA ${this.next + 1} DE ${this.d.buoys.length}` : 'PONTÃO À VISTA'}`; }
-  save(): Record<string, number> { return { chegou: this.state === 'landed' ? 1 : 0 }; }
+  get panel() { return this.state === 'adrift' ? 'BARCO  MOTOR PARADO\nÀ DERIVA' : `BARCO  ${Math.round(Math.abs(this.v) * 1.94)} nós\n${this.next < this.way.length ? `BOIA ${this.next + 1} DE ${this.way.length}` : 'PONTÃO À VISTA'}`; }
+  save(): Record<string, number> { return { chegou: this.state === 'landed' || this.back ? 1 : 0 }; }
   load(k: Record<string, number>) { if (k.chegou) this.moor(); }
   /** Where the boat waits for the way back. */
   moor() { const [x, z] = this.d.end; this.pos.set(x, this.water, z); this.yaw = Math.PI / 2; this.v = 0; this.state = 'landed'; this.next = this.d.buoys.length; this.place(0); }
@@ -87,12 +94,15 @@ export class Sail implements Local {
   }
   get marks(): Mark[] {
     if (this.state !== 'helm') return [];
-    const b = this.d.buoys[this.next], [x, z] = b ?? this.d.end;
-    return [{ p: V(x, this.water + 2.3, z), text: b ? `Boia ${this.next + 1}` : 'Pontão do Mussulo', kind: 'thing' }];
+    const b = this.way[this.next], [x, z] = b ?? (this.back ? this.d.home ?? this.d.end : this.d.end), out: Mark[] = [{ p: V(x, this.water + 2.3, z), text: b ? `Boia ${this.next + 1}` : this.back ? 'Embarcadouro da Ilha' : 'Pontão do Mussulo', kind: 'thing' }];
+    if (this.back && this.d.bar && this.foe && this.foe.hits < 2 && this.pos.z > this.d.bar[1]) out.push({ p: V(this.d.bar[0], this.water + 1.6, this.d.bar[1]), text: 'Coroa de areia: aqui só passa o teu barco', kind: 'thing' });
+    return out;
   }
   actions(): Action[] {
     const { d } = this, p = this.s.player;
     if (this.state === 'tied' && this.m.done.has('barco:pronto')) return [{ key: 'V', label: 'Entrar no barco', at: V(d.pier[0], p.pos.y + 0.6, d.pier[1]), reach: 3.4, hold: 0.4, plain: true, run: () => this.board() }];
+    if (this.state === 'landed' && this.m.done.has('salvo') && !this.m.done.has('fugiu')) return [{ key: 'V', label: 'Largar com o Mestre', at: V(d.end[0], p.pos.y + 0.6, d.end[1]), reach: 6, hold: 0.6, plain: true, run: () => this.leave() }];
+    if (this.back) return this.state === 'helm' && d.home && Math.hypot(this.pos.x - d.home[0], this.pos.z - d.home[1]) < 11 && Math.abs(this.v) < 5 ? [{ key: 'V', label: 'Atracar', at: p.eye.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.arrive() }] : [];
     if (this.state === 'helm' && this.next >= d.buoys.length && Math.hypot(this.pos.x - d.end[0], this.pos.z - d.end[1]) < 7 && Math.abs(this.v) < 4) return [{ key: 'V', label: 'Atracar', at: p.eye.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.tie() }];
     return [];
   }
@@ -100,6 +110,35 @@ export class Sail implements Local {
     this.state = 'helm'; this.t = 0; this.s.player.hide(true); this.s.snd.engine('start'); this.m.flag('embarcou');
     this.faults = [Number(this.s.secret.avaria ?? 0)]; if (this.hard) this.faults.push((this.faults[0] + 1 + Number(this.s.secret.avaria2 ?? 0)) % 3);
     this.m.note('W acelera, S trava e anda para trás, A e D viram. Segue as boias pela ordem: fora do canal há coroas de areia.', 8);
+  }
+  /** Away with the old man, and nobody waves. */
+  leave() {
+    this.back = true; this.bad = true; this.way = [...this.d.buoys].reverse(); this.next = 0; this.state = 'helm'; this.t = 0; this.s.player.hide(true); this.s.snd.engine('start'); this.m.flag('largou'); this.yaw = 1.9;
+    const o = this.launch?.();
+    if (o) { this.group.add(o); this.foe = { o, pos: V(this.d.end[0] - 34, this.water, this.d.end[1] - 6), yaw: 1.6, v: 0, aground: 0, wait: this.hard ? 4 : 7, hits: 0, near: 0 }; this.lurch(0); }
+    this.m.note('O Mestre senta-se à proa. Acelera e não olhes para trás: a lancha deles já está a ligar os motores.', 7);
+  }
+  private arrive() { this.out(); this.state = 'landed'; this.s.snd.engine('stop'); const [x, z, a] = this.d.pier, p = this.s.player; p.pos.set(x, this.s.level.ground(x, z), z); p.yaw = a + Math.PI; if (this.foe) { this.foe.o.visible = false; this.foe = null; } this.s.hud.gauge(null); this.m.flag('fugiu'); }
+  /** The launch: faster than the boat, and deeper in the water. */
+  private lurch(dt: number) {
+    const q = this.foe;
+    if (!q) return;
+    const { s } = this, dx = this.pos.x - q.pos.x, dz = this.pos.z - q.pos.z, d = Math.hypot(dx, dz), deep = this.water - s.level.ground(q.pos.x + Math.sin(q.yaw) * 2, q.pos.z + Math.cos(q.yaw) * 2);
+    if ((q.wait -= dt) > 0) q.v *= 1 - Math.min(1, dt);
+    else if (q.aground > 0) { q.aground -= dt; q.v = 0; if (q.aground <= 0 && q.hits < 2) { q.pos.x -= Math.sin(q.yaw) * 7; q.pos.z -= Math.cos(q.yaw) * 7; q.wait = 3; } }
+    else if (q.hits < 2) {
+      q.yaw += clamp(turn(Math.atan2(dx, dz) - q.yaw), -0.62 * dt, 0.62 * dt);
+      q.v += ((d > 60 ? 12.5 : this.hard ? 10.1 : 9.3) - q.v) * Math.min(1, dt * 0.7);
+      q.pos.x += Math.sin(q.yaw) * q.v * dt; q.pos.z += Math.cos(q.yaw) * q.v * dt;
+      for (const [cx, cz, r] of this.d.walls) { const ax = q.pos.x - cx, az = q.pos.z - cz, l = Math.hypot(ax, az); if (l < r + 1.5) { q.pos.x = cx + (ax / l) * (r + 1.5); q.pos.z = cz + (az / l) * (r + 1.5); q.v *= 0.9; } }
+      if (deep < 1.32 && q.v > 2) { q.hits++; q.aground = 11; q.v = 0; s.snd.crash(q.pos.clone()); this.m.flag('encalhou'); this.m.note(q.hits > 1 ? 'A lancha deles ficou de vez na areia. Já ninguém te segue.' : 'A lancha encalhou na coroa de areia! Aproveita, que eles já se estão a empurrar.', 6); }
+      // alongside: they throw a rope, and it costs him dear
+      q.near = d < 5.4 ? q.near + dt : Math.max(0, q.near - dt * 0.5);
+      if (q.near > 1.1) { q.near = 0; q.wait = 9; this.v *= 0.15; this.m.time += 60; this.m.flag('abordado'); s.snd.thud(this.pos.clone()); this.m.note('Encostaram a lancha e atiraram uma corda. O Mestre cortou-a com a lima. Acelera!', 6); }
+    }
+    s.snd.passing(q.pos, q.v, true);
+    if (this.state === 'helm') s.hud.gauge(q.hits > 1 ? null : q.aground > 0 ? 'A lancha está encalhada' : `Lancha a ${Math.round(d)} m`, 1 - d / 60, q.aground > 0 || d > 40 ? 'ok' : d > 18 ? 'warn' : 'bad');
+    const b = this.t; q.o.position.set(q.pos.x, this.water - 0.1 + 0.05 * Math.sin(b * 1.7), q.pos.z); q.o.rotation.set(-0.012 * q.v + 0.02 * Math.sin(b * 1.4), q.yaw, 0.03 * Math.sin(b * 1.1), 'YXZ');
   }
   private tie() { this.out(); this.moor(); const [x, z, a] = this.d.land, p = this.s.player; p.pos.set(x, this.s.level.ground(x, z), z); p.yaw = a; this.m.flag('atracou'); this.s.snd.lift(); }
   private out() { this.s.snd.engine('stop'); this.s.player.seat = null; this.s.player.reach = null; this.root.hidden = true; this.work = null; }
@@ -156,7 +195,7 @@ export class Sail implements Local {
   update(dt: number) {
     this.t += dt;
     const { d, s } = this, p = s.player;
-    this.buoys.forEach((b, i) => { const on = i === this.next && this.moving, k = on ? (Math.sin(this.t * 6) > 0 ? 5 : 0.6) : 0.5; (b.lamp.material as THREE.MeshBasicMaterial).color.setRGB(i % 2 ? 0.2 * k : k, i % 2 ? k : 0.16 * k, 0.1 * k); b.o.rotation.set(0.10 * Math.sin(this.t * 1.1 + i), 0, 0.09 * Math.sin(this.t * 0.9 + i * 2)); b.o.position.y = this.water + 0.06 * Math.sin(this.t * 1.2 + i); });
+    this.buoys.forEach((b, i) => { const on = this.way[this.next] === this.d.buoys[i] && this.moving, k = on ? (Math.sin(this.t * 6) > 0 ? 5 : 0.6) : 0.5; (b.lamp.material as THREE.MeshBasicMaterial).color.setRGB(i % 2 ? 0.2 * k : k, i % 2 ? k : 0.16 * k, 0.1 * k); b.o.rotation.set(0.10 * Math.sin(this.t * 1.1 + i), 0, 0.09 * Math.sin(this.t * 0.9 + i * 2)); b.o.position.y = this.water + 0.06 * Math.sin(this.t * 1.2 + i); });
     if (this.state === 'helm') {
       const k = this.pedals(), deep = this.water - s.level.ground(this.pos.x, this.pos.z), shoal = clamp((1.15 - deep) / 0.7, 0, 1);
       this.steer += (k.wheel - this.steer) * Math.min(1, dt * 4);
@@ -165,8 +204,11 @@ export class Sail implements Local {
       const x = this.pos.x + Math.sin(this.yaw) * this.v * dt, z = this.pos.z + Math.cos(this.yaw) * this.v * dt, dry = this.water - s.level.ground(x + Math.sin(this.yaw) * 2.4 * Math.sign(this.v), z + Math.cos(this.yaw) * 2.4 * Math.sign(this.v)) < 0.42;
       if (dry || x < d.box[0] || x > d.box[1] || z < d.box[2] || z > d.box[3]) { if (Math.abs(this.v) > 2 && this.t > this.ground) { this.ground = this.t + 4; this.m.note(dry ? 'Areia! Faz marcha atrás, e volta às boias.' : 'Para esse lado é mar aberto. O Mussulo é pelas boias.', 4); s.snd.thud(this.pos.clone()); } this.v *= -0.25; } else { this.pos.x = x; this.pos.z = z; }
       for (const [cx, cz, r] of d.walls) { const ax = this.pos.x - cx, az = this.pos.z - cz, l = Math.hypot(ax, az); if (l < r) { this.pos.x = cx + (ax / l) * r; this.pos.z = cz + (az / l) * r; if (Math.abs(this.v) > 1.5) { s.snd.thud(this.pos.clone()); this.v *= -0.3; } } }
-      const b = d.buoys[this.next];
+      if (this.back) this.lurch(dt);
+      const b = this.way[this.next];
       if (b && Math.hypot(this.pos.x - b[0], this.pos.z - b[1]) < 9) { this.next++; s.snd.lift(); this.from.copy(this.pos); }
+      // beyond the sand there is nothing in the way any more
+      if (this.back && d.bar && this.pos.z < d.bar[1] - 8) this.next = this.way.length;
       if (!this.bad && this.next === d.fails && Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z) > d.after) this.die();
       s.snd.engine('run', 900 + Math.abs(this.v) * 330, k.gas > 0 ? 0.7 : 0.2, Math.abs(this.v));
     } else if (this.state === 'adrift') {

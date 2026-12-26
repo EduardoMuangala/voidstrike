@@ -58,7 +58,7 @@ export const huila: Shot[] = [
   },
   {
     id: 'HS-03', at: VILLAGE, tunes: { calma: 0.7 }, hear: [],
-    take: { from: [0.0, 0.90, 0.16], to: [0.0, 0.90, 0.12], at: [0.0, 1.52, -0.52], fov: 66, look: 'lume', key: 0.95, blur: 5, focus: 0.9, hand: 0.004 },
+    take: { from: [0.0, 0.90, 0.16], to: [0.0, 0.90, 0.12], at: [0.0, 1.52, -0.52], fov: 76, look: 'lume', key: 0.95, blur: 5, focus: 0.9, hand: 0.004 },
     set: (s) => {
       const { lucas, ivo } = friends(s), gold = s.light(0, 0.95, 0.02, 0, 0xffc050, 0.03, 4), lid = s.slab(1.6, 0.03, 0.9, 'madeira', 0, 1.0, 0, 0, '#5a3f2a');
       s.slab(1.3, 0.10, 0.03, 'madeira', 0, 0.98, -0.20, 0, '#7a5638');

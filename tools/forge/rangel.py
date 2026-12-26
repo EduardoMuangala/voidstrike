@@ -29,16 +29,20 @@ def streets():
     box('azulejo', (-17.4, .75, 1.6), (.7, .7, .28)); box('stone', (-17.4, .22, .95), (.8, .20, .42)); tube('brass', (-17.4, 1.0, 1.32), (-17.4, 1.0, 1.12), .02, 6, True); [prop('jerrican', x, .0, z, a) for x, z, a in ((-16.2, 1.0, 20), (-16.0, 1.6, 70), (-18.7, .8, -30))]
 
 def posto():
-    """The health post: a waiting room, a ward with six beds, and a corner behind glass where somebody very small is kept warm."""
+    """The health post: a waiting room, a ward with beds, and a white chest that must never get warm, with fourteen small bottles in it."""
     with at(21.0, .10, -10.6, 0):
-        w, d = 8.2, 5.4; k = dict(t=.09, m='cwhite', h=3.1, foot='cblue'); venda.shell(w, d, 3.1, 'caiado', 'cblue', front=[(-1.0, 1.0, 0, 2.2), (-6.6, -4.4, .95, 2.2), (3.4, 6.4, .95, 2.2)], back=[(5.9, 6.9, 0, 2.05), (-5.0, -3.4, 1.2, 2.1)], floor='floor'); deck(0, 0, w, d, .04)
+        w, d = 8.2, 5.4; k = dict(t=.09, m='caiado', h=3.1, foot='cblue'); venda.shell(w, d, 3.1, 'caiado', 'cblue', front=[(-1.0, 1.0, 0, 2.2), (-6.6, -4.4, .95, 2.2), (3.4, 6.4, .95, 2.2)], back=[(5.9, 6.9, 0, 2.05), (-5.0, -3.4, 1.2, 2.1)], floor='floor'); deck(0, 0, w, d, .04)
         wall('x', .6, -8.1, 8.1, [(-.6, .5, 0, 2.1), (5.6, 6.6, 0, 2.1)], **k); wall('z', 3.0, -5.3, .5, [(-2.4, -1.4, 0, 2.1)], **k); [frame('x', .6, a, b, 2.1, 'white') for a, b in ((-.6, .5), (5.6, 6.6))]; frame('z', 3.0, -2.4, -1.4, 2.1, 'white'); window('x', d, -6.6, -4.4, .95, 2.2, 1, 'white'); window('x', d, 3.4, 6.4, .95, 2.2, 1, 'white')
         # waiting room
         [bench(x, z, r, 1.2) for x, z, r in ((-5.4, 1.1, 0), (-7.6, 3.2, 90), (-2.6, 1.1, 0))]; box('walnut', (2.7, .55, 2.6), (.3, .55, 1.2)); box('marble', (2.7, 1.12, 2.6), (.34, .02, 1.25), solid=False); chair(3.6, 2.6, -90); box('cred', (0, 2.62, 5.55), (.42, .13, .02), solid=False); box('cred', (0, 2.62, 5.55), (.13, .42, .02), solid=False)
         # ward
         for i, x in enumerate((-7.2, -5.2, -3.2, -1.2)): box('cwhite', (x, .42, -4.0), (.46, .08, .98)); box('cream', (x, .53, -4.0), (.44, .05, .95), solid=False); box('cushion', (x, .60, -4.75), (.30, .05, .18), solid=False); [tube('steel', (x + a * .44, 0, -4.9), (x + a * .44, 1.0, -4.9), .018, 5) for a in (-1, 1)]; [tube('steel', (x + a * .44, 0, -3.05), (x + a * .44, .5, -3.05), .018, 5) for a in (-1, 1)]
-        # the glass box, on a table, with its small lamp
-        box('white', (5.0, .45, -3.4), (.62, .45, .40)); [box('glassy', c, h, solid=False) for c, h in (((5.0, 1.14, -3.02), (.50, .22, .008)), ((5.0, 1.14, -3.78), (.50, .22, .008)), ((4.5, 1.14, -3.4), (.008, .22, .38)), ((5.5, 1.14, -3.4), (.008, .22, .38)))]; box('cwhite', (5.0, .93, -3.4), (.50, .03, .38), solid=False); box('cream', (5.0, .985, -3.4), (.30, .03, .16), solid=False); box('propria', (5.0, 1.385, -3.4), (.34, .010, .06), solid=False); box('steel', (5.0, 1.40, -3.4), (.5, .012, .38), solid=False); box('sign', (5.35, .80, -2.99), (.05, .02, .006), solid=False); chair(6.6, -3.2, -90); box('white', (7.6, .9, -4.6), (.4, .9, .4))
+        # the cold chest: a lid with a window, fourteen small bottles, a thermometer with a red line, a small green lamp, and the battery beside it
+        box('white', (5.0, .43, -3.4), (.68, .43, .42)); box('steel', (5.0, .88, -3.4), (.70, .02, .44), solid=False); box('steel', (5.0, .03, -3.4), (.66, .03, .40), solid=False)
+        for i in range(14): x = 4.62 + (i % 7) * .125; z = -3.56 + (i // 7) * .22; tube('glassy', (x, .90, z), (x, .985, z), .021, 9, True); tube('cwhite', (x, .915, z), (x, .955, z), .0222, 9); tube(['cred', 'cblue'][i % 2], (x, .985, z), (x, 1.003, z), .015, 9, True)
+        [box('steel', c, h, solid=False) for c, h in (((5.0, 1.05, -3.80), (.68, .012, .012)), ((5.0, 1.05, -3.00), (.68, .012, .012)), ((4.33, 1.05, -3.4), (.012, .012, .40)), ((5.67, 1.05, -3.4), (.012, .012, .40)))]; box('glassy', (5.0, 1.045, -3.4), (.66, .004, .39), solid=False)
+        tube('cwhite', (5.0, .56, -2.975), (5.0, .56, -2.955), .085, 22, True); box('cred', (5.045, .60, -2.952), (.004, .024, .002), solid=False); box('dark', (4.985, .575, -2.951), (.030, .004, .002), solid=False); box('sign', (5.35, .62, -2.975), (.05, .02, .006), solid=False); box('cwhite', (4.62, .60, -2.975), (.14, .10, .004), solid=False)
+        box('dark', (5.98, .16, -3.4), (.18, .14, .14)); [tube(m, (5.98 + a, .30, -3.4), (5.66, .34, -3.32), .010, 6) for m, a in (('cred', -.08), ('dark', .08))]; chair(6.6, -3.2, -90); box('white', (7.6, .9, -4.6), (.4, .9, .4))
         for x, z in ((-4.6, 3.2), (0, 3.2), (-4.4, -2.0), (5.4, -1.4)): K.lamp(x, z, True, 'x', 3.1)
         B.telhado(w, d, 3.16, 'caiado', True, False, True); leaf(5.9, -d, 0, 1.0, 2.05, 'branca', -1, name='posto')
     # the shed with the generator, behind

@@ -205,7 +205,7 @@ export const luanda: Shot[] = [
   },
   {
     id: 'HL-08', at: [-37, 34], veil: MODERN, tunes: { calma: 0.7 }, hear: [{ kind: 'mar', at: [0, 0, 10], r: 60 }],
-    take: { from: [1.45, 1.20, 0.55], to: [0.98, 1.10, 0.26], at: [0, 0.96, 0.02], at2: [0, 0.93, 0.02], fov: 28, fov2: 22, look: 'lume', key: 0.85, blur: 12, focus: [0, 0.95, 0] },
+    take: { from: [1.75, 1.34, 0.75], to: [1.38, 1.24, 0.52], at: [0, 1.06, 0.02], at2: [0, 1.03, 0.02], fov: 32, fov2: 28, look: 'lume', key: 0.85, blur: 12, focus: [0, 0.95, 0] },
     set: (s) => {
       s.put('cubata', -5.6, 0, -1.6, 70);
       const old = s.man('avo', 0, -0.52, 0, { act: 'sit', y: 0.06 }), boy = s.man('menino', 0, 0.50, 180, { child: true }), key = s.put('chave', 0, 0.9, 0, 0, 1.25);
@@ -234,7 +234,7 @@ export const luanda: Shot[] = [
   },
   {
     id: 'HL-10', at: [-21, 13.2], tunes: { calma: 0.25, tensao: 0.55 }, hear: [{ kind: 'gente', at: [6, 1, 2], r: 18 }],
-    take: { from: [1.55, 1.42, 1.95], to: [1.25, 1.35, 1.7], at: [0, 1.22, 0], at2: [-0.25, 0.78, 0.60], fov: 36, look: 'hoje', blur: 9, focus: [0, 1.2, 0], focus2: [-0.4, 0.5, 0.8] },
+    take: { from: [1.75, 1.56, 2.25], to: [1.5, 1.52, 2.0], at: [0, 1.36, 0], at2: [-0.2, 1.05, 0.40], fov: 38, look: 'hoje', blur: 9, focus: [0, 1.2, 0], focus2: [-0.4, 0.5, 0.8] },
     set: (s) => {
       const d = s.man('dario', -0.42, 0, 90, { talks: 1 }), c = s.man('convidado', 0.52, 0.02, -92);
       const m = s.put('taca', 0.05, 1.0, 0.10, 40, 0.92); s.put('caixa', -0.42, 0, 0.86, 24, 1.15); s.put('taca', -0.36, 0.46, 0.86, 34, 0.92);

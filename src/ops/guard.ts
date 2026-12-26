@@ -156,11 +156,11 @@ export class Guard {
   away = false;
   enter(here: boolean, l: Level) { this.away = !here; this.hidden = !here; this.rig.root.visible = here; if (here) this.place(l); }
   /** Stands at the first stop of the round, or of another round. */
-  place(l: Level, stops?: Stop[]) { if (stops) this.stops = stops; const s = this.stops[0]; this.leg = 0; this.there = false; this.path = []; this.placed = false; this.pos.set(s.x, this.depth ?? l.ground(s.x, s.z), s.z); this.yaw = s.face ?? this.yaw; this.vel.set(0, 0, 0); }
+  place(l: Level, stops?: Stop[]) { this.trek = null; if (stops) this.stops = stops; const s = this.stops[0]; this.leg = 0; this.there = false; this.path = []; this.placed = false; this.pos.set(s.x, this.depth ?? l.ground(s.x, s.z), s.z); this.yaw = s.face ?? this.yaw; this.vel.set(0, 0, 0); }
   /** Gets out of a car there, and walks to the first place. */
   land([x, z]: [number, number]) { this.pos.set(x, this.world_?.ground(x, z) ?? this.pos.y, z); this.reroute(this.stops); }
   /** Takes up another round from wherever this person is. */
-  reroute(stops: Stop[]) { this.stops = stops; this.leg = stops.length - 1; this.there = false; this.path = []; this.wait = 0; this.late = 0.01; this.leg = 0; }
+  reroute(stops: Stop[]) { this.trek = null; this.stops = stops; this.leg = stops.length - 1; this.there = false; this.path = []; this.wait = 0; this.late = 0.01; this.leg = 0; }
   probe = Array.from({ length: 6 }, V);
   /** Swaps in lighter meshes with distance. */
   detail?: (d: number) => void;
@@ -667,7 +667,7 @@ export class Guard {
   }
   /** Drops everything and runs somewhere, stays for a while and then goes back to his round. */
   private errand: { p: THREE.Vector3; t: number; there: boolean } | null = null;
-  rush(p: THREE.Vector3, seconds: number, l: Level) { this.errand = { p: p.clone(), t: seconds, there: false }; this.there = false; this.heed = 0; this.go(p, l); }
+  rush(p: THREE.Vector3, seconds: number, l: Level) { this.trek = null; this.errand = { p: p.clone(), t: seconds, there: false }; this.there = false; this.heed = 0; this.go(p, l); }
   get rushing() { return !!this.errand; }
   next(l: Level) {
     for (let i = 0; i < this.stops.length; i++) { this.leg = (this.leg + 1) % this.stops.length; if (!this.stop.tag || !this.skip.has(this.stop.tag)) break; }

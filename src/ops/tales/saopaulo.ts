@@ -3,6 +3,7 @@ import type { Mission } from '../mission';
 import type { MissionDef, Use } from '../missions';
 import { nameBoard } from '../signs';
 import type { Reply } from '../story';
+import { hunt, pick, type Hunt } from './acao';
 import { E, N, S, W, f, follow, lot, man, noted, out, plan, scatter, send, type Convoy } from './ajuda';
 
 /**
@@ -27,7 +28,16 @@ const den = (m: Mission) => DENS[lot(m)];
 const GATE: [number, number] = [26, 30.4], SAFE: [number, number] = [23.6, 34.9];
 /** How he walks to the gate from each of the places. */
 const PATHS: [number, number][][] = [[[-21, 17.4], [-6, 17.2], [8, 22.4], [18.6, 29.6], GATE, SAFE], [[29.6, 3.2], [25.4, 3], [25.6, 15.2], [27.2, 22], GATE, SAFE], [[-7.6, 30.6], [6, 24.6], [17.4, 29.4], GATE, SAFE], [[-16.2, -3], [-20.6, 3], [-24.2, 3], [-24.2, 15.4], [-6, 17.2], [8, 22.4], [18.6, 29.6], GATE, SAFE]];
-export const trek = (m: Mission): Convoy => ({ who: 'nando', from: lot(m) === 3 ? [-14.5, -5.4] : undefined, path: PATHS[lot(m)], back: lot(m) === 3 ? [-14.5, -5.4] : den(m).at, foes: FOES, near: 8.5, cost: 120, seen: 'Um deles virou a cabeça. O Nando deu meia-volta e sumiu-se entre as bancas. Perdeste dois minutos. Tira esse homem dali primeiro.', safe: free });
+export const trek = (m: Mission): Convoy => ({ who: 'nando', from: lot(m) === 3 ? [-14.5, -5.4] : undefined, path: PATHS[lot(m)], back: lot(m) === 3 ? [-14.5, -5.4] : den(m).at, foes: FOES, near: m.done.has('foto') ? 5.5 : 8.5, cost: 120, seen: 'Um deles virou a cabeça. O Nando deu meia-volta e sumiu-se entre as bancas. Perdeste dois minutos. Tira esse homem dali primeiro.', safe: free });
+/** He has not been found by anybody friendly for three weeks: the first thing he does is run. The round ends where it began. */
+const RUNS: [number, number][][] = [[[-12, 17.2], [0, 17.4], [6, 23.4], [-4, 26.4], [-14, 21.6], [-20.4, 18]], [[25.4, 3], [25.6, 12], [16, 12], [3.4, 12], [-2, 16.8], [10, 17], [25, 15.4], [29.2, 3.6]], [[-7, 29], [6, 24.6], [12.4, 20.4], [2, 17], [-8, 17], [-13.4, 22.4], [-8, 28.6]], [[-14.4, -7.2], [0, -7.2], [9.6, -7.2], [16, -10], [4, -13], [-9.6, -12], [-14.6, -8.2]]];
+const bolts = (m: Mission): Hunt => ({
+  id: 'nando', who: 'nando', way: RUNS[lot(m)], speed: m.level.n > 1 ? 4.0 : 3.6, go: 'O Nando julga que és um deles, e fugiu! Apanha-o, antes que os outros o vejam.',
+  got: (m) => { m.flag('achou:nando'); m.note('Agarraste-lhe o braço. Ele treme todo. Fala-lhe baixo.', 5); },
+  lost: (m) => { m.flag('achou:nando'); m.note('Deu a volta e voltou ao mesmo sítio, sem fôlego. Desta vez já não consegue fugir.', 6); },
+});
+/** The photograph they show from stall to stall. Without it they have only heard what he looks like. */
+const photo = (m: Mission, who: string) => pick(m, { who, flag: 'foto', label: 'Tirar-lhe a fotografia do bolso', run: (m) => { m.give('foto', 'Tens a fotografia do Nando. Sem ela, os homens do Candimba já só reconhecem o rapaz muito de perto.'); m.read('Fotografia do Nando', 'Um rapaz magro, de camisola verde, com um martelo pequeno na mão. No verso, à caneta: «50 mil. Vivo. C.»'); } });
 const free = (m: Mission) => { m.flag('salvo'); scatter(m, FOES, [[34, -21], [-34, -21], [26, 33.4]], 'Os homens do Candimba olharam uns para os outros. Já não há ninguém para procurar.'); };
 /** Looks at one of the pillars. */
 const search = (id: string): Use => ({
@@ -124,13 +134,14 @@ export const SAOPAULO: MissionDef = {
   goods: {
     puncao: { name: 'Caixinha do punção', look: 'Madeira escura, com dois chifres gravados na tampa. Por baixo, a navalha: «Firmino e Abel, São Paulo».' },
     chave: { name: 'Chave da banca do Mestre', look: 'O Tobias guardava-a dentro de um relógio parado. Abre a grade da frente e a porta de trás.' },
+    foto: { name: 'Fotografia do Nando', look: 'Um rapaz magro, de camisola verde. No verso: «50 mil. Vivo. C.»' },
     guiafuba: { name: 'Guia da fuba', look: '«Seis sacas de fuba, para o Nelo.» Com o carimbo do mercado, e uma nódoa de dendém.' },
     trouxa: { name: 'Uma trouxa de panos', look: 'Grande que chegue para tapar uma cara. À cabeça, ninguém olha para quem vai por baixo.' },
   },
   uses: [
     { id: 'papel', at: [-28.5, 3.6], y: 1.5, reach: 1.9, label: 'Ver a banca fechada', hold: 0.5, plain: true, mark: 'Banca do Mestre Firmino', run: (m) => m.read('Banca do Mestre Firmino', 'Um papel na grade: «Volto já.» O pó por cima tem três semanas. E no ferro, riscada a prego, uma marca com dois chifres. O comprido aponta para a nave. Por baixo, um ponto.') },
     ...Object.keys(ROWS).flatMap((r) => COLS.map((_, i) => search(r + (i + 1)))),
-    ...DENS.map((d, i): Use => ({ id: 'bate' + i, at: d.door, y: d.y, reach: 2, label: d.label, hold: 0.5, plain: true, mark: d.name, when: (m) => m.story.act === 1 && m.done.has('achou:sitio'), run: (m) => { if (lot(m) === i) m.flag('achou:nando'); else m.note('Ninguém responde. Não era este o desenho.', 4); } })),
+    ...DENS.map((d, i): Use => ({ id: 'bate' + i, at: d.door, y: d.y, reach: 2, label: d.label, hold: 0.5, plain: true, mark: d.name, when: (m) => m.story.act === 1 && m.done.has('achou:sitio'), run: (m) => { if (lot(m) !== i) { m.note('Ninguém responde. Não era este o desenho.', 4); return; } const g = man(m, 'nando'), at = RUNS[i][0]; g?.enter(true, m.s.level); g?.place(m.s.level, [f((d.door[0] + at[0]) / 2, (d.door[1] + at[1]) / 2)]); m.flag('bateu'); m.s.snd.locker(); } })),
     { id: 'farda', at: [-16.9, 24.9], y: 1.4, reach: 1.7, key: 'X', label: 'Vestir o colete de carregador', hold: 1.6, once: true, mark: 'Colete de carregador', when: (m) => m.done.has('sabe:colete') || plan(m, 'sacas'), run: (m) => m.wear('carregador') },
     { id: 'sino', at: [3.6, 8.7], y: 1.7, reach: 1.9, label: 'Tocar o sino, três vezes', hold: 1.1, once: true, mark: 'Sino do fiscal', when: (m) => plan(m, 'fiscal') && m.story.act === 3 && m.done.has('corda'), run: ring },
   ],
@@ -166,15 +177,19 @@ export const SAOPAULO: MissionDef = {
       set: (m, again) => { if (!again) m.has.add('puncao'); },
       open: [{ who: 'Imbondeiro', text: 'São Paulo. O dono dessa caixinha tinha aí uma banca.', s: 4 }, { who: 'Imbondeiro', text: 'Não és o único à procura. Pergunta pouco, e a pouca gente.', s: 4.5 }],
       tasks: [
-        { id: 'papel', text: 'Vai à galeria e vê a banca do Mestre Firmino', at: 'papel', done: (m) => m.done.has('papel') || m.done.has('sabe:marcas'), hints: ['A galeria fica do lado do sol, fora da nave.'] },
-        { id: 'tobias', text: 'Fala com um vizinho em quem se possa confiar', at: 'Galeria dos ourives', when: (m) => m.done.has('papel'), done: (m) => m.done.has('sabe:marcas'), hints: ['Quem acerta relógios sabe guardar tempo. E segredos.', 'Mostra-lhe o que trazes no bolso.', 'Quem fala em cinquenta mil já escolheu o lado dele.'] },
+        { id: 'papel', text: 'Vai à galeria e vê a banca do Mestre Firmino', at: 'papel', done: (m) => m.done.has('papel') || m.done.has('sabe:marcas'), hints: ['A galeria dos ourives fica ao lado da nave, do lado do sol. A banca do Mestre Firmino é a que tem o papel «Volto já» na grade.'] },
+        { id: 'tobias', text: 'Fala com um vizinho em quem se possa confiar', at: 'Galeria dos ourives', when: (m) => m.done.has('papel'), done: (m) => m.done.has('sabe:marcas'), hints: ['O Tobias, o relojoeiro, trabalha mesmo ao lado da banca do Mestre. Mostra-lhe a caixinha com os dois chifres, e ele fala.', 'Não digas nada ao Senhor Pena, o das chaves. Esse trabalha para o Candimba.'] },
       ] },
     { title: 'Dois chifres', about: 'O Nando deixa marcas nos pilares. O chifre comprido diz para onde, os pontos dizem quantos pilares, e um chifre partido quer dizer ao contrário. Segue-as.',
       open: [{ who: 'Imbondeiro', text: 'Um rapaz que deixa sinais quer ser encontrado. Mas só por quem os entende.', s: 5 }],
       tasks: [
-        { id: 'marcas', text: 'Segue as marcas de pilar em pilar', done: (m) => m.done.has('achou:sitio'), hints: ['Começa na banca do Mestre: a primeira marca está na grade. Um ponto, um pilar.', 'As letras contam da rua para o cais. Os números contam dos ourives para o peixe.', 'Um chifre partido mente. Vai para o lado contrário.'] },
-        { id: 'bate', text: 'Vai ao sítio que a última marca mostra', when: (m) => m.done.has('achou:sitio'), done: (m) => m.done.has('achou:nando'), hints: ['Lê outra vez o desenho da última marca. Neste mercado só há um sítio assim.'] },
-      ] },
+        { id: 'marcas', text: 'Segue as marcas de pilar em pilar', done: (m) => m.done.has('achou:sitio'), hints: ['Começa no pilar da fila do meio, o mais perto da galeria. O chifre comprido aponta para onde vais, e cada ponto é um pilar.', 'Cada pilar tem uma letra e um número. As letras vão da rua para o cais, de A a C. Os números vão dos ourives para o peixe, de um a seis.', 'Se o chifre comprido estiver partido, vai para o lado contrário. Os pontos contam-se da mesma maneira.'] },
+        { id: 'foto', text: 'Tira a fotografia do bolso de um dos homens da ronda, sem ele dar por isso', at: 'ronda1', extra: true, done: (m) => m.done.has('foto'), hints: ['Um dos homens do Candimba anda na nave com a fotografia do Nando no bolso de trás. Quando ele parar, chega-te por trás e tira-lha.'] },
+        { id: 'bate', text: 'Vai ao sítio que a última marca mostra', when: (m) => m.done.has('achou:sitio'), done: (m) => m.done.has('bateu') || m.done.has('achou:nando'), hints: ['O desenho da última marca diz onde ele dorme: o saco é o armazém da fuba, o gelo é a casa das máquinas, a roda é a carrinha avariada, e o novelo é o sótão dos panos.'] },
+        { id: 'corre', text: 'Corre atrás do Nando, e agarra-lhe o braço', at: 'nando', when: (m) => m.done.has('bateu'), done: (m) => m.done.has('achou:nando'), hints: ['O Nando assustou-se e fugiu. Corre atrás dele e agarra-lhe o braço. Ele dá a volta e regressa sempre ao mesmo sítio.'] },
+      ],
+      hands: (m) => [photo(m, 'ronda1'), photo(m, 'ronda2')],
+      tick: (m) => { if (m.done.has('bateu')) hunt(m, bolts(m)); } },
     { title: 'O aprendiz', about: 'Encontraste o Nando. Ganha-lhe a confiança, abre a gaveta do Mestre, e escolhe como é que o tiras daqui.',
       set: (m) => { const g = man(m, 'nando'), d = den(m); if (g) { g.enter(true, m.s.level); g.place(m.s.level, [f(d.at[0], d.at[1], { face: Math.atan2(d.door[0] - d.at[0], d.door[1] - d.at[1]), act: 'cross', wait: 9999 })]); } m.free.add('Armazém da fuba'); m.free.add('Casa do gelo'); },
       open: [{ who: 'Imbondeiro', text: 'Encontraste-o? Bem. Agora faz com que ele acredite em ti.', s: 4.5 }],
@@ -185,27 +200,27 @@ export const SAOPAULO: MissionDef = {
         { id: 'calada', way: 3, name: 'Limpar o caminho', about: 'O do portão e o da ronda do cais. Um de cada vez, sem ninguém ouvir. Depois o Nando só tem de andar.', cost: 'Sangue-frio', known: () => true },
       ] },
       tasks: [
-        { id: 'nando', text: 'Prova ao Nando que vens por bem', at: 'nando', done: (m) => m.done.has('nando:confia'), hints: ['Ele vai perguntar uma coisa que só sabe quem teve a caixinha na mão.', 'Abre a mochila (I) e vê a caixinha por todos os lados.'] },
-        { id: 'gaveta', text: 'Abre a gaveta do Mestre, na banca dele', at: 'gaveta', lock: 'gaveta', when: (m) => m.done.has('nando:confia'), done: (m) => m.has.has('caderno'), hints: ['O Tobias tem a chave da banca.', 'Um ourives não decora números. Decora ouro.'] },
-        { id: 'colete', plan: 'sacas', text: 'Arranja um colete de carregador', at: 'farda', done: (m) => m.suit === 'carregador', hints: ['No armazém da fuba há sempre um pendurado.'] },
-        { id: 'guia', plan: 'sacas', text: 'Pede uma guia de fuba à Dona Chica', at: 'chica', done: (m) => m.has.has('guiafuba') },
-        { id: 'zito', plan: 'olhos', text: 'Combina com o Zito, o engraxador', at: 'zito', done: (m) => m.done.has('conta:zito') },
-        { id: 'teresa', plan: 'olhos', text: 'Combina com a Mãe Teresa', at: 'teresa', done: (m) => m.done.has('conta:teresa') },
-        { id: 'trouxa', plan: 'fiscal', text: 'Compra uma trouxa de panos à Dona Rosa', at: 'rosa', done: (m) => m.has.has('trouxa') },
-        { id: 'corda', plan: 'fiscal', text: 'Convence o Senhor Amadeu a largar a corda do sino', at: 'amadeu', done: (m) => m.done.has('corda'), hints: ['Há um camião atravessado no cais. Isso é trabalho para quem manda no cais.'] },
-        { id: 'k_norte', plan: 'calada', text: 'Põe a dormir o homem do portão de carga', at: 'norte', done: (m) => out(m, 'norte'), hints: ['De vez em quando vai até ao camião. Fica de costas para o cais.'] },
-        { id: 'k_ronda', plan: 'calada', text: 'Põe a dormir o homem que ronda o cais', at: 'ronda2', done: (m) => out(m, 'ronda2'), hints: ['Ele passa sempre pela galeria. As traseiras estão vazias.'] },
+        { id: 'nando', text: 'Prova ao Nando que vens por bem', at: 'nando', done: (m) => m.done.has('nando:confia'), hints: ['Abre a mochila e vê a caixinha por baixo. É isso que ele te vai perguntar.', 'Por baixo da caixinha está escrito: Firmino e Abel, São Paulo. É essa a resposta.'] },
+        { id: 'gaveta', text: 'Abre a gaveta do Mestre, na banca dele', at: 'gaveta', lock: 'gaveta', when: (m) => m.done.has('nando:confia'), done: (m) => m.has.has('caderno'), hints: ['A chave da banca está com o Tobias, dentro do relógio parado. Pede-lha, e entra pelas traseiras.', 'O número da gaveta é a lei do ouro da peça preferida do Mestre. O Tobias diz-te a peça, e a tabela da galeria diz-te o número.'] },
+        { id: 'colete', plan: 'sacas', text: 'Arranja um colete de carregador', at: 'farda', done: (m) => m.suit === 'carregador', hints: ['Há um colete de carregador pendurado no armazém da fuba, do lado do cais. Veste-o.'] },
+        { id: 'guia', plan: 'sacas', text: 'Pede uma guia de fuba à Dona Chica', at: 'chica', done: (m) => m.has.has('guiafuba'), hints: ['A Dona Chica, da fuba, passa-te a guia por três mil e quinhentos, ou de graça se lhe levares quatro sacas.'] },
+        { id: 'zito', plan: 'olhos', text: 'Combina com o Zito, o engraxador', at: 'zito', done: (m) => m.done.has('conta:zito'), hints: ['O Zito engraxa sapatos no largo do mercado. Por mil e quinhentos, ele entretém o homem do portão de carga.'] },
+        { id: 'teresa', plan: 'olhos', text: 'Combina com a Mãe Teresa', at: 'teresa', done: (m) => m.done.has('conta:teresa'), hints: ['A Mãe Teresa vende sopa no largo. Diz-lhe que é pelo Nando, e ela leva uma tigela ao homem que ronda o cais.'] },
+        { id: 'trouxa', plan: 'fiscal', text: 'Compra uma trouxa de panos à Dona Rosa', at: 'rosa', done: (m) => m.has.has('trouxa'), hints: ['A Dona Rosa vende panos na nave. Compra-lhe uma trouxa grande, para levares à cabeça.'] },
+        { id: 'corda', plan: 'fiscal', text: 'Convence o Senhor Amadeu a largar a corda do sino', at: 'amadeu', done: (m) => m.done.has('corda'), hints: ['O Senhor Amadeu manda no sino e no cais. Diz-lhe que há um camião atravessado, e ele larga a corda.'] },
+        { id: 'k_norte', plan: 'calada', text: 'Põe a dormir o homem do portão de carga', at: 'norte', done: (m) => out(m, 'norte'), hints: ['O homem do portão de carga vai de vez em quando até ao camião, e fica de costas. É aí que o apanhas.'] },
+        { id: 'k_ronda', plan: 'calada', text: 'Põe a dormir o homem que ronda o cais', at: 'ronda2', done: (m) => out(m, 'ronda2'), hints: ['O homem da ronda passa sempre pela galeria, onde quase não há ninguém. Espera por ele aí.'] },
       ] },
     { title: 'O portão de carga', about: 'Está tudo pronto. Leva o Nando até ao candongueiro do Nelo, sem que nenhum deles lhe veja a cara.',
       open: [{ who: 'Imbondeiro', text: 'O candongueiro está à espera, com o motor ligado. É agora.', s: 4 }],
       set: (m) => { m.story.point(['Candongueiro do Nelo']); m.free.add('Cais de carga'); },
       tick: (m) => follow(m, trek(m)),
       tasks: [
-        { id: 'leva', text: 'Carrega as sacas no carrinho e leva-as ao camião do cais', at: 'nando', when: (m) => plan(m, 'sacas'), done: (m) => m.done.has('salvo'), hints: ['Diz ao Nando que se meta num saco. Depois é empurrar, sem correr.'] },
-        { id: 'sinal', text: 'Dá o sinal ao Zito e à Mãe Teresa', at: ['zito', 'teresa'], when: (m) => plan(m, 'olhos'), done: (m) => (m.done.has('engraxa') && m.done.has('serve')) || m.done.has('salvo') },
-        { id: 'toca', text: 'Toca o sino do fiscal, três vezes', at: 'sino', when: (m) => plan(m, 'fiscal'), done: (m) => m.done.has('sino') || m.done.has('salvo') },
-        { id: 'vai', text: 'Diz ao Nando que vá, quando o caminho estiver livre', at: 'nando', when: (m) => !plan(m, 'sacas') && (plan(m, 'calada') || (m.done.has('engraxa') && m.done.has('serve')) || m.done.has('sino')), done: (m) => m.done.has('salvo'), hints: ['Vê primeiro onde está cada um dos homens. O Nando não corre.'] },
-        { id: 'fim', text: 'Vai ter com o Nando ao candongueiro', at: 'nando', when: (m) => m.done.has('salvo'), done: (m) => m.done.has('nando:contou') },
+        { id: 'leva', text: 'Carrega as sacas no carrinho e leva-as ao camião do cais', at: 'nando', when: (m) => plan(m, 'sacas'), done: (m) => m.done.has('salvo'), hints: ['Fala com o Nando e diz-lhe que entre no saco. Depois empurra o carrinho até ao camião do cais, sem correr.'] },
+        { id: 'sinal', text: 'Dá o sinal ao Zito e à Mãe Teresa', at: ['zito', 'teresa'], when: (m) => plan(m, 'olhos'), done: (m) => (m.done.has('engraxa') && m.done.has('serve')) || m.done.has('salvo'), hints: ['Diz ao Zito e à Mãe Teresa que é agora. Só depois chamas o Nando.'] },
+        { id: 'toca', text: 'Toca o sino do fiscal, três vezes', at: 'sino', when: (m) => plan(m, 'fiscal'), done: (m) => m.done.has('sino') || m.done.has('salvo'), hints: ['Vai ao sino e toca três vezes. Enquanto toda a gente corre, o Nando passa.'] },
+        { id: 'vai', text: 'Diz ao Nando que vá, quando o caminho estiver livre', at: 'nando', when: (m) => !plan(m, 'sacas') && (plan(m, 'calada') || (m.done.has('engraxa') && m.done.has('serve')) || m.done.has('sino')), done: (m) => m.done.has('salvo'), hints: ['Vê primeiro onde está cada um dos homens. Quando o do portão e o da ronda estiverem ocupados, diz ao Nando que vá.'] },
+        { id: 'fim', text: 'Vai ter com o Nando ao candongueiro', at: 'nando', when: (m) => m.done.has('salvo'), done: (m) => m.done.has('nando:contou'), hints: ['O Nando está no candongueiro do Nelo, do outro lado do portão de carga. Vai lá, e ouve o que ele viu.'] },
       ] },
   ],
   talks: [
@@ -308,7 +323,7 @@ export const SAOPAULO: MissionDef = {
     { title: 'Três toques', about: 'Quando vem o fiscal, corre toda a gente.', steps: [{ text: 'Toca o sino', done: (m) => m.done.has('sino'), at: 'sino' }, { text: 'Manda o Nando com a trouxa', done: (m) => m.done.has('salvo') }] },
     { title: 'Caminho limpo', about: 'Dois homens a dormir, e um rapaz a andar.', steps: [{ text: 'Manda o Nando', done: (m) => m.done.has('salvo') }] },
   ],
-  extra: [{ id: 'pena', text: 'Não digas nada ao Pena', done: (m) => !m.done.has('pena:chamou') }, { id: 'marcas', text: 'Segue as marcas sem te enganares no pilar', done: (m) => m.done.has('achou:sitio') && !m.done.has('pilar:errado') }],
+  extra: [{ id: 'mao', text: 'Fica com a fotografia que eles andam a mostrar', done: (m) => m.done.has('foto') }, { id: 'pena', text: 'Não digas nada ao Pena', done: (m) => !m.done.has('pena:chamou') }, { id: 'marcas', text: 'Segue as marcas sem te enganares no pilar', done: (m) => m.done.has('achou:sitio') && !m.done.has('pilar:errado') }],
   open: [],
   after: [{ who: 'Imbondeiro', text: 'Esse já não atrapalha. O que conta é o rapaz.', s: 3.5 }],
   won: [

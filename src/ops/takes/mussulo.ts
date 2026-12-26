@@ -27,8 +27,8 @@ export const mussulo: Shot[] = [
     set: (s) => { const h = s.man('vip', 0, 0.2, 0, { act: 'back' }); s.light(1.2, 2.4, -1.2, 2.2, 0xffe0b8, 0, 5); return () => { h.eyes = s.w(0, 1.5, 9); }; },
   },
   {
-    id: 'H4-07', at: [3.4, -206.2, 0], live: true, tunes: { calma: 0.4, tensao: 0.3 }, hear: SEA, take: { from: [1.9, 1.7, -1.7], to: [1.5, 1.6, -1.2], at: [0, 1.25, 0.4], fov: 38, blur: 6, focus: [0, 1.3, 0.2] },
-    set: (s) => { const a = s.man('pescador', 0, 0.1, 150), me = s.man('palanca', -0.9, -0.75, 40); s.light(1, 2.6, -0.6, 3, 0xffc890, 0, 6); return (t) => { a.eyes = t < 3.5 ? me.joint('head', [0, 0.05, 0]) : s.w(1, 0, 12); me.eyes = t < 4 ? a.joint('head', [0, 0.05, 0]) : s.w(1, 0.4, 14); a.talks = t > 0.6 && t < 5 ? 1 : 0; a.touch('L', s.w(-0.15, 1.1, -0.25), 1, { pole: [0.8, -0.8, 0] }); }; },
+    id: 'H4-07', at: [3.4, -206.2, 0], live: true, tunes: { calma: 0.4, tensao: 0.3 }, hear: SEA, veil: ['pescador'], take: { from: [1.9, 1.7, -1.7], to: [1.5, 1.6, -1.2], at: [0, 1.25, 0.4], fov: 38, blur: 6, focus: [0, 1.3, 0.2] },
+    set: (s) => { const a = s.man('pescador', 0, 0.1, 150), me = s.man('palanca', -0.9, -0.75, 40); s.light(1, 2.6, -0.6, 3, 0xffc890, 0, 6); return (t) => { a.eyes = t < 3.5 ? me.joint('head', [0, 0.05, 0]) : s.w(1, 0, 12); me.eyes = t < 4 ? a.joint('head', [0, 0.05, 0]) : s.w(1, 0.4, 14); a.talks = t > 0.6 && t < 5 ? 1 : 0; }; },
   },
   {
     id: 'H4-08', at: [22, -176, 62], floor: 3.15, tunes: { tensao: 0.7, festa: 0.15 }, hear: SEA, take: { from: [1.9, 1.9, -5.6], to: [1.2, 1.7, -4.8], at: [0, 0.9, 4], fov: 40, blur: 4, focus: [0, 1, -1.4], close: 1.0 },

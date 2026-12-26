@@ -1,12 +1,13 @@
 import * as cases from '../cases';
 import type { Mission } from '../mission';
 import type { MissionDef, Use } from '../missions';
+import { hunt, pick, tail, type Hunt, type Tail } from './acao';
 import { nameBoard } from '../signs';
 import { E, N, S, W, f, lot, man, noted, out, plan } from './ajuda';
 
 /**
- * Rangel, the third of the season. Every night at the same hour the light fails, for twenty minutes, and in the health post somebody very small
- * depends on it. A cable that is on nobody's bill leads to a furnace. The light in this mission really goes out.
+ * Rangel, the third of the season. Every night at the same hour the light fails, for twenty minutes, and in the health post fourteen small bottles, each
+ * with the name of a neighbour, get warm. A cable that is on nobody's bill leads to a furnace. The light in this mission really goes out.
  */
 const TAP = (m: Mission) => cases.TAPS[lot(m)];
 /** Reads what flows past a pole. */
@@ -14,12 +15,26 @@ const gauge = (id: string): Use => ({
   id: 'mede_' + id, at: cases.POLES[id].at, y: 1.6, reach: 1.9, label: `Medir a corrente no poste ${id}`, hold: 1.2, plain: true, when: (m) => m.has.has('pinca') && m.story.act === 1 && m.powered,
   run: (m) => { m.s.snd.tick(); m.read(`Medida no poste ${id}`, `A pinça marca ${cases.flow(id, TAP(m))} ampères.`); },
 });
+const CUT = 'Vai ao poste da puxada com o alicate, e corta o cabo preto de uma só vez. A luz do bairro volta logo.';
 const black = (m: Mission) => { m.power(false); m.flag('escuro'); m.s.snd.power(false); };
 
+/** Whoever is on watch in the alley goes and looks after the splice, every evening before the light fails. */
+const WATCH: Tail = {
+  id: 'beco', who: 'beco', way: [{ at: [16.8, 5.6] }, { at: [9.0, 1.2], look: 2.6 }, { at: [2.0, 1.0] }, { at: [-1.4, 5.8], look: 3 }, { at: [0.6, 14.6] }, { at: [0.8, 22.4], look: 2.4 }, { at: [6.0, 27.8] }, { at: [16.8, 27.4], act: 'phone', face: E }],
+  go: 'O homem do beco saiu com um rolo de fio às costas. Segue-o, sem que ele te veja: vai dar uma volta ao cabo.', seen: 'Ele olhou para trás e deu por ti. Voltou para o beco a assobiar. Dá-lhe um minuto, e segue-o de mais longe.', lost: 'Perdeste-o entre as casas. Ele volta sempre ao beco: espera por ele à entrada.',
+  end: (m) => { m.flag('achou:fundicao'); m.story.point(['Cabo preto', 'Fundição']); m.read('Onde o homem do beco foi', 'Foi de poste em poste, sempre a olhar para cima, para um cabo preto da grossura de um pulso. O cabo passa por cima dos telhados e desce atrás da serralharia que fechou às seis. Está quente.'); const g = man(m, 'beco'); m.later(5, () => g?.settle()); },
+};
+/** Brasa's right hand does not wait for the end: he takes the papers and runs. */
+const FLEES: Hunt = {
+  id: 'papeis', who: 'turma1', way: [[31, 11], [28.6, 7.0], [20.6, 7.2], [16.8, 6.0], [9, 1.4], [-2, 1.2], [-10, 0.8], [-20, 2.4], [-30, 0.6], [-35.2, 0.4]],
+  go: 'Um deles fugiu com a guia de transporte! É ela que diz para onde levaram o Mestre. Corre!',
+  got: (m) => { m.give('guia', 'Tens a guia de transporte: «Mussulo, Casa das Palmeiras».'); m.read('Guia de transporte', '«Um passageiro, idoso, com ferramenta. Entregar no Mussulo, na Casa das Palmeiras. Só trabalha enquanto houver música.» Assinado: B.'); const g = man(m, 'turma1'); m.later(3, () => g?.set_off([{ at: [-35.2, 0.4] }], 3)); m.later(14, () => g?.enter(false, m.s.level)); },
+  lost: (m) => { m.give('guia', 'Ele atirou os papéis para trás das costas, para te atrasar. A guia de transporte estava entre eles.'); m.flag('atirou'); m.read('Guia de transporte', '«Um passageiro, idoso, com ferramenta. Entregar no Mussulo, na Casa das Palmeiras. Só trabalha enquanto houver música.» Assinado: B.'); man(m, 'turma1')?.enter(false, m.s.level); },
+};
 export const RANGEL: MissionDef = {
   id: 'rangel', map: 'rangel', n: 3, province: 'Luanda', bairro: 'Rangel', title: 'Vinte minutos', place: 'Rua do Fontanário, Rangel', when: 'Terça-feira, 19:50',
   brief: [
-    'Há três semanas que a luz falta no Rangel, sempre à mesma hora, sempre durante vinte minutos. Ninguém sabe porquê. No posto médico, um bebé de sete meses vive dentro de uma caixa de vidro, e a caixa precisa de luz.',
+    'Há três semanas que a luz falta no Rangel, sempre à mesma hora, sempre durante vinte minutos. Ninguém sabe porquê. No posto médico há uma arca fria com catorze frascos de insulina, cada um com o nome de um vizinho. Sem luz a arca aquece, e os frascos estragam-se.',
     'O Nando diz que é um forno. Um forno desses gasta mais do que o bairro inteiro, e a conta não aparece em lado nenhum: alguém puxou um cabo às escondidas.',
     'Garante primeiro que o posto aguenta. Depois mede, faz contas, encontra a puxada, e segue-a até ao forno. Onde houver forno, há uma pista do Mestre Firmino.',
   ],
@@ -27,14 +42,14 @@ export const RANGEL: MissionDef = {
     story: [
       'Na noite em que levaram o Mestre Firmino, faltou a luz no Rangel. Voltou vinte minutos depois. Desde aí falta todas as noites, à mesma hora, e volta sempre ao fim de vinte minutos. As avarias não usam relógio.',
       'Para derreter metal é preciso muita força. Quem não quer que se saiba o que derrete, não pede contador: sobe a um poste, de noite, e puxa um cabo. O bairro inteiro paga com a escuridão.',
-      'No posto médico da rua do fontanário está uma menina que nasceu cedo demais. A caixa de vidro que a aquece tem uma bateria. Velha. Aguenta doze minutos.',
+      'No posto médico da rua do fontanário está a insulina de catorze vizinhos que não têm geleira em casa. A arca que a guarda tem uma bateria. Velha. Aguenta doze minutos.',
     ],
     you: 'Procuras um homem que recusou fazer um molde. Quem o levou já aprendeu a fazer o molde sem ele. Só não aprendeu a fazê-lo bem.',
     goal: 'Dá força ao posto médico, descobre em que poste está a puxada, entra na fundição, apaga o forno e traz o molde.',
     lead: 'Estás na avenida. Sobe a passagem até à rua do fontanário: o posto médico é o da cruz vermelha, do lado esquerdo.',
   },
-  limit: { min: [70, 55, 42], by: 'A luz vai faltar outra vez', why: 'Quando o forno arranca, o bairro fica às escuras vinte minutos. A bateria do posto aguenta doze.', late: 'A luz faltou à hora do costume. A bateria aguentou doze minutos. A Doutora Esperança passou os outros oito a correr pela avenida, com a menina debaixo da bata, à procura de uma ambulância.' },
-  mercy: { goal: 'Apaga o forno, corta a puxada, e traz o molde', done: (m) => m.done.has('forno') && m.done.has('cortou') && m.has.has('molde') && m.done.has('fim:doutora'), seen: 'É ele: o Brasa' },
+  limit: { min: [70, 55, 42], by: 'A luz vai faltar outra vez', why: 'Quando o forno arranca, o bairro fica às escuras vinte minutos. A bateria do posto aguenta doze.', late: 'A luz faltou à hora do costume. A bateria aguentou doze minutos. A Doutora Esperança passou os outros oito a correr pela avenida, à procura de gelo. Quando voltou, o ponteiro já tinha passado o risco vermelho.' },
+  mercy: { goal: 'Apaga o forno, corta a puxada, e traz o molde', done: (m) => m.done.has('forno') && m.done.has('cortou') && m.has.has('molde') && m.done.has('fim:doutora') && m.has.has('guia'), seen: 'É ele: o Brasa' },
   suits: {
     rua: { name: 'Roupa de rua', sleeve: [0.75, 1.05, 1.5] },
     eletricista: { name: 'Eletricista', sleeve: [0.20, 0.34, 0.58] },
@@ -59,7 +74,7 @@ export const RANGEL: MissionDef = {
     { id: 'beco', role: 'guard', model: 'capanga', suit: 'fundicao', voice: 'g3', gun: 'pistola', size: 0.98, stops: [f(16.8, 6.2, { face: S, act: 'phone', wait: 20 }), f(16.9, 26.4, { face: S, act: 'back', wait: 14 }), f(21.4, 2.0, { face: E, wait: 9 })] },
     { id: 'patio', role: 'guard', model: 'capanga2', suit: 'fundicao', voice: 'g1', gun: 'pistola', hard: true, stops: [f(27.8, 7.2, { face: E, act: 'cross', wait: 26 }), f(22.0, 7.6, { face: E, act: 'phone', wait: 12 })] },
     { id: 'doutora', role: 'civil', model: 'doutora', suit: 'posto', voice: 'f1', name: 'Doutora Esperança', size: 0.95, safe: [27, -14], stops: [f(26.0, -12.6, { face: S, act: 'work', wait: 50 }), f(22.4, -11.6, { face: 2.6, act: 'read', wait: 16 })] },
-    { id: 'mae', role: 'civil', model: 'convidada2', suit: 'posto', voice: 'f1', name: 'Celina', size: 0.94, safe: [28, -14], stops: [f(27.45, -13.8, { face: E, act: 'sit', wait: 999 })] },
+    { id: 'celina', role: 'civil', model: 'convidada2', suit: 'posto', voice: 'f1', name: 'Celina', size: 0.94, safe: [28, -14], stops: [f(27.45, -13.8, { face: E, act: 'sit', wait: 999 })] },
     { id: 'enfermeira', role: 'civil', model: 'enfermeira', suit: 'posto', voice: 'f1', name: 'Enfermeira Graça', size: 0.95, safe: [16, -12], stops: [f(24.6, -8.0, { face: E, act: 'read', wait: 50 }), f(15.8, -12.6, { face: S, act: 'work', wait: 20 })] },
     { id: 'espera1', role: 'civil', model: 'jardineiro', suit: 'posto', voice: 't1', safe: [14, -8], stops: [f(15.4, -9.5, { face: N, act: 'sit', wait: 999, say: 'Quando a luz falta, toda a gente aqui dentro sustém a respiração.' })] },
     { id: 'espera2', role: 'civil', model: 'cozinheira', suit: 'posto', voice: 'f1', size: 0.93, safe: [14, -7], stops: [f(13.45, -7.4, { face: W, act: 'sit', wait: 999 })] },
@@ -78,7 +93,7 @@ export const RANGEL: MissionDef = {
   power: { at: [-900, -900], y: 0, label: '', on: 'Ligar', off: 'Desligar', left: true },
   items: [
     { id: 'molde', model: 'molde', at: [29.2, 16.0], y: 0.98, turn: 0.3, need: true, label: 'Levar o molde de gesso', name: 'Molde de gesso, com dois chifres', look: 'Por fora é só gesso. Por dentro é metade de uma taça, ao contrário, com um chifre de cada lado. No rebordo, um risco de unha: quem o fez não estava de acordo.', goal: 'Leva o molde de gesso da fundição', when: (m) => m.story.act >= 2 },
-    { id: 'guia', model: 'folder', at: [32.0, 15.9], y: 0.86, turn: -0.4, label: 'Levar a guia de transporte', name: 'Guia de transporte', look: '«Um passageiro, idoso, com ferramenta. Entregar no Mussulo, na Casa das Palmeiras. Só trabalha enquanto houver música.» Assinado: B.', when: (m) => m.story.act >= 2 },
+    { id: 'guia', model: 'folder', at: [-900, -900], y: 0, turn: -0.4, label: '', name: 'Guia de transporte', look: '«Um passageiro, idoso, com ferramenta. Entregar no Mussulo, na Casa das Palmeiras. Só trabalha enquanto houver música.» Assinado: B.', when: () => false },
   ],
   goods: {
     pinca: { name: 'Pinça amperimétrica', look: 'Aperta-se à volta do cabo, sem lhe tocar no cobre, e diz quanto passa lá dentro. O Bento mandou-a vir de fora quando ainda tinha as duas pernas boas.' },
@@ -90,7 +105,7 @@ export const RANGEL: MissionDef = {
   },
   uses: [
     { id: 'gerador', at: [29.6, -17.7], y: 0.8, reach: 1.9, label: 'Pôr a vela e a gasolina no gerador', needs: 'gasolina', hold: 2.4, plain: true, once: true, mark: 'Gerador do posto', when: (m) => m.has.has('vela'), run: (m) => { m.has.delete('gasolina'); m.has.delete('vela'); m.s.snd.toggle('gerador', true); m.note('Tosse duas vezes, cospe fumo, e pega. O posto médico já não depende de ninguém.', 6); } },
-    { id: 'bateria', at: [26.0, -12.9], y: 1.1, reach: 1.8, label: 'Ver a bateria da caixa de vidro', hold: 0.5, plain: true, once: true, run: (m) => m.read('Bateria da caixa de vidro', 'Uma etiqueta com nove anos. Alguém riscou «60 min» e escreveu por cima, à mão: «12». A luzinha verde é a única coisa que não treme.') },
+    { id: 'bateria', at: [26.0, -12.9], y: 1.1, reach: 1.8, label: 'Ver o termómetro da arca', hold: 0.5, plain: true, once: true, run: (m) => m.read('Termómetro da arca', 'O ponteiro está nos quatro graus. Há um risco vermelho nos oito. Na bateria, alguém riscou «60 min» e escreveu à mão: «12». Lá dentro, catorze frascos, cada um com um nome. O primeiro diz Simplício.') },
     ...Object.keys(cases.POLES).map(gauge),
     { id: 'cabo', at: [19.0, 12.6], y: 2.0, reach: 2.4, label: 'Olhar para cima, para o cabo preto', hold: 0.6, plain: true, once: true, mark: 'Cabo preto', when: (m) => m.done.has('puxada'), run: (m) => { m.flag('achou:fundicao'); m.story.point(['Fundição']); m.read('Cabo preto, por cima do beco', 'Grosso como um pulso, a passar de telhado em telhado. Desce atrás da serralharia que fechou às seis. Está quente.'); } },
     ...cases.TAPS.map((t, i): Use => ({ id: 'corta' + i, at: cases.POLES[t].at, y: 1.8, reach: 2, label: `Cortar a puxada no poste ${t}`, needs: 'alicate', hold: 2.6, once: true, mark: `Poste ${t}`, when: (m) => lot(m) === i && m.done.has('puxada') && m.story.act >= 2, run: cut })),
@@ -119,22 +134,23 @@ export const RANGEL: MissionDef = {
   ],
   jobs: [{ id: 'farinha', kind: 'haul', from: [6.2, -20.0], to: [6.9, 3.2], n: 4, pay: 4500, what: 'sacas de farinha', model: 'saca', arms: 1 }],
   acts: [
-    { title: 'A caixa de vidro', about: 'Daqui a pouco a luz falta outra vez, e no posto médico a bateria só aguenta doze minutos. Põe o gerador a trabalhar.',
+    { title: 'Catorze frascos', about: 'Daqui a pouco a luz falta outra vez, e no posto médico a bateria da arca da insulina só aguenta doze minutos. Põe o gerador a trabalhar.',
       open: [{ who: 'Imbondeiro', text: 'Rangel. A luz falta às oito e meia. Não é avaria nenhuma.', s: 4.5 }, { who: 'Imbondeiro', text: 'Há um posto médico na rua de cima. Começa por aí.', s: 4 }],
       set: (m, again) => { if (!again) m.s.snd.toggle('gerador', true); },
       tasks: [
-        { id: 'doutora', text: 'Fala com a Doutora Esperança, no posto médico', at: 'doutora', done: (m) => m.story.spoke('doutora'), hints: ['A casa branca e azul, com a cruz vermelha.'] },
-        { id: 'gasolina', text: 'Arranja gasolina para o gerador', at: 'taxista', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('gasolina') || m.done.has('gerador'), hints: ['Quem se chama Gasosa há de ter alguma.'] },
-        { id: 'vela', text: 'Arranja uma vela para o gerador', at: 'Casa do Bento', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('vela') || m.done.has('gerador'), hints: ['O eletricista do bairro partiu uma perna. As mãos continuam boas.'] },
-        { id: 'gerador', text: 'Põe o gerador a trabalhar', at: 'gerador', when: (m) => m.has.has('vela') && m.has.has('gasolina'), done: (m) => m.done.has('gerador') },
+        { id: 'doutora', text: 'Fala com a Doutora Esperança, no posto médico', at: 'doutora', done: (m) => m.story.spoke('doutora'), hints: ['O posto médico é a casa branca e azul, com a cruz vermelha, do lado esquerdo da rua. Fala com a Doutora Esperança.'] },
+        { id: 'gasolina', text: 'Arranja gasolina para o gerador', at: 'taxista', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('gasolina') || m.done.has('gerador'), hints: ['O Man Gasosa, o taxista da avenida, vende vinte litros por três mil. Diz-lhe que é para o posto médico.'] },
+        { id: 'vela', text: 'Arranja uma vela para o gerador', at: 'Casa do Bento', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('vela') || m.done.has('gerador'), hints: ['O Bento, o eletricista, mora atrás da padaria. Tem uma vela nova para o gerador: pede-lha.'] },
+        { id: 'gerador', text: 'Põe o gerador a trabalhar', at: 'gerador', when: (m) => m.has.has('vela') && m.has.has('gasolina'), done: (m) => m.done.has('gerador'), hints: ['O gerador está nas traseiras do posto. Põe-lhe a vela e a gasolina, e ele pega.'] },
       ] },
     { title: 'A conta que não dá', about: 'Alguém tem uma puxada num dos nove postes. Mede a corrente, vê o que as casas gastam, e descobre em que poste é que a conta não dá certa.',
       open: [{ who: 'Imbondeiro', text: 'O posto aguenta. Agora quero saber quem é que bebe a luz deste bairro.', s: 4.5 }],
       tasks: [
-        { id: 'pinca', text: 'Pede ao Bento que te ensine a medir', at: 'bento', done: (m) => m.has.has('pinca'), hints: ['Ele tem a ferramenta e não tem a perna. Tu tens a perna.'] },
-        { id: 'puxada', text: 'Descobre em que poste está a puxada, e diz ao Bento', at: 'bento', lock: 'puxada', when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada'), hints: ['O que passa num poste, menos o que passa no seguinte, é o que está ligado a esse poste.', 'A tabela está na parede do Bento. As chapas dos postes dizem quantas casas são.', 'Começa pelo primeiro poste de cada linha: o que marcar demais, é a linha errada.'] },
-        { id: 'cabo', text: 'Segue o cabo preto', at: 'cabo', when: (m) => m.done.has('puxada'), done: (m) => m.done.has('achou:fundicao') },
-      ] },
+        { id: 'pinca', text: 'Pede ao Bento que te ensine a medir', at: 'bento', done: (m) => m.has.has('pinca'), hints: ['Fala com o Bento, na casa atrás da padaria. Ele empresta-te a pinça e ensina-te a conta.'] },
+        { id: 'puxada', text: 'Descobre em que poste está a puxada, e diz ao Bento', at: 'bento', lock: 'puxada', when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada'), hints: ['Mede os três postes de cada linha com a pinça. O que passa num poste, menos o que passa no seguinte, tem de ser igual ao que está ligado a ele.', 'A chapa de cada poste diz quantas casas são, e a tabela na parede do Bento diz quanto gasta cada uma. Faz a conta poste a poste.', 'O poste em que a conta não dá certa é o da puxada. Diz a letra e o número ao Bento.'] },
+        { id: 'cabo', text: 'Segue o homem do beco: ele vai ver do cabo', at: 'beco', when: (m) => m.done.has('puxada'), done: (m) => m.done.has('achou:fundicao'), hints: ['O homem do beco vai todas as noites ver do cabo. Segue-o a uns dez passos, e pára quando ele olhar para trás.'] },
+      ],
+      tick: (m) => { if (m.done.has('puxada') && !m.done.has('achou:fundicao')) tail(m, WATCH); } },
     { title: 'Portões e grades', about: 'O forno está atrás da serralharia que fecha às seis. Escolhe a tua maneira de entrar, antes das oito e meia.',
       open: [{ who: 'Imbondeiro', text: 'Uma serralharia que fecha às seis e aquece às oito. Bonito.', s: 4 }],
       plans: { must: true, ask: 'A fundição tem uma porta para o beco, um portão para o pátio, e homens lá dentro. Como é que entras?', list: [
@@ -144,47 +160,49 @@ export const RANGEL: MissionDef = {
         { id: 'calada', way: 3, name: 'Pelo portão do pátio', about: 'O portão do pátio abre-se com jeito. O homem do beco e o da porta, um de cada vez, e depois entras pelas traseiras.', cost: 'Sangue-frio', known: () => true },
       ] },
       tasks: [
-        { id: 'alicate', text: 'Pede um alicate isolado ao Bento, para cortares a puxada', at: 'bento', done: (m) => m.has.has('alicate') },
-        { id: 'fato', plan: 'fato', text: 'Veste o fato do Bento e leva a ordem de serviço', at: 'bento', done: (m) => m.suit === 'eletricista' && m.has.has('ordem') },
-        { id: 'pao', plan: 'pao', text: 'Convence o Senhor Arnaldo a deixar-te levar o pão', at: 'padeiro', done: (m) => m.has.has('pao'), hints: ['Um padeiro sem farinha não tem conversa. A farinha está na passagem da avenida.'] },
-        { id: 'corta', plan: 'cortar', text: 'Vai até ao poste da puxada', at: 'bento', done: (m) => { const p = cases.POLES[TAP(m)].at; return m.has.has('alicate') && Math.hypot(m.where.x - p[0], m.where.z - p[1]) < 5; }, hints: ['É o poste em que a conta não dava. Está no teu caderno (N).'] },
-        { id: 'k_beco', plan: 'calada', text: 'Põe a dormir o homem do beco', at: 'beco', done: (m) => out(m, 'beco') },
-        { id: 'k_porta', plan: 'calada', text: 'Põe a dormir o homem da porta', at: 'porta', done: (m) => out(m, 'porta'), hints: ['Quando vai telefonar, fica de cara para a parede.'] },
+        { id: 'alicate', text: 'Pede um alicate isolado ao Bento, para cortares a puxada', at: 'bento', done: (m) => m.has.has('alicate'), hints: ['Volta a casa do Bento, e pede-lhe um alicate isolado. Só com ele cortas o cabo sem apanhares um choque.'] },
+        { id: 'fato', plan: 'fato', text: 'Veste o fato do Bento e leva a ordem de serviço', at: 'bento', done: (m) => m.suit === 'eletricista' && m.has.has('ordem'), hints: ['Pede ao Bento o fato de eletricista e a ordem de serviço. Com isso, eles próprios te abrem a porta.'] },
+        { id: 'pao', plan: 'pao', text: 'Convence o Senhor Arnaldo a deixar-te levar o pão', at: 'padeiro', done: (m) => m.has.has('pao'), hints: ['O Senhor Arnaldo só te deixa levar o pão se lhe trouxeres a farinha. São quatro sacas, na passagem que vem da avenida.'] },
+        { id: 'corta', plan: 'cortar', text: 'Vai até ao poste da puxada', at: 'bento', done: (m) => { const p = cases.POLES[TAP(m)].at; return m.has.has('alicate') && Math.hypot(m.where.x - p[0], m.where.z - p[1]) < 5; }, hints: ['Vai até ao poste da puxada, o que disseste ao Bento. A letra e o número estão no teu caderno.'] },
+        { id: 'k_beco', plan: 'calada', text: 'Põe a dormir o homem do beco', at: 'beco', done: (m) => out(m, 'beco'), hints: ['O homem do beco pára muitas vezes ao telefone, virado para a parede. Chega-te por trás, agachado, e adormece-o.'] },
+        { id: 'k_porta', plan: 'calada', text: 'Põe a dormir o homem da porta', at: 'porta', done: (m) => out(m, 'porta'), hints: ['O homem da porta da fundição vai telefonar ao fundo do beco. É aí que o apanhas pelas costas.'] },
       ] },
     { title: 'Vinte minutos', about: 'O forno arrancou, e o bairro ficou às escuras. Tens vinte minutos para entrar, apagar o forno, levar o molde e cortar a puxada.',
       open: [{ who: 'Imbondeiro', text: 'Oito e meia. Lá se foi a luz.', s: 3 }, { who: 'Imbondeiro', text: 'Vinte minutos, Palanca. O forno, a puxada, e o molde. Por qualquer ordem.', s: 4.5 }],
       set: (m) => {
         black(m);
-        m.note('O bairro inteiro apaga-se ao mesmo tempo. Só a caixa de vidro do posto continua acesa. E, ao fundo do beco, uma luz cor de laranja.', 7);
+        m.note('O bairro inteiro apaga-se ao mesmo tempo. Só o posto médico continua aceso. E, ao fundo do beco, uma luz cor de laranja.', 7);
         if (plan(m, 'fato') || plan(m, 'pao')) { m.free.add('Fundição'); for (const d of m.s.things.doors) if (d.data.lock === 'serralharia') d.locked = false; }
       },
+      tick: (m) => { if ((m.done.has('forno') || m.done.has('cortou')) && !m.has.has('guia') && (m.time - (starts.get(m) ?? (starts.set(m, m.time), m.time)) > 5)) hunt(m, FLEES); },
+      hands: (m) => [pick(m, { who: 'porta', flag: 'chave:patio', label: 'Tirar-lhe a chave do portão', run: (m) => { for (const d of m.s.things.doors) if (d.data.lock === 'fundicao' || d.data.lock === 'serralharia') d.locked = false; m.note('Tens a chave dele. As portas da fundição já se abrem.', 5); } })],
       tasks: [
-        { id: 'entra', text: 'Entra na fundição', at: 'Fundição', done: (m) => m.zone.name === 'Fundição' || m.done.has('forno'), hints: ['De fato ou de cesto, é pela porta do beco. Pela calada, é pelo portão do pátio.'] },
-        { id: 'forno', text: 'Desliga o forno', at: 'forno', done: (m) => m.done.has('forno'), hints: ['O quadro está encostado à parede do fundo, ao lado do forno.'] },
-        { id: 'corta0', text: 'Corta a puxada no poste', at: 'corta0', when: (m) => lot(m) === 0, done: (m) => m.done.has('cortou') }, { id: 'corta1', text: 'Corta a puxada no poste', at: 'corta1', when: (m) => lot(m) === 1, done: (m) => m.done.has('cortou') }, { id: 'corta2', text: 'Corta a puxada no poste', at: 'corta2', when: (m) => lot(m) === 2, done: (m) => m.done.has('cortou') }, { id: 'corta3', text: 'Corta a puxada no poste', at: 'corta3', when: (m) => lot(m) === 3, done: (m) => m.done.has('cortou') },
-        { id: 'molde', text: 'Leva o molde de gesso', at: 'molde', done: (m) => m.has.has('molde') },
-        { id: 'guia', text: 'Descobre para onde levaram o Mestre Firmino', at: 'guia', done: (m) => m.has.has('guia'), hints: ['Um homem não se leva sem papéis. Esta gente aponta tudo.'] },
-        { id: 'fim', text: 'Volta ao posto médico', at: 'doutora', when: (m) => m.done.has('forno') && m.done.has('cortou') && m.has.has('molde'), done: (m) => m.done.has('fim:doutora') },
+        { id: 'entra', text: 'Entra na fundição', at: 'Fundição', done: (m) => m.zone.name === 'Fundição' || m.done.has('forno'), hints: ['De fato ou de cesto, entra pela porta do beco. Pela calada, entra pelo portão do pátio.'] },
+        { id: 'forno', text: 'Desliga o forno', at: 'forno', done: (m) => m.done.has('forno'), hints: ['O quadro do forno está na parede do fundo da fundição, ao lado do forno. Baixa a alavanca.'] },
+        { id: 'corta0', text: 'Corta a puxada no poste', at: 'corta0', when: (m) => lot(m) === 0, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta1', text: 'Corta a puxada no poste', at: 'corta1', when: (m) => lot(m) === 1, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta2', text: 'Corta a puxada no poste', at: 'corta2', when: (m) => lot(m) === 2, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta3', text: 'Corta a puxada no poste', at: 'corta3', when: (m) => lot(m) === 3, done: (m) => m.done.has('cortou'), hints: [CUT] },
+        { id: 'molde', text: 'Leva o molde de gesso', at: 'molde', done: (m) => m.has.has('molde'), hints: ['O molde de gesso está na bancada da fundição, ao lado do forno. Leva-o: é a prova de que fazem taças falsas.'] },
+        { id: 'guia', text: 'Apanha o homem que fugiu com a guia de transporte', at: 'turma1', when: (m) => m.done.has('forno') || m.done.has('cortou'), done: (m) => m.has.has('guia'), hints: ['Quando a luz mudar, um dos homens foge com os papéis para a rua do fontanário. Corre atrás dele e apanha-o.'] },
+        { id: 'fim', text: 'Volta ao posto médico', at: 'doutora', when: (m) => m.done.has('forno') && m.done.has('cortou') && m.has.has('molde') && m.has.has('guia'), done: (m) => m.done.has('fim:doutora'), hints: ['Volta ao posto médico e fala com a Doutora Esperança. Ela tem novidades da arca.'] },
       ] },
   ],
   talks: [
     { who: 'doutora', reach: 2.8, start: (m) => (m.done.has('forno') && m.done.has('cortou') ? (m.done.has('fim:doutora') ? 'adeus' : 'fim') : m.done.has('gerador') ? 'pronto' : m.story.spoke('doutora') ? 'volta' : 'ola'),
       nodes: {
-        ola: { text: 'Se é para consultas, é na sala da frente. Se é por causa da luz, chega três semanas atrasado.', ask: [{ text: 'É por causa da luz, doutora.', go: 'bebe' }] },
-        bebe: { shows: ['Gerador do posto', 'Casa do Bento', 'Candongueiro do Man Gasosa'], text: 'Está a ver aquela caixa? Lá dentro está uma menina com um quilo e duzentos. Precisa de trinta e seis graus, sempre. A bateria aguenta doze minutos. A luz falta vinte. Nas outras noites aqueci-a ao peito. Hoje tenho mais quatro doentes. O gerador está nas traseiras, sem vela e sem gasolina.', clue: 'A Doutora Esperança, sobre a caixa de vidro', run: (m) => m.story.point(['Casa do Bento']), ask: [{ text: 'Quem é que percebe de geradores, por aqui?', go: 'bento' }, { text: 'Eu trato do gerador.' }] },
+        ola: { text: 'Se é para consultas, é na sala da frente. Se é por causa da luz, chega três semanas atrasado.', ask: [{ text: 'É por causa da luz, doutora.', go: 'arca' }] },
+        arca: { shows: ['Gerador do posto', 'Casa do Bento', 'Candongueiro do Man Gasosa'], text: 'Está a ver aquela arca? Tem lá dentro a insulina de catorze vizinhos que não têm geleira em casa. Acima dos oito graus, vai tudo para o lixo. A bateria aguenta doze minutos, e a luz falta vinte. Já perdi duas remessas. Esta é a última até ao fim do mês. O gerador está nas traseiras: falta-lhe uma vela, que tem o Bento, e gasolina, que tem o Man Gasosa, na avenida.', clue: 'A Doutora Esperança, sobre a arca', run: (m) => m.story.point(['Casa do Bento']), ask: [{ text: 'Quem é que percebe de geradores, por aqui?', go: 'bento' }, { text: 'Eu trato do gerador.' }] },
         bento: { text: 'O Bento, o eletricista. Mora atrás da padaria. Caiu de um poste há três semanas, coitado, na primeira noite em que a luz faltou. Diz a toda a gente que não escorregou. Ninguém acredita.', clue: 'A Doutora Esperança, sobre o Bento', ask: [{ text: 'Acredito eu.' }] },
-        volta: { text: 'Faltam poucos minutos. Eu já nem olho para o relógio. Olho para a luzinha verde.', ask: [{ text: 'Está quase, doutora.' }] },
+        volta: { text: 'Faltam poucos minutos. Eu já nem olho para o relógio. Olho para o termómetro.', ask: [{ text: 'Está quase, doutora.' }] },
         pronto: { text: 'Ouve? É o gerador. Nunca pensei gostar tanto de um barulho. Agora descubra-me quem anda a fazer isto. Não para castigar. Para acabar.', ask: [{ text: 'É para isso que eu cá estou.' }] },
-        fim: { text: 'Ele não chegou a desligar-se. O gerador. Ficámos aqui todos a olhar para a caixa, e a luz da rua voltou, e ninguém disse nada. Depois a menina espirrou. Espirrou! Sabe o que isso quer dizer?', ask: [{ text: 'Que está constipada?', go: 'nome' }, { text: 'Que já respira sozinha.', go: 'nome' }] },
-        nome: { text: 'A mãe ainda não lhe tinha dado nome. Tinha medo. Acabou de lhe dar. Chama-se Luz.', clue: 'A Doutora Esperança, sobre a menina', run: (m) => m.flag('fim:doutora'), ask: [{ text: 'É um bom nome.' }] },
+        fim: { text: 'O ponteiro subiu até aos sete. Sete! Ficámos aqui todos a olhar para ele, sem respirar. E depois a luz da rua voltou, e ele começou a descer. Não se estragou nem um frasco.', ask: [{ text: 'E agora chega para toda a gente?', go: 'frasco' }, { text: 'E o frasco do Kota Simplício?', go: 'frasco' }] },
+        frasco: { text: 'Chega até ao fim do mês. O Kota Simplício já veio buscar o dele. Nunca me disse que tinha medo. Pousou uma pedra de damas em cima da arca, e disse só: ganhei.', clue: 'A Doutora Esperança, sobre o Kota Simplício', run: (m) => m.flag('fim:doutora'), ask: [{ text: 'Ele nunca larga aquelas pedras.' }] },
         adeus: { text: 'Volte quando quiser. Sem estar doente, se puder ser.' },
       } },
-    { who: 'mae', reach: 2.4, start: 'ola', nodes: { ola: { text: 'Falo-lhe baixinho, para ela saber que estou aqui. Digo-lhe os nomes da família toda. Ainda não lhe disse o dela.', clue: 'A Celina, ao lado da caixa' } } },
+    { who: 'celina', reach: 2.4, start: 'ola', nodes: { ola: { text: 'O frasco três é do meu pai. Ele diz que está bom. Diz sempre que está bom. Por isso venho eu contar os frascos, todas as noites, quando a luz falta.', clue: 'A Celina, ao lado da arca' } } },
     { who: 'enfermeira', reach: 2.8, start: 'ola', nodes: { ola: { text: 'Boa noite. Se vier desmaiar, desmaie para o lado da cadeira.', ask: [{ text: 'A luz falta sempre à mesma hora?', go: 'hora', once: true }, { text: 'Estou bem, obrigado.' }] }, hora: { text: 'Oito e meia. Às oito e vinte e cinco começo a rezar, e às dez para as nove paro. E olhe que cheira a queimado, sempre. Vem dali do beco, do lado da serralharia.', clue: 'A Enfermeira Graça, sobre o cheiro' } } },
     { who: 'taxista', calls: true, reach: 3, start: (m) => (m.has.has('gasolina') || m.done.has('gerador') ? 'tem' : 'ola'),
       nodes: {
         ola: { text: 'Man Gasosa, às ordens! Cidade, Cacuaco, Viana! E se a tua carrinha secou, também se arranja.', ask: [{ text: 'Vinte litros de gasolina, para o posto médico.', go: 'posto' }, { text: 'Hoje não, mano.' }] },
-        posto: { text: 'Para o posto? O meu puto nasceu ali, mano. A três mil fica ao preço da bomba. Não te levo mais nada.', ask: [{ text: 'Toma lá os três mil.', pay: 3000, go: 'da' }, { text: 'Estou liso. Não dá para trocar por salo?', go: 'salo' }, { text: 'Já volto.' }] },
+        posto: { text: 'Para o posto? A minha velha tem lá um frasco com o nome dela, mano. A três mil fica ao preço da bomba. Não te levo mais nada.', ask: [{ text: 'Toma lá os três mil.', pay: 3000, go: 'da' }, { text: 'Estou liso. Não dá para trocar por salo?', go: 'salo' }, { text: 'Já volto.' }] },
         salo: { text: 'O Arnaldo, da padaria, precisa de quem lhe acarte a farinha, e paga na hora. Ou então leva o bidão, e trazes-me o dinheiro depois. Não fujas, que eu conheço a tua cara.', ask: [{ text: 'Trago-to antes de me ir embora.', go: 'da' }, { text: 'Vou à farinha primeiro.' }] },
         da: { text: 'Vai com calma. E não fumes ao pé disso.', run: (m) => m.give('gasolina', 'Tens um bidão de gasolina.') },
         tem: { text: 'Então, pegou? Diz-me que pegou!' },
@@ -193,7 +211,7 @@ export const RANGEL: MissionDef = {
       nodes: {
         ola: { text: 'Entra, que a porta está no trinco. Não me levanto porque não posso. Uma perna partida em dois sítios, e todos a dizerem que eu escorreguei.', ask: [{ text: 'E não escorregou?', go: 'poste' }, { text: 'Preciso de uma vela para o gerador do posto.', go: 'vela', when: (m) => !m.done.has('gerador') && !m.has.has('vela') }] },
         casa: { text: 'Então, esse gerador?', ask: [{ text: 'Preciso de uma vela nova.', go: 'vela', when: (m) => !m.has.has('vela') && !m.done.has('gerador') }, { text: 'O que é que aconteceu naquela noite, no poste?', go: 'poste', once: true }, { text: 'Está quase.' }] },
-        vela: { text: 'Para a menina? Ali, na prateleira de cima, embrulhada. Era para uma emergência. Leva-a, homem, corre!', run: (m) => m.give('vela', 'Tens uma vela para o gerador.'), ask: [{ text: 'E a perna, como foi?', go: 'poste', once: true }, { text: 'Obrigado, mestre.' }] },
+        vela: { text: 'Para a arca do posto? Ali, na prateleira de cima, embrulhada. Era para uma emergência. Leva-a, homem, corre!', run: (m) => m.give('vela', 'Tens uma vela para o gerador.'), ask: [{ text: 'E a perna, como foi?', go: 'poste', once: true }, { text: 'Obrigado, mestre.' }] },
         poste: { text: 'Subi para ver porque é que a luz falhava. Havia lá um cabo que não era meu. Pus-lhe a mão, e estava quente. A seguir estava no chão. E quando acordei, disseram-me que não havia cabo nenhum. Alguém o pintou da cor do poste.', clue: 'O Bento, sobre o cabo', run: (m) => m.flag('sabe:cabo'), ask: [{ text: 'Preciso de uma vela para o gerador do posto.', go: 'vela', when: (m) => !m.done.has('gerador') && !m.has.has('vela') }, { text: 'Eu acredito em si.' }] },
         mede: { text: 'Se queres saber onde está a puxada, não a procures com os olhos. Procura-a com a conta.', ask: [{ text: 'Ensine-me.', go: 'regra' }] },
         regra: { text: 'Leva a minha pinça e aperta-a à volta do cabo, em cada poste. Ela diz-te quanto passa ali. Há três linhas, A, B e C, com três postes cada uma. O que entra num poste, menos o que segue para o seguinte, tem de ser o que está ligado a ele. As casas estão nas chapas, e o que cada uma gasta está ali na parede. Onde a conta não der certa, está a puxada.', clue: 'O Bento, sobre a conta', run: (m) => m.give('pinca', 'Tens a pinça do Bento. Usa-a nos postes.'), ask: [{ text: 'E no último poste de cada linha?', go: 'ultimo' }, { text: 'Percebi. Volto com um poste.' }] },
@@ -211,7 +229,7 @@ export const RANGEL: MissionDef = {
         quem: { shows: ['Fundição'], text: 'Doze pães, todas as noites, para a Serralharia Progresso. Uma serralharia que fecha às seis! Batem-me à porta com as mãos pretas e as sobrancelhas chamuscadas. Pagam bem. Eu não pergunto. Mas levo-lhos eu, e fico sempre à porta.', clue: 'O Senhor Arnaldo, sobre os doze pães', run: (m) => m.flag('sabe:pao') },
         salo: { text: 'Sempre! Há quatro sacas de farinha na passagem que vem da avenida. O rapaz da entrega tem medo do escuro. Quatro mil e quinhentos, e um pão.', ask: [{ text: 'Vou buscá-las.', run: (m) => m.story.hire('farinha') }, { text: 'Fica para depois.' }] },
         anda: { text: 'As sacas estão na passagem, encostadas ao muro.' },
-        levar: { text: 'Tu? O pão da serralharia? E porque é que eu havia de… Olha, traz-me primeiro a farinha, e depois conversamos.', ask: [{ text: 'Já a trouxe.', go: 'cesto', when: (m) => m.done.has('trabalho:farinha') }, { text: 'Vou buscá-la.', when: (m) => !m.done.has('trabalho:farinha') && !m.story.job, run: (m) => m.story.hire('farinha') }, { text: 'É por causa da menina do posto.', once: true, go: 'cesto' }] },
+        levar: { text: 'Tu? O pão da serralharia? E porque é que eu havia de… Olha, traz-me primeiro a farinha, e depois conversamos.', ask: [{ text: 'Já a trouxe.', go: 'cesto', when: (m) => m.done.has('trabalho:farinha') }, { text: 'Vou buscá-la.', when: (m) => !m.done.has('trabalho:farinha') && !m.story.job, run: (m) => m.story.hire('farinha') }, { text: 'É por causa dos doentes do posto.', once: true, go: 'cesto' }] },
         cesto: { text: 'São eles que apagam a luz? Eles? E eu a levar-lhes pão! Toma o cesto, toma a bata. E se tiveres de entornar alguma coisa, entorna-lhes o café.', run: (m) => { m.give('pao', 'Tens o cesto do pão.'); m.wear('padeiro'); }, ask: [{ text: 'Fica combinado.' }] },
       } },
     { who: 'zulmira', calls: true, reach: 3, start: 'ola', nodes: { ola: { text: 'Aproveita e enche, vizinho, que quando a luz falta a bomba pára e só há água amanhã!', ask: [{ text: 'Isto acontece há muito tempo?', go: 'tempo', once: true }, { text: 'Obrigado, mãe.' }] }, tempo: { text: 'Três semanas. Eu faço uma cruzinha no papel, todos os dias. Oito e meia, dez para as nove. A empresa diz que é avaria. Avaria com hora marcada, meu filho? Isso é namoro.', clue: 'A Dona Zulmira, sobre as cruzinhas' } } },
@@ -224,7 +242,7 @@ export const RANGEL: MissionDef = {
     { title: 'O relâmpago', about: 'Cortas o cabo, e eles saem todos.', steps: [{ text: 'Corta a puxada', done: (m) => m.done.has('cortou') }, { text: 'Entra na fundição vazia', done: (m) => m.done.has('forno'), at: 'forno' }] },
     { title: 'O pátio', about: 'Dois homens a dormir, e um portão com jeito.', steps: [{ text: 'Entra pelo pátio', done: (m) => m.zone.name === 'Fundição' }, { text: 'Desliga o forno', done: (m) => m.done.has('forno'), at: 'forno' }] },
   ],
-  extra: [{ id: 'brasa', text: 'Apanha também o Brasa', done: (m) => !m.target.alive }, { id: 'conta', text: 'Acerta na conta à primeira', done: (m) => m.done.has('puxada') && m.stats.wrongs === 0 }],
+  extra: [{ id: 'corre', text: 'Apanha quem foge com os papéis', done: (m) => m.has.has('guia') && !m.done.has('atirou') }, { id: 'brasa', text: 'Apanha também o Brasa', done: (m) => !m.target.alive }, { id: 'conta', text: 'Acerta na conta à primeira', done: (m) => m.done.has('puxada') && m.stats.wrongs === 0 }],
   open: [],
   after: [{ who: 'Imbondeiro', text: 'O Brasa já não derrete mais nada. Leva o molde.', s: 3.5 }],
   won: [
@@ -237,6 +255,8 @@ export const RANGEL: MissionDef = {
     { when: (m) => m.done.has('trabalho:farinha'), text: 'O Senhor Arnaldo passou a levar os doze pães ao posto médico.' },
   ],
 };
+/** Since when there has been a reason to run. */
+const starts = new WeakMap<Mission, number>();
 /** One stroke through the black cable: the street comes back to life, and those who lived off it run to see why. */
 function cut(m: Mission) {
   m.flag('cortou');

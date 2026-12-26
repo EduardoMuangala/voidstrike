@@ -48,6 +48,7 @@ export const mirror = (n: string) => [...n].reverse().join('');
 
 export const luanda: Case = {
   title: 'O cofre do Dário',
+  guide: true,
   facts: [
     { id: 'regra', ask: 'Que conta é que ele faz para não se esquecer do código?', told: ['Quadro da cozinha'], at: 'quadro',
       think: 'Muda-o todas as semanas, e tem má memória. Manda escrevê-lo num sítio por onde passa todas as noites, de maneira a que mais ninguém perceba.', where: 'É na cozinha, ao pé do gancho do cartão.',
@@ -93,6 +94,7 @@ export const maiombe: Case = {
 const boxes = (m: Mission) => m.notes.filter((n) => n.title === 'Contentor no pátio').map((n) => n.text.replace(/\D/g, ''));
 export const benguela: Case = {
   title: 'O cofre do Pimenta',
+  guide: true,
   facts: [
     { id: 'regra', ask: 'Que número é que ele escolheu?', told: ['Bilhete na secretária da entrada', 'O que o escriturário vendeu'], at: [-24.6, -4.0],
       think: 'Um homem que não decora números, farta quem trabalha para ele com a mesma pergunta. Um dia alguém responde por escrito.', where: 'Vê a secretária à entrada dos Despachos.',
@@ -110,6 +112,7 @@ export const benguela: Case = {
 };
 export const huila: Case = {
   title: 'O cofre do Sarmento',
+  guide: true,
   facts: [
     { id: 'regra', ask: 'Que número é que um homem destes não esquece?', told: ['O secretário, sobre o cofre', 'Agenda'], at: 'agenda',
       think: 'Não é uma data de negócios. Quem lhe trata dos papéis já se riu disso nas costas dele.', where: 'Vê a agenda dele, ao pé da porta da cozinha.',

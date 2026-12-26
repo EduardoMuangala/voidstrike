@@ -129,8 +129,10 @@ export const maiombe: Shot[] = [
       // two rows that face the camera, some of them still plain wood
       s.slab(6.4, 0.06, 0.6, 'madeira', 0, 0.80, 0.02, 0, '#a07c58'); s.slab(6.4, 0.8, 0.05, 'madeira', 0, 0.4, 0.28, 0, '#7c6048'); s.slab(6.4, 0.06, 0.34, 'madeira', 0, 1.24, 0.52, 0, '#a07c58');
       for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) { const o = s.put('taca', -2.9 + i * 0.47 + r * 0.22, r ? 1.27 : 0.83, r ? 0.50 : 0.0, 180 + ((i * 5) % 7) * 3 - 9, r ? 0.80 : 0.86); if ((i * 7 + r * 5) % 5 < 2) bare(o, r ? 0x6a4a26 : 0x7c5a30); }
-      const a = s.man('estivador2', 0.35, 1.08, 188, { act: 'work' }), b = s.man('marinheiro', 3.2, 1.0, 200, { act: 'work' });
-      a.eyes = s.w(0.35, 1.0, 0.2); b.eyes = s.w(3.0, 1.0, 0.2);
+      const men = [s.man('estivador2', 0.35, 1.02, 180), s.man('marinheiro', 2.75, 1.02, 180)];
+      // each of them holds one on the upper board and rubs it with a cloth
+      const rags = men.map(() => s.slab(0.12, 0.05, 0.10, 'pano', 0, 1.4, 0.5, 20, '#c8a24a'));
+      return (t) => men.forEach((m, i) => { const x = i ? 2.75 : 0.35, r = t * 4.2 + i * 2, p = s.w(x - 0.10 + 0.035 * Math.cos(r), 1.42 + 0.03 * Math.sin(r), 0.60); m.eyes = s.w(x, 1.36, 0.5); m.touch('R', p, 1, { pole: [0.7, -0.7, 0.3] }); m.touch('L', s.w(x + 0.14, 1.36, 0.62), 1, { pole: [-0.7, -0.7, 0.3] }); rags[i].position.copy(p).add(s.w(0, 0, -0.03).sub(s.w(0, 0, 0))); });
     },
   },
   {
@@ -158,16 +160,9 @@ export const maiombe: Shot[] = [
   },
   {
     id: 'HM-09', at: [33.4, -53.0], tunes: { calma: 0.4 }, hear: [{ kind: 'chuva', at: [0, 1, -4], r: 16 }],
-    take: { from: [-2.30, 1.74, 2.40], to: [-1.90, 1.62, 1.95], at: [-0.42, 0.78, -1.05], fov: 40, look: 'frio', key: 0.85, blur: 7, focus: [0.2, 1.2, -1.7], focus2: [-0.95, 0.8, 0.2] },
-    set: (s) => {
-      const j = s.man('convidada2', 0.30, -1.45, 176, { act: 'cross' });
-      // the bed, and the boy under his blanket
-      s.slab(0.95, 0.40, 1.75, 'madeira', -0.95, 0.20, -0.25, 0, '#8e7660'); s.slab(0.92, 0.12, 1.72, 'pano', -0.95, 0.46, -0.25, 0, '#cfc6b4'); s.slab(0.62, 0.12, 0.34, 'pano', -0.95, 0.56, 0.41, 0, '#e6e0d2');
-      const boy = s.man('menino', -0.95, -0.66, 180, { child: true, y: 0.65 });
-      boy.root.rotation.order = 'YXZ'; boy.root.rotation.x = -Math.PI / 2; boy.lids = 0.8;
-      s.slab(0.88, 0.16, 0.98, 'pano', -0.95, 0.70, -0.60, 0, '#b4603c'); s.slab(0.70, 0.10, 0.80, 'pano', -0.95, 0.80, -0.62, 0, '#b4603c');
-      return (t) => { j.eyes = s.w(0.6 + 0.6 * Math.sin(t * 0.4), 1.4, -12); boy.lids = 0.75 + 0.2 * Math.sin(t * 0.9); };
-    },
+    take: { from: [1.55, 1.62, -3.35], to: [1.12, 1.58, -2.75], at: [0.24, 1.36, -1.45], fov: 36, look: 'frio', key: 0.85, blur: 7, focus: [0.3, 1.4, -1.45] },
+    // she stands in her door, and looks where the road comes in
+    set: (s) => { const j = s.man('convidada2', 0.30, -1.45, 176, { act: 'cross' }); s.light(-0.4, 1.5, 0.6, 2.2, 0xffb060, 0.12, 5); return (t) => { j.eyes = t < 5.6 ? s.w(1.2 + 0.7 * Math.sin(t * 0.4), 1.35, -12) : s.w(-0.6, 1.0, 1.5); }; },
   },
   {
     id: 'HM-10', at: [-15.6, 9.0], tunes: { tensao: 0.6 }, hear: [...FOREST, { kind: 'gerador', at: [-6, 1, 5], r: 12 }],

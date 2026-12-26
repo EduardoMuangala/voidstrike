@@ -99,6 +99,7 @@ export const GOODS: Record<string, Goods> = {
   remedio: { name: 'Remédio da Mãe Zefa', look: 'Um frasco quente, tapado com uma folha.' },
   ficha: { name: 'Crachá da equipa', look: 'Número 27. Por baixo, a caneta: «o produtor deve-me seis meses».' },
   gasolina: { name: 'Um bidão de gasolina', look: 'Vinte litros. Pesa bué, e ainda agora saíste da oficina.' },
+  pasta: { name: 'Pasta do Tomás Varela', look: 'Três contratos, uma lista de moradas, e um carimbo: uma árvore de tronco grosso. Por baixo, sempre a mesma palavra: «Imbondeiro».' },
   guia: { name: 'Guia de entrega', look: '«Quatro caixas para a cozinha do senhor Sarmento. Entregar em mão.»' },
   medalha: { name: 'Medalha de uma feira de velharias', look: 'No verso, dois nomes: Sarmento e Lucas. Só um deles ficou cheio de kumbu.' },
 };

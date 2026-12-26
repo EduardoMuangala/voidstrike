@@ -7,8 +7,8 @@ let trail: SVGPathElement | null = null;
 /** What does not move is drawn once. */
 const still = new Map<string, HTMLCanvasElement>();
 function once(id: string, w: number, h: number, draw: (g: G, w: number, h: number) => void) { let c = still.get(id); if (!c || c.width !== w) { c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!, w, h); still.set(id, c); } return c; }
-const NAMES: Record<string, string> = { maianga: 'Maianga', saopaulo: 'São Paulo', rangel: 'Rangel', mussulo: 'Mussulo', kinaxixi: 'Kinaxixi', talatona: 'Talatona', luanda: 'Ilha' };
-export const ORDER = ['maianga', 'saopaulo', 'rangel', 'mussulo', 'kinaxixi', 'talatona', 'luanda'];
+const NAMES: Record<string, string> = { maianga: 'Maianga', saopaulo: 'São Paulo', rangel: 'Rangel', mussulo: 'Mussulo', baia: 'Baía', luanda: 'Ilha' };
+export const ORDER = ['maianga', 'saopaulo', 'rangel', 'mussulo', 'baia', 'luanda'];
 function sea(g: G, w: number, h: number) {
   const k = g.createRadialGradient(w * 0.42, h * 0.4, h * 0.1, w * 0.5, h * 0.5, w * 0.72);
   k.addColorStop(0, '#17363c'); k.addColorStop(1, '#081113');
@@ -23,11 +23,10 @@ export function town(g: G, t: number, o: { at?: (i: number) => number; thread?: 
   const w = g.canvas.width, h = g.canvas.height;
   const z = h / (o.near ?? 610), px = (x: number) => w * 0.46 + (x - 232) * z, py = (y: number) => h * 0.5 + (y - 190) * z, at = o.at ?? (() => -9);
   g.drawImage(once('town', w, h, (q) => {
-    // the land goes on beyond what is drawn of it
-    const coast = new Path2D(CITY.replace(' 400 400Z', '').replace('M400 18', 'M900 -14 400 18')), city = new Path2D(CITY.replace(' 400 400Z', ' 60 900 900 900Z').replace('M400 18', 'M900 -14 400 18'));
+    const city = new Path2D(CITY);
     sea(q, w, h);
     q.setTransform(z, 0, 0, z, px(0), py(0));
-    q.fillStyle = '#24443d'; q.fill(city); q.lineWidth = 2.2; q.strokeStyle = '#cfe0d8'; q.lineJoin = 'round'; q.stroke(coast);
+    q.fillStyle = '#24443d'; q.fill(city); q.lineWidth = 2.2; q.strokeStyle = '#cfe0d8'; q.lineJoin = 'round'; q.stroke(city);
     q.clip(city); q.lineWidth = 2; q.strokeStyle = '#ffffff30'; q.stroke(new Path2D(ROADS));
     q.lineWidth = 0.7; q.strokeStyle = '#ffffff16'; for (let i = 0; i < 74; i++) { q.beginPath(); q.moveTo(200 + i * 7, 40); q.lineTo(120 + i * 9, 460); q.stroke(); q.beginPath(); q.moveTo(60, 40 + i * 9); q.lineTo(760, 10 + i * 9.6); q.stroke(); }
   }), 0, 0);

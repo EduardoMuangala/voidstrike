@@ -1,3 +1,5 @@
+import { hunt, pick, type Hunt } from './acao';
+import { man } from './ajuda';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -7,6 +9,12 @@ const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
 const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], o: Partial<Person> = {}): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, safe, size: model.startsWith('convidada') ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })], ...o });
 const passer = (id: string, model: string, voice: string, z: number, a: number, b: number): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, size: model.startsWith('convidada') ? 0.94 : 1, safe: [a, z], stops: [f(a, z, { wait: 3 }), f((a + b) / 2, z, { wait: 0.1 }), f(b, z, { wait: 6, act: 'phone' }), f((a + b) / 2 + 3, z, { wait: 0.1 })] });
 const staff = (m: Mission) => m.suit === 'empregado';
+/** Asked twice and wrong twice: the man from the launch smells a rat, and runs with the case under his arm. */
+const RUNS: Hunt = {
+  id: 'estafeta', who: 'estafeta', way: [[14, 46], [14, 33], [2, 29.4], [-14, 28.2], [-30, 27.4], [-46, 29]], go: 'O homem da lancha desconfiou, e fugiu com a mala pela praia! Apanha-o!',
+  got: (m) => { m.give('mala', 'Tens a mala do homem da lancha.'); m.flag('lancha:zangado'); m.note('«Leva, leva! Eu só faço entregas!» E desapareceu na areia.', 5); m.later(2.5, () => { const g = man(m, 'estafeta'); g?.set_off([{ at: [-46, 29] }], 3); m.later(12, () => g?.enter(false, m.s.level)); }); },
+  lost: (m) => { m.flag('lancha:zangado'); man(m, 'estafeta')?.enter(false, m.s.level); m.note('Atirou a mala para trás das costas e sumiu-se no escuro. Ficou caída no pontão, onde ele estava.', 6); },
+};
 const hasCase = (m: Mission) => m.has.has('mala') || m.has.has('mala_chao');
 /** The third song on the record, by lot. It is also what somebody in a boat wants to hear. */
 const FAIXAS = ['Maré cheia', 'Lua nova', 'Vento sul', 'Areia quente'];
@@ -101,25 +109,25 @@ export const LUANDA: Tale = {
         { id: 'vestiario', name: 'Pelo beco, sem pedir licença', about: 'No vestiário do pessoal há roupa pendurada. Não deves nada a ninguém, mas se te toparem no beco sem farda, há maka.', cost: 'De graça, com risco', known: (m) => m.done.has('sabe:beco') },
       ] },
       tasks: [
-        { id: 'guida', text: 'Vai ao quiosque e puxa conversa com a Tia Guida', at: 'guida', done: (m) => m.story.spoke('guida') || staff(m), hints: ['Quem vende café à meia-noite conhece os empregados todos da rua.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: ['Peixe da Dona Fátima', 'Dona Alda'], when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Um clube precisa de camisas, de gelo e de táxis. Alguém lhos leva.'] },
-        { id: 'camisa', plan: 'referencias gasosa', text: 'Arranja a camisa: paga ao Mestre Joaquim, ou carrega os rolos dele', at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['Há uma montra cheia de camisas brancas que ninguém veio buscar.', 'Um alfaiate sem tecido não cose. E o tecido dele está parado num táxi.'] },
-        { id: 'bilhete', plan: 'referencias', text: 'Mostra à Tia Guida que sabes servir, e ganha o bilhete dela', at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Nesta rua, a palavra de quem serve cafés vale mais do que um documento.', 'Ninguém recomenda um homem que nunca viu trabalhar.'] },
-        { id: 'emprego', plan: 'referencias', text: 'Leva a camisa e o bilhete à Dona Alda', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.'] },
-        { id: 'pagar', plan: 'gasosa', text: 'Junta dez paus e dá uma gasosa à Dona Alda', at: 'alda', done: staff, hints: ['Ela faz sempre duas perguntas: o que trazes vestido, e quem te manda.'] },
-        { id: 'roupa', plan: 'vestiario', text: 'Entra pelo beco e veste a roupa do vestiário', at: 'farda', done: staff, hints: ['Também há quem deixe a roupa pendurada num vestiário.'] },
+        { id: 'guida', text: 'Vai ao quiosque e puxa conversa com a Tia Guida', at: 'guida', done: (m) => m.story.spoke('guida') || staff(m), hints: ['A Tia Guida serve café no quiosque da avenida, e conhece os empregados todos do clube. Pergunta-lhe como se arranja lá trabalho.'] },
+        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: ['Peixe da Dona Fátima', 'Dona Alda'], when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Fala com a Tia Guida, com o Mestre Joaquim, o alfaiate, e com o Adão, que vende na rua. Cada um conhece uma maneira de entrar.'] },
+        { id: 'camisa', plan: 'referencias gasosa', text: 'Arranja a camisa: paga ao Mestre Joaquim, ou carrega os rolos dele', at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['O Mestre Joaquim, o alfaiate, tem uma camisa branca do teu tamanho. Custa nove mil, ou quatro rolos de pano que estão ao pé do candongueiro vermelho.'] },
+        { id: 'bilhete', plan: 'referencias', text: 'Mostra à Tia Guida que sabes servir, e ganha o bilhete dela', at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Serve os pedidos da Tia Guida, no quiosque, sem trocar nenhum. No fim ela dá-te um bilhete para a Dona Alda.'] },
+        { id: 'emprego', plan: 'referencias', text: 'Leva a camisa e o bilhete à Dona Alda', at: 'alda', done: staff, hints: ['A Dona Alda está à esquina do clube, ao telefone. Vai ter com ela com a camisa branca e com o bilhete da Tia Guida.'] },
+        { id: 'pagar', plan: 'gasosa', text: 'Junta dez paus e dá uma gasosa à Dona Alda', at: 'alda', done: staff, hints: ['A Dona Alda aceita-te sem referências se lhe deres dez mil. Mas tens de levar a camisa branca.'] },
+        { id: 'roupa', plan: 'vestiario', text: 'Entra pelo beco e veste a roupa do vestiário', at: 'farda', done: staff, hints: ['Entra pelo beco de serviço, ao lado do clube, e veste a farda que está pendurada no vestiário do pessoal.'] },
       ] },
     { title: 'Pessoal da casa', about: 'Trabalha como os outros, ouve tudo, e descobre como é que se entra no escritório.',
       set: (m, again) => { if (!again) m.give('escutas', 'Tens três escutas no bolso, do tamanho de um botão.'); m.moves('alda', [f(-11.6, -16.2, { face: 2.4, act: 'read', wait: 40 }), f(-20.6, -17.0, { face: S, act: 'cross', wait: 16 }), f(-15.8, -10.8, { face: N, act: 'back', wait: 12 })]); },
       open: [{ who: 'Imbondeiro', text: 'Agora trabalha, sorri e ouve. Quero saber o que ele guarda no escritório.', s: 5 }, { who: 'Imbondeiro', text: 'Levas três escutas. Deixa-as onde ele costuma falar.', s: 4.5 }],
       tasks: [
-        { id: 'gelo', text: 'Faz o que a Dona Alda mandar', at: 'alda', done: (m) => m.done.has('trabalho:gelo'), hints: ['Quem acaba de chegar, carrega. E quem carrega passa por todas as portas.'] },
-        { id: 'sala', text: 'Serve a sala e apanha os mujimbos', at: 'barman', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('trabalho:sala'), hints: ['Ao balcão há sempre bandejas à espera de mãos.', 'As mesas falam. Basta estar perto e parecer que não se ouve.'] },
-        { id: 'escuta1', text: 'Cola uma escuta na mesa do Dário', at: 'escuta1', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta1'), hints: ['Um homem com uma bandeja debruça-se sobre qualquer mesa.'] },
-        { id: 'escuta2', text: 'Cola uma escuta no palco', at: 'escuta2', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta2'), hints: ['Atrás de uma coluna de som ninguém ouve nada. Nem ninguém procura.'] },
-        { id: 'escuta3', text: 'Cola uma escuta no balcão', at: 'escuta3', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta3'), hints: ['O balcão tem duas pontas. Numa bebe-se, na outra só se encostam segredos.'] },
-        { id: 'escritorio', text: 'Descobre como é que se entra no escritório', at: 'quadro', done: (m) => m.done.has('quadro') || m.has.has('cartao'), hints: ['O que uma casa não quer esquecer, escreve-o na parede da cozinha.', 'O segurança do escritório fala sozinho. E fala demais.'] },
-        { id: 'disco', text: 'O DJ anda à procura de um disco. Saca-lho', extra: true, at: 'dj', done: (m) => m.done.has('musica') },
+        { id: 'gelo', text: 'Faz o que a Dona Alda mandar', at: 'alda', done: (m) => m.done.has('trabalho:gelo'), hints: ['A Dona Alda está na cozinha. Leva as quatro caixas de gelo do beco para a arca, ao fundo.'] },
+        { id: 'sala', text: 'Serve a sala e apanha os mujimbos', at: 'barman', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('trabalho:sala'), hints: ['Fala com o Abílio, ao balcão, e pega na bandeja. Serve as mesas que chamam: enquanto serves, ouves o que dizem.'] },
+        { id: 'escuta1', text: 'Cola uma escuta na mesa do Dário', at: 'escuta1', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta1'), hints: ['A mesa do Dário é a do canto, na zona VIP. De bandeja na mão deixam-te passar: cola a escuta por baixo da mesa.'] },
+        { id: 'escuta2', text: 'Cola uma escuta no palco', at: 'escuta2', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta2'), hints: ['Vai ao palco, e cola a escuta atrás da coluna de som.'] },
+        { id: 'escuta3', text: 'Cola uma escuta no balcão', at: 'escuta3', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta3'), hints: ['Cola a escuta na ponta do balcão mais longe das bebidas. É lá que se contam os segredos.'] },
+        { id: 'escritorio', text: 'Descobre como é que se entra no escritório', at: 'quadro', done: (m) => m.done.has('quadro') || m.has.has('cartao'), hints: ['Lê o quadro que está na parede da cozinha: diz como o Dário se lembra do código.', 'O segurança que está à porta do escritório fala sozinho. Passa ao pé dele, e ouve onde está o cartão.'] },
+        { id: 'disco', text: 'O DJ anda à procura de um disco. Saca-lho', extra: true, at: 'dj', done: (m) => m.done.has('musica'), hints: ['O disco do Dário está com o Nelo, do candongueiro. Custa mil kwanzas, ou pede-lho em nome do DJ Fernando.'] },
       ] },
     { title: 'Antes de ele chegar', about: 'A casa está a encher. Abre o cofre, escolhe onde é que o Dário vai cair, e deixa tudo preparado.',
       open: [{ who: 'Imbondeiro', text: 'O escritório está vazio até ele chegar. Aproveita.', s: 4 }, { who: 'Imbondeiro', text: 'E deixa-lhe uma surpresa. Ele repete sempre os mesmos sítios.', s: 4.5 }],
@@ -129,15 +137,16 @@ export const LUANDA: Tale = {
         { id: 'pontao', way: 2, name: 'Na ponta do pontão', about: 'Telefona lá sozinho, de costas para a terra. Nem o Teixeira chega perto. Basta um empurrão, e saber esperar.', cost: 'Sangue-frio', known: (m) => m.done.has('sabe:pontao') },
         { id: 'contas', way: 3, name: 'No escritório, a fazer contas', about: 'Quando faz contas fica de costas para a porta da praia. Com o cartão entras por trás dele, sem passar por ninguém.', cost: 'O cartão do escritório', known: (m) => m.has.has('cartao') || m.done.has('quadro') },
       ] },
+      hands: (m) => [pick(m, { who: 'escritorio', flag: 'bolso:cartao', label: 'Tirar-lhe o cartão do bolso', when: (m) => !m.has.has('cartao'), run: (m) => m.give('cartao', 'Tens o cartão do escritório. Ele ainda não deu por nada.') })],
       tasks: [
-        { id: 'cartao', text: 'Arranja maneira de abrir o escritório', at: 'cartao', done: (m) => m.has.has('cartao') || m.zone.name === 'Escritório do Dário' || m.done.has('cofre'), hints: ['A cópia de uma chave fica sempre onde toda a gente passa e ninguém repara.'] },
-        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['Quem tem má memória faz contas com o que vê todos os dias.', 'A casa faz anos, e a mesa dele tem número. O resto está na cozinha.', 'Lê a idade da casa num espelho.'] },
-        { id: 'agenda', text: 'Lê a agenda do Dário', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['Quem tem má memória aponta tudo. Até as perguntas que lhe vão fazer.'] },
-        { id: 'prepara', text: 'Descobre onde é que o Dário fica a jeito', at: 'barman', done: (m) => !!m.story.plan, hints: ['Um copo que ninguém troca. Um microfone que só ele usa. Um pontão onde não deixa ninguém chegar.', 'Pergunta a quem o vê todas as noites do outro lado da rua.'] },
-        { id: 'p_copo', plan: 'copo', text: 'Saca as gotas para dormir, que estão no beco', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['A cozinheira queixa-se do que guardam ao pé das grades. Com razão.'] },
-        { id: 'p_palco', plan: 'palco', text: 'Descarna o cabo atrás do palco', at: 'cabo', done: (m) => m.done.has('cabo') || m.done.has('armadilha') },
-        { id: 'p_pontao', plan: 'pontao', text: 'Vai pela areia e vê o pontão de perto', at: [10.4, 31.4], done: (m) => been(m, 'pontao', 13.6, 33, 9) },
-        { id: 'p_contas', plan: 'contas', text: 'Fica com o cartão no bolso', at: 'cartao', done: (m) => m.has.has('cartao') },
+        { id: 'cartao', text: 'Arranja maneira de abrir o escritório', at: 'cartao', done: (m) => m.has.has('cartao') || m.zone.name === 'Escritório do Dário' || m.done.has('cofre'), hints: ['O cartão do escritório está pendurado no quadro da cozinha. Se preferires, tira o do bolso do segurança que está à porta.'] },
+        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O código tem quatro algarismos: os anos da casa, com os dois algarismos trocados, e o número da mesa do Dário, a dobrar.', 'Os anos da casa estão no cartaz da entrada. O número da mesa está marcado no bloco de pedidos, no balcão.'] },
+        { id: 'agenda', text: 'Lê a agenda do Dário', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['A agenda do Dário está no escritório, na secretária. Lê-a: tem a pergunta que o homem da lancha vai fazer.'] },
+        { id: 'prepara', text: 'Descobre onde é que o Dário fica a jeito', at: 'barman', done: (m) => !!m.story.plan, hints: ['O Dário fica sozinho em quatro sítios: no VIP com o copo, no palco com o microfone, no pontão ao telefone, e no escritório a fazer contas. Abre os teus planos e escolhe um.'] },
+        { id: 'p_copo', plan: 'copo', text: 'Saca as gotas para dormir, que estão no beco', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['As gotas para dormir estão no beco de serviço, ao pé das grades. Vai buscá-las.'] },
+        { id: 'p_palco', plan: 'palco', text: 'Descarna o cabo atrás do palco', at: 'cabo', done: (m) => m.done.has('cabo') || m.done.has('armadilha'), hints: ['O amplificador está atrás do palco. Descarna-lhe o cabo, e o próximo a pegar no microfone apanha um choque.'] },
+        { id: 'p_pontao', plan: 'pontao', text: 'Vai pela areia e vê o pontão de perto', at: [10.4, 31.4], done: (m) => been(m, 'pontao', 13.6, 33, 9), hints: ['Vai pela praia até ao pontão, e vê onde é que ele fica de costas para a terra.'] },
+        { id: 'p_contas', plan: 'contas', text: 'Fica com o cartão no bolso', at: 'cartao', done: (m) => m.has.has('cartao'), hints: ['Guarda o cartão do escritório. Com ele entras pela porta da praia, por trás do Dário.'] },
       ] },
     { title: 'O homem da lancha', about: 'A meio da noite encosta uma lancha ao pontão, com uma mala para o Dário. Recebe-a tu, no lugar dele. Depois manda-o chamar.',
       open: [{ who: 'Imbondeiro', text: 'As escutas apanharam uma coisa. Vem aí uma lancha, com uma mala para o Dário.', s: 5 }, { who: 'Imbondeiro', text: 'O homem nunca viu a cara dele. Vai buscar essa mala.', s: 4.5 }],
@@ -145,17 +154,18 @@ export const LUANDA: Tale = {
         { id: 'resposta', name: 'Com a resposta certa', about: 'A pergunta está na agenda. A resposta é o nome da terceira faixa do disco do Dário, e o DJ sabe-a de cor. Se acertares, ele ainda te trata por senhor.', cost: 'Uma conversa com o DJ', known: (m) => m.done.has('agenda') },
         { id: 'calada', name: 'Pela calada', about: 'Dás a volta por trás e pões o homem a dormir. A mala fica no chão. Mas se alguém ouvir, acabou-se a noite calma.', cost: 'Risco', known: () => true },
       ] },
+      tick: (m) => { if (m.done.has('lancha:foge') && !m.done.has('lancha:zangado')) hunt(m, RUNS); },
       tasks: [
-        { id: 'faixa', plan: 'resposta', text: 'Pergunta ao DJ como se chama a terceira faixa', at: 'dj', done: (m) => m.done.has('sabe:faixa') || hasCase(m), hints: ['A pergunta está na agenda. A resposta está a tocar.'] },
-        { id: 'pontao', text: 'Arranja uma razão para ir ao pontão', at: 'alda', done: (m) => m.free.has('Pontão privado') || m.zone.name === 'Pontão privado' || hasCase(m), hints: ['Um empregado só vai aonde o mandam. Há quem mande.', 'O guarda da areia anda sempre pelo mesmo caminho. E olha pouco para o mar.'] },
-        { id: 'mala', text: 'Saca a mala ao homem da lancha', at: 'estafeta', done: (m) => hasCase(m), hints: ['Ele vai perguntar uma coisa simples. A resposta não é.', 'A pergunta está na agenda. A resposta está a tocar.', 'Quem não acerta na resposta, ainda pode dar a volta por trás.'] },
-        { id: 'chama', text: 'Convence a Dona Alda a ligar ao Dário', at: 'alda', when: (m) => hasCase(m) && ready(m), done: (m) => m.done.has('chamado'), hints: ['Uma casa cheia e sem dono dá má fama. Alguém tem o número dele.'] },
+        { id: 'faixa', plan: 'resposta', text: 'Pergunta ao DJ como se chama a terceira faixa', at: 'dj', done: (m) => m.done.has('sabe:faixa') || hasCase(m), hints: ['Fala com o DJ Fernando, no palco, e pergunta-lhe como se chama a terceira faixa do disco. É essa a resposta.'] },
+        { id: 'pontao', text: 'Arranja uma razão para ir ao pontão', at: 'alda', done: (m) => m.free.has('Pontão privado') || m.zone.name === 'Pontão privado' || hasCase(m), hints: ['A Dona Alda manda-te ao pontão com um copo de água, se lhe perguntares. Fala com ela.', 'Se preferires, vai pela praia: o segurança da areia anda sempre pelo mesmo caminho.'] },
+        { id: 'mala', text: 'Saca a mala ao homem da lancha', at: 'estafeta', done: (m) => hasCase(m), hints: ['O homem da lancha pergunta como está a maré. Responde com o nome da terceira faixa do disco do Dário.', 'Se te enganares duas vezes, ele foge com a mala pela praia. Nessa altura, corre atrás dele.'] },
+        { id: 'chama', text: 'Convence a Dona Alda a ligar ao Dário', at: 'alda', when: (m) => hasCase(m) && ready(m), done: (m) => m.done.has('chamado'), hints: ['Diz à Dona Alda que a casa está cheia e que já perguntam pelo Dário. Ela liga-lhe logo.'] },
       ] },
     { title: 'O dono da casa', about: 'O Dário vem a caminho com o Teixeira. Repete sempre a mesma volta: VIP, palco, escritório, pontão. Só tens de estar onde escolheste.',
       set: (m, again) => m.comes(['dario', 'teixeira'], again),
       open: [{ who: 'Imbondeiro', text: 'Vem aí. Fato branco, e o Teixeira colado às costas.', s: 4 }, { who: 'Imbondeiro', text: 'Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.', s: 5 }],
       tasks: [
-        { id: 'chega', text: 'Espera que o Dário entre', done: (m) => m.done.has('chegou') },
+        { id: 'chega', text: 'Espera que o Dário entre', done: (m) => m.done.has('chegou'), hints: ['O Dário vem a caminho. Vai para o sítio que escolheste, e espera por ele com calma.'] },
         { id: 'lure', text: 'Pede a música dele ao DJ', extra: true, when: (m) => m.done.has('musica'), at: 'dj', done: (m) => m.done.has('tocou') },
       ] },
   ],
@@ -249,12 +259,12 @@ export const LUANDA: Tale = {
         pronto: { text: 'O disco está no prato. É só dizeres.', ask: [{ text: 'E a terceira faixa, chama-se como?', go: 'faixa', once: true, when: (m) => m.done.has('agenda') }, { text: 'É agora, DJ. Mete a música dele.', when: (m) => m.story.last && m.target.alive && m.done.has('chegou'), go: 'toca' }, { text: 'Ainda não, mano.' }] },
         toca: { text: 'Senhoras e senhores, a faixa três!', run: (m) => { m.flag('tocou'); m.lure('palco'); } },
       } },
-    { who: 'estafeta', when: (m) => !m.done.has('lancha:zangado'), start: (m) => (hasCase(m) ? 'fim' : m.done.has('lancha:erro') ? 'outra' : 'ola'),
+    { who: 'estafeta', when: (m) => !m.done.has('lancha:zangado') && !m.done.has('lancha:foge'), start: (m) => (hasCase(m) ? 'fim' : m.done.has('lancha:erro') ? 'outra' : 'ola'),
       nodes: {
         ola: { text: 'Boa noite. Como é que está a maré?', ask: FAIXAS.map((t) => ({ text: `${t}.`, go: (m: Mission) => (song(m) === t ? 'certo' : 'errado') })) },
         outra: { text: 'Vou perguntar mais uma vez. Como é que está a maré?', ask: FAIXAS.map((t) => ({ text: `${t}.`, go: (m: Mission) => (song(m) === t ? 'certo' : 'errado') })) },
         certo: { text: 'Assim gosto. Pensei que era mais velho, senhor Dário. Aqui está. O Moreira manda dizer que para a próxima vai o dobro. E que o ouro desta vez não larga tinta.', clue: 'O homem da lancha, sobre o Moreira', run: (m) => m.give('mala', 'Tens a mala do homem da lancha.'), ask: [{ text: 'Diz-lhe que tá entregue.' }] },
-        errado: { text: 'Não era isso que eu estava à espera de ouvir.', run: (m) => { if (m.done.has('lancha:erro')) { m.flag('lancha:zangado'); m.note('Já não te diz mais nada. A mala está atrás dele.', 5); } else m.flag('lancha:erro'); }, ask: [{ text: 'Calma, deixa-me puxar pela cabeça.' }] },
+        errado: { text: 'Não era isso que eu estava à espera de ouvir.', run: (m) => { if (m.done.has('lancha:erro')) m.flag('lancha:foge'); else m.flag('lancha:erro'); }, ask: [{ text: 'Calma, deixa-me puxar pela cabeça.' }] },
         fim: { text: 'Já cá não estou. E o senhor nunca me viu.' },
       } },
     { who: 'servico', start: 'ola', when: (m) => m.welcome,
