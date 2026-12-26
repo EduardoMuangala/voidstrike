@@ -1391,7 +1391,9 @@ const phone = new Phone(snd, (t) => hud.words(t));
 /** The same one, in his pocket, once the mission is under way. */
 const ringer = new Pocket(snd, hud);
 ringer.advice = () => { const s = mission?.story; return s ? [...(s.near && ringer.state === 'talks' ? [AGAIN.perto[Math.floor(clock) % AGAIN.perto.length][0]] : []), ...s.advice()] : []; };
-ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.over || mission.story.talking || riddle.open || phone.open || player.hp <= 0;
+ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.over || mission.story.talking || riddle.open || phone.open || player.hp <= 0
+  // nobody rings in the middle of a chase; and once his voice has been heard behind a door he has nothing more to say
+  || guards.some((g) => g.alive && !g.hidden && g.trek && !g.trek.done && g.trek.speed > 3) || mission.has.has('gravacao');
 hud.busy = () => !!mission?.story.talking || riddle.open || phone.open;
 const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; } }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
 /** What only a story needs, by mission. It is let go again when the story is over. */
