@@ -110,7 +110,7 @@ const span = (s: number) => (s < 30 ? '0 min' : s < 3600 ? `${Math.max(1, Math.r
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** The word with its horns, in gold that catches some light. */
 /** Places with a painting of their own; the others show their photograph. */
-const ART = ['ilha', 'leba', 'maiombe', 'porto'];
+const ART = ['baia', 'ilha', 'leba', 'maiombe', 'porto'];
 const WORDMARK = `<svg viewBox="${WORD.box}" role="img" aria-label="Palanca"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".42" stop-color="#f3b640"/><stop offset="1" stop-color="#b9720f"/></linearGradient></defs>${WORD.svg}</svg>`;
 const LOGO = `<svg class="word" viewBox="${WORD.box}" aria-hidden="true">${WORD.svg}</svg>`;
 /** Small pictures for the drops that carry them. */

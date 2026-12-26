@@ -115,7 +115,7 @@ SKATE, GELADO, FOTO, CAIS, GRUPO, GRELHA, PARAGEM = (39., 138.), (25., 141.6), (
 CASA = (-33.2, 169.8)                                                    # the costume room of the carnival group, in a street of the Baixa
 STREETS = (30.2, -11.4, -29.4)
 def chao():
-    ring('lajes', QUAY, ROAD0, -END - 6, END + 6, .0, 2.); ring('street', ROAD0, 151.7, -END - 14, END + 12, -.012, 2.); ring('street', 154.3, ROAD1, -END - 14, END + 12, -.012, 2.); ring('grass', 151.8, 154.2, -END - 12, END + 10, .03, 2.); ring('calcada', ROAD1, FRONT + 1.4, -END - 6, END + 6, .0, 2.); ring('concrete', FRONT + 1.3, LANE0 - .3, -END - 6, END + 6, -.03, 3.); ring('street', LANE0 - .4, LANE1, -END - 6, END + 6, -.01, 2.)
+    ring('lajes', QUAY, ROAD0, -END - 6, END + 6, .0, 2.); ring('tar', ROAD0, 151.7, -END - 14, END + 12, -.012, 2.); ring('tar', 154.3, ROAD1, -END - 14, END + 12, -.012, 2.); ring('grass', 151.8, 154.2, -END - 12, END + 10, .03, 2.); ring('calcada', ROAD1, FRONT + 1.4, -END - 6, END + 6, .0, 2.); ring('concrete', FRONT + 1.3, LANE0 - .3, -END - 6, END + 6, -.03, 3.); ring('tar', LANE0 - .4, LANE1, -END - 6, END + 6, -.01, 2.)
     # a yellow line by the water, and joints between the slabs
     ring('risca', 131.55, 131.80, -END - 5, END + 5, .004); ring('concrete', 134.0, 134.05, -END, END, .004); ring('concrete', 140.0, 140.05, -END, END, .004); [K.quad('concrete', np.array([(p[0], .004, p[1]) for p in (xy(a, 145.8), xy(a, 131.9), xy(a + .025, 131.9), xy(a + .025, 145.8))]), np.array([0, 1., 0]), np.zeros((4, 2))) for a in np.arange(-END, END, 2.6)]
     [kerb('concrete', r, -END - 10, END + 10, .09, .09) for r in (ROAD0, 151.75, 154.25, ROAD1)]
@@ -126,7 +126,7 @@ def chao():
                 r = 146.6 + k * 1.17; P = [xy(a - .8, r + .30), xy(a - .8, r - .30), xy(a + .8, r - .30), xy(a + .8, r + .30)]; K.quad('white', np.array([(p[0], -.003, p[1]) for p in P]), np.array([0, 1., 0]), np.zeros((4, 2)))
         ring('calcada', 151.8, 154.2, a - .9, a + .9, .034, 1.)
     for a in STREETS:
-        with on(a, 172.): box('street', (0, -.05, 0), (3.6, .05, 7.4), solid=False, skip='d'); [box('concrete', (s * 3.55, .04, 0), (.09, .05, 7.0), solid=False) for s in (-1, 1)]
+        with on(a, 172.): box('tar', (0, -.05, 0), (3.6, .05, 7.4), solid=False, skip='d'); [box('concrete', (s * 3.55, .04, 0), (.09, .05, 7.0), solid=False) for s in (-1, 1)]
 def paredao():
     """The wall along the water: low enough to sit on, open only where steps go down to the boats."""
     for a0, a1 in ((-END - 6, CAIS - 1.0), (CAIS + 1.0, END + 6)): kerb('lajes', QUAY + .25, a0, a1, .46, .28, True, 2.); edge(QUAY + .05, a0, a1, 1.6, 2.2)
