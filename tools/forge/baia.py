@@ -149,6 +149,8 @@ def cais():
             for q in np.linspace(-5.8, 5.6, 5)[:-1]: tube('cream', (s * 1.5, .66, q), (s * 1.5, .66, q + 2.85), .018, 5)
             solid(s * 1.62, 1.4, 0, .05, 2.2, 6.2, 'edge')
         solid(0, 1.4, 6.35, 1.6, 2.2, .05, 'edge')
+        # the ground itself ends two metres before the wall of the quay: without this one falls into the water at the first plank
+        deck(0, -7.52, 2.7, 1.13, -.055); [solid(q * 2.05, 1.4, -6.35, .42, 2.2, .05, 'edge') for q in (-1, 1)]
         prop('canoa', 3.1, WATER - .12, 1.2, 4); prop('canoa', 4.7, WATER - .12, -.6, -7); prop('bote', -3.4, WATER - .1, 1.5, 2); prop('balde', 1.1, -.05, 3.6); box('cblue', (-1.05, .17, 4.0), (.34, .22, .24)); prop('banco', .9, -.05, 4.8)
 def passeio_():
     """Who has settled along the walk: ice cream, a photographer with a painted sky, the skaters, the group that rehearses."""
