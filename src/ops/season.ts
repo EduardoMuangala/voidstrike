@@ -32,8 +32,10 @@ export const THREAD: Record<string, { day: string; before: string; after: string
 };
 /** Where a mission stands in the story, beginning with 1. */
 export const place = (list: readonly MissionDef[], m: MissionDef) => list.indexOf(m) + 1;
+/** Does the season have to be played in its order? For the time being every mission is open; set this to true to bring the order back. */
+export const ORDERED: boolean = false;
 /** What has to be finished first, or null when the way is free. What has been won once stays open. */
 export function barred(list: readonly MissionDef[], best: Record<string, unknown>, m: MissionDef): MissionDef | null {
-  if (best[m.id]) return null;
+  if (!ORDERED || best[m.id]) return null;
   return list.slice(0, list.indexOf(m)).find((q) => !best[q.id]) ?? null;
 }

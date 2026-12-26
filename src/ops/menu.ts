@@ -1,4 +1,4 @@
-import { barred, CHAPTERS, place, THREAD } from './season';
+import { barred, CHAPTERS, ORDERED, place, THREAD } from './season';
 import { glass, haze, lens } from './glass';
 import * as cloud from './cloud';
 import * as rank from './rank';
@@ -276,7 +276,7 @@ export class Menu {
     // the next few of them: the whole way is on the page of the missions
     const at = Math.max(0, Math.min(MISSIONS.length - 4, MISSIONS.indexOf(next) - (this.stars ? 1 : 0)));
     for (const q of MISSIONS.slice(at, at + 4)) {
-      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : 'shut'}"><button type="button" class="stop"${this.bar(q) ? ' disabled' : ''}><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${place(MISSIONS, q)}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : 'Fechada'}</small>`}</span></button></li>`);
+      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : this.bar(q) ? 'shut' : ''}"><button type="button" class="stop"${this.bar(q) ? ' disabled' : ''}><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${place(MISSIONS, q)}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : this.bar(q) ? 'Fechada' : 'Aberta'}</small>`}</span></button></li>`);
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
@@ -295,7 +295,7 @@ export class Menu {
       const got = list.filter((m) => this.save.best[m.id]).length, box = h(`<section class="part"><header><h3>${name}</h3><p>${about}</p><small>${got} de ${list.length}</small></header><div class="cards"></div></section>`), to = box.lastElementChild!;
       for (const m of list) {
         const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
-        const c = h(`<button type="button" class="poster${this.bar(m) ? ' shut' : ''}"${this.bar(m) ? ` disabled aria-label="${m.title}. Primeiro acaba ${this.bar(m)!.title}"` : ''}><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${place(MISSIONS, m)}. ${spot(m)}</small><b>${m.title}</b><small>${THREAD[m.id].day}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (place(MISSIONS, m) > 1 ? 'A seguir' : 'Começa por aqui') : `Abre depois da missão ${place(MISSIONS, m) - 1}`}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
+        const c = h(`<button type="button" class="poster${this.bar(m) ? ' shut' : ''}"${this.bar(m) ? ` disabled aria-label="${m.title}. Primeiro acaba ${this.bar(m)!.title}"` : ''}><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${place(MISSIONS, m)}. ${spot(m)}</small><b>${m.title}</b><small>${THREAD[m.id].day}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (place(MISSIONS, m) > 1 ? 'A seguir' : 'Começa por aqui') : !this.bar(m) ? 'Aberta' : `Abre depois da missão ${place(MISSIONS, m) - 1}`}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
         c.onclick = () => this.open('missao', { mission: m });
         c.onpointerenter = c.onfocus = () => light(m.id);
         c.onpointerleave = c.onblur = () => light(null);
@@ -306,7 +306,7 @@ export class Menu {
     CHAPTERS.forEach((c, i) => parts.append(part(`${i + 1}. ${c.name}`, c.about, c.list.map((id) => MISSIONS.find((m) => m.id === id)!))));
     two.querySelectorAll<SVGElement>('.pin').forEach((p) => { const m = MISSIONS.find((q) => q.id === p.dataset.id)!; if (this.bar(m)) p.classList.add('shut'); else p.onclick = () => this.open('missao', { mission: m }); p.onpointerenter = () => light(p.dataset.id!); p.onpointerleave = () => light(null); });
     light(null);
-    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h('<p class="lead">Uma história só, do princípio ao fim. Começa com uma máquina de costura em Luanda e acaba na aldeia de onde levaram a taça. Cada missão abre a seguinte.</p>'), two];
+    return [h('<p class="kicker">Primeira temporada</p>'), h('<h2>Missões</h2>'), h(`<p class="lead">Uma história só, do princípio ao fim. Começa com uma máquina de costura em Luanda e acaba na aldeia de onde levaram a taça.${ORDERED ? ' Cada missão abre a seguinte.' : ' Por agora estão todas abertas. A história percebe-se melhor pela ordem.'}</p>`), two];
   }
 
   private pickLevel() {
