@@ -27,6 +27,11 @@ export const BOUNDS: Record<string, Bounds> = {
     edge: (_x, z) => (z > 36 || (z > -43.6 && z < -34.8) ? 'nada' : z > 21 ? 'cordas' : z < -30 ? 'grades' : 'chapa'),
     say: ['Por aí já não há festa nenhuma. O que tu queres está no clube.', 'Daí para a frente não há nada para ti. Volta para trás.'],
   },
+  baia: {
+    areas: [way(28.2, ...Array.from({ length: 23 }, (_, i): [number, number] => { const a = ((-52.6 + i * 4.782) * Math.PI) / 180; return [157.8 * Math.sin(a), 130 - 157.8 * Math.cos(a)]; })), box(-1.7, 1.7, -4, 13)],
+    edge: () => 'nada',
+    say: ['O ensaio acaba aqui, e a Marginal também. O que procuras ficou para trás.', 'Daí para a frente não há nada para ti. Volta para trás.'],
+  },
   maianga: {
     areas: [box(-42.2, 42.2, -34, 17.3)],
     edge: (_x, z) => (z > -17 || (z > -31.2 && z < -22.8) ? 'nada' : 'grades'),

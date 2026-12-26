@@ -20,7 +20,7 @@ const chest = (s: Stage) => {
 export const rangel: Shot[] = [
   { id: 'H3-01', at: [0, 0], live: true, tunes: { calma: 0.5 }, hear: NIGHT, take: { from: [-26, 3.4, -1.2], to: [-15, 2.6, -0.8], at: [10, 1.6, 0.6], fov: 40, blur: 3, even: true, focus: [0, 1.4, 0], open: 1.6 } },
   {
-    id: 'H3-02', at: [-17.4, 0.2, 180], tunes: { tensao: 0.45 }, hear: NIGHT, take: { from: [1.35, 1.66, 1.05], to: [1.02, 1.60, 0.86], at: [0.03, 1.24, 0.12], fov: 38, blur: 8, focus: [0.05, 1.3, 0.1], look: 'frio' },
+    id: 'H3-02', at: [-17.4, 0.2, 180], tunes: { tensao: 0.45 }, hear: NIGHT, take: { from: [1.45, 1.70, 1.35], to: [1.18, 1.66, 1.12], at: [0.03, 1.40, 0.10], fov: 40, blur: 8, focus: [0.05, 1.3, 0.1], look: 'frio' },
     set: (s) => {
       const z = s.man('peixeira', 0, 0, 10, { size: 0.94 }); s.light(0.9, 2.2, 0.8, 2.4, 0xffd0a0, 0, 5);
       const p = s.page(0.24, 0.31, 800, written(['seg  20h30', 'ter  20h30', 'qua  20h30', 'qui  20h30', 'sex  20h30'], { head: 'A luz', size: 0.12 }), 0.07, 1.20, 0.36, { turn: 190, tilt: -38 }), pen = s.slab(0.008, 0.13, 0.008, 'tinta', 0, 1.2, 0.3, 0, '#1d3a6a');
@@ -28,7 +28,7 @@ export const rangel: Shot[] = [
     },
   },
   {
-    id: 'H3-03', at: [24.5, -13, 0], tunes: { calma: 0.45 }, take: { from: [1.05, 1.70, 1.25], to: [0.62, 1.50, 0.86], at: [0, 0.94, -0.1], fov: 38, blur: 8, focus: [0, 0.78, 0], look: 'frio', key: 0.9 },
+    id: 'H3-03', at: [24.5, -13, 0], tunes: { calma: 0.45 }, take: { from: [0.95, 1.78, 2.75], to: [0.55, 1.70, 2.25], at: [0, 1.16, -0.1], fov: 40, blur: 6, focus: [0, 1.0, 0], look: 'frio', key: 0.9 },
     set: (s) => { chest(s); const d = s.man('doutora', -0.86, 0.18, 96, { size: 0.95 }), m = s.man('convidada2', 0.92, -0.22, -80, { size: 0.94 }); s.light(0, 1.0, 0, 1.6, 0xd8f0ff, 0, 2.4); return (t) => { d.eyes = m.eyes = s.w(0, 0.7, 0); d.touch('R', s.w(-0.55, 0.85, 0.20), 1, { pole: [-0.7, -0.7, -0.3] }); d.talks = t > 1 && t < 6 ? 1 : 0; }; },
   },
   {
@@ -36,7 +36,7 @@ export const rangel: Shot[] = [
     set: (s) => { chest(s); const g = s.glow(0.10, 0xffb040, 1.4), l = s.light(0.40, 0.95, 0.30, 0.6, 0xffb060, 0, 2), d = s.man('doutora', -0.86, 0.18, 96, { size: 0.95 }); s.light(0, 0.95, 0, 0.7, 0xa8d0ff, 0, 1.6); g.position.copy(s.w(0.44, 0.70, 0.325)); return (t) => { d.eyes = s.w(0.44, 0.70, 0.32); d.touch('R', s.w(-0.55, 0.85, 0.20), 1, { pole: [-0.7, -0.7, -0.3] }); const on = Math.sin(t * (4 + t)) > 0; g.visible = on; l.power = on ? 0.7 : 0.15; }; },
   },
   {
-    id: 'H3-05', at: [-6.4, 15, 90], live: true, tunes: { tensao: 0.5 }, hear: NIGHT, take: { from: [2.6, 1.1, 1.6], to: [2.2, 1.3, 1.4], at: [0.4, 2.0, 0], at2: [0.4, 0.5, 0.6], fov: 44, blur: 6, focus: [0.4, 1.6, 0.2], look: 'luar', key: 0.6 },
+    id: 'H3-05', at: [-6.4, 15, 90], tunes: { tensao: 0.5 }, hear: NIGHT, take: { from: [2.6, 1.1, 1.6], to: [2.2, 1.3, 1.4], at: [0.4, 2.0, 0], at2: [0.4, 0.5, 0.6], fov: 44, blur: 6, focus: [0.4, 1.6, 0.2], look: 'luar', key: 0.6 },
     set: (s) => { const b = s.man('eletricista', 0.45, 0.10, 180, { act: 'work', y: 1.7 }), rails = [0.18, 0.72].map((x) => s.slab(0.05, 3.6, 0.05, 'madeira', x, 1.78, -0.06, 0, '#a98556')); for (let i = 0; i < 9; i++) s.slab(0.56, 0.035, 0.045, 'madeira', 0.45, 0.32 + i * 0.36, -0.06, 0, '#a98556'); s.slab(0.62, 0.8, 0.22, 'tinta', 0.45, 3.35, -0.42, 0, '#7c8a90'); rails[0].visible = true; s.on(3.3, () => { s.studio.snd.zap(s.w(0.4, 3, 0)); }); const f = s.light(0.3, 3.2, 0.2, 0, 0xc0dcff, 0, 9); return (t) => { b.eyes = s.w(0.4, 3.3, -0.4); if (t < 3.5) { b.touch('R', s.w(0.33, 3.12 + 0.02 * Math.sin(t * 6), -0.30), 1, { pole: [0.7, -0.7, 0.3] }); b.touch('L', s.w(0.72, 2.75, -0.08), 1, { pole: [-0.7, -0.7, 0.3] }); } else { b.touch('R', s.w(0.33, 3.1, -0.3), 0); b.touch('L', s.w(0.72, 2.75, -0.08), 0); } f.power = t > 3.25 && t < 3.7 ? 26 * Math.random() : 0; if (t > 3.6) { const k = ramp(t, 3.6, 4.3); b.y = mix(1.7, 0, k * k); b.act('up'); } }; },
   },
   {

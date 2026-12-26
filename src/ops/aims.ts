@@ -36,6 +36,15 @@ export const AIMS: Record<string, Aim> = {
       [n('Desligar o forno', 'entra forno'), n('Cortar o cabo da rua', 'corta0 corta1 corta2 corta3'), n('O molde da taça', 'molde'), n('Saber para onde levaram o Mestre', 'guia')],
     ],
   },
+  baia: {
+    short: 'Descobrir para quem vai a taça',
+    today: 'Quatro homens, quatro malas iguais. Uma leva a taça. Descobre para quem vai, e deixa-a seguir viagem.',
+    needs: [
+      [n('Saber qual dos quatro leva a taça', 'tavares pistas olha quem'), n('Saber onde ele deixa a mala', 'segue0 segue1 segue2 segue3')],
+      [n('Uma maneira de entrar na Casa do Grupo', '*'), n('Encontrar a mala pesada', 'entra pesada'), n('O número do cadeado', 'cadeado')],
+      [n('Apanhar o Rato, que fugiu com a mala', 'rato chao'), n('Pôr a mala no camião', 'devolve'), n('Saber para onde vai o camião', 'fim')],
+    ],
+  },
   mussulo: {
     short: 'Trazer o Mestre Firmino',
     today: 'O Mestre Firmino está preso do outro lado da baía. Vai buscá-lo, sem a festa dar por nada.',

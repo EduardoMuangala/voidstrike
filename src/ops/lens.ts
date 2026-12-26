@@ -28,6 +28,8 @@ export interface Cinema {
 /** The body-worn camera: sun shafts, bloom, automatic exposure and a cheap wide lens. */
 export class Lens {
   damage = 0;
+  /** Water on the glass, 0..1: just out of the sea, or spray over the bow. */
+  wet = 0;
   dead = 0;
   /** Rattle of the sensor, blinding light and the telescope with its enlargement. */
   shock = 0;
@@ -121,7 +123,7 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, wet, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
@@ -132,6 +134,8 @@ export class Lens {
       float coc( float z ) { return min( abs( 1. - focus.x / z ), 1.5 ) * focus.y; }
       void main(){
         vec2 c = c0, e = uv0 - .5; float r2 = dot( e, e );
+        if ( wet > 0. ) { // drops on the glass: each bends what lies behind it, the big ones run down
+          for ( int i = 0; i < 2; i++ ) { float o = float( i ), k = 9. + o * 9.; vec2 p = vec2( uv0.x * asp2, uv0.y + ( 1. - o ) * time * .035 ) * k, g = floor( p ); float a = h( g + o * 31. ); if ( a > 1. - wet * .42 ) { vec2 q = fract( p ) - .5 - ( vec2( h( g + 7. ), h( g + 13. ) ) - .5 ) * .5; q.y *= .72 + .3 * o; float r = .10 + .20 * fract( a * 17. ), l = length( q ) / r; if ( l < 1. ) c -= q / k * 2.6 * ( 1. - l * l * .6 ) * vec2( 1. / asp2, 1. ); } } }
         if ( dead > 0. ) c.x += dead * step( .82, h( vec2( floor( uv0.y * 34. ), floor( time * 13. ) ) ) ) * ( h( vec2( floor( time * 21. ), floor( uv0.y * 34. ) ) ) - .5 ) * .16;
         ivec2 gp = ivec2( gl_FragCoord.xy / 1.5 ); vec4 n0 = texelFetch( grain, ( gp + go ) & 255, 0 ), n1 = texelFetch( grain, ( ( gp >> 1 ) + go.yx ) & 255, 0 );
         float n = ( n0.z - .5 ) * ${BAND}, z = textureLod( d, at( c, n ), 0. ).r;
@@ -178,7 +182,7 @@ export class Lens {
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= film > .5 ? focus.z : 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, wet: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
       `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat, film; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ), w = film > .5 ? .04 : .98; return p * ( tan( r * w ) / tan( w ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
@@ -334,6 +338,7 @@ export class Lens {
     const tick = Math.floor(time * 30);
     o.go.value.set((tick * 97) % 251, (tick * 61) % 241);
     o.time.value = time % 100;
+    o.wet.value = this.wet < 0.01 ? 0 : this.wet;
     o.hurt.value = this.damage < 0.004 ? 0 : this.damage;
     o.dead.value = this.dead;
     o.shock.value = this.shock < 0.02 ? 0 : this.shock;

@@ -179,7 +179,7 @@ export const HUILA: Tale = {
       open: [{ who: 'Imbondeiro', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
       tick: (m) => { if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
       tasks: [
-        { id: 'varela', text: 'Apanha o Imbondeiro, antes que ele chegue ao portão', extra: true, at: 'visita', when: (m) => m.has.has('gravacao') && !m.done.has('varela:fugiu'), done: (m) => m.has.has('pasta'), hints: ['O Imbondeiro foge para o portão com a pasta. Corre a direito pelo jardim, e agarra-o antes da estrada.'] },
+        { id: 'varela', text: 'Apanha o Imbondeiro, antes que ele chegue ao portão', extra: true, at: 'visita', when: (m) => m.has.has('gravacao') && !m.done.has('varela:fugiu'), done: (m) => m.has.has('pasta'), hints: [] },
         { id: 'hora', text: 'Descobre o número do cofre do Sarmento', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O código é a hora a que a Amélia o deixou. Vê a que horas parou o relógio da sala, e escreve-a com quatro algarismos.'] },
       ] },
   ],

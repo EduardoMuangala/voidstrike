@@ -125,9 +125,10 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
           }
           diffuseColor.rgb *= .72 + .5 * gr;
           if ( vM.w > 2.5 && vM.w < 4.5 ) {
-            if ( vM.w < 3.5 ) { // open water: four small waves crossing
-              vec2 p = vG * 10.24, w = vec2( 0. ); for ( int i = 0; i < 4; i++ ) { float a = 1.1 + float( i ) * 1.7, k = 1.6 + float( i ) * 1.3; vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p, d ) * k + uTime * ( .9 + .4 * float( i ) ) + gm.g * 5. ); }
-              nr.xy = .5 + w * .018; nr.b = 1.;
+            if ( vM.w < 3.5 ) { // open water: swell and ripples that cross; what is too fine to be told apart from here turns into sheen instead of specks
+              vec2 p = vG * 10.24, w = vec2( 0. ); float px = max( length( dFdx( p ) ), length( dFdy( p ) ) ), lost = 0.;
+              for ( int i = 0; i < 5; i++ ) { float o = float( i ), a = .7 + o * 2.4, k = .8 * pow( 1.72, o ), f = 1. - smoothstep( .35, 1.7, k * px ); vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p, d ) * k + uTime * ( .7 + .55 * o ) + gm.g * ( 3. + o ) + gm.b * 2. ) * f; lost += 1. - f; }
+              nr.xy = .5 + w * ( .012 + .012 * gm.b ); nr.b = 1. + lost * .32; diffuseColor.rgb *= .8 + .5 * gm.b;
             } else if ( nr.b < .30 ) { // rings where drops hit standing water
               vec2 p = vG * 10.24 * 2.6, c = floor( p ), w = vec2( 0. ); float r = cellHash( c ), t = fract( uTime * .9 + r * 7. ); vec2 e = fract( p ) - .5 - ( vec2( fract( r * 31. ), fract( r * 57. ) ) - .5 ) * .5; float l = length( e );
               nr.xy += e / max( l, 1e-3 ) * sin( ( l - t * .5 ) * 60. ) * exp( -abs( l - t * .5 ) * 26. ) * ( 1. - t ) * .20;

@@ -70,6 +70,8 @@ export interface Local {
   place?(id: string): THREE.Vector3 | null;
   /** Is what carries the player on the move? */
   readonly moving?: boolean;
+  /** How much water comes over the side, 0..1. */
+  readonly spray?: number;
   /** Asks for the word of the day; and has waited for it long enough. */
   asks?(g: Guard): void;
   slow?(g: Guard): void;
@@ -107,6 +109,9 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const HOW: Partial<Record<Fate, string>> = { poison: 'Adormeceu, e acorda no hospital', crushed: 'Magoado, mas vivo', drowned: 'Pescado da água, encharcado e vivo', fell: 'Partiu uma perna, e está vivo', burnt: 'Apanhou um choque, e está vivo', ko: 'Adormecido pelas tuas mãos' };
 
+
+/** Inside a shape with these corners? */
+function within(l: [number, number][], x: number, z: number) { let on = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) on = !on; } return on; }
 
 export class Mission {
   def: MissionDef;
@@ -373,7 +378,7 @@ export class Mission {
   }
 
   // ---- what others see of the player
-  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3]) ?? this.def.zones.at(-1)!; }
+  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3] && (!z.poly || within(z.poly, p.x, p.z))) ?? this.def.zones.at(-1)!; }
   /** Does someone dressed like this belong there? */
   fits(z: Zone) { return !z.suits || z.suits.includes(this.suit) || this.free.has(z.name); }
   get carrying() { return !!this.carried; }

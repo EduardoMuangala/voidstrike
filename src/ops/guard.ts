@@ -276,7 +276,14 @@ export class Guard {
     this.moved = true;
     this.body.pose(this.st);
     this.rig.root.updateMatrixWorld(true);
+    // a case hangs from the hand, and stands on the ground beside whoever sits
+    const c = this.load;
+    if (c) { const L = this.side === 'L' ? 1 : -1; if (this.stop.act === 'sit' && this.there) c.position.set(L * 0.40, 0.375, 0.10); else this.rig.root.worldToLocal(this.rig.bones[this.side === 'L' ? 'handL' : 'handR'].getWorldPosition(c.position)).add(this.grip.set(0, -0.075, 0)); c.updateMatrixWorld(true); }
   }
+  /** What he carries, and in which hand. */
+  load: THREE.Object3D | null = null;
+  side: 'L' | 'R' = 'R';
+  private grip = new THREE.Vector3();
   /** The face, as the material is told: how far the lids are shut, how far the mouth is open, and where the eyes look, sideways and up. */
   face = new THREE.Vector4();
   private clock = Math.random() * 9;

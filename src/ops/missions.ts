@@ -14,6 +14,7 @@ import { MAIOMBE } from './tales/maiombe';
 import { PORTO } from './tales/porto';
 import { MUSSULO } from './tales/mussulo';
 import { RANGEL } from './tales/rangel';
+import { BAIA } from './tales/baia';
 import { SAOPAULO } from './tales/saopaulo';
 import type { Sign } from './signs';
 import type { LifeDef } from './life';
@@ -23,7 +24,7 @@ import type { Miss } from './wits';
 
 /** Everything that makes one contract: the place, who works there and why, what can be used, and the story. */
 export interface Suit { name: string; /** May carry a gun in the open. */ armed?: boolean; /** Colour of the sleeves. */ sleeve: [number, number, number] }
-export interface Zone { /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
+export interface Zone { /** Its corners, for a house that stands askew; `box` still says where to look. */ poly?: [number, number][]; /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
 export interface Person {
   id: string; role: 'target' | 'chief' | 'guard' | 'civil'; model: string; suit: string; voice: string; name?: string; stops: Stop[];
   /** The acts in which this person is there; always, when left out. */
@@ -40,6 +41,8 @@ export interface Person {
   size?: number; range?: number;
   /** Only on the hardest level. */
   hard?: boolean;
+  /** Carries a case, and in which hand. */
+  mala?: 'L' | 'R' | ((s: Secret) => 'L' | 'R');
   /** For the file on the desk. */
   brief?: string;
 }
@@ -708,7 +711,7 @@ const maiombe: MissionDef = {
 
 /** What the place is called where there is room for one word. */
 export const spot = (m: MissionDef) => m.bairro ?? m.province;
-export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
+export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, BAIA, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {

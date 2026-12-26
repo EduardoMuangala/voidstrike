@@ -66,6 +66,19 @@ export const FILMS: Record<string, Film> = {
       { id: 'H4-08', say: 'Cinco boias. Um motor com mau feitio. E do outro lado, o homem que fez a taça da minha aldeia.' },
     ],
   },
+  baia: {
+    title: 'A cor da baía',
+    told: [
+      { id: 'H5-01', say: 'Há uma hora do dia em que Luanda inteira cabe numa curva. O sol desce atrás da Fortaleza, e a baía fica da cor do ouro.' },
+      { id: 'H5-02', say: 'Quatro malas iguais. A mesma cor, as mesmas fivelas, o mesmo peso ao olhar. Três levam jornais velhos. Uma leva a taça.' },
+      { id: 'H5-03', say: 'Quem inventou isto é esperto. Se alguém agarrar um dos quatro, os outros três continuam a andar.' },
+      { id: 'H5-04', say: 'Chama-se Faria. Comprou as malas na mesma loja, e pagou a quatro homens para irem passear ao fim da tarde.' },
+      { id: 'H5-05', say: 'Escolheu a quinta-feira. À quinta a avenida fecha, e os grupos de Carnaval vêm ensaiar. No meio de tanta gente, ninguém repara em ninguém.' },
+      { id: 'H5-06', say: 'Mas há sempre quem repare. Um pescador, um engraxador, um rapaz de skate. E um fotógrafo que nunca se esqueceu de uma cara.' },
+      { id: 'H5-07', say: 'Eu podia tirar-lhes a taça hoje. Ficava com ela na mão, e sem saber quem a encomendou. E é esse que eu procuro.' },
+      { id: 'H5-08', say: 'Quatro homens de fato. Um deles vai mais cansado do que os outros. É esse.' },
+    ],
+  },
   luanda: {
     title: 'A noite em que a música parou',
     told: [

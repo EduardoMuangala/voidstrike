@@ -1,5 +1,7 @@
 import type { CrowdDef } from './crowd';
 
+const round = (a: number, r: number): [number, number] => [r * Math.sin((a * Math.PI) / 180), 130 - r * Math.cos((a * Math.PI) / 180)];
+const about = (a: number, r: number, k: number): [number, number, number, number] => { const [x, z] = round(a, r); return [x - k, x + k, z - k, z + k]; };
 /** Who fills each place, by map. They keep out of where the work is done, so that nobody has to be told apart from those who matter. */
 export const CROWDS: Record<string, CrowdDef> = {
   maianga: {
@@ -13,6 +15,11 @@ export const CROWDS: Record<string, CrowdDef> = {
   rangel: {
     walk: [{ n: 16, at: [[-32, 0.8], [-20, -1.6], [-6, 0.6], [6, 0], [18, 0.4], [31, 0.6], [0, 12], [0, 26], [-1, 20]] }, { n: 7, at: [[-30, -22], [-8, -22], [10, -22], [30, -22]] }],
     spots: [{ n: 22, box: [-33, 32, -3.6, 3.2], act: 'talk' }, { n: 10, box: [-5.4, 4, 6, 28], act: 'talk' }, { n: 7, box: [-33, 32, -3.6, 3.2], act: 'wait' }, { n: 4, box: [-33, 32, -3, 3], act: 'phone' }],
+  },
+  // the bay is round: rings about its middle, at (0, 130)
+  baia: {
+    walk: [{ n: 30, at: [...[46, 36, 27, 17, 8, -4, -22, -30, -40, -48].map((a) => round(a, 137.6)), ...[-46, -36, -26, 6, 20, 32, 44].map((a) => round(a, 141.6))] }, { n: 12, at: [-44, -34, -22, -8, 4, 16, 28, 42].map((a) => round(a, 162.6)) }, { n: 6, at: [-42, -26, -8, 8, 24, 40].map((a) => round(a, 182)) }],
+    spots: [...[-10.4, -14, -17.6].map((a) => ({ n: 9, box: about(a, 137, 2.6), act: 'dance' as const, face: round(-14, 142.4) })), ...[42, 33, 22, 17, 3, -5, -23, -36, -42].map((a) => ({ n: 5, box: about(a, 138.6, 3), act: 'talk' as const })), ...[36, 10, -7.6, -20.4, -28].map((a) => ({ n: 4, box: about(a, 141.6, 2.4), act: 'wait' as const, face: round(-14, 139) })), ...[34, 13, -5, -24, -40].map((a) => ({ n: 3, box: about(a, 162.4, 1.6), act: 'phone' as const }))],
   },
   ilha: {
     walk: [{ n: 8, at: [[-40, -31], [-20, -31.4], [0, -31.4], [20, -31.4], [40, -31]] }, { n: 8, at: [[-30, 27], [-10, 28], [8, 27], [28, 28], [40, 27]] }],

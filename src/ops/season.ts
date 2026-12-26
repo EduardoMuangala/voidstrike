@@ -6,7 +6,7 @@ import type { MissionDef } from './missions';
  */
 export interface Chapter { name: string; about: string; list: string[] }
 export const CHAPTERS: Chapter[] = [
-  { name: 'Luanda', about: 'Uma semana na cidade. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', list: ['maianga', 'saopaulo', 'rangel', 'mussulo', 'luanda'] },
+  { name: 'Luanda', about: 'Uma semana na cidade. Cada problema que resolves tem uma ponta solta, e a ponta leva ao bairro seguinte.', list: ['maianga', 'saopaulo', 'rangel', 'mussulo', 'baia', 'luanda'] },
   { name: 'Cabinda', about: 'O fio sai da cidade e sobe à floresta. É aqui que se fazem as cópias.', list: ['maiombe'] },
   { name: 'Lobito', about: 'As cópias descem ao mar. É aqui que embarcam, em teu nome.', list: ['benguela'] },
   { name: 'Huíla', about: 'O fim da estrada. A taça verdadeira, e quem abriu a arca.', list: ['huila'] },
@@ -20,7 +20,9 @@ export const THREAD: Record<string, { day: string; before: string; after: string
   rangel: { day: 'Dia 4, terça-feira', before: 'O Nando viu levarem o Mestre Firmino quando a luz faltou no Rangel. Onde houver um forno a gastar tanta luz, está quem o levou.',
     after: 'O molde é o da Taça da Palanca. E a guia da fundição diz para onde levaram o Mestre: Mussulo, Casa das Palmeiras. «Só trabalha enquanto houver música.»' },
   mussulo: { day: 'Dia 5, quarta-feira', before: 'O Mestre Firmino está preso numa casa do Mussulo, onde há festa todas as noites para ninguém ouvir o martelo.',
-    after: 'O Mestre está livre, e contou-te que a taça que o obrigaram a marcar tem um chifre partido. Saiu de lá com um homem de óculos, para ser vendida na Ilha: no clube Maré Alta, na sexta-feira.' },
+    after: 'O Mestre está livre, e contou-te que a taça que o obrigaram a marcar tem um chifre partido. Saiu de lá com um homem de óculos, e amanhã atravessa a Marginal numa de quatro malas iguais.' },
+  baia: { day: 'Dia 6, quinta-feira', before: 'A taça do chifre partido sai hoje de Luanda. Quatro homens, quatro malas iguais, a atravessarem a Marginal no meio do ensaio do Carnaval. Três vão vazias.',
+    after: 'Viste a taça com os teus olhos, e deixaste-a seguir. No cartão estava o nome de quem a espera: Dário Fontes, clube Maré Alta, na Ilha. Amanhã faz anos, e a cidade inteira vai lá estar.' },
   luanda: { day: 'Dia 7, sexta-feira', before: 'A taça do chifre partido foi parar ao clube do Dário Fontes. Ele já vendeu várias, e jura a cada cliente que a dele é a única.',
     after: 'No telemóvel do Dário há uma morada na floresta do Maiombe, um nome, Baltazar Moreira, e três pagamentos ao Palanca. O teu nome. Dinheiro que nunca viste.' },
   maiombe: { day: 'Dia 10, segunda-feira', before: 'O Dário só as vende. Quem as faz trabalha em Cabinda, num estúdio de cinema no meio da floresta, e paga a alguém que usa o teu nome.',

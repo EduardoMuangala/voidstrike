@@ -10,13 +10,13 @@ const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
 const { MORE } = await import('../../src/ops/story.ts');
 const { CRIES, DEAL, haggle, open } = await import('../../src/ops/hero.ts');
-const { call, SHOUTS } = await import('../../src/ops/calls.ts');
+const { AGAIN, call, SHOUTS } = await import('../../src/ops/calls.ts');
 const { FILMS, span } = await import('../../src/ops/films.ts');
 
 const sets = { guia: [], seguranca: [] };
 /** `who` is what the game looks for, `name` what the one is called who records it somewhere else. */
 const add = (set, voice, text, mood = 'calm', name = '', who = voice) => { if (!sets[set].some((l) => l.who === who && l.text === text)) sets[set].push({ who, voice, text, mood, name }); };
-for (const t of [...Object.values(CONTROL_LINES), ...Object.values(GUIDE).flat()]) add('guia', 'controlo', t, 'firm', 'Controlo');
+for (const t of [...Object.values(CONTROL_LINES), ...Object.values(GUIDE).flat()]) add('guia', 'controlo', t, 'firm', 'Imbondeiro');
 const MEN = { g1: 'Segurança 1', g2: 'Segurança 2', g3: 'Segurança 3' }, STAFF = { t1: 'Homem 1', t2: 'Homem 2', f1: 'Mulher 1', f2: 'Mulher 2', f3: 'Mulher 3' };
 for (const v of ['g1', 'g2', 'g3']) {
   for (const kind of ['who', 'leave', 'last', 'gone']) for (const t of CHATTER[kind]) add('seguranca', v, t, kind === 'last' ? 'loud' : 'calm', MEN[v]);
@@ -28,10 +28,12 @@ for (const v of Object.keys(STAFF)) for (const t of SCOLDS[v[0] === 'f' ? 'f' : 
 for (const m of MISSIONS) {
   const set = m.id, targets = m.people.filter((p) => p.role === 'target');
   sets[set] = [];
-  const guide = (t) => add(set, 'controlo', t, 'firm', 'Controlo');
+  const guide = (t) => add(set, 'controlo', t, 'firm', 'Imbondeiro');
   for (const l of [...m.open, ...(m.ride?.lines ?? [])]) if (VOICES[l.who]) guide(l.text);
   for (const a of m.acts ?? []) { for (const l of a.open ?? []) guide(l.text); for (const t of a.tasks) for (const h of t.hints ?? []) guide(h); }
   for (const l of m.after) guide(l.text);
+  // what he says when he is asked about a lock
+  for (const l of m.locks ?? []) for (const f of l.case?.facts ?? []) if (f.where) guide(f.where);
   for (const t of m.talks ?? []) {
     const p = m.people.find((q) => q.id === t.who);
     if (!p) throw new Error(`${m.id}: nobody called ${t.who}`);
@@ -68,7 +70,8 @@ for (const m of MISSIONS) {
 }
 // the telephone before each mission, and what is shouted in the street
 sets.telefone = []; sets.rua = [];
-for (const m of MISSIONS) for (const { say: all } of call(m.id)) if (!sets.telefone.some((l) => l.text === all[0])) sets.telefone.push({ who: 'controlo', voice: 'controlo', text: all[0], mood: 'firm', name: 'Controlo', all, how: 'on the phone, calm and serious' });
+for (const m of MISSIONS) for (const { say: all } of call(m.id)) if (!sets.telefone.some((l) => l.text === all[0])) sets.telefone.push({ who: 'controlo', voice: 'controlo', text: all[0], mood: 'firm', name: 'Imbondeiro', all, how: 'on the phone, calm and serious' });
+for (const [k, l] of Object.entries(AGAIN)) for (const all of l) if (!sets.telefone.some((q) => q.text === all[0])) sets.telefone.push({ who: 'controlo', voice: 'controlo', text: all[0], mood: 'firm', name: 'Imbondeiro', all, how: k === 'parado' ? 'on the phone, a little worried' : 'on the phone, calm and close' });
 const STREET = { passa: ['Cobrador', 'cobrador', 't2'], para: ['Cobrador', 'cobrador', 't2'], fecha: ['Cobrador', 'cobrador', 't2'], lota: ['Lotador', 'lotador', 'g1'], deixa: ['Lotador', 'lotador', 'g1'] };
 for (const [k, l] of Object.entries(SHOUTS)) for (const all of l) sets.rua.push({ who: STREET[k][1], voice: STREET[k][2], text: all[0], mood: k === 'deixa' ? 'calm' : 'loud', name: STREET[k][0], all, how: 'shouting in the street, cheerful' });
 // the story before each mission: the game looks for it by the code of the picture, `say` is what is read

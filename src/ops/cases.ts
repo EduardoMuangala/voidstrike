@@ -183,6 +183,22 @@ const own = (id: string) => POLES[id].has.reduce((n, h) => n + h[2], 0);
 export const flow = (id: string, tap: string) => [1, 2, 3].filter((k) => k >= Number(id[1])).reduce((n, k) => n + own(id[0] + k) + (id[0] + k === tap ? 46 : 0), 0);
 export const count = (id: string) => and(POLES[id].has.map(([n, w]) => (n > 1 ? `${COUNT[n].replace('uma', 'uma')} ${w}` : w === 'casa' ? 'uma casa' : w === 'igreja' ? 'a igreja' : w === 'padaria' ? 'a padaria' : w === 'posto médico' ? 'o posto médico' : 'a ' + w)));
 const read = (m: Mission, id: string) => noted(m, `Medida no poste ${id}`);
+/** The four gentlemen of the promenade: in which hand, which shoes, and what becomes of the case when he stops. Any two of the three tell them apart. */
+export const MALAS = {
+  MEN: ['O homem do jornal', 'O homem do telefone', 'O homem dos braços cruzados', 'O homem das mãos atrás das costas'],
+  WAYS: [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]] as [number, number, number][],
+  look: (i: number) => { const [h, s, p] = MALAS.WAYS[i]; return `Leva a mala na mão ${h ? 'direita' : 'esquerda'}. Sapatos ${s ? 'pretos' : 'castanhos'}. Quando pára, ${p ? 'pousa a mala e afasta-se dela dois passos' : 'aperta a mala entre os pés'}.`; },
+};
+const who = (s: Secret) => MALAS.WAYS[Number(s.vez)];
+export const baia: Case = {
+  title: 'Qual deles leva a taça?',
+  facts: [
+    { id: 'mao', ask: 'Em que mão leva ele a mala?', told: ['O Kota Bernardo, sobre a mão'], think: 'O peso nota-se no corpo todo.', where: 'O Kota Bernardo pesca no pontão, e viu-os chegar.', say: (s) => `Na mão ${who(s)[0] ? 'direita' : 'esquerda'}.` },
+    { id: 'sapatos', ask: 'De que cor são os sapatos dele?', told: ['O Kota Zé Graxa, sobre os sapatos'], think: 'Alguém lhe limpou os sapatos hoje.', where: 'O Kota Zé Graxa está no passeio, ao pé do palácio cor-de-rosa.', say: (s) => `São ${who(s)[1] ? 'pretos' : 'castanhos'}.` },
+    { id: 'pousa', ask: 'O que é que ele faz à mala quando pára?', told: ['O Toy, sobre a maneira de pousar a mala'], think: 'Quem guarda uma coisa de valor tem um jeito de a pousar.', where: 'O Toy está nas rampas, do lado da Fortaleza.', say: (s) => (who(s)[2] ? 'Pousa-a e afasta-se dela dois passos.' : 'Aperta-a entre os pés.') },
+    { id: 'homem', ask: 'Qual dos quatro faz isso tudo?', known: (m) => m.done.has('sabe:homem') || (MALAS.MEN.every((n) => noted(m, n)) && ['mao', 'sapatos', 'pousa'].filter((k) => m.done.has('sabe:' + k)).length >= 2), think: (m) => `Já olhaste bem para ${MALAS.MEN.filter((n) => noted(m, n)).length} dos quatro.`, where: 'Estão os quatro na Marginal, entre as rampas e o ensaio. Chega-te a uns metros e olha com atenção.', say: (s) => `${MALAS.MEN[Number(s.vez)]}.` },
+  ],
+};
 export const rangel: Case = {
   title: 'A conta que não dá',
   facts: [

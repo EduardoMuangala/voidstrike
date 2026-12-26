@@ -78,6 +78,8 @@ export class Sail implements Local {
   dispose() { removeEventListener('keydown', this.key, true); removeEventListener('keyup', this.up, true); this.root.remove(); this.group.removeFromParent(); this.group.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && this.group.children.includes(q)) q.geometry.dispose(); }); }
   private reset() { const [x, z, a] = this.d.start; this.pos.set(x, this.water, z); this.yaw = a; this.v = 0; this.next = 0; this.flood = 0; this.trail.length = 0; this.state = 'tied'; this.bad = false; this.place(0); }
   cover(_g: Guard, _d: number) { return this.state === 'helm' || this.state === 'adrift' ? 0 : null; }
+  /** Water that has come over the bow. */
+  spray = 0; private gust = 2.5;
   get moving() { return this.state === 'helm' || this.state === 'adrift'; }
   get panel() { return this.state === 'adrift' ? 'BARCO  MOTOR PARADO\nÀ DERIVA' : `BARCO  ${Math.round(Math.abs(this.v) * 1.94)} nós\n${this.next < this.way.length ? `BOIA ${this.next + 1} DE ${this.way.length}` : 'PONTÃO À VISTA'}`; }
   save(): Record<string, number> { return { chegou: this.state === 'landed' || this.back ? 1 : 0 }; }
@@ -196,6 +198,8 @@ export class Sail implements Local {
     this.t += dt;
     const { d, s } = this, p = s.player;
     this.buoys.forEach((b, i) => { const on = this.way[this.next] === this.d.buoys[i] && this.moving, k = on ? (Math.sin(this.t * 6) > 0 ? 5 : 0.6) : 0.5; (b.lamp.material as THREE.MeshBasicMaterial).color.setRGB(i % 2 ? 0.2 * k : k, i % 2 ? k : 0.16 * k, 0.1 * k); b.o.rotation.set(0.10 * Math.sin(this.t * 1.1 + i), 0, 0.09 * Math.sin(this.t * 0.9 + i * 2)); b.o.position.y = this.water + 0.06 * Math.sin(this.t * 1.2 + i); });
+    this.spray = Math.max(0, this.spray - dt * 0.35);
+    if (this.state === 'helm' && this.v > 5 && (this.gust -= dt * (this.v / 7)) <= 0) { this.gust = 2.6 + Math.random() * 4; this.spray = 0.45 + Math.random() * 0.45; s.snd.splash(this.pos.clone().addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 3)); }
     if (this.state === 'helm') {
       const k = this.pedals(), deep = this.water - s.level.ground(this.pos.x, this.pos.z), shoal = clamp((1.15 - deep) / 0.7, 0, 1);
       this.steer += (k.wheel - this.steer) * Math.min(1, dt * 4);

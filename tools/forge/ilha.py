@@ -17,10 +17,14 @@ def splat(x, z):
     n = .5 * value(x / 2.3, z / 2.3, 7) + .35 * value(x / .8, z / .8, 8); wet = sm(-.45, -1.0, ground(x, z) + .10 * n); green = np.clip(sm(24.5, 21.0, z + 1.6 * n) * sm(-.2, .4, n) * (z > 20), 0, 1) * .85; return np.stack([0 * n, green, wet], -1)
 
 row = lambda P, s0, s1: np.column_stack([np.array(P, float), R.uniform(0, 6.283, len(P)), R.uniform(s0, s1, len(P)), R.random(len(P))])
+def bend(x):
+    """The Ilha is a long thin spit. Seen from the club the avenue runs straight; further on it swings, on the side of the fort (+x) towards the town and on the other a little out to sea. Where its middle lies, and which way it goes."""
+    d = max(0., abs(x) - 52); z = -38.5 - .0030 * d * d if x > 0 else -38.5 + .0009 * d * d; k = -.0060 * d if x > 0 else -.0018 * d; return z, float(np.degrees(np.arctan2(-k, 1.)))
+PALMS_FAR = [(x, bend(x)[0] + dz) for x in [s * (60 + 13 * i) for s in (1, -1) for i in range(12)] for dz in (-8.0, 30.0)]
 def plants():
     palms = [(x, -46.6) for x in range(-45, 50, 10) if x not in (-25, -15, 35)] + [(24.6, -8.5), (24.4, 6.6), (3.4, 11.6), (-13.0, 15.8), (4.6, -9.6), (-25.0, 21.8), (25.6, 21.6), (-40, 24.5), (41, 24), (-33, 29), (33.5, 26.5), (-46.5, 31), (47, 32), (8.5, 23), (-11, 23.4), (21, 27.6)]
     beds = [(x + R.uniform(-.3, .3), z + R.uniform(-.25, .25)) for x0, x1, z0, z1, n in ((-26.3, -6, -27.6, -26.7, 26), (6, 26.3, -27.6, -26.7, 26), (24.0, 26.2, -11, 5.4, 22), (2.6, 4.6, 10.4, 13, 6), (-26.3, -5, 20.9, 21.9, 24), (7, 26.4, 20.9, 21.9, 22), (3.6, 5.8, -11.4, -8.6, 8)) for x, z in zip(R.uniform(x0, x1, n), R.uniform(z0, z1, n))]; R.shuffle(beds); b = np.array(beds); far = [(R.uniform(-52, 52), R.uniform(21.6, 27)) for _ in range(60)]
-    return dict(coqueiro=row(palms, .82, 1.18), folha=row(b[:46], .45, .85), arbusto=row(b[46:96], .45, .8), feto=row(b[96:], .5, .8), moita=row(far, .5, 1.0))
+    return dict(coqueiro=np.concatenate([row(palms, .82, 1.18), row(PALMS_FAR, .85, 1.2)]), folha=row(b[:46], .45, .85), arbusto=row(b[46:96], .45, .8), feto=row(b[96:], .5, .8), moita=row(far, .5, 1.0))
 FLORA = plants()
 
 # ---------------------------------------------------------------- pieces
@@ -74,17 +78,68 @@ def corner():
     solid(-.3, 1.0, -1.55, 1.4, 1.0, .2, 'wood'); K.bulb(0, 2.05, .4)
 R_ = np.random.default_rng(3)
 def far_street():
-    """The avenue along the bay beyond the ends of the place, with lit windows on one side and the wall by the water on the other."""
-    q = np.random.default_rng(23)
-    for a, b in ((-190, -52), (52, 190)):
-        c, h = (a + b) / 2, (b - a) / 2; box('street', (c, -.05, -38.5), (h, .05, 5.5), skip='d', solid=False); [box('calcada', (c, .06, z), (h, .06, w), skip='d', solid=False) for z, w in ((-46.6, 2.6), (-29.5, 3.5))]; box('white', (c, .55, -49.1), (h, .42, .14), solid=False); [box('white', (x, .006, -38.5), (1.1, .004, .06), solid=False) for x in np.arange(a + 2, b, 4.4)]
-        for x in np.arange(a + 10, b, 20): tube('steel', (x, .1, -44.9), (x, 6.4, -44.9), .07, 5); tube('steel', (x, 6.4, -44.9), (x, 6.7, -43.0), .045, 4); box('sodium', (x, 6.63, -42.8), (.09, .006, .24), solid=False, skip='u')
-        x = a
-        while x < b:
-            w_ = q.uniform(7, 14); h_ = q.uniform(4, 13); box(['terracotta', 'dirty', 'cream', 'stucco', 'teal'][int(q.integers(5))], (x + w_ / 2, h_ / 2, -20), (w_ / 2 - .2, h_ / 2, 5.6), skip='d', solid=False)
-            for i in range(int(w_ // 2.4)):
-                for j in range(int(h_ // 3)): box(['lantern', 'glass', 'glass', 'screen', 'glass'][int(q.integers(5))], (x + 1.4 + i * 2.4, 1.6 + j * 3, -25.62), (.5, .65, .02), solid=False)
-            x += w_
+    """The avenue beyond the ends of the place: houses and restaurants on the side of the sea, palms and the wall on that of the bay, sand behind it all."""
+    q = np.random.default_rng(23); L = 13.
+    for s, n in ((1, 17), (-1, 15)):
+        for k in range(n):
+            x = s * (52 + L * (k + .5)); z, r = bend(x)
+            with at(x, 0, z, r):
+                h = L / 2 / np.cos(np.radians(r)) + .45; box('street', (0, -.05, 0), (h, .05, 5.5), skip='d', solid=False); [box('calcada', (0, .06, v), (h, .06, w), skip='d', solid=False) for v, w in ((-8.1, 2.6), (9.0, 3.5))]; box('white', (0, .55, -10.6), (h, .42, .14), solid=False); box('stone', (0, 1.0, -10.6), (h, .04, .19), solid=False); box('pedra_', (0, -1.0, -10.9), (h, 1.1, .3), solid=False, skip='db'); [box('white', (v, .006, 0), (1.1, .004, .06), solid=False) for v in (-4.2, 0, 4.2)]
+                box('sand', (0, -.55, 36), (h + (4.4 if s > 0 else 1.4), .5, 22), solid=False, skip='db')
+                if k % 2 == 0: tube('steel', (0, .1, -6.4), (0, 6.4, -6.4), .07, 5); tube('steel', (0, 6.4, -6.4), (0, 6.7, -4.5), .045, 4); box('sodium', (0, 6.63, -4.3), (.09, .006, .24), solid=False, skip='u')
+                w = q.uniform(4.2, 6.0); fl = int(q.choice([1, 1, 2, 2, 3, 6 if k > 3 else 2])); h_ = 3.4 * fl + .4; m = ['terracotta', 'dirty', 'cream', 'stucco', 'teal', 'caiado', 'salmao'][int(q.integers(7))]; box(m, (0, h_ / 2, 18.5), (w, h_ / 2, 5.6), skip='d', solid=False); box('concrete', (0, h_ + .1, 18.5), (w + .15, .1, 5.7), solid=False)
+                for i in range(int(w * 2 // 2.4)):
+                    for j in range(fl): box(['lantern', 'glass', 'glass', 'window', 'window'][int(q.integers(5))], (-w + 1.4 + i * 2.4, 1.7 + j * 3.4, 12.88), (.5, .7, .02), solid=False)
+                if k % 3 == 1:  # a restaurant on the sand, under straw
+                    [tube('bark', (u, -.2, v), (u, 2.8, v), .09, 5) for u in (-4, 4) for v in (27, 33)]
+                    with at(0, 0, 30, 0): roof('thatch', 4.6, 3.6, 2.7, 1.5, .5)
+                    [tube('lantern', (u, 2.3, 30), (u, 2.5, 30), .09, 7, True) for u in (-2.6, 0, 2.6)]; box('walnut', (0, .5, 32.4), (3.4, .5, .3), solid=False)
+                if k % 4 == 2:  # stones run out into the sea and keep the sand where it is
+                    for i in range(16): box('rocha', (q.uniform(-1.6, 1.6), -.55 + q.uniform(-.2, .25), 52 + i * 2.1), (q.uniform(.8, 1.5), q.uniform(.5, .8), q.uniform(.8, 1.4)), q.uniform(0, 90), solid=False, skip='d')
+def barco(x, z, r, s=1.):
+    """A yacht asleep at its place."""
+    with at(x, WATER, z, r): box('hullwhite', (0, .45 * s, 0), (1.15 * s, .55 * s, 3.6 * s), solid=False, skip='d'); box('hullwhite', (0, .40 * s, 4.1 * s), (.62 * s, .50 * s, .9 * s), solid=False, skip='d'); box('whitewood', (0, 1.02 * s, 0), (1.0 * s, .03, 3.4 * s), solid=False); box('cwhite', (0, 1.4 * s, .3 * s), (.72 * s, .40 * s, 1.4 * s), solid=False); box('glass', (0, 1.45 * s, .3 * s), (.74 * s, .16 * s, 1.2 * s), solid=False); tube('white', (0, 1 * s, .8 * s), (0, 11.5 * s, .8 * s), .06 * s, 6); tube('white', (0, 2.2 * s, .8 * s), (0, 2.2 * s, -3.0 * s), .045 * s, 5); box('navy', (0, 2.32 * s, -1.1 * s), (.12 * s, .14 * s, 1.8 * s), solid=False)
+def marina():
+    """The quiet side: pontoons in the bay with boats on both sides, and small lights along the planks."""
+    q = np.random.default_rng(8)
+    for x0 in (-34, 26):
+        z0, z1 = -49.6, -84.; box('timber', (x0, -.55, (z0 + z1) / 2), (1.0, .06, (z0 - z1) / 2), solid=False); [tube('bark', (x0 + s * .95, -4, z), (x0 + s * .95, .5, z), .10, 6) for s in (-1, 1) for z in np.arange(z1, z0, 5.8)]
+        [(tube('dark', (x0 + .8, -.5, z), (x0 + .8, .35, z), .025, 5), tube('lantern', (x0 + .8, .35, z), (x0 + .8, .52, z), .06, 7, True)) for z in np.arange(z1 + 1, z0, 8.4)]
+        for i, z in enumerate(np.arange(z1 + 2, z0 - 5, 4.6)):
+            for s in (-1, 1):
+                if q.random() < .86: barco(x0 + s * 6.2, z, s * 90 + q.uniform(-3, 3), q.uniform(.8, 1.15))
+    [prop('canoa', x, WATER - .12, z, r) for x, z, r in ((-10, -53.4, 80), (-4.6, -54.2, 95), (6, -53.0, 86))]
+def cidade():
+    """Across the water: the crescent of the Marginal with its lamps, the towers of the town above it, the fort on its hill at one end and the cranes of the harbour at the other."""
+    import baia
+    q = np.random.default_rng(31); C, Rr = (4., -96.), 128.
+    ring = lambda a, r: (C[0] + r * np.sin(np.radians(a)), C[1] - r * np.cos(np.radians(a)))
+    for a in np.arange(-74, 60, 4.):  # wall, promenade, lamps
+        x, z = ring(a, Rr + 7)
+        with at(x, 0, z, -a): box('pedra_', (0, -.4, 7), (5.0, .8, .3), solid=False, skip='db'); box('calcada', (0, .2, 0), (5.0, .1, 7), solid=False, skip='db'); [tube('steel', (u, .2, 5), (u, 6.2, 5), .06, 4) for u in (-2.4, 2.4)]; [box('sodium', (u, 6.2, 5), (.30, .07, .22), solid=False) for u in (-2.4, 2.4)]
+    for a in np.arange(-70, 56, 6.4):
+        if -4 < a < 10: continue
+        x, z = ring(a, Rr + 26); w, n = q.uniform(5.4, 7.0), int(q.choice([3, 5, 8, 12, 16, 20])); h = n * 3.3; m = ['caiado', 'cream', 'dirty', 'glassy', 'salmao', 'glassy'][int(q.integers(6))]
+        with at(x, 0, z, -a):
+            box(m, (0, h / 2, 0), (w, h / 2, 6), solid=False, skip='db')
+            for i in range(int(w * 2 / 1.9)):
+                for j in range(n):
+                    if q.random() < .42: box('window', (-w + 1.2 + i * 1.9, 1.7 + j * 3.3, 6.04), (.62, .85, .02), solid=False, skip='udnpb')
+            if n > 10: box(['neonc', 'neona', 'neonm'][n % 3], (0, h + .8, 6), (w * .55, .45, .05), solid=False)
+    for a in np.arange(-66, 50, 9.):
+        x, z = ring(a + 2, Rr + 58); w, n = q.uniform(6, 9), int(q.integers(10, 26)); h = n * 3.3
+        with at(x, 0, z, -a):
+            box('dirty', (0, h / 2, 0), (w, h / 2, 6), solid=False, skip='db'); [box('window', (-w + 1.4 + i * 2.6, 20 + j * 3.3, 6.04), (.7, .9, .02), solid=False, skip='udnpb') for i in range(int(w * 2 / 2.6)) for j in range(max(0, n - 6)) if q.random() < .4]
+    x, z = ring(3, Rr + 26)
+    with at(x, 0, z, -3): baia.arcos(13., 6., 2, 'rosa', 'caiado', 9); baia.cupula(0, 13.0, 0, 3.8, 'salmao'); [box('lantern', (u, .5, 9.2), (.3, .1, .1), solid=False) for u in np.arange(-12, 13, 4.)]
+    x, z = ring(66, Rr + 16)  # the fort
+    for i in range(7): tube('mata', (x, -1 + i * 2.2, z), (x, 1.2 + i * 2.2, z), 34 - i * 3.0, 20, True)
+    y = 14.4
+    for i in range(10): a, b = i * 36, (i + 1) * 36; ra, rb = (13, 8) if i % 2 else (8, 13); p = np.array([x + ra * np.cos(np.radians(a)), z + ra * np.sin(np.radians(a))]); u = np.array([x + rb * np.cos(np.radians(b)), z + rb * np.sin(np.radians(b))]); d = u - p; box('caiado', ((p[0] + u[0]) / 2, y + 3, (p[1] + u[1]) / 2), (np.hypot(*d) / 2 + .4, 3.4, .7), np.degrees(np.arctan2(-d[1], d[0])), solid=False); box('lantern', ((p[0] + u[0]) / 2, y - .2, (p[1] + u[1]) / 2), (.5, .12, 1.5), np.degrees(np.arctan2(-d[1], d[0])), solid=False)
+    for i in range(4):  # the harbour
+        x, z = ring(-82 - i * 7, Rr + 4 + i * 4)
+        with at(x, 0, z, 50): [box('cred', (sx * 3, 9, sz * 4), (.35, 9, .35), solid=False) for sx in (-1, 1) for sz in (-1, 1)]; box('cred', (0, 18.5, 0), (3.6, .5, 4.6), solid=False); box('cred', (0, 21, 8), (.6, .6, 19), solid=False); box('cred', (0, 25, 0), (.4, 6, .4), solid=False); box('sodium', (0, 18, 4.4), (.6, .2, .1), solid=False); box('sodium', (0, 21, 27.2), (.3, .3, .1), solid=False)
+    box('concrete', (ring(-92, Rr)[0], -.2, ring(-92, Rr)[1] - 6), (26, .8, 30), -92, solid=False, skip='d')
 def street():
     room('street', None, -52, 52, -44, -33); room('calcada', None, -52, 52, -49.2, -44, y=.12); room('calcada', None, -52, 52, -33, -26, y=.12); [box('concrete', (0, .06, z), (52, .07, .09), solid=False) for z in (-44, -33)]
     far_street()
@@ -232,14 +287,14 @@ def beach():
     deck(14, 33.55, .62, 1.25, g(14, 32.9) + .01, .15, -90); prop('lancha', 16.9, WATER - .42, 55.0, 0); solid(16.9, -.2, 55.0, 1.0, .7, 3.2, 'metal')
 
 def build():
-    street(); club(); yard(); service(); beach()
-    for x, z, _, s, _ in FLORA['coqueiro']: rod(x, g(x, z) + 3, z, .17 * s, 3.2, 'wood')
+    street(); club(); yard(); service(); beach(); marina(); cidade()
+    for x, z, _, s, _ in [p for p in FLORA['coqueiro'] if abs(p[0]) < 50]: rod(x, g(x, z) + 3, z, .17 * s, 3.2, 'wood')
     solid(0, 2, -49.6, 53, 4, .3, 'edge'); solid(-50.6, 5, 5, .4, 8, 62, 'edge'); solid(50.6, 5, 5, .4, 8, 62, 'edge'); solid(-19, -1.4, 49.0, 31.4, 1.2, .3, 'edge'); solid(33.4, -1.4, 49.0, 17.6, 1.2, .3, 'edge'); solid(12.1, -1.4, 55.4, .3, 1.2, 6.5, 'edge') if 0 else None
-    K.quad('sea', np.array([(-170, WATER, 34), (-170, WATER, 190), (170, WATER, 190), (170, WATER, 34)], float), np.array([0, 1., 0]), np.array([(-170, 34), (-170, 190), (170, 190), (170, 34)], float) / 3); K.quad('sea', np.array([(-170, -1.6, -190), (-170, -1.6, -49.4), (170, -1.6, -49.4), (170, -1.6, -190)], float), np.array([0, 1., 0]), np.array([(-170, -190), (-170, -49), (170, -49), (170, -190)], float) / 3)
+    K.quad('sea', np.array([(-330, WATER, 34), (-330, WATER, 420), (330, WATER, 420), (330, WATER, 34)], float), np.array([0, 1., 0]), np.array([(-330, 34), (-330, 420), (330, 420), (330, 34)], float) / 3); K.quad('sea', np.array([(-330, WATER, -300), (-330, WATER, -49.4), (330, WATER, -49.4), (330, WATER, -300)], float), np.array([0, 1., 0]), np.array([(-330, -300), (-330, -49), (330, -49), (330, -300)], float) / 3)
 
-PLACE = dict(build=build, H=3.6, sun=(.38, .60, .52), sunE=.42, sunC=(.70, .84, 1.), sky=(.013, .015, .024), scale=4., look=(.36, 3.2, .08, .10, 1.0), backdrop=4, shadow=[0, 2, 4, 76, 60], inside=(-50, 50, -49, 62), heavy=(-1, 1.7, -11.6, 0), cell=.34, reach=22., fog=(.012, .013, .019, .0042), water=WATER,
+PLACE = dict(build=build, H=3.6, sun=(.38, .60, .52), sunE=.42, sunC=(.70, .84, 1.), sky=(.013, .015, .024), scale=4., look=(.36, 3.2, .08, .10, 1.0), backdrop=4, shadow=[0, 2, 4, 76, 60], inside=(-50, 50, -49, 62), heavy=(-1, 1.7, -11.6, 0), cell=.34, reach=22., fog=(.012, .013, .019, .0022), water=WATER,
     zones=[(-27, -9, -26, -13, 2), (-27, 27, -26, -13, 1), (-27, -14, 8, 19, 3), (-52, 52, -50, -26, 4), (-52, 52, 20.2, 90, 5), (-90, 90, -190, 190, 0)], eyes=[(-1.5, 2.0, -6), (13.5, 1.7, -17.6), (-17.6, 1.7, -20.4), (-21.6, 1.7, 12.6), (1, 1.8, -36), (5, 1.6, 31)], roofs=[(-27, 27, -26, -13), (-27, -14, 8, 19)],
-    ground=ground, extent=(-54, 54, -54, 78, 1.5), groundpx=512, splat=splat, splatpx=768, layers=['sand', 'mud', 'moss'], tiles=['sand', 'mud', 'moss', 'bark'], tints=[(.90, .88, .86), (1, 1, 1), (.8, .9, .7)], flora=FLORA, floraextent=(-54, 54, -54, 78), soil=(.42, .34, .24), nightground=True, music=[-5, 2.0, 11.4], beams=[[x, 4.6, 10.05] for x in (-8.2, -6.6, -5, -3.4, -1.8)],
+    ground=ground, extent=(-54, 54, -54, 78, 1.5), groundpx=512, splat=splat, splatpx=768, layers=['sand', 'mud', 'moss'], tiles=['sand', 'mud', 'moss', 'bark'], tints=[(.90, .88, .86), (1, 1, 1), (.8, .9, .7)], flora=FLORA, floraextent=(-240, 240, -130, 90), soil=(.42, .34, .24), nightground=True, music=[-5, 2.0, 11.4], beams=[[x, 4.6, 10.05] for x in (-8.2, -6.6, -5, -3.4, -1.8)],
     sources=[dict(kind='mar', at=[0, -.8, 50], r=46), dict(kind='fogo', at=[-12.2, .2, 30.4], r=9), dict(kind='fogo', at=[6.2, .9, -46.4], r=6), dict(kind='gerador', at=[-38.7, .5, 1], r=11), dict(kind='grilos', at=[30, 1, 24], r=22)],
     probes=[dict(box=(-50, 50, -49, 62), step=2.4, ys=(.4, 1.5, 3.6, 8.)), dict(box=(-27, 27, -26, -13), step=1.1, ys=(.4, 1.3, 2.2)), dict(box=(-27, -14, 8, 19), step=1.0, ys=(.4, 1.3, 2.1)), dict(box=(-13, 9, -10, 14), step=1.3, ys=(.4, 1.3, 2.6))],
     far=lambda c: np.where((c[:, 2] < -33) | (np.abs(c[:, 0]) > 40) | (c[:, 2] > 34), .45, 1.) * np.where((c[:, 2] > 70) | (c[:, 2] < -60), .1, 1.) * np.where(np.abs(c[:, 0]) > 54, .06, 1.))

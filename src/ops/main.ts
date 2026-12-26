@@ -245,6 +245,7 @@ function equip(g: Guard, who: Person, probe: THREE.Vector3[], n: number) {
   if (acts.has('phone')) k.phone = kit('telemovel', probe);
   if (acts.has('read')) k.read = kit(who.role === 'civil' && who.suit !== 'escritorio' ? 'prancheta' : 'folha', probe);
   for (const o of Object.values(k)) g.rig.root.add(o);
+  if (who.mala) { g.load = kit('mala', probe); g.load.visible = true; g.side = who.mala === 'L' ? 'L' : 'R'; g.rig.root.add(g.load); }
 }
 /** Only the shadow maps see this copy, made of the lightest mesh. */
 function caster(o: THREE.Object3D, layer = MOVING) {
@@ -366,7 +367,9 @@ function reset() {
   hud.badge(null);
   hud.tip('');
 }
-function sleeve(c: [number, number, number]) { hands.tint[0].setRGB(...c); }
+/** The colour of the sleeves while they are dry; wet cloth is darker. */
+const cloth = new THREE.Color(1, 1, 1);
+function sleeve(c: [number, number, number]) { hands.tint[0].copy(cloth.setRGB(...c)); }
 /** Hands the settings of the mouse to the player. */
 function taste() { twin.on = !!save.third; mouse.soft = save.soft; if (player) player.taste = { sens: save.sens, aim: save.aim, invert: save.invert, fov: save.fov }; }
 /** Light of the room on things that lie around. */
@@ -893,6 +896,7 @@ function step(dt: number, real = dt) {
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
+  { const w = Math.max(0, (player.soaked - 62) / 18, mission?.local?.spray ?? 0); lens.wet += (w - lens.wet) * Math.min(1, dt * (w > lens.wet ? 9 : 1.4)); hands.tint[0].copy(cloth).multiplyScalar(1 - 0.42 * Math.min(1, player.soaked / 24)); }
   lens.damage += (Math.min(1, (100 - player.hp) / 85) - lens.damage) * Math.min(1, dt * 6);
   snd.listen(player.eye, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion));
   if (state === 'play') {
@@ -1236,6 +1240,7 @@ async function visit(m: MissionDef | null) {
 function stage(drawn?: Secret) {
   const d = def!, y = { level, snd, fx, light: lightAt, crush: (near: (p: THREE.Vector3) => boolean) => mission?.crush(near), noise: (p: THREE.Vector3, r: number) => noise(p, r, false) };
   secret = drawn ? { ...drawn } : d.secrets?.(Math.random) ?? {};
+  for (const w of d.people) if (typeof w.mala === 'function') { const g = guards.find((q) => q.id === w.id); if (g) g.side = w.mala(secret); }
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
   const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
