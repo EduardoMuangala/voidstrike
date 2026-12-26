@@ -211,11 +211,11 @@ export class Chart {
     // the most particular zone decides, so they are laid down from the widest to the narrowest
     for (const z of [...m.def.zones].reverse()) {
       const x = X(z.box[1]), y = Y(z.box[3]), w = (z.box[1] - z.box[0]) * s, h = (z.box[3] - z.box[2]) * s, free = !z.suits || z.suits.includes(m.suit);
-      g.clearRect(x, y, w, h);
+      if (!z.poly) g.clearRect(x, y, w, h);
       if (free) continue;
       g.fillStyle = z.grave ? '#ff5038' : '#f0b13a';
       g.globalAlpha = z.grave ? 0.26 : 0.2;
-      g.fillRect(x, y, w, h);
+      if (z.poly) { g.beginPath(); for (const q of z.poly) g.lineTo(X(q[0]), Y(q[1])); g.closePath(); g.fill(); } else g.fillRect(x, y, w, h);
       g.globalAlpha = 1;
     }
     g.globalCompositeOperation = 'destination-over';
