@@ -27,7 +27,7 @@ export const mussulo: Shot[] = [
     set: (s) => { const h = s.man('vip', 0, 0.2, 0, { act: 'back' }); s.light(1.2, 2.4, -1.2, 2.2, 0xffe0b8, 0, 5); return () => { h.eyes = s.w(0, 1.5, 9); }; },
   },
   {
-    id: 'H4-07', at: [3.4, -206.2, 0], live: true, tunes: { calma: 0.4, tensao: 0.3 }, hear: SEA, veil: ['pescador'], take: { from: [1.9, 1.7, -1.7], to: [1.5, 1.6, -1.2], at: [0, 1.25, 0.4], fov: 38, blur: 6, focus: [0, 1.3, 0.2] },
+    id: 'H4-07', at: [3.4, -206.2, 0], tunes: { calma: 0.4, tensao: 0.3 }, hear: SEA, veil: ['pescador'], take: { from: [2.0, 1.72, -1.9], to: [1.7, 1.66, -1.5], at: [-0.42, 1.36, -0.05], fov: 42, blur: 6, focus: [0, 1.3, 0.2] },
     set: (s) => { const a = s.man('pescador', 0, 0.1, 150), me = s.man('palanca', -0.9, -0.75, 40); s.light(1, 2.6, -0.6, 3, 0xffc890, 0, 6); return (t) => { a.eyes = t < 3.5 ? me.joint('head', [0, 0.05, 0]) : s.w(1, 0, 12); me.eyes = t < 4 ? a.joint('head', [0, 0.05, 0]) : s.w(1, 0.4, 14); a.talks = t > 0.6 && t < 5 ? 1 : 0; }; },
   },
   {
