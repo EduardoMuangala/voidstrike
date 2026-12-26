@@ -1,5 +1,5 @@
 import { barred, CHAPTERS, ORDERED, place, THREAD } from './season';
-import { glass, haze, lens } from './glass';
+import { haze } from './haze';
 import * as cloud from './cloud';
 import * as rank from './rank';
 import type { Counts } from './skills';
@@ -119,6 +119,17 @@ const ICON = {
   save: 'M5.500 3h10.300c.5 0 1 .2 1.400.6l3.200 3.200c.4.4.6.900.6 1.400v10.300a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 18.500v-13A2.500 2.500 0 0 1 5.500 3zM8 5v4h7V5zm4 7.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', again: 'M12 4a8 8 0 0 1 6.900 4V5.500a1.300 1.300 0 0 1 2.600 0v5.700c0 .7-.6 1.300-1.300 1.300h-5.700a1.300 1.300 0 0 1 0-2.600h2.200A5.400 5.400 0 1 0 17 14.500a1.300 1.300 0 0 1 2.300 1.100A8 8 0 1 1 12 4z',
   door: 'M6 3h7.500A2.500 2.500 0 0 1 16 5.500V8h-2.600V5.600H6.600v12.800h6.800V16H16v2.500a2.500 2.500 0 0 1-2.500 2.500H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm11.300 5.600 3.200 2.900a.7.7 0 0 1 0 1l-3.200 2.900c-.5.4-1.200.1-1.200-.500v-1.600h-5.300a1.300 1.300 0 0 1 0-2.600h5.300V9.100c0-.6.7-.9 1.200-.500z', star: 'M12 2.600 14.800 8.700l6.600.7-4.900 4.500 1.400 6.500-5.900-3.300-5.900 3.300 1.400-6.500L2.600 9.400l6.600-.7z',
 };
+const SHARP = new Set<Page>(['inicio', 'missao', 'abertura']);
+/** A pin with a red head. The thread goes from one to the next. */
+const TACK = '<i class="tack" aria-hidden="true"></i>';
+/** Ties the pins in here together, in the order in which they stand: bright as far as the story has come, faint from there on. What changes rows goes behind the pictures. */
+function string(box: HTMLElement) {
+  box.querySelectorAll(':scope > .cord').forEach((q) => q.remove());
+  const o = box.getBoundingClientRect(), l = [...box.querySelectorAll<HTMLElement>('.tack')].map((t) => { const q = t.getBoundingClientRect(); return { x: q.left + q.width / 2 - o.left, y: q.top + q.height / 2 - o.top, on: !!t.closest('.done, .next, .clues') }; });
+  const parts = { over: '', under: '' };
+  for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], sag = Math.min(26, Math.hypot(b.x - a.x, b.y - a.y) * 0.05), d = `<path class="${b.on ? 'on' : ''}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${((a.x + b.x) / 2).toFixed(1)} ${((a.y + b.y) / 2 + sag).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`; if (b.x < a.x && b.y - a.y > 60) parts.under += d; else parts.over += d; }
+  for (const [k, d] of Object.entries(parts)) if (d) box.insertAdjacentHTML('afterbegin', `<svg class="cord ${k}" width="${o.width.toFixed(0)}" height="${o.height.toFixed(0)}" aria-hidden="true">${d}</svg>`);
+}
 const orb = (k: keyof typeof ICON) => `<span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg></span>`;
 /** A circle that is filled as far as something has got. */
 const ring = (k: number, text: string | number, small = '') => `<i class="ring" style="--k:${Math.max(0, Math.min(1, k)).toFixed(3)}">${text}${small ? `<small>${small}</small>` : ''}</i>`;
@@ -173,7 +184,6 @@ export class Menu {
     song.querySelector<HTMLButtonElement>('.skip')!.onclick = () => this.music.next();
     this.root.querySelector<HTMLButtonElement>('.logo')!.onclick = () => { if (!this.inGame) this.open('inicio'); };
     document.body.append(this.root);
-    glass(this.root);
     addEventListener('resize', () => { if (this.visible) this.settle(); });
     this.open(cloud.returned ? 'conta' : 'inicio');
   }
@@ -190,18 +200,19 @@ export class Menu {
   private get stars() { return MISSIONS.reduce((n, m) => n + (this.save.best[m.id]?.stars ?? 0), 0); }
   private get rank() { return RANKS.filter(([n]) => this.stars >= n).at(-1)![1]; }
   /** What is behind everything: the place of a mission, or the mountain. Sharp where there is something to see, out of focus where one reads. */
-  private art(m: MissionDef | null) { this.scene = m ? (ART.includes(m.map) ? `${this.base}arte/${m.map}.webp` : `${this.base}maps/${m.map}/photo.webp`) : `${this.base}fundo/${PLACES[this.place].id}${devicePixelRatio > 1.3 && !this.root.classList.contains('plain') ? '-2' : ''}.webp`; }
-  private place = PLACES.length - 1;
+  private art(m: MissionDef | null) { this.scene = m ? (ART.includes(m.map) ? `${this.base}arte/${m.map}.webp` : `${this.base}maps/${m.map}/photo.webp`) : this.place ? `${this.base}fundo/${PLACES[this.place - 1].id}${devicePixelRatio > 1.3 && !this.root.classList.contains('plain') ? '-2' : ''}.webp` : `${this.base}arte/capa.webp`; }
+  /** 0 is the picture from the game itself; after that come the photographs of Angola, a different one at every return. */
+  private place = -1;
   private scene = '';
   private paint() {
-    const a = this.root.querySelector<HTMLElement>('.art')!, u = this.scene, sharp = this.page === 'inicio' || this.page === 'abertura', show = (x: string) => { if (this.scene === u) a.style.backgroundImage = `url("${x}")`; };
-    if (sharp) show(u); else void haze(u).then((x) => { if (this.page !== 'inicio' && this.page !== 'abertura') show(x); }).catch(() => undefined);
+    const a = this.root.querySelector<HTMLElement>('.art')!, u = this.scene, sharp = SHARP.has(this.page), show = (x: string) => { if (this.scene === u) a.style.backgroundImage = `url("${x}")`; };
+    if (sharp) show(u); else void haze(u).then((x) => { if (!SHARP.has(this.page)) show(x); }).catch(() => undefined);
   }
   /** Is it played with fingers? Then other settings matter, and there are no keys to explain. */
   private thumbs = false;
   fingers(on: boolean) { if (this.thumbs === on) return; this.thumbs = on; if (this.visible && (this.page === 'definicoes' || this.page === 'comandos')) this.open(this.page); }
-  /** Weak computers do without blur and lenses. */
-  simple(on: boolean) { if (this.root.classList.toggle('plain', on) === on && !on) this.settle(); }
+  /** Weak computers do without the large pictures. */
+  simple(on: boolean) { this.root.classList.toggle('plain', on); }
 
   open(page: Page, o: { result?: Result; mission?: MissionDef | null; error?: string; keep?: Keep } = {}) {
     this.page = page;
@@ -222,11 +233,11 @@ export class Menu {
     for (const b of this.nav.querySelectorAll<HTMLElement>('.tab')) if (b.dataset.id === here) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     this.who.innerHTML = `<span><b>${esc(this.save.name || 'Mano sem nome')}</b><small>${this.rank}</small></span>${ring(this.stars / (MISSIONS.length * 5), this.stars)}`;
     this.who.setAttribute('aria-label', `Perfil. ${this.stars} estrelas`);
-    if (page === 'inicio') { this.place = (this.place + 1) % PLACES.length; this.art(null); } else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
+    if (page === 'inicio') { this.place = (this.place + 1) % (PLACES.length + 1); this.art(null); } else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
     if (!this.scene) this.art(null);
     this.paint();
-    const at = PLACES[this.place];
-    this.root.querySelector('.by')!.innerHTML = page === 'inicio' ? `${at.name}. Foto: ${link(at.from, at.by)}, ${link(at.law, at.terms)}` : '';
+    const at = PLACES[this.place - 1];
+    this.root.querySelector('.by')!.innerHTML = page === 'inicio' && at ? `${at.name}. Foto: ${link(at.from, at.by)}, ${link(at.law, at.terms)}` : '';
     const draw: Record<Page, () => HTMLElement[]> = {
       inicio: () => this.home(), missoes: () => this.campaign(), missao: () => this.briefing(o.mission ?? this.mission!), abertura: () => this.opening(o.mission ?? this.mission!, o.keep), guardados: () => this.shelf(), ranking: () => rank.ranking(this.host), conta: () => rank.account(this.host), perfil: () => this.profile(), treino: () => this.training(), definicoes: () => this.settings(), comandos: () => this.controls(),
       pausa: () => this.paused(), resultado: () => this.results(o.result!), erro: () => [h(`<h2>O jogo não abriu</h2>`), h(`<p class="lead">${o.error}</p>`)],
@@ -238,7 +249,7 @@ export class Menu {
     this.root.querySelector('.bar')!.replaceChildren(...this.main.querySelectorAll('.dock'));
     this.settle();
   }
-  /** Puts the drop under the right word, and the lenses where there is glass to look through. */
+  /** Puts the line under the right word, and the red thread from pin to pin. */
   private settle() {
     const b = this.nav.querySelector<HTMLElement>('[aria-current]');
     this.drop.style.opacity = b ? '1' : '0';
@@ -246,8 +257,7 @@ export class Menu {
     const tall = getComputedStyle(this.nav).flexDirection === 'column';
     this.drop.style.height = tall && b ? `${b.offsetHeight}px` : '';
     if (b) { this.drop.style.width = `${b.offsetWidth}px`; this.drop.style.translate = `${b.offsetLeft}px ${tall ? b.offsetTop : 0}px`; if (!tall && this.nav.scrollWidth > this.nav.clientWidth + 2) this.nav.scrollLeft = b.offsetLeft - (this.nav.clientWidth - b.offsetWidth) / 2; }
-    for (const e of this.root.querySelectorAll<HTMLElement>('nav, .who, .ghost')) lens(e);
-    for (const e of this.root.querySelectorAll<HTMLElement>('.stop')) lens(e, 28);
+    for (const e of this.main.querySelectorAll<HTMLElement>('.strung')) string(e);
   }
   private button(t: string, kind: 'go' | 'ghost' | 'link', run: () => void, icon?: keyof typeof ICON) { const b = h(`<button type="button" class="${kind}">${icon ? orb(icon) : ''}<span>${t}</span></button>`) as HTMLButtonElement; b.onclick = run; return b; }
 
@@ -262,31 +272,31 @@ export class Menu {
     box.querySelector<HTMLButtonElement>('button')!.focus({ preventScroll: true });
   }
   private home() {
-    const last = this.save.slots[0], next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], m = last ? MISSIONS.find((q) => q.id === last.keep.id)! : next, hero = h('<section class="hero panel"></section>'), row = h('<div class="row"></div>');
+    const last = this.save.slots[0], next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], m = last ? MISSIONS.find((q) => q.id === last.keep.id)! : next, now = h('<section class="now"></section>'), list = h('<div class="lobby"></div>');
+    const item = (t: string, run: () => void) => { const b = h(`<button type="button">${t}</button>`) as HTMLButtonElement; b.onclick = run; list.append(b); };
     if (last) {
       const k = last.keep, left = m.limit ? m.limit.min[rung(k.level)] * 60 - k.time : null;
-      hero.append(h(`<p class="kicker">Ficaste aqui, ${when(last.at)}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">Parte ${k.act + 1}: ${m.acts![k.act].title}. ${m.acts![k.act].about}</p>`), h(`<dl class="facts"><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${left !== null ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, left))}</dd></div>` : ''}<div><dt>Kumbu</dt><dd>${kz(k.money)}</dd></div><div><dt>Nível</dt><dd>${LEVELS.find((l) => l.id === k.level)?.name ?? ''}</dd></div></dl>`));
-      row.append(this.button('Continuar', 'go', () => this.resume(last), 'play'), this.button('Ver a temporada', 'ghost', () => this.open('missoes'), 'map'));
+      now.append(h(`<p class="kicker">Ficaste aqui, ${when(last.at)}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">Parte ${k.act + 1}: ${m.acts![k.act].title}.${left !== null ? ` Faltam ${span(Math.max(420, left))}.` : ''}</p>`));
+      item('Continuar', () => this.resume(last));
     } else {
-      hero.append(h(`<p class="kicker">${this.stars ? 'Missão que se segue' : 'Primeira vez aqui? Começa por esta'}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">${m.brief[0]}</p>`));
-      row.append(this.button('Jogar', 'go', () => this.open('missao', { mission: m }), 'play'), this.button('Ver a temporada', 'ghost', () => this.open('missoes'), 'map'));
+      now.append(h(`<p class="kicker">${this.stars ? 'A seguir' : 'Começa por aqui'}. ${spot(m)}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="lead">${m.brief[0]}</p>`));
+      item('Jogar', () => this.open('missao', { mission: m }));
     }
-    hero.append(row);
-    const ol = h('<ol class="road"></ol>');
-    // the next few of them: the whole way is on the page of the missions
-    const at = Math.max(0, Math.min(MISSIONS.length - 4, MISSIONS.indexOf(next) - (this.stars ? 1 : 0)));
-    for (const q of MISSIONS.slice(at, at + 4)) {
-      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : this.bar(q) ? 'shut' : ''}"><button type="button" class="stop"${this.bar(q) ? ' disabled' : ''}><img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span><small>${place(MISSIONS, q)}. ${spot(q)}</small><b>${q.title}</b>${b ? stars(b.stars) : `<small>${q === next ? 'A seguir' : this.bar(q) ? 'Fechada' : 'Aberta'}</small>`}</span></button></li>`);
+    for (const [id, t] of [['missoes', 'Missões'], ['ranking', 'Ranking'], ['guardados', 'Guardados'], ['definicoes', 'Definições'], ['comandos', 'Comandos']] as [Page, string][]) item(t, () => this.open(id));
+    // the whole season in one line: every place is a photograph, and the thread shows how far the story has come
+    const ol = h('<ol class="road strung"></ol>');
+    for (const q of MISSIONS) {
+      const b = this.save.best[q.id], li = h(`<li class="${b ? 'done' : q === next ? 'next' : this.bar(q) ? 'shut' : ''}"><button type="button" class="stop"${this.bar(q) ? ' disabled' : ''} aria-label="Missão ${place(MISSIONS, q)}: ${q.title}, ${spot(q)}">${TACK}<img alt="" width="160" height="90" src="${this.base}maps/${q.map}/photo.webp"><span>${place(MISSIONS, q)}. ${spot(q)}</span></button></li>`);
       li.querySelector('button')!.onclick = () => this.open('missao', { mission: q });
       ol.append(li);
     }
-    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p><small>Luanda, Cabinda, Lobito e Huíla, atrás de uma taça que nunca devia ter saído de casa.</small></header>`), hero, ol];
+    return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p></header>`), list, now, ol];
   }
   private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
   private campaign() {
     const next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], town = MISSIONS.filter((m) => m.id in STREETS), land = MISSIONS.filter((m) => !(m.id in STREETS)), done = (m: MissionDef) => (this.save.best[m.id] ? ' done' : '');
-    const two = h('<div class="atlas"><div class="parts"></div><div class="map"></div></div>'), parts = two.firstElementChild as HTMLElement;
+    const two = h('<div class="atlas"><div class="parts strung"></div><div class="map"></div></div>'), parts = two.firstElementChild as HTMLElement;
     const pin = (m: MissionDef, [x, y, left]: readonly [number, number, number?], name: string, long = 26) => `<g class="pin${done(m)}" data-id="${m.id}" transform="translate(${x} ${y})"><path d="M0 0H${left ? -long : long}"/><circle r="11"/><text y="5">${place(MISSIONS, m)}</text><text class="name${left ? ' left' : ''}" x="${left ? -long - 6 : long + 6}" y="6">${name}</text></g>`;
     two.lastElementChild!.innerHTML = `<figure><svg viewBox="36 18 416 330" role="img" aria-label="Mapa de Luanda com as missões da cidade"><path class="land" d="${CITY}"/><path class="roads" d="${ROADS}"/>${town.map((m) => pin(m, STREETS[m.id], spot(m))).join('')}</svg><figcaption>Luanda</figcaption></figure>
       <figure><svg viewBox="-30 -8 534 572" role="img" aria-label="Mapa de Angola, com o caminho da história"><path class="land" d="${ANGOLA}"/><path class="trail" d="${TRAIL}"/><g class="pin town" data-id="${town[0].id}" transform="translate(${PINS.maianga.join(' ')})"><path d="M0 0H34"/><circle r="13"/><text y="5">${town.length > 1 ? `1-${town.length}` : 1}</text><text class="name" x="40" y="6">Luanda</text></g>${land.map((m) => pin(m, PINS[m.id], m.province, m.id === 'maiombe' ? 34 : 26)).join('')}</svg><figcaption>Angola</figcaption></figure>`;
@@ -295,7 +305,7 @@ export class Menu {
       const got = list.filter((m) => this.save.best[m.id]).length, box = h(`<section class="part"><header><h3>${name}</h3><p>${about}</p><small>${got} de ${list.length}</small></header><div class="cards"></div></section>`), to = box.lastElementChild!;
       for (const m of list) {
         const b = this.save.best[m.id], n = this.save.slots.filter((q) => q.keep.id === m.id).length, l = m.limit?.min[this.level.n];
-        const c = h(`<button type="button" class="poster${this.bar(m) ? ' shut' : ''}"${this.bar(m) ? ` disabled aria-label="${m.title}. Primeiro acaba ${this.bar(m)!.title}"` : ''}><img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><span class="txt"><small>${place(MISSIONS, m)}. ${spot(m)}</small><b>${m.title}</b><small>${THREAD[m.id].day}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (place(MISSIONS, m) > 1 ? 'A seguir' : 'Começa por aqui') : !this.bar(m) ? 'Aberta' : `Abre depois da missão ${place(MISSIONS, m) - 1}`}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span>${orb('play')}</button>`);
+        const c = h(`<button type="button" class="poster${this.bar(m) ? ' shut' : b ? ' done' : m === next ? ' next' : ''}"${this.bar(m) ? ` disabled aria-label="${m.title}. Primeiro acaba ${this.bar(m)!.title}"` : ''}>${TACK}<img alt="" loading="lazy" width="640" height="360" src="${this.base}maps/${m.map}/photo.webp"><em>${b ? 'Resolvido' : 'Em aberto'}</em><span class="txt"><small>${place(MISSIONS, m)}. ${spot(m)}</small><b>${m.title}</b><small>${THREAD[m.id].day}</small><span class="foot">${b ? `${stars(b.stars)}<small>${clock(b.time)}</small>` : `<small class="new">${m === next ? (place(MISSIONS, m) > 1 ? 'A seguir' : 'Começa por aqui') : !this.bar(m) ? 'Aberta' : `Abre depois da missão ${place(MISSIONS, m) - 1}`}</small>`}${l ? `<small>Prazo: ${l} min</small>` : ''}${n ? `<small>${n === 1 ? '1 jogo guardado' : `${n} jogos guardados`}</small>` : ''}</span></span></button>`);
         c.onclick = () => this.open('missao', { mission: m });
         c.onpointerenter = c.onfocus = () => light(m.id);
         c.onpointerleave = c.onblur = () => light(null);
@@ -362,11 +372,16 @@ export class Menu {
     const ways = (m.acts ?? []).reduce((q, a) => q + (a.plans?.list.length ?? 0), 0);
     story.append(h(`<p class="dim">Como o fazes é contigo.${ways ? ` Há várias maneiras, e descobre-las a falar com as pessoas e a olhar à volta.` : ''}</p>`));
     story.append(this.tale(m.brief, 'O que se passa'));
-    for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) side.append(h(`<figure class="panel"><img alt="" width="360" height="450" src="${this.base}people/${t.model}.webp"><figcaption><b>${t.name}</b>${t.brief}</figcaption></figure>`));
+    // what is pinned up so far: where the thread comes from, the place, and the face at its end
+    const from = MISSIONS[MISSIONS.indexOf(m) - 1], wall = h('<div class="clues strung"></div>'), snap = (src: string, name: string, kind: string) => `<figure class="snap ${kind}">${TACK}<img alt="" src="${this.base}${src}"><figcaption>${name}</figcaption></figure>`;
+    if (from) wall.append(h(snap(`maps/${from.map}/photo.webp`, `Vens daqui: ${from.title}`, 'from')));
+    wall.append(h(snap(`maps/${m.map}/photo.webp`, spot(m), 'spot')));
+    for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) wall.append(h(snap(`people/${t.model}.webp`, t.name ?? 'Ninguém sabe quem é', 'face')), h(`<p class="about">${t.brief ?? ''}</p>`));
+    side.append(wall);
     side.append(this.pickLevel(), h('<p class="dim">Sem armas de fogo e sem facas. Ganhas com informação e com um plano. Lutar tira-te pontos.</p>'));
     const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
-    else row.append(this.button('Jogar', 'go', () => this.open('abertura', { mission: m }), 'play'));
+    else row.append(this.button('Começar missão', 'go', () => this.open('abertura', { mission: m }), 'play'));
     if (this.save.films.includes(m.id)) row.append(this.button('Rever a história', 'ghost', () => this.calls.story(m), 'again'));
     row.append(this.button('Voltar às missões', 'link', () => this.open('missoes')));
     return [h(`<p class="kicker">Missão ${place(MISSIONS, m)} de ${MISSIONS.length}. ${m.place}. ${THREAD[m.id].day}.</p>`), h(`<h2>${m.title}</h2>`), two, row];
@@ -477,7 +492,7 @@ export class Menu {
       <label class="check"><input name="lefty" type="checkbox"><span>Trocar os lados<small>Andas com o polegar direito e disparas com o esquerdo.</small></span></label>
       ${'vibrate' in navigator ? '<label class="check"><input name="buzz" type="checkbox"><span>Vibrar ao tocar</span></label>' : ''}
       <p class="row two"></p>${!('requestFullscreen' in document.documentElement) && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ? '<p class="note">Para jogares em ecrã inteiro no iPhone: Partilhar, e depois Adicionar ao ecrã principal. Abre o jogo a partir de lá.</p>' : ''}</section>` : ''}
-      <section class="panel credits"><h3>Créditos</h3><p>Lugares, pessoas, objetos e música foram feitos para este jogo. As fotografias da entrada são de sítios verdadeiros, com a luz e a cor ajustadas:</p><ul>${PLACES.map((p) => `<li>${link(p.from, p.name)}, de ${p.by}. ${link(p.law, p.terms)}</li>`).join('')}</ul></section></form>`) as HTMLFormElement;
+      <section class="panel credits"><h3>Créditos</h3><p>Lugares, pessoas, objetos e música foram feitos para este jogo. As letras são Barlow, de Jeremy Tribby, com licença aberta. As fotografias da entrada são de sítios verdadeiros, com a luz e a cor ajustadas:</p><ul>${PLACES.map((p) => `<li>${link(p.from, p.name)}, de ${p.by}. ${link(p.law, p.terms)}</li>`).join('')}</ul></section></form>`) as HTMLFormElement;
     const q = <T extends HTMLElement>(n: string) => f.querySelector(`[name=${n}]`) as T;
     if (this.thumbs) {
       const two = f.querySelector('.two')!;

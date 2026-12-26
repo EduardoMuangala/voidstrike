@@ -255,7 +255,7 @@ export class Mission {
       for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? 'Tab: a missão e o que já sabes. T: mostra o caminho. L: liga ao Imbondeiro.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos. L liga ao Imbondeiro.', 6);
+    if (!k) s.hud.say('', level.scan ? document.documentElement.classList.contains('touch') ? 'Toca nos objetivos para veres a missão toda. Nos três pontos pedes uma dica ou ligas ao Imbondeiro.' : 'Tab: a missão e o que já sabes. T: mostra o caminho. L: liga ao Imbondeiro.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos. L liga ao Imbondeiro.', 6);
     this.goals(true);
   }
 

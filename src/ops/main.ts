@@ -4,6 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './style.css';
 import './touch.css';
 import './bag.css';
+import './cinema.css';
 import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import type { Studio } from './cinema';
