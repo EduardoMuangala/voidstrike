@@ -10,7 +10,7 @@ export const AIMS: Record<string, Aim> = {
     short: 'Travar o assalto das cinco e meia',
     today: 'Às cinco e meia vão assaltar a poupança de vinte senhoras. Trava-os antes disso, sem mortos.',
     needs: [
-      [n('Saber o que a Dona Luzia sabe', 'luzia'), n('Saber quem anda a vigiar o largo', 'olhos')],
+      [n('Saber o que a Dona Luzia sabe', 'luzia'), n('Saber quem são os três que vigiam o largo', 'caras olho1 olho2 olho3')],
       [n('Saber quem lhes vendeu a hora', 'falou'), n('Saber por onde é que eles vêm', 'aperta0 aperta1 aperta2 aperta3')],
       [n('Uma maneira de os travar', '*')],
       [n('Apanhar o Faísca vivo', 'fecha1 fecha2 fecha3 fecha4'), n('Dar a notícia à Dona Luzia', 'fim')],

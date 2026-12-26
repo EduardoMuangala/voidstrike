@@ -115,6 +115,8 @@ export class Hud {
   private ray: HTMLElement | null = null;
   /** Is he being shown the way at the moment? */
   guided = false;
+  /** What he is doing now, in one sentence. */
+  doing = '';
   private wayT = 0;
   private turned = false;
   /** The arrow turns towards the first thing that is marked for the task, wherever one looks. */
@@ -126,7 +128,7 @@ export class Hud {
     if (!q) return;
     const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse);
     (r.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(p.x, -p.z).toFixed(2)}rad)`;
-    set(r.lastElementChild as HTMLElement, `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}${q.icon === 'fala' && !this.slim ? '  (V para falar)' : ''}`);
+    set(r.lastElementChild as HTMLElement, this.doing && q.kind === 'task' ? `${this.doing} (${Math.round(Math.hypot(p.x, p.z))} m)` : `${Math.round(Math.hypot(p.x, p.z))} m${q.text && !this.list.some((g) => g.text === q.text) ? `  ${q.text}` : ''}${q.icon === 'fala' && !this.slim ? '  (V para falar)' : ''}`);
   }
   /** What today is about, and which part of it this is. `more` tells what he has found out so far. */
   course(today: string, short: string, part: number, more: () => { known: string[]; all: number; now: string; notes: string[] }) {

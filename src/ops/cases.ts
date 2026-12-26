@@ -20,6 +20,8 @@ export interface Fact {
   /** The place, only for those who asked to be led. */
   where?: string;
   at?: string | [number, number];
+  /** What stands on its mark. */
+  mark?: string;
   /** What he makes of it. */
   say: (s: Secret, m: Mission) => string;
   /** Helps to be sure, but one can do without. */
@@ -27,7 +29,7 @@ export interface Fact {
   /** Gives one digit of the code by itself: the lock shows an empty place for it, with this picture and this name, and fills it once it is known. */
   digit?: { n: number; name: string; icon: string };
 }
-export interface Case { title: string; facts: Fact[]; /** Each of its places is marked in turn, without his having to ask. */ guide?: boolean; /** Until then he does not even know what there is to look for. */ when?: (m: Mission) => boolean }
+export interface Case { title: string; facts: Fact[]; /** Each of its places is marked in turn, without his having to ask. */ guide?: boolean; /** Until then he does not even know what there is to look for. */ when?: (m: Mission) => boolean; /** Names that are out of the question by now, and why. */ ready?: string; struck?: (s: Secret, m: Mission) => Record<string, string> }
 /** How far the thinking has got, as it stands in the notebook. */
 export interface Reasoning { title: string; over: boolean; got: number; all: number; rows: { ask: string; text: string; ok: boolean; side: boolean }[] }
 
@@ -131,17 +133,26 @@ export const spoke = (s: Secret, k = 0) => MAIANGA[(Number(s.vez) + k) % 4];
 const but = (n: string) => and(MAIANGA.filter((q) => q !== n));
 export const maianga: Case = {
   title: 'Quem vendeu a hora',
+  guide: true,
+  ready: 'Já só sobra um nome. Vai dizê-lo à Dona Luzia',
+  struck: (s, m) => ({
+    ...(noted(m, 'Números de telefone, na banca do Edson') && noted(m, 'Maço de cigarros, debaixo do banco') ? { [spoke(s, 2)]: 'O número não acaba em 7', [spoke(s, 3)]: 'O número não acaba em 7' } : {}),
+    ...(noted(m, 'A Dona Luzia, sobre o cofre') || noted(m, 'O Kota Moisés, sobre o cofre') ? { [spoke(s, 2)]: 'Nunca viu onde está o cofre' } : {}),
+    ...(noted(m, 'Folha de quinta-feira, na casa de costura') || noted(m, 'O Kota Moisés, sobre quinta-feira') ? { [spoke(s, 1)]: 'Não estava lá na quinta-feira' } : {}),
+  }),
   facts: [
-    { id: 'quinta', ask: 'Quem estava na casa de costura na quinta-feira, quando a hora mudou?', told: ['Folha de quinta-feira, na casa de costura', 'O Kota Moisés, sobre quinta-feira'], at: [-19.2, -8.9],
-      think: 'Vinte senhoras não falam da vida delas na rua. Quem soube da hora nova estava lá dentro. E uma casa que lida com kumbu dos outros aponta quem entra.', where: 'Há uma folha na parede, ao lado da máquina da Paulina.',
+    { id: 'quinta', ask: 'Quem estava na casa de costura na quinta-feira, quando a hora mudou?', told: ['Folha de quinta-feira, na casa de costura', 'O Kota Moisés, sobre quinta-feira'], at: [-18.95, -8.25], mark: 'Folha na parede',
+      think: 'Vinte senhoras não falam da vida delas na rua. Quem soube da hora nova estava lá dentro. E uma casa que lida com kumbu dos outros aponta quem entra.', where: 'Lê a folha na parede da casa de costura, ao lado da máquina da Paulina.',
       say: (s) => `Estavam lá ${but(spoke(s, 1))}. ${spoke(s, 1)} não estava, por isso não podia saber.` },
     { id: 'cofre', ask: 'Quem é que já viu onde está o cofre?', told: ['A Dona Luzia, sobre o cofre', 'O Kota Moisés, sobre o cofre'], at: 'luzia',
       think: 'Vão entrar pelas traseiras, direitos ao quarto. Alguém lhes disse onde está. E esse alguém já lá entrou.', where: 'Pergunta à Dona Luzia quem a ajudou a pôr o cofre no quarto.',
       say: (s) => `Só ${but(spoke(s, 2))} entraram naquele quarto. ${spoke(s, 2)} nunca lá pôs os pés.` },
-    { id: 'numero', ask: 'De quem é o número escrito no maço de cigarros?', known: (m) => noted(m, 'Maço de cigarros, debaixo do banco') && noted(m, 'Números de telefone, na banca do Edson'), at: [18.1, 6.4],
-      think: (m) => (noted(m, 'Maço de cigarros, debaixo do banco') ? 'O número acaba em 7. Falta saber de quem. No bairro há sempre uma parede com os números de toda a gente.' : 'Quem vigia um dia inteiro fuma, espera e recebe chamadas. E quem recebe uma chamada importante aponta o número no que tem à mão.'),
-      where: 'O homem do jornal deixou cair um maço debaixo do banco. E a lista dos números está na banca do Edson.',
-      say: (s) => `Acaba em 7. Nesta rua só há dois assim: ${and([spoke(s), spoke(s, 1)].sort())}.` },
+    { id: 'maco', ask: 'Que número apontou o homem do jornal?', told: ['Maço de cigarros, debaixo do banco'], at: [-11.6, -5.6], mark: 'Maço de cigarros',
+      think: 'Quem vigia um dia inteiro fuma, espera e recebe chamadas. E quem recebe uma chamada importante aponta o número no que tem à mão.', where: 'Apanha o maço de cigarros, debaixo do banco do homem do jornal.',
+      say: () => 'Só se lê o fim: acaba em 7.' },
+    { id: 'numero', ask: 'Quem é que tem um número a acabar em 7?', after: ['maco'], told: ['Números de telefone, na banca do Edson'], at: [17.85, 6.35], mark: 'Lista de números',
+      think: 'No bairro há sempre uma parede com os números de toda a gente.', where: 'Lê a lista de números, na parede da banca do Edson.',
+      say: (s) => `Nesta rua só há dois assim: ${and([spoke(s), spoke(s, 1)].sort())}.` },
   ],
 };
 

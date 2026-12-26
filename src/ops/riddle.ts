@@ -7,7 +7,7 @@ export type Secret = Record<string, string>;
 export type Puzzle =
   | { kind: 'code'; /** What each digit is about, and what it is if he knows it already. */ slots?: { name: string; icon: string; got: string }[]; title: string; about?: string; keys: string[] }
   | { kind: 'talk'; /** A decision, not a conversation. */ plan?: boolean; title: string; about: string; purse: string; replies: { text: string; tag: string; off: boolean; /** What there is to say about it, below. */ note?: string }[] }
-  | { kind: 'word'; title: string; about?: string; words: string[]; keys: string[] }
+  | { kind: 'word'; title: string; about?: string; words: string[]; keys: string[]; /** Those that are out of the question, and why. */ out?: Record<string, string> }
   | { kind: 'board'; title: string; about?: string; lamps: string[]; start: number; goal: number; flips: number[]; /** Bit that sets off the bell when it stays on. */ alarm?: number };
 export interface Clue { title: string; text: string }
 
@@ -125,7 +125,7 @@ export class Riddle {
       else this.foot(L, '<kbd>0</kbd>–<kbd>9</kbd> escrever <kbd>⌫</kbd> apagar <kbd>X</kbd> sair', 'Sair');
     } else if (p.kind === 'word') {
       const ol = el('words', L, 'ol');
-      p.words.forEach((w, i) => { const li = el('', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); el('', li, 'span').textContent = w; });
+      p.words.forEach((w, i) => { const why = p.out?.[w], li = el(why ? 'struck' : '', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); el('', t, 'b').textContent = w; if (why) el('', t, 'small').textContent = why; });
       this.foot(L, `<kbd>1</kbd>–<kbd>${p.words.length}</kbd> responder <kbd>X</kbd> ir embora`, 'Ir embora');
     } else {
       const ul = el('lamps', L, 'ul');

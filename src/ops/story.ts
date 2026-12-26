@@ -518,10 +518,10 @@ export class Story {
       if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: t.text }; }
       // the places of the numbers, one after the other, and then the safe
       const l = t.lock ? m.def.locks?.find((q) => q.id === t.lock) : undefined, f = l?.case?.guide && m.level.trail ? this.open_(t.lock!).find((q) => q.at) : undefined;
-      if (f) { const q = mark(f.at!, f.ask); if (q) return { mark: q, text: `${f.ask}. Procura o círculo vermelho` }; }
+      if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.digit ? `${f.ask}. Procura o círculo vermelho` : f.where ?? f.ask }; }
       if (!t.at) continue;
       const q = mark(several(t.at) ? t.at.find((id) => !m.done.has('visto:' + id)) ?? t.at[0] : t.at, t.text);
-      if (q) return { mark: q, text: t.text };
+      if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || t.text };
     }
     return { mark: null, text: open[0]?.text ?? '' };
   }

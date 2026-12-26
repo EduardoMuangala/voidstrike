@@ -564,6 +564,7 @@ export class Mission {
   /** Works on a lock. */
   work(id: string) {
     const l = this.def.locks!.find((q) => q.id === id)!, { riddle, things, snd, player } = this.s, p = l.puzzle(this.s.secret, this.time), marks = l.case?.facts.filter((f) => f.digit) ?? [];
+    if (p.kind === 'word' && l.case?.struck && this.level.trail) p.out = l.case.struck(this.s.secret, this);
     if (p.kind === 'code' && marks.length) p.slots = marks.map((f) => ({ ...f.digit!, got: this.knows(f) ? this.s.secret.cofre[f.digit!.n] : '' }));
     player.vel.set(0, 0, 0);
     if (l.case) this.done.add('caso:' + l.id);
@@ -994,6 +995,7 @@ export class Mission {
     // one thing at a time: whom he has to see now, or where he has to go. Everything else he finds in his notebook
     const m: Mark[] = [];
     this.now = this.over ? '' : this.story.next.text;
+    hud.doing = this.level.scan ? this.now : '';
     if (!this.over && this.hot <= 0) {
       const one = this.goal();
       if (one) m.push(one);
