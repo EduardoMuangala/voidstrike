@@ -100,7 +100,9 @@ A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esqu
 
 ## A temporada de Luanda
 
-- `bairro.py` tem as peças de uma cidade: casas, prédios, postes, fios e passeios. Com elas fazem-se `maianga.py`, `saopaulo.py`, `rangel.py` e `mussulo.py`. O Mussulo tem duas margens, com água no meio.
+- `bairro.py` tem as peças de uma cidade: casas, prédios, postes, fios e passeios. Com elas fazem-se `maianga.py`, `saopaulo.py`, `rangel.py`, `mussulo.py` e `baia.py`. O Mussulo tem duas margens, com água no meio. Na Baía tudo está em anéis à volta de um centro: um sítio diz-se pelo ângulo e pela distância ao meio (`P` em `src/ops/tales/baia.ts`).
+- O contorno de Luanda no menu vem do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL).
+- `talhe.py` aperta mangas e ombros de cada pessoa depois de `folk.py`.
 - `bolsos.py` faz o que se vê de perto, como a taça (`taca`), o molde (`molde`) e a bola (`bola`). `props.py` faz o barco (`bote`) e o motor (`motor`).
 - Os materiais `vela`, `forja` e `propria` continuam acesos quando falta a luz.
 - Depois de modelos novos: `slim.mjs` em cada um, e depois `lod.mjs`, que escreve um ficheiro pequeno por modelo em `public/ops/lod`.

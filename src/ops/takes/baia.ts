@@ -2,7 +2,7 @@ import { mix, ramp, type P3, type Shot } from '../cinema';
 import { P } from '../tales/baia';
 
 /** Four cases, one cup, and the hour at which the bay has the colour of gold. */
-export const needs = ['people/convidado', 'people/relojoeiro', 'people/tecnico', 'people/mordomo', 'people/capitao', 'people/avo', 'people/palanca', 'props/mala', 'props/taca'];
+export const needs = ['people/mala1', 'people/mala2', 'people/mala3', 'people/mala4', 'people/faria', 'people/tavares', 'people/palanca', 'props/mala', 'props/taca'];
 const SEA = [{ kind: 'mar', at: [0, -1, 8] as P3, r: 40 }], CROWD = [{ kind: 'gente', at: [0, 1.4, 3] as P3, r: 40 }];
 /** A scene on the ring of the bay; forward is the water, unless it is turned. */
 const on = (a: number, r: number, turn = 0): [number, number, number] => [...P(a, r), -a + turn] as [number, number, number];
@@ -14,16 +14,16 @@ export const baia: Shot[] = [
   },
   {
     id: 'H5-03', at: on(20, 139, 90), tunes: { tensao: 0.5 }, hear: CROWD, take: { from: [-1.2, 1.35, -5.2], to: [-0.9, 1.30, -4.0], at: [0, 1.0, 3], fov: 36, blur: 6, focus: [0, 1.0, 0], even: true },
-    set: (s) => { const men = (['convidado', 'relojoeiro', 'tecnico', 'mordomo'] as const).map((n, i) => s.man(n, -1.5 + i * 1.0, -1.4 + (i % 2) * 0.7, 0, { speed: 0.95 })), cases = men.map(() => s.put('mala', 0, 0, 0)); return (t) => { s.take.from = [-1.2, 1.35, -5.4 + t * 0.95]; s.take.to = undefined; s.take.at = [0, 1.0, 3 + t * 0.95]; s.take.focus = [0, 1.0, -1 + t * 0.95]; men.forEach((m, i) => { const h = m.joint(i % 2 ? 'handL' : 'handR', [0, 0, 0]); cases[i].position.copy(h).setY(h.y - 0.40); cases[i].rotation.y = m.yaw + Math.PI / 2; m.eyes = s.w(-1.5 + i, 1.5, 40); }); if (t > 4) men[2].eyes = s.w(6, 1.5, 4 + t); }; },
+    set: (s) => { const men = (['mala1', 'mala2', 'mala3', 'mala4'] as const).map((n, i) => s.man(n, -1.5 + i * 1.0, -1.4 + (i % 2) * 0.7, 0, { speed: 0.95 })), cases = men.map(() => s.put('mala', 0, 0, 0)); return (t) => { s.take.from = [-1.2, 1.35, -5.4 + t * 0.95]; s.take.to = undefined; s.take.at = [0, 1.0, 3 + t * 0.95]; s.take.focus = [0, 1.0, -1 + t * 0.95]; men.forEach((m, i) => { const h = m.joint(i % 2 ? 'handL' : 'handR', [0, 0, 0]); cases[i].position.copy(h).setY(h.y - 0.40); cases[i].rotation.y = m.yaw + Math.PI / 2; m.eyes = s.w(-1.5 + i, 1.5, 40); }); if (t > 4) men[2].eyes = s.w(6, 1.5, 4 + t); }; },
   },
   {
     id: 'H5-04', at: on(14, 162.6, 0), tunes: { tensao: 0.55 }, hear: CROWD, take: { from: [1.25, 1.62, 1.55], to: [0.95, 1.58, 1.25], at: [-0.02, 1.48, 0], fov: 34, blur: 9, focus: [0, 1.55, 0] },
-    set: (s) => { const f = s.man('capitao', 0, 0, 20, { act: 'phone' }); return (t) => { f.eyes = t < 3.4 ? s.w(-4, 1.4, 9) : s.w(mix(5, 1.5, ramp(t, 3.4, 5.4)), 1.4, 9); f.talks = t > 1 && t < 3 ? 1 : 0; }; },
+    set: (s) => { const f = s.man('faria', 0, 0, 20, { act: 'phone' }); return (t) => { f.eyes = t < 3.4 ? s.w(-4, 1.4, 9) : s.w(mix(5, 1.5, ramp(t, 3.4, 5.4)), 1.4, 9); f.talks = t > 1 && t < 3 ? 1 : 0; }; },
   },
   { id: 'H5-05', at: on(-14, 138, 0), live: true, tunes: { festa: 0.9 }, hear: CROWD, take: { from: [9.5, 2.9, 6.5], to: [4.5, 2.2, 5.4], at: [0, 1.3, -2], fov: 44, blur: 3, even: true, focus: [0, 1.3, -1] } },
   {
     id: 'H5-06', at: on(12.5, 139, 180), tunes: { calma: 0.6 }, hear: SEA, take: { from: [1.7, 1.62, 0.55], to: [1.35, 1.56, 0.75], at: [-0.1, 1.42, 2.55], fov: 38, blur: 8, focus: [0, 1.45, 2.5] },
-    set: (s) => { const m = s.man('avo', 0.02, 2.72, 180, { act: 'cross' }); return (t) => { m.eyes = t < 5 ? s.w(0, 1.0, -0.8) : s.w(1.5, 1.6, 0.6); }; },
+    set: (s) => { const m = s.man('tavares', 0.02, 2.72, 180, { act: 'cross' }); return (t) => { m.eyes = t < 5 ? s.w(0, 1.0, -0.8) : s.w(1.5, 1.6, 0.6); }; },
   },
   {
     id: 'H5-07', at: on(30, 131.4, 0), tunes: { calma: 0.35, tensao: 0.35 }, hear: SEA, take: { from: [-1.35, 1.66, -0.75], to: [-1.05, 1.64, -0.45], at: [0.1, 1.54, 0.1], fov: 34, blur: 8, focus: [0, 1.6, 0] },

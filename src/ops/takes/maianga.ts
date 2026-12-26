@@ -49,7 +49,7 @@ export const maianga: Shot[] = [
   sheet('H1-09', (g, t) => country(g, t, [0.2, 5.0, 11.2, 17.0]), { tunes: { calma: 0.55, tensao: 0.35 } }, 0.03),
   {
     id: 'H1-10', at: [-19.9, -11.38, 90], tunes: { calma: 0.6 }, hear: STREET, take: { from: [1.35, 1.42, 1.0], to: [1.0, 1.30, 0.72], at: [-0.02, 1.02, -0.30], fov: 34, look: 'tarde', blur: 10, focus: [0, 1.15, -0.4] },
-    set: (s) => { const l = s.man('luzia', 0.02, -0.56, 0, { act: { sit: 1, work: 1 }, size: 0.94 }); s.light(0.9, 1.9, 1.4, 7, 0xffd8a8, 0, 7); return (t) => { l.touch('R', s.w(0.13, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [-0.7, -0.6, -0.4] }); l.touch('L', s.w(-0.13, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [0.7, -0.6, -0.4] }); l.eyes = t < 3.6 ? s.w(0.0, 0.8, 0.06) : s.w(0.4, 1.4, 4); }; },
+    set: (s) => { const l = s.man('luzia', 0.02, -0.56, 0, { act: { sit: 1, work: 1 }, size: 0.94 }); s.light(0.9, 1.9, 1.4, 7, 0xffd8a8, 0, 7); return (t) => { l.touch('R', s.w(-0.10, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [-0.7, -0.6, -0.4] }); l.touch('L', s.w(0.14, 0.90, -0.13 + 0.02 * Math.sin(t * 3)), 1, { pole: [0.7, -0.6, -0.4] }); l.eyes = t < 3.6 ? s.w(0.0, 0.8, 0.06) : s.w(0.4, 1.4, 4); }; },
   },
   {
     id: 'H1-11', at: [-22.3, -14.2, 90], tunes: { calma: 0.55 }, hear: STREET, take: { from: [1.55, 1.95, 1.7], to: [1.05, 1.75, 1.35], at: [0, 1.02, 0], fov: 38, look: 'tarde', blur: 8, focus: [0, 1.0, 0] },

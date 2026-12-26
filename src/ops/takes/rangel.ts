@@ -24,7 +24,7 @@ export const rangel: Shot[] = [
     set: (s) => {
       const z = s.man('peixeira', 0, 0, 10, { size: 0.94 }); s.light(0.9, 2.2, 0.8, 2.4, 0xffd0a0, 0, 5);
       const p = s.page(0.24, 0.31, 800, written(['seg  20h30', 'ter  20h30', 'qua  20h30', 'qui  20h30', 'sex  20h30'], { head: 'A luz', size: 0.12 }), 0.07, 1.20, 0.36, { turn: 190, tilt: -38 }), pen = s.slab(0.008, 0.13, 0.008, 'tinta', 0, 1.2, 0.3, 0, '#1d3a6a');
-      return (t) => { const w = 0.012 * Math.sin(t * 7) * (t < 5.5 ? 1 : 0); z.touch('L', s.w(-0.07, 1.14, 0.30), 1, { pole: [0.7, -0.8, -0.2] }); z.touch('R', s.w(0.15 + w, 1.235, 0.30), 1, { pole: [-0.7, -0.8, -0.2] }); pen.position.copy(s.w(0.145 + w, 1.27, 0.335)); pen.rotation.set(0.5, s.turn, 0.35, 'YXZ'); z.eyes = t < 6 ? p.position : s.w(1.2, 1.7, 1.4); };
+      return (t) => { const w = 0.012 * Math.sin(t * 7) * (t < 5.5 ? 1 : 0); z.touch('L', s.w(0.19, 1.14, 0.32), 1, { pole: [0.7, -0.8, -0.2] }); z.touch('R', s.w(0.01 + w, 1.235, 0.27), 1, { pole: [-0.7, -0.8, -0.2] }); pen.position.copy(s.w(0.03 + w, 1.27, 0.325)); pen.rotation.set(0.5, s.turn, 0.35, 'YXZ'); z.eyes = t < 6 ? p.position : s.w(1.2, 1.7, 1.4); };
     },
   },
   {

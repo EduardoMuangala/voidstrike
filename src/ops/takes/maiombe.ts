@@ -132,7 +132,7 @@ export const maiombe: Shot[] = [
       const men = [s.man('estivador2', 0.35, 1.02, 180), s.man('marinheiro', 2.75, 1.02, 180)];
       // each of them holds one on the upper board and rubs it with a cloth
       const rags = men.map(() => s.slab(0.12, 0.05, 0.10, 'pano', 0, 1.4, 0.5, 20, '#c8a24a'));
-      return (t) => men.forEach((m, i) => { const x = i ? 2.75 : 0.35, r = t * 4.2 + i * 2, p = s.w(x - 0.10 + 0.035 * Math.cos(r), 1.42 + 0.03 * Math.sin(r), 0.60); m.eyes = s.w(x, 1.36, 0.5); m.touch('R', p, 1, { pole: [0.7, -0.7, 0.3] }); m.touch('L', s.w(x + 0.14, 1.36, 0.62), 1, { pole: [-0.7, -0.7, 0.3] }); rags[i].position.copy(p).add(s.w(0, 0, -0.03).sub(s.w(0, 0, 0))); });
+      return (t) => men.forEach((m, i) => { const x = i ? 2.75 : 0.35, r = t * 4.2 + i * 2, p = s.w(x + 0.10 + 0.035 * Math.cos(r), 1.42 + 0.03 * Math.sin(r), 0.60); m.eyes = s.w(x, 1.36, 0.5); m.touch('R', p, 1, { pole: [-0.7, -0.7, -0.3] }); m.touch('L', s.w(x - 0.14, 1.36, 0.62), 1, { pole: [0.7, -0.7, -0.3] }); rags[i].position.copy(p).add(s.w(0, 0, -0.03).sub(s.w(0, 0, 0))); });
     },
   },
   {
@@ -160,9 +160,9 @@ export const maiombe: Shot[] = [
   },
   {
     id: 'HM-09', at: [33.4, -53.0], tunes: { calma: 0.4 }, hear: [{ kind: 'chuva', at: [0, 1, -4], r: 16 }],
-    take: { from: [1.55, 1.62, -3.35], to: [1.12, 1.58, -2.75], at: [0.24, 1.36, -1.45], fov: 36, look: 'frio', key: 0.85, blur: 7, focus: [0.3, 1.4, -1.45] },
+    take: { from: [1.25, 1.64, -4.6], to: [0.95, 1.60, -4.0], at: [0.24, 1.36, -2.1], fov: 36, look: 'frio', key: 0.85, blur: 7, focus: [0.3, 1.4, -2.1] },
     // she stands in her door, and looks where the road comes in
-    set: (s) => { const j = s.man('convidada2', 0.30, -1.45, 176, { act: 'cross' }); s.light(-0.4, 1.5, 0.6, 2.2, 0xffb060, 0.12, 5); return (t) => { j.eyes = t < 5.6 ? s.w(1.2 + 0.7 * Math.sin(t * 0.4), 1.35, -12) : s.w(-0.6, 1.0, 1.5); }; },
+    set: (s) => { const j = s.man('convidada2', 0.30, -2.15, 176, { act: 'cross' }); s.light(-0.4, 1.5, 0.6, 2.2, 0xffb060, 0.12, 5); return (t) => { j.eyes = t < 5.6 ? s.w(1.2 + 0.7 * Math.sin(t * 0.4), 1.35, -12) : s.w(-0.6, 1.0, 1.5); }; },
   },
   {
     id: 'HM-10', at: [-15.6, 9.0], tunes: { tensao: 0.6 }, hear: [...FOREST, { kind: 'gerador', at: [-6, 1, 5], r: 12 }],

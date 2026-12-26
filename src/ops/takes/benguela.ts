@@ -131,7 +131,7 @@ export const benguela: Shot[] = [
         lid.position.copy(s.w(0, h + 0.02 + 0.10 * k + 0.55 * off, d * 0.04 * k + 0.95 * off)); lid.rotation.set(-0.22 * k - 1.05 * off, s.turn, 0, 'YXZ');
         l.power = mix(0.3, 1.1, off);
         const e = s.w(0.48, h + 0.05 + 0.10 * k, -0.38); bar.position.copy(s.w(0.50, mix(1.05, 0.90, k), -0.05)); bar.lookAt(e); bar.visible = t < 3.0;
-        man.touch('R', t < 3 ? s.w(0.46, mix(1.20, 0.98, k), 0.42) : s.w(0.30, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [-0.7, -0.3, -0.3] }); man.touch('L', t < 3 ? s.w(0.56, mix(1.14, 0.94, k), 0.30) : s.w(0.72, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [0.7, -0.3, -0.3] });
+        man.touch('R', t < 3 ? s.w(0.56, mix(1.14, 0.94, k), 0.30) : s.w(0.72, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [-0.7, -0.3, -0.3] }); man.touch('L', t < 3 ? s.w(0.46, mix(1.20, 0.98, k), 0.42) : s.w(0.30, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [0.7, -0.3, -0.3] });
         man.eyes = s.w(0.1, 0.5, 0);
       };
     },

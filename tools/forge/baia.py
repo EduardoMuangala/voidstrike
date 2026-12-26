@@ -7,6 +7,8 @@ import numpy as np
 import level as K, venda, bairro as B
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, frame, bulb, table, bench, smooth as sm, value
 
+# the promenade is pale concrete with a yellow line by the water, and the water is green-blue; the towers are of green glass
+K.MAT['lajes'] = K.T((.50, .455, .41), 'concrete', 2.6, tint=(1.86, 1.70, 1.55)); K.MAT['risca'] = K.T((.52, .33, .05), rough=.8); K.MAT['baia_'] = K.T((.010, .062, .070), rough=.08, kind=3); K.MAT['verde_'] = K.T((.018, .110, .095), rough=.05); K.MAT['azul_'] = K.T((.030, .085, .120), rough=.05); K.MAT['laranja_'] = K.tinted('stucco', (.98, .46, .24)); K.DENS['baia_'] = .05; K.MATS[:] = list(K.MAT)
 R = np.random.default_rng(244); WATER = -1.25; CZ = 130.
 QUAY, WALK, ROAD0, ROAD1, FRONT, LANE0, LANE1 = 130., 146., 146., 160., 164.6, 178.5, 186.
 END = 53.
@@ -113,9 +115,9 @@ SKATE, GELADO, FOTO, CAIS, GRUPO, GRELHA, PARAGEM = (39., 138.), (25., 141.6), (
 CASA = (-33.2, 169.8)                                                    # the costume room of the carnival group, in a street of the Baixa
 STREETS = (30.2, -11.4, -29.4)
 def chao():
-    ring('calcada', QUAY, ROAD0, -END - 6, END + 6, .0, 2.); ring('street', ROAD0, 151.7, -END - 14, END + 12, -.012, 2.); ring('street', 154.3, ROAD1, -END - 14, END + 12, -.012, 2.); ring('grass', 151.8, 154.2, -END - 12, END + 10, .03, 2.); ring('calcada', ROAD1, FRONT + 1.4, -END - 6, END + 6, .0, 2.); ring('concrete', FRONT + 1.3, LANE0 - .3, -END - 6, END + 6, -.03, 3.); ring('street', LANE0 - .4, LANE1, -END - 6, END + 6, -.01, 2.)
-    # a border of dark stones along both sides; the waves are in the paving itself
-    ring('dark', 131.3, 131.5, -END, END, .004); ring('dark', 145.0, 145.2, -END, END, .004)
+    ring('lajes', QUAY, ROAD0, -END - 6, END + 6, .0, 2.); ring('street', ROAD0, 151.7, -END - 14, END + 12, -.012, 2.); ring('street', 154.3, ROAD1, -END - 14, END + 12, -.012, 2.); ring('grass', 151.8, 154.2, -END - 12, END + 10, .03, 2.); ring('calcada', ROAD1, FRONT + 1.4, -END - 6, END + 6, .0, 2.); ring('concrete', FRONT + 1.3, LANE0 - .3, -END - 6, END + 6, -.03, 3.); ring('street', LANE0 - .4, LANE1, -END - 6, END + 6, -.01, 2.)
+    # a yellow line by the water, and joints between the slabs
+    ring('risca', 131.55, 131.80, -END - 5, END + 5, .004); ring('concrete', 134.0, 134.05, -END, END, .004); ring('concrete', 140.0, 140.05, -END, END, .004); [K.quad('concrete', np.array([(p[0], .004, p[1]) for p in (xy(a, 145.8), xy(a, 131.9), xy(a + .025, 131.9), xy(a + .025, 145.8))]), np.array([0, 1., 0]), np.zeros((4, 2))) for a in np.arange(-END, END, 2.6)]
     [kerb('concrete', r, -END - 10, END + 10, .09, .09) for r in (ROAD0, 151.75, 154.25, ROAD1)]
     for r in (148.9, 157.2): [K.quad('white', np.array([(p[0], -.004, p[1]) for p in (xy(a, r + .06), xy(a, r - .06), xy(a + .8, r - .06), xy(a + .8, r + .06))]), np.array([0, 1., 0]), np.zeros((4, 2))) for a in np.arange(-END - 10, END + 10, 1.9)]
     for a in (-3., 20.5, -26.):  # where one crosses
@@ -127,13 +129,15 @@ def chao():
         with on(a, 172.): box('street', (0, -.05, 0), (3.6, .05, 7.4), solid=False, skip='d'); [box('concrete', (s * 3.55, .04, 0), (.09, .05, 7.0), solid=False) for s in (-1, 1)]
 def paredao():
     """The wall along the water: low enough to sit on, open only where steps go down to the boats."""
-    for a0, a1 in ((-END - 6, CAIS - 1.0), (CAIS + 1.0, END + 6)): kerb('caiado', QUAY + .25, a0, a1, .52, .20, True, 2.); kerb('stone', QUAY + .25, a0, a1, .58, .24); edge(QUAY + .05, a0, a1, 1.6, 2.2)
+    for a0, a1 in ((-END - 6, CAIS - 1.0), (CAIS + 1.0, END + 6)): kerb('lajes', QUAY + .25, a0, a1, .46, .28, True, 2.); edge(QUAY + .05, a0, a1, 1.6, 2.2)
     n = 60; A = np.linspace(-END - 30, END + 30, n + 1)
     for a, b in zip(A[:-1], A[1:]):
         with on((a + b) / 2, QUAY - .1): box('pedra_', (0, -1.2, 0), (np.radians(b - a) * QUAY / 2 + .05, 1.18, .25), solid=False, skip='db')
     for a in np.arange(-END, END + 1, 9.4): lampiao(a, 132.4); lampiao(a + 4.7, 153., 7.2, True); lampiao(a, 161.0)
     for a in (-50, -39, -36.4, -24, -20.4, -7.6, 7.4, 18, 31, 45, 48.6): banco(a, 133.6); 
     for a in (-42, -18, 8.6, 33): banco(a, 144.2, 0)
+    for a in (-48.4, -46.8, -27.6, -26.0, -3.6, -2.0, 21.2, 22.8, 35.6, 37.2, 47.6, 49.2):
+        with on(a, 144.9): box('cwhite', (0, .23, 0), (.62, .23, .30), skip='d'); box('dark', (0, .02, 0), (.56, .02, .25), solid=False, skip='ud')
     for a in (-38, -9, 16, 43):
         with on(a, 144.4): tube('cgreen', (0, 0, 0), (0, .85, 0), .26, 12); solid(0, .45, 0, .26, .45, .26)
 def cais():
@@ -166,6 +170,12 @@ def passeio_():
             for i in range(15): t = (i + .5) / 15; y = 4.55 - 1.0 * 4 * t * (1 - t) * .6; box(['cred', 'cyellow', 'cgreen', 'cblue', 'cushion'][i % 5], (x0 + (x1 - x0) * t, y - .13, z0 + (z1 - z0) * t), (.10, .13, .006), np.degrees(np.arctan2(-(z1 - z0), x1 - x0)), solid=False)
             B.fio((x0, 4.55, z0), (x1, 4.55, z1), .6, 9, .006)
         box('cred', (0, 2.2, -6.62), (3.6, .5, .02), solid=False); box('cyellow', (0, 2.2, -6.595), (3.3, .06, .004), solid=False)
+    with on(47.5, 169.5) if 0 else on(-37.2, 138.6):
+        for k in range(8):
+            t0, t1 = np.pi * k / 8, np.pi * (k + 1) / 8
+            for z0, z1, r0, r1 in ((-2.6, 0, 2.5, 3.3), (0, 2.6, 3.3, 2.5)): K.quad('cwhite', np.array([(-r0 * np.cos(t0), r0 * .95 * np.sin(t0), z0), (-r1 * np.cos(t0), r1 * .95 * np.sin(t0), z1), (-r1 * np.cos(t1), r1 * .95 * np.sin(t1), z1), (-r0 * np.cos(t1), r0 * .95 * np.sin(t1), z0)]), np.array([-np.cos((t0 + t1) / 2), np.sin((t0 + t1) / 2), 0]), np.zeros((4, 2)))
+            for z0, z1, r0, r1 in ((0, -2.6, 3.26, 2.46), (2.6, 0, 2.46, 3.26)): K.quad('cwhite', np.array([(-r0 * np.cos(t0), r0 * .95 * np.sin(t0), z0), (-r1 * np.cos(t0), r1 * .95 * np.sin(t0), z1), (-r1 * np.cos(t1), r1 * .95 * np.sin(t1), z1), (-r0 * np.cos(t1), r0 * .95 * np.sin(t1), z0)]), np.array([np.cos((t0 + t1) / 2), -np.sin((t0 + t1) / 2), 0]), np.zeros((4, 2)))
+        [solid(s_ * 2.75, .8, 0, .25, .8, 2.6, 'fabric') for s_ in (-1, 1)]; [(box('cblue', (x, .74, .2), (.62, .02, .40), solid=False), tube('steel', (x, 0, .2), (x, .72, .2), .03, 6), solid(x, .5, .2, .5, .3, .35, 'wood')) for x in (-1.0, 1.0)]
     with on(*GRELHA): prop('grelha', 0, 0, 0, 180); solid(0, .5, 0, .5, .5, .4, 'metal'); table(1.5, 0, 0, .7, .36); prop('panela', 1.3, .76, 0, 20, .8); cone('cyellow', (.6, 2.1, .1), (.6, 2.5, .1), 1.5, .04, 10); tube('steel', (.6, 0, .5), (.6, 2.4, .5), .025, 6); esplanada(((-2.6, .9), (-4.6, -.6), (3.9, .8)), 0)
     with on(13.4, 162.2): esplanada(((-4.4, 0), (-1.5, .3), (1.6, -.1), (4.6, .2)), 0)
     with on(PARAGEM[0], PARAGEM[1], 0, 180): prop('paragem', 0, 0, 0, 0); [solid(x, 1.2, -.62, 1.4, 1.2, .06, 'glass') for x in (0,)]
@@ -174,10 +184,10 @@ def frente():
     k = lambda s: float(np.degrees(s / (FRONT + 6.4)))
     def put(s, f, back=6.4): return on(k(s), FRONT + back)
     with put(141, 0): bloco(11, 6.2, 6, 'cream', 'dirty')
-    with put(116.5, 0): torre(10.5, 6.2, 15)
+    with put(116.5, 0): torre(10.5, 6.2, 22, 'verde_', 'cwhite')
     with put(99, 0): arcos(6.4, 6.2, 2, 'agua', 'caiado', 5)
     with put(75, 0): bloco(10.4, 6.2, 5, 'salmao', 'caiado')
-    with put(52, 0): torre(11.6, 6.2, 8, 'agua', 'caiado', 'marble')
+    with put(52, 0): torre(11.6, 6.2, 11, 'verde_', 'caiado', 'marble')
     with put(22, 0): palacio() 
     with put(-9.4, 0): bloco(9.6, 6.2, 7, 'caiado', 'cgrey')
     with put(-41.4, 0): B.casa(3.7, 6.2, 'agua', 4.2, 'dirty', 0, 'walnut', 'fb', True, 1.3)
@@ -210,12 +220,17 @@ def baixa():
 def longe():
     """What closes the picture: towers over the roofs, the fort, the harbour, and the Ilha across the water."""
     q = np.random.default_rng(5)
-    for a in np.arange(-66, 58, 6.2):
-        w, h = q.uniform(6, 10), q.uniform(14, 62); m = ['caiado', 'cream', 'glassy', 'dirty', 'agua', 'cwhite', 'glassy'][int(q.integers(7))]
-        with on(a, 214 + q.uniform(-4, 14)):
-            box(m, (0, h / 2, 0), (w, h / 2, 7), solid=False, skip='db')
-            if m != 'glassy': [box('glass', (-w + 1.4 + i * 2.5, 9 + j * 3.2, 7.02), (.7, .8, .02), solid=False, skip='udnpb') for i in range(int(w * 2 / 2.5)) for j in range(int((h - 9) / 3.2))]
-            else: [box('cwhite', (0, 4 + j * 3.6, 7.03), (w, .12, .03), solid=False, skip='bnp') for j in range(int(h / 3.6))]
+    KINDS = [('verde_', 'cwhite'), ('caiado', 'cwhite'), ('azul_', 'cgrey'), ('cream', 'dirty'), ('laranja_', 'laranja_'), ('cwhite', 'verde_'), ('glassy', 'cgrey'), ('dirty', 'dirty'), ('caiado', 'azul_')]
+    for i, a in enumerate(np.arange(-68, 60, 5.0)):
+        for row_ in (0, 1):
+            if row_ and i % 2: continue
+            w, h = q.uniform(5.5, 9.5), q.uniform(16, 46) if not row_ else q.uniform(44, 86); m, t = KINDS[int(q.integers(len(KINDS)))]
+            with on(a + q.uniform(-1, 1) + row_ * 2.4, 212 + q.uniform(-3, 6) + row_ * 24):
+                box(m, (0, h / 2, 0), (w, h / 2, 6.5), solid=False, skip='db'); n = int(h / 3.4)
+                if t != m and m in ('verde_', 'azul_', 'glassy'): [box(t, (0, 3 + j * 3.4, 6.53), (w + .05, .16, .05), solid=False, skip='bnp') for j in range(n)]; [box(t, (s_ * (w - .5), h / 2, 6.55), (.5, h / 2, .06), solid=False, skip='bdu') for s_ in (-1, 1)]
+                elif t in ('verde_', 'azul_'): box(t, (-w * .2, h / 2, 6.5), (w * .55, h / 2 - 2, .10), solid=False, skip='bd'); [box(m, (-w * .2, 4 + j * 3.4, 6.62), (w * .55, .14, .04), solid=False, skip='bnp') for j in range(n)]
+                else: [box('glass', (0, 8 + j * 3.4, 6.52), (w * .88, .62, .02), solid=False, skip='udnpb') for j in range(max(0, n - 3))]; [box(m, (-w + 1.6 + k * 2.2, h / 2, 6.56), (.28, h / 2, .05), solid=False, skip='bdu') for k in range(int(w * 2 / 2.2))]
+                box('cgrey', (w * .2, h + 1.2, 0), (w * .4, 1.2, 3), solid=False, skip='db')
     # the avenue goes on at both ends
     for s in (-1, 1):
         for i in range(4):
@@ -258,7 +273,7 @@ def build():
     chao(); paredao(); cais(); passeio_(); frente(); baixa(); longe(); fim()
     for x, z, _, s, _ in FLORA['coqueiro'][:len(PALMS)]: rod(x, 3, z, .17 * s, 3.2, 'wood')
     for a, r, t, m in ((44, 159.0, 90, 'candongueiro'), (-37, 159.0, 90, 'candongueiro'), (6, 159.0, 90, 'jipe'), (-46.5, 157.6, 90, 'camiao')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
-    P = np.array([(-520, WATER, -20), (-520, WATER, 640), (520, WATER, 640), (520, WATER, -20)], float); K.quad('sea', P, np.array([0, 1., 0]), P[:, [0, 2]] / 3)
+    P = np.array([(-520, WATER, -20), (-520, WATER, 640), (520, WATER, 640), (520, WATER, -20)], float); K.quad('baia_', P, np.array([0, 1., 0]), P[:, [0, 2]] / 3)
 
 def far(c):
     a, r = polar(c[:, 0], c[:, 2]); near = np.where(np.abs(c[:, 2]) > 34, 6.6, 1.)  # the level thinks that everything beyond 34 m is far

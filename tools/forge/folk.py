@@ -467,6 +467,13 @@ CAST = dict(
     candengue=dict(top='regata', topc=(.17, .25, .27), bottom='calcoes', bottomc=(.115, .085, .055), shoe='descalco', hair='rapado', skin=(.078, .037, .021), nose=1.05, belt=False),
     tomas=dict(top='camisa', topc=(.56, .55, .51), bottom='calcoes', bottomc=(.045, .055, .085), shoe='chinelo', shoec=(.05, .03, .02), hair='curto', glasses=True, skin=(.150, .083, .050), belt=False),
     palanca=dict(top='manga', topc=(.20, .30, .42), sleevesup=True, bottom='jeans', shoe='bota', shoec=(.060, .032, .018), hair='curto', watch=True, skin=(.098, .047, .027), jaw=1.02, belt=2, hem=.98),  # seen from behind only
+    # the four gentlemen of the Marginal wear the same suit; the shoes are their own
+    mala1=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.120, .060, .028), hair='curto', moustache=1, skin=(.100, .049, .028), nose=1.04),
+    mala2=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.010, .009, .009), hair='careca', beard=.9, hairc=(.030, .028, .027), glasses=True, fat=.010, skin=(.078, .037, .021), jaw=1.05),
+    mala3=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.120, .060, .028), hair='rapado', beard=.25, skin=(.128, .067, .039), nose=.95, lips=1.1),
+    mala4=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.010, .009, .009), hair='curto', hairc=(.24, .235, .23), age=.8, skin=(.088, .042, .024), jaw=.96),
+    faria=dict(top='fato', topc=(.42, .36, .26), under=(.030, .040, .065), bottom='fino', bottomc=(.42, .36, .26), shoe='fino', shoec=(.10, .048, .022), hair='rapado', moustache=1, watch=True, fat=.018, age=.4, skin=(.120, .062, .036), nose=1.06),
+    tavares=dict(top='camisa', topc=(.44, .46, .46), bottom='calcas', bottomc=(.090, .075, .055), shoe='fino', shoec=(.060, .032, .018), vest='cacador', vestc=(.170, .140, .085), hat='palha', hatc=(.40, .31, .18), hairc=(.42, .41, .39), beard=.8, moustache=1, glasses=True, age=1, skin=(.085, .041, .024)),
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),
 )
 

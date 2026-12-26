@@ -95,5 +95,5 @@ T = {
 'SL-103': ("O teu homem me calou o Dário, o Moreira e o Pimenta. Tudo numa semana.", "O seu homem calou o Dário, o Moreira e o Pimenta. Em uma semana.", "Your man silenced Dário, Moreira and Pimenta. In a week.", 'cold'),
 'SL-104': ("Calou por nós os dois, kota Sarmento.", "Calou por nós dois, senhor Sarmento.", "He silenced them for both of us, Mr Sarmento.", 'smooth'),
 'SL-105': ("E o Palanca? Esse também já sabe demais.", "E o Palanca? Também sabe demais.", "And Palanca? He knows too much as well.", 'menacing'),
-'SL-106': ("O Palanca faz o que o Controlo lhe manda. E o Controlo sou eu.", "O Palanca faz o que o Controle manda. E o Controle sou eu.", "Palanca does what Control tells him. And I am Control.", 'chilling'),
+'SL-106': ("O Palanca faz o que o Imbondeiro lhe manda. E o Imbondeiro sou eu.", "O Palanca faz o que o Imbondeiro manda. E o Imbondeiro sou eu.", "Palanca does what Imbondeiro tells him. And I am Imbondeiro.", 'chilling'),
 }
