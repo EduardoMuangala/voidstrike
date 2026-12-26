@@ -86,6 +86,7 @@ export const luanda: Shot[] = [
     id: 'HL-03', at: VILLAGE, veil: FIELD, tunes: { festa: 0.75, calma: 0.35 }, hear: [...SEA, { kind: 'gente', at: [2, 1, 9], r: 26 }],
     take: { from: [1.25, 1.12, -3.35], to: [1.05, 1.18, -3.05], at: [0.25, 1.02, 2], at2: [0.6, 1.0, 4], fov: 40, look: 'lume', key: 0.7, blur: 9, focus: [0.62, 1.0, -1.7], focus2: [0.5, 1.0, 4], hand: 0.01 },
     set: (s) => {
+      s.slab(90, 12, 0.3, 'barro', 0, 6, -16, 0, '#05060a');
       lamps(s, 11.5, 2600);
       for (const [x, z, a] of [[-7.4, -5.0, 30], [-1.0, -6.6, 4], [5.6, -5.6, -26]]) s.put('cubata', x, 0, z, a, 1.02);
       s.slab(0.50, 0.62, 0.44, 'madeira', 0.62, 0.31, -1.7, 12, '#7a5a40'); s.put('taca', 0.62, 0.63, -1.7, 200, 1.0);
@@ -119,6 +120,7 @@ export const luanda: Shot[] = [
     id: 'HL-04', at: VILLAGE, veil: FIELD, tunes: { festa: 0.55, calma: 0.5 }, hear: [...SEA, { kind: 'gente', at: [0, 1, 6], r: 24 }],
     take: { from: [8.7, 0.70, 5.3], to: [8.4, 0.85, 5.2], at: [2.4, 1.05, 3.2], fov: 33, look: 'lume', key: 0.72, blur: 6, focus: [1.6, 0.9, 3.4], hand: 0.014 },
     set: (s) => {
+      s.slab(60, 14, 0.3, 'barro', -12, 7, -8, 60, '#0a0a10');
       lamps(s, 11.5, 2600);
       for (const z of [1.9, 5.3]) s.slab(0.09, 2.0, 0.09, 'madeira', 6.2, 1.0, z, 0, '#b8a288'); s.slab(0.08, 0.08, 3.5, 'madeira', 6.2, 2.0, 3.6, 0, '#b8a288');
       const ball = s.put('bola', 0, 0, 0, 0), held = s.put('bola', 0, 0, 0, 0), kick = 1.5, near = 4.0; held.visible = false;
@@ -155,6 +157,7 @@ export const luanda: Shot[] = [
     id: 'HL-05', at: VILLAGE, veil: MODERN, tunes: { festa: 0.8, calma: 0.3 }, hear: [...SEA, FIRE],
     take: { from: [1.4, 1.5, 6.4], to: [1.3, 1.5, 6.0], at: [-0.2, 1.05, 0], fov: 38, look: 'lume', blur: 5, focus: [0, 1, 0], hand: 0.003 },
     set: (s) => {
+      s.slab(70, 11, 0.3, 'barro', 0, 5.5, -14, 0, '#05060a'); // the dark behind the huts: there was no town then
       const f = feast(s), all = [...f.men, ...f.beat, f.old], home = s.w(-9.6, 1.4, 1.6);
       s.on(0, () => { for (const m of [...f.men, f.old]) m.act('dance', true); for (const m of f.beat) m.act('work', true); });
       s.on(2.3, () => s.tune({}, 0.03));
