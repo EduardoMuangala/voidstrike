@@ -3,6 +3,7 @@
 The European Portuguese is what stands in the game itself (guiao.csv). The other files hold, by code: Angolan, Brazilian,
 English, and how it is said. A line that several people say is written once, or once for each of them."""
 import csv, os, re
+from .portugal import pt as europeu
 from . import a_guia_segurancas as A, b_luanda, c_maiombe, d_porto, e_serra, f_novas
 HERE = os.path.dirname(os.path.abspath(__file__)); MORE = 'Diz lá.'
 def plain(name):
@@ -20,6 +21,6 @@ def lines(new=False):
         own = []
         if more: ao, br, en = A.MORE.get(r['personagem']) or A.MORE_[sum(map(ord, r['personagem'])) % len(A.MORE_)]; how = ''
         else: ao, br, en, how, *own = T[first[pt]]; ao = ao[n % len(ao)] if isinstance(ao, tuple) else ao
-        out.append(dict(code=code, part=r['parte'], who=r['personagem'], how=how, text={'pt-AO': ao, 'pt-PT': own[0] if own else pt, 'pt-BR': br, 'en': en}))
+        out.append(dict(code=code, part=r['parte'], who=r['personagem'], how=how, text={'pt-AO': ao, 'pt-PT': europeu(own[0] if own else pt), 'pt-BR': br, 'en': en}))
     left = set(T) - {first[p] for p in first}; assert not left, left
     return [l for l in out if LATEST.match(l['code'])] if new else out
