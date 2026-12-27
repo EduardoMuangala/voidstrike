@@ -3,7 +3,7 @@
   "short_name": "Palanca",
   "description": "Luanda, Maiombe, Benguela e Serra da Leba. Tu escolhes o plano, o disfarce e a saída.",
   "lang": "pt",
-  "start_url": "../bodycam.html",
+  "start_url": "/palanca",
   "scope": "../",
   "display": "fullscreen",
   "orientation": "landscape",
