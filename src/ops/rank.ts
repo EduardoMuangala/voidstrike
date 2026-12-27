@@ -1,5 +1,6 @@
 /** The ranking, the account and the badges, as the menu shows them. */
 import * as cloud from './cloud';
+import * as nuvem from './nuvem';
 import { MISSIONS } from './missions';
 import { BADGES, BOARDS, TIERS, many, tier, type Badge, type Board, type Counts, type Icon, type Score } from './skills';
 
@@ -132,7 +133,8 @@ export function account(host: Host): HTMLElement[] {
     const leave = host.button('Terminar sessão', 'ghost', () => {
       // without an email there is no way back
       if (now.guest && !leave.dataset.sure) { leave.dataset.sure = '1'; leave.lastElementChild!.textContent = 'Sair e perder esta conta?'; return; }
-      void cloud.away().then(() => host.open('ranking'));
+      leave.disabled = true;
+      void nuvem.last().then(() => cloud.away()).then(() => host.open('ranking'));
     }, 'door'), gone = host.button('Apagar-me do ranking', 'link', () => {
       if (!gone.dataset.sure) { gone.dataset.sure = '1'; gone.lastElementChild!.textContent = 'Apagar tudo? Não há volta a dar'; return; }
       void busy(gone, () => cloud.vanish(), () => host.open('ranking'));

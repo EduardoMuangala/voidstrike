@@ -69,7 +69,7 @@ async function send<T>(path: string, init: RequestInit, what: string): Promise<T
   if (code === 'devagar' || code === 'fechado' || code === 'ocupado') rest.set(what, Date.now() + (d?.retry ?? (code === 'fechado' ? 120 : 5)) * 1000);
   throw new Trouble(code);
 }
-const call = async <T>(what: string, args: object = {}, leaving = false) => { const body = JSON.stringify(args); return send<T>(DOOR + what, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${await key()}`, 'Content-Type': 'application/json' }, body, keepalive: leaving && body.length < 6e4 }, what); };
+const call = async <T>(what: string, args: object = {}, leaving = false) => { if (!seat) throw new Trouble('sem_conta'); const body = JSON.stringify(args); return send<T>(DOOR + what, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${await key()}`, 'Content-Type': 'application/json' }, body, keepalive: leaving && body.length < 6e4 }, what); };
 
 /** The country by the clock of the computer, for when the network does not say. */
 const ZONES: Record<string, string> = { 'Africa/Luanda': 'AO', 'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT', 'Atlantic/Azores': 'PT', 'America/Sao_Paulo': 'BR', 'America/Bahia': 'BR', 'America/Fortaleza': 'BR', 'America/Manaus': 'BR', 'Africa/Maputo': 'MZ', 'Atlantic/Cape_Verde': 'CV', 'Africa/Bissau': 'GW', 'Africa/Sao_Tome': 'ST', 'Africa/Windhoek': 'NA', 'Africa/Johannesburg': 'ZA', 'Africa/Kinshasa': 'CD', 'Africa/Brazzaville': 'CG', 'Europe/Paris': 'FR', 'Europe/London': 'GB', 'Europe/Madrid': 'ES' };

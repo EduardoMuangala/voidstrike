@@ -35,8 +35,11 @@ export function merge(s: Save, far: Partial<Part>, known: number[]) {
 let busy = false, timer = 0, on: { save: Save; keep: () => void } | null = null;
 const ready = () => { const a = cloud.account(); return !!a && !a.guest && !!on; };
 /** Brings both sides together. Says whether anything new has come. */
-export async function sync(leaving = false): Promise<boolean> {
-  if (!ready() || busy) return false;
+let run: Promise<boolean> = Promise.resolve(false);
+export function sync(leaving = false): Promise<boolean> { return ready() && !busy ? (run = both(leaving)) : Promise.resolve(false); }
+/** Before he leaves his account: what is on its way gets there, and so does the rest. Nobody is kept waiting for long. */
+export const last = () => Promise.race([run.then(() => sync()), new Promise<boolean>((r) => { setTimeout(r, 4000, false); })]);
+async function both(leaving: boolean): Promise<boolean> {
   busy = true;
   try {
     const id = cloud.account()!.email, { save, keep } = on!;
