@@ -350,3 +350,6 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .pocket.rings i { background: #58d07c; animation: ringing 1.5s ease-out infinite; } .pocket.rings button { animation: shiver 2.6s linear infinite; } .pocket.talks i { background: #58d07c; }
 .touch .toast { top: 42px; max-width: min(46ch, 44vw); font-size: .98em; } .touch .pocket { right: auto; left: 50%; translate: -50%; top: 84px; } .touch .pocket kbd { display: none; } .touch .pocket button { min-height: 52px; }
 .hud:has(.riddle:not([hidden])) .pocket { visibility: hidden; } @media (prefers-reduced-motion: reduce) { .pocket, .pocket * { animation: none !important; } }
+/* the door: no way round it, so nothing is shown that would not open */
+.menu.door :is(nav, .who) { visibility: hidden; } .menu.door .logo { cursor: default; } .menu.door[data-page=conta] main { align-content: center; }
+.menu .form .said:empty { display: none; }

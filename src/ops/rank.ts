@@ -36,7 +36,7 @@ export function shelf(c: Counts): HTMLElement {
 }
 
 /** What the menu gives this part of itself to work with. */
-export interface Host { open(page: 'conta' | 'ranking' | 'perfil'): void; button(t: string, kind: 'go' | 'ghost' | 'link', run: () => void, icon?: 'play' | 'door'): HTMLButtonElement; name: string; rename(n: string): void }
+export interface Host { /** Is it the door, before anything else? */ door: boolean; open(page: 'inicio' | 'conta' | 'ranking' | 'perfil'): void; button(t: string, kind: 'go' | 'ghost' | 'link', run: () => void, icon?: 'play' | 'door'): HTMLButtonElement; name: string; rename(n: string): void }
 const seg = <T extends string>(name: string, items: [T, string][], now: T, pick: (v: T) => void) => {
   const e = h(`<div class="seg" role="radiogroup" aria-label="${name}">${items.map(([v, t]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === now ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`);
   e.onchange = () => pick((e.querySelector('input:checked') as HTMLInputElement).value as T);
@@ -105,17 +105,18 @@ export function ranking(host: Host): HTMLElement[] {
   return [head, boards, grid];
 }
 
-let changed = false;
+let changed = false, /** Is he on his way in, to play? Then the hall comes next, and not the ranking. */ coming = false;
 /** Who one is in the ranking: making an account, coming back to it, and leaving. */
 export function account(host: Host): HTMLElement[] {
   const now = cloud.account(), m = cloud.known(), out = h('<div class="account"></div>'), tell = h('<p class="said" role="status"></p>');
   const busy = async (b: HTMLButtonElement, f: () => Promise<unknown>, then: () => void) => { b.disabled = true; tell.textContent = ''; try { await f(); then(); } catch (e) { tell.textContent = (e as Error).message; b.disabled = false; } };
   const field = (n: string, t: string, a: string) => `<label>${t}<input name="${n}" ${a}></label>`;
   const read = (f: HTMLElement, n: string) => (f.querySelector(`[name=${n}]`) as HTMLInputElement | null)?.value.trim() ?? '';
-  const done = () => { const k = cloud.known(); if (k) host.rename(k.name); host.open('ranking'); };
+  if (host.door || (cloud.returned && !changed)) coming = true;
+  const done = () => { const k = cloud.known(); if (k) host.rename(k.name); const to = coming ? 'inicio' : 'ranking'; coming = false; host.open(to); };
   if (now && cloud.returned && !changed) {
     const f = h(`<form class="panel form"><h3>Escolhe uma palavra-passe nova</h3>${field('senha', 'Palavra-passe', 'type="password" autocomplete="new-password" minlength="8" required')}</form>`) as HTMLFormElement, b = host.button('Guardar', 'go', () => f.requestSubmit(), 'play');
-    f.append(b, tell); f.onsubmit = (e) => { e.preventDefault(); void busy(b, () => cloud.repass(read(f, 'senha')), () => { changed = true; host.open(cloud.known() ? 'ranking' : 'conta'); }); };
+    f.append(b, tell); f.onsubmit = (e) => { e.preventDefault(); void busy(b, () => cloud.repass(read(f, 'senha')), () => { changed = true; if (cloud.known()) done(); else host.open('conta'); }); };
     out.append(f);
   } else if (now && !m) {
     // signed in, but not in the ranking yet, or not known here yet
@@ -140,24 +141,23 @@ export function account(host: Host): HTMLElement[] {
     row.append(leave, take, gone);
     return [h('<h2>A minha conta</h2>'), out, row];
   } else {
-    let fresh = true;
-    const f = h('<form class="panel form"></form>') as HTMLFormElement, why = h(`<section class="panel why"><h3>O que ganhas com a conta</h3><ul>${([['star', 'O teu lugar em Angola, ou no país onde estiveres, e no mundo.'], ['plan', 'Sete rankings: estratégia, mãos limpas, menor tempo, sem rasto, visão, inteligência e o geral.'], ['word', 'Vinte badges, cada uma com quatro passos, do bronze ao diamante.'], ['mind', 'Só se vê o teu nome e o país. O email fica guardado e ninguém o vê.']] as [Icon, string][]).map(([k, t]) => `<li>${sign(k)}<span>${t}</span></li>`).join('')}</ul></section>`);
+    let fresh = !host.door;
+    const f = h('<form class="panel form"></form>') as HTMLFormElement, why = h(`<section class="panel why"><h3>O que ganhas com a conta</h3><ul>${([['star', 'O teu lugar em Angola, ou no país onde estiveres, e no mundo.'], ['plan', 'Sete rankings: estratégia, mãos limpas, menor tempo, sem rasto, visão, inteligência e o geral.'], ['word', `${BADGES.length} badges, cada uma com quatro passos, do bronze ao diamante.`], ['mind', 'Só se vê o teu nome e o país. O email fica guardado e ninguém o vê.']] as [Icon, string][]).map(([k, t]) => `<li>${sign(k)}<span>${t}</span></li>`).join('')}</ul></section>`);
     const form = () => {
       const b = host.button(fresh ? 'Criar conta' : 'Entrar', 'go', () => f.requestSubmit(), 'play');
       f.innerHTML = `${fresh ? field('nome', 'Nome no ranking', `maxlength="18" autocomplete="nickname" value="${esc(host.name)}" required`) : ''}${field('email', 'Email', 'type="email" autocomplete="email" required')}${field('senha', 'Palavra-passe', `type="password" autocomplete="${fresh ? 'new-password' : 'current-password'}" minlength="${fresh ? 8 : 6}" required`)}`;
-      f.prepend(seg('conta', [['nova', 'Criar conta'], ['velha', 'Já tenho conta']], fresh ? 'nova' : 'velha', (v) => { fresh = v === 'nova'; form(); }));
+      f.prepend(seg('conta', host.door ? [['velha', 'Entrar'], ['nova', 'Criar conta']] : [['nova', 'Criar conta'], ['velha', 'Já tenho conta']], fresh ? 'nova' : 'velha', (v) => { fresh = v === 'nova'; form(); }));
       const row = h('<div class="row"></div>'); row.append(b);
-      if (fresh) { const q = host.button('Só com o nome, neste computador', 'link', () => { const n = f.querySelector('[name=nome]') as HTMLInputElement; if (!n.reportValidity()) return; void busy(q, () => cloud.visit(n.value.trim()), done); }); row.append(q); }
-      else { const q = host.button('Esqueci-me da palavra-passe', 'link', () => { const n = f.querySelector('[name=email]') as HTMLInputElement; if (!n.reportValidity()) return; void busy(q, () => cloud.forgot(n.value), () => { tell.textContent = 'Se houver uma conta com esse email, vai chegar lá uma ligação para escolheres outra.'; }); }); row.append(q); }
-      f.append(row, tell); tell.textContent = '';
+      if (!fresh) { const q = host.button('Esqueci-me da palavra-passe', 'link', () => { const n = f.querySelector('[name=email]') as HTMLInputElement; if (!n.reportValidity()) return; void busy(q, () => cloud.forgot(n.value), () => { tell.textContent = 'Se houver uma conta com esse email, vai chegar lá uma ligação para escolheres outra.'; }); }); row.append(q); }
+      f.append(tell, row); tell.textContent = '';
       if (fresh) f.append(h('<p class="small">Guardamos o email, o nome, o país e os resultados. Servem só para o jogo, e apagas tudo quando quiseres, em «A minha conta».</p>'));
       f.onsubmit = (e) => { e.preventDefault(); void busy(b, () => cloud.enter(read(f, 'email'), read(f, 'senha'), fresh ? read(f, 'nome') : undefined), () => (cloud.known() ? done() : host.open('conta'))); };
     };
     form(); out.append(f, why);
     // nobody should make an account for something that is not there yet
-    void cloud.countries().catch((e: cloud.Trouble) => { if (e.code === 'closed' || e.code === 'longe') f.replaceChildren(h(`<h3>${e.code === 'closed' ? 'Ainda não abriu' : 'Aqui não dá'}</h3>`), h(`<p>${e.message}</p>`)); });
+    void cloud.countries().catch((e: cloud.Trouble) => { if (host.door) { if (['closed', 'longe', 'offline'].includes(e.code)) tell.textContent = e.message; } else if (e.code === 'closed' || e.code === 'longe') f.replaceChildren(h(`<h3>${e.code === 'closed' ? 'Ainda não abriu' : 'Aqui não dá'}</h3>`), h(`<p>${e.message}</p>`)); });
   }
-  return [h(`<h2>${now ? 'A minha conta' : 'Entra no ranking'}</h2>`), out];
+  return [h(`<h2>${now ? 'A minha conta' : host.door ? 'Entra na tua conta para jogares' : 'Entra no ranking'}</h2>`), out];
 }
 
 const SKILLS: [keyof Score, string][] = [['strategy', 'Estratégia'], ['shadow', 'Sem rasto'], ['wits', 'Inteligência'], ['vision', 'Visão'], ['speed', 'Rapidez']];

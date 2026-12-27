@@ -182,9 +182,11 @@ export class Menu {
     this.music.changed();
     hush.onclick = () => this.music.toggle();
     song.querySelector<HTMLButtonElement>('.skip')!.onclick = () => this.music.next();
-    this.root.querySelector<HTMLButtonElement>('.logo')!.onclick = () => { if (!this.inGame) this.open('inicio'); };
+    this.root.querySelector<HTMLButtonElement>('.logo')!.onclick = () => { if (!this.inGame && cloud.account()) this.open('inicio'); };
     document.body.append(this.root);
     addEventListener('resize', () => { if (this.visible) this.settle(); });
+    // whoever loses his session is asked to come in again, but never in the middle of a mission
+    addEventListener('palanca:conta', () => { if (!cloud.account() && this.visible && !this.inGame && this.page !== 'resultado' && this.page !== 'erro') this.open('conta'); });
     this.open(cloud.returned ? 'conta' : 'inicio');
   }
   get visible() { return !this.root.hidden; }
@@ -215,10 +217,14 @@ export class Menu {
   simple(on: boolean) { this.root.classList.toggle('plain', on); }
 
   open(page: Page, o: { result?: Result; mission?: MissionDef | null; error?: string; keep?: Keep } = {}) {
-    this.page = page;
-    this.root.hidden = false;
     if (page === 'pausa') this.inGame = true;
     if (page === 'inicio' || page === 'resultado') this.inGame = false;
+    // the door: nobody plays without an account
+    const door = !cloud.account() && !this.inGame && page !== 'resultado' && page !== 'erro';
+    if (door) page = 'conta';
+    this.root.classList.toggle('door', door);
+    this.page = page;
+    this.root.hidden = false;
     this.root.dataset.page = page;
     this.root.classList.toggle('playing', this.inGame);
     this.music.show(this.covers);
@@ -233,7 +239,7 @@ export class Menu {
     for (const b of this.nav.querySelectorAll<HTMLElement>('.tab')) if (b.dataset.id === here) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     this.who.innerHTML = `<span><b>${esc(this.save.name || 'Mano sem nome')}</b><small>${this.rank}</small></span>${ring(this.stars / (MISSIONS.length * 5), this.stars)}`;
     this.who.setAttribute('aria-label', `Perfil. ${this.stars} estrelas`);
-    if (page === 'inicio') { this.place = (this.place + 1) % (PLACES.length + 1); this.art(null); } else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
+    if (page === 'inicio' || this.place < 0) { this.place = (this.place + 1) % (PLACES.length + 1); this.art(null); } else if (o.mission) this.art(o.mission); else if (page === 'resultado') this.art(this.mission);
     if (!this.scene) this.art(null);
     this.paint();
     const at = PLACES[this.place - 1];
@@ -442,7 +448,7 @@ export class Menu {
 
   /** What the ranking and the account borrow from the menu. */
   private get host(): rank.Host {
-    return { open: (p) => this.open(p), button: (t, k, run, icon) => this.button(t, k, run, icon), name: this.save.name, rename: (n) => { this.save.name = n; store(this.save); } };
+    return { door: this.root.classList.contains('door'), open: (p) => this.open(p), button: (t, k, run, icon) => this.button(t, k, run, icon), name: this.save.name, rename: (n) => { this.save.name = n; store(this.save); } };
   }
   private profile() {
     const s = this.save, t = s.tally, f = h(`<form class="name"><label>Como te chamas?<input name="n" maxlength="18" autocomplete="off" placeholder="Mano sem nome"></label></form>`), n = f.querySelector('input')!;

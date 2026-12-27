@@ -25,7 +25,7 @@ const SAID: Record<string, string> = {
   invalid_credentials: 'O email ou a palavra-passe não estão certos.', user_already_exists: 'Já há uma conta com esse email. Entra com ela.', email_exists: 'Já há uma conta com esse email. Entra com ela.', weak_password: 'Essa palavra-passe é fraca. Usa pelo menos 8 letras e números.',
   validation_failed: 'Esse email não está bem escrito.', email_address_invalid: 'Esse email não está bem escrito.', over_request_rate_limit: 'Tentaste muitas vezes seguidas. Espera um minuto.', over_email_send_rate_limit: 'Tentaste muitas vezes seguidas. Espera uns minutos.', same_password: 'Escolhe uma palavra-passe diferente.',
   sem_partida: 'Esta partida começou noutra conta, por isso não conta para esta.', ja_contou: 'Esta partida já tinha contado para o ranking.',
-  closed: 'O ranking ainda não está aberto. O jogo continua na mesma, e as badges contam neste computador.', offline: 'Não há ligação. Vê se tens internet e tenta outra vez.',
+  closed: 'As contas não estão a responder. Tenta outra vez daqui a bocado.', offline: 'Não há ligação. Vê se tens internet e tenta outra vez.',
   longe: 'Desta página o jogo não chega ao ranking. Abre-o no endereço público para entrares nele.',
 };
 export class Trouble extends Error { code: string; constructor(code: string) { super(SAID[code] ?? 'Não deu. Tenta outra vez daqui a bocado.'); this.code = code; } }
@@ -87,8 +87,6 @@ export async function enter(email: string, pass: string, name?: string) {
   else take(await ask(name === undefined ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', name === undefined ? body : { ...body, data: { username: name } }));
   return name === undefined ? me() : join(name);
 }
-/** Only a name: the account lives in this browser until an email is added to it. */
-export async function visit(name: string) { if (!seat) take(await ask('/auth/v1/signup', { data: { username: name } })); return join(name); }
 export async function join(name: string) { mine = await call<Me>('entrar', { name, guess }); late = false; return mine; }
 export async function away() { const t = seat && !seat.guest ? seat.access : ''; sit(null); mine = null; if (t) await ask('/auth/v1/logout?scope=local', undefined, 'POST', t).catch(() => undefined); }
 export async function vanish() { await call('sair'); await away(); }
