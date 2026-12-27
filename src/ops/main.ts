@@ -61,6 +61,7 @@ import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, setAniso } from './su
 import { Things } from './things';
 import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
+import * as nuvem from './nuvem';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 steady(BASE);
@@ -1216,7 +1217,7 @@ async function visit(m: MissionDef | null) {
   player.update(keys, cam, 0.001);
   lightThings();
   await warm();
-  if (first) void cloud.settle().then(() => cloud.me()).catch(() => undefined);
+  if (first) { void cloud.settle().then(() => cloud.me()).catch(() => undefined); nuvem.follow(save, () => store(save), () => { if (state === 'menu' && menu.visible && ['inicio', 'guardados', 'missoes', 'perfil'].includes(menu.page)) menu.open(menu.page); }); }
   if (first && beats.length > 11) pacer.period = rhythm(beats);
   booting = false;
   if (first || next) { benchmark(); choose(); }

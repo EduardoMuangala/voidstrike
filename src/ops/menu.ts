@@ -42,7 +42,7 @@ export function load(): Save {
   return s;
 }
 /** Says whether the browser let it be written down. */
-export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } }
+export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); dispatchEvent(new Event('palanca:guardou')); return true; } catch { return false; } }
 /** How many games of his own making a player can keep. */
 const SLOTS = 12;
 /** Puts a game aside. There is one automatic record for each mission, always the latest. */
