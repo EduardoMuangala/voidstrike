@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/palanca",
-      "destination": "/bodycam.html"
+      "destination": "/palanca.html"
     },
     {
       "source": "/listas/:que(ranking|paises)",
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "source": "/bodycam.html",
+      "source": "/palanca.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -70,13 +70,6 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/bodycam.html",
-      "destination": "/palanca",
-      "permanent": false
     }
   ]
 }

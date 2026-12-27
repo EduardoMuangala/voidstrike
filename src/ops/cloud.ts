@@ -92,8 +92,8 @@ export async function visit(name: string) { if (!seat) take(await ask('/auth/v1/
 export async function join(name: string) { mine = await call<Me>('entrar', { name, guess }); late = false; return mine; }
 export async function away() { const t = seat && !seat.guest ? seat.access : ''; sit(null); mine = null; if (t) await ask('/auth/v1/logout?scope=local', undefined, 'POST', t).catch(() => undefined); }
 export async function vanish() { await call('sair'); await away(); }
-/** Sends a letter with a way back in, by the address Supabase knows; from there one is taken on to /palanca. */
-export async function forgot(email: string) { await ask(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + '/bodycam.html')}`, { email: email.trim() }); }
+/** Sends a letter with a way back in. */
+export async function forgot(email: string) { await ask(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + '/palanca')}`, { email: email.trim() }); }
 /** Whoever comes back by that letter is let in, and has to choose a new password. */
 export const returned = (() => {
   const q = new URLSearchParams(location.hash.slice(1)), t = q.get('access_token');
