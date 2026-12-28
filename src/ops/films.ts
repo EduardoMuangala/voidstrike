@@ -62,8 +62,8 @@ export const FILMS: Record<string, Film> = {
       { id: 'H4-04', say: 'Mas atrás de uma cerca, num barracão fechado, há um homem velho que trabalha ao ritmo da festa. Quando a música toca, ele bate. Quando ela falha, ele pára.' },
       { id: 'H4-05', say: 'Queriam a assinatura do Mestre Firmino. Têm-no preso por um tornozelo, e chamam-lhe convidado.' },
       { id: 'H4-06', say: 'O dono da casa chama-se Capitão. Está todas as noites na pista, no meio dos outros, vestido como os outros. Ninguém sabe dizer qual deles é.' },
-      { id: 'H4-07', say: 'O Mestre Adão empresta-me o barco. Pede só uma coisa: se o motor tossir, que eu não perca tempo a rezar.' },
-      { id: 'H4-08', say: 'Cinco boias. Um motor com mau feitio. E do outro lado, o homem que fez a taça da minha aldeia.' },
+      { id: 'H4-07', say: 'O Mestre Adão empresta-me o barco.' },
+      { id: 'H4-08', say: 'Cinco boias. E do outro lado, o homem que fez a taça da minha aldeia.' },
     ],
   },
   baia: {

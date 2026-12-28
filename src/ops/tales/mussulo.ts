@@ -26,7 +26,7 @@ export const MUSSULO: MissionDef = {
   brief: [
     'O Mestre Firmino está no Mussulo, do outro lado da água. Todas as noites há lá uma festa, e a guia que trouxeste do Rangel diz porquê: «Só trabalha enquanto houver música.» A música é para ninguém ouvir um martelo.',
     'O dono da festa é um tal Capitão. Vestem todos de branco, e ele também, por isso ninguém sabe dizer qual é. É ele que tem a chave.',
-    'Para lá chegar é preciso um barco, e o único que te emprestam tem um motor com feitio. Ouve bem o dono antes de largares: se te parar no meio da baía, a corrente não espera.',
+    'Para lá chegar é preciso um barco. O Mestre Adão, no embarcadouro da Ilha, empresta-te o dele. Só lhe falta gasolina.',
   ],
   intro: {
     story: ['Há três semanas que o Mestre Firmino não vê a rua. Queriam a assinatura dele numa taça falsa. A guia da fundição diz para onde o levaram: a Casa das Palmeiras, no Mussulo.', 'A festa é todas as noites. Luzes, peixe grelhado, uma pista de dança na areia. Os vizinhos acham que é dinheiro a mais. Nunca se perguntaram porque é que a música não pára entre duas canções.', 'O Capitão recebe toda a gente e não se apresenta a ninguém. Se perceberes quem é, tens a chave. Se te enganares, ele percebe primeiro.'],
@@ -38,7 +38,7 @@ export const MUSSULO: MissionDef = {
   mercy: { goal: 'Apanha o Capitão e leva o Mestre Firmino para o barco', done: (m) => m.done.has('salvo') && m.done.has('apanhado') && m.done.has('fugiu'), seen: 'É ele: o Capitão' },
   suits: { rua: { name: 'Roupa de rua', sleeve: [0.75, 1.05, 1.5] }, convidado: { name: 'Convidado, todo de branco', sleeve: [2.6, 2.6, 2.5] }, empregado: { name: 'Ajudante da festa', sleeve: [0.16, 0.17, 0.2] } },
   own: 'rua', quiet: true, money: 6000,
-  sail: { start: [4.2, -188.5, 0.9], pier: [0.6, -190.6, 1.2], buoys: [[58, -178], [106, -152], [108, -112], [66, -84], [14, -72]], end: [-16.4, -45], land: [-20, -43, 0], fails: 2, after: 14, rock: [74, -118, 11], walls: [[74, -118, 9], [68, -127, 6], [81, -108, 6], [52, -106, 3], [56, -101, 3], [88, -108, 3], [62, -130, 3], [47, -110, 3], [0, -196, 2.4], [0, -190, 2.4], [-20, -48, 2.6], [-20, -42, 2.6]], box: [-88, 124, -198, -30], bar: [36, -132], home: [4.2, -186.5] },
+  sail: { start: [4.2, -188.5, 0.9], pier: [0.6, -190.6, 1.2], buoys: [[58, -178], [106, -152], [108, -112], [66, -84], [14, -72]], end: [-16.4, -45], land: [-20, -43, 0], walls: [[74, -118, 9], [68, -127, 6], [81, -108, 6], [52, -106, 3], [56, -101, 3], [88, -108, 3], [62, -130, 3], [47, -110, 3], [0, -196, 2.4], [0, -190, 2.4], [-20, -48, 2.6], [-20, -42, 2.6]], box: [-88, 124, -198, -30], bar: [36, -132], home: [4.2, -186.5] },
   zones: [
     { name: 'Barracão dos barcos', box: [43.8, 54.2, 3.4, 10.6], suits: [], grave: true }, { name: 'Traseiras da festa', box: [30.2, 70, -14, 40], suits: ['empregado'] },
     { name: 'Palco', box: [-6, 6, 6, 11.2], suits: ['empregado'] }, { name: 'Atrás do balcão', box: [-23, -19.6, -2.6, 5.4], suits: ['empregado'] },
@@ -72,7 +72,6 @@ export const MUSSULO: MissionDef = {
   goods: {
     bidao: { name: 'Bidão de gasolina', look: 'Vinte litros, com a tampa atada por um cordel. Chega para ir, e à justa para voltar.' },
     convite: { name: 'Pulseira da festa', look: 'Fita branca, com um número. Quem a traz é convidado. Quem não a traz nada.' },
-    ferramentas: { name: 'Caixa de ferramentas do Mestre Adão', look: 'Duas chaves, um alicate, uma navalha para as redes e um balde. Por dentro da tampa, a lápis: «Grita é rede. Tosse é água. Fumo é a mangueira.»' },
   },
   uses: [
     { id: 'encher', at: [1.0, -189.4], y: 0.8, reach: 2.6, label: 'Encher o depósito do barco', needs: 'bidao', hold: 2.2, plain: true, once: true, mark: 'Barco do Mestre Adão', run: (m) => { m.has.delete('bidao'); m.flag('gasolina'); m.note('Cheira a gasolina e a peixe. O barco está pronto.', 4); } },
@@ -80,7 +79,7 @@ export const MUSSULO: MissionDef = {
     { id: 'parabens', at: [0, 8.0], y: 1.6, reach: 2.6, label: 'Pedir ao DJ que cante os parabéns ao Capitão', hold: 0.6, plain: true, once: true, mark: 'DJ Tarrafa', when: (m) => plan(m, 'convite') && m.story.act === 3 && m.done.has('acordado'), run: (m) => { m.flag('parabens'); m.note('«Silêncio na praia! O dono da casa faz anos!» Cem pessoas viram-se para o palco, e os seguranças com elas.', 7); for (const id of ['pista', 'praia1', 'cerca']) { const g = man(m, id); if (g?.calm) g.reroute([f(id === 'pista' ? -9 : id === 'praia1' ? 0 : 10.6, id === 'cerca' ? -4 : 3.4, { face: N, act: 'cross', wait: 140 }), f(8, -12, { face: S, wait: 30 })]); } } },
     { id: 'livra', at: [48.6, 8.0], y: 1.1, reach: 2.6, label: 'Tirar a corrente ao Mestre Firmino', hold: 1.6, plain: true, once: true, mark: 'Mestre Firmino', when: (m) => m.story.act === 3 && m.zone.name === 'Barracão dos barcos', run: (m) => { m.flag('livre'); m.note('A corrente cai. Ele fica a olhar para o tornozelo, como se não fosse dele.', 5); } },
   ],
-  secrets: (r) => ({ vez: String(Math.floor(r() * 4)), avaria: String(Math.floor(r() * 3)), avaria2: String(Math.floor(r() * 2)) }),
+  secrets: (r) => ({ vez: String(Math.floor(r() * 4)) }),
   locks: [{ id: 'quem', at: [21.4, -7], y: 1.1, reach: 2.8, plain: true, label: 'Dizer à Dona Zita quem é o Capitão', mark: 'Dona Zita', when: (m) => m.story.act === 2 && m.done.has('sabe:martelo') && ['copo', 'pes', 'bebida'].filter((k) => m.done.has('sabe:' + k)).length >= 2,
     puzzle: (s) => ({ kind: 'word', title: 'Quem é o Capitão?', about: 'A Dona Zita pousa o garfo do peixe. «Diz-me qual deles é, que eu trato do resto. Mas se me enganas, despeço-me eu e enterras-te tu.»', words: HOSTS, keys: [HOSTS[Number(s.vez)]] }),
     run: (m, ok) => { if (ok) { m.flag('sabe:alvo'); return m.tellAs('zita', 'Esse? Que nunca me deixou gorjeta? Fica descansado. Vai já levar com o molho todo em cima.'); } m.tellAs('zita', 'Esse não pode ser. Vê outra vez: a mão, os pés e o copo. Têm de bater as três.'); if (m.slip('quem') >= 2) { m.time += 240; m.note('Alguém reparou nas perguntas. Tiveste de te sumir quatro minutos.', 5); } } }],
@@ -105,19 +104,17 @@ export const MUSSULO: MissionDef = {
       ] },
       tasks: [
         { id: 'adao', text: 'Fala com o Mestre Adão, ao pé do pontão', at: 'adao', done: (m) => m.story.spoke('adao'), hints: ['O Mestre Adão está ao pé do pontão, com uma mão ligada. Pede-lhe o barco emprestado.'] },
-        { id: 'conselho', text: 'Pergunta-lhe o que faz o motor quando se zanga', at: 'adao', when: (m) => m.story.spoke('adao'), done: (m) => m.done.has('conselho'), hints: ['Pergunta ao Mestre Adão como se arranja o motor. Vai avariar a meio, e só ele conhece os três barulhos que ele faz.'] },
         { id: 'bidao', text: 'Arranja um bidão de gasolina', at: 'nanda', when: (m) => m.story.spoke('adao'), done: (m) => m.has.has('bidao') || m.done.has('gasolina'), hints: ['A Dona Nanda, do bar, vende um bidão de gasolina por mil kwanzas. Diz-lhe que é para o barco do Mestre Adão.'] },
         { id: 'encher', text: 'Enche o depósito do barco', at: 'encher', when: (m) => m.has.has('bidao') || m.done.has('gasolina'), done: (m) => m.done.has('gasolina'), hints: ['O barco do Mestre Adão está ao fundo do pontão. Deita lá a gasolina.'] },
         { id: 'convite', plan: 'convite', text: 'Compra uma pulseira e a roupa branca à Lisete', at: 'lisete', done: (m) => m.suit === 'convidado', hints: ['A Lisete, na bilheteira, vende a pulseira e a roupa branca por cinco mil. Sem isso não entras na festa.'] },
         { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Leva as quatro caixas de gelo do Quim até ao pontão. Depois pede-lhe o avental de ajudante.'] },
       ] },
-    { title: 'A travessia', about: 'Cinco boias até ao Mussulo. Segue-as pela ordem, e não confies no motor.',
+    { title: 'A travessia', about: 'Cinco boias até ao Mussulo. Segue-as pela ordem, e encosta ao pontão.',
       open: [{ who: 'Imbondeiro', text: 'Cinco boias. Pela ordem. Fora do canal há areia, e um cargueiro que já lá ficou.', s: 5 }],
       set: (m, again) => { m.flag('barco:pronto'); if (again) { const p = m.s.player; p.pos.set(0.4, m.s.level.ground(0.4, -194), -194); p.yaw = 0; } },
       tasks: [
         { id: 'embarca', text: 'Entra no barco', at: [0.8, -190], done: (m) => m.done.has('embarcou'), hints: ['O barco está no fim do pontão. Entra, e agarra o leme.'] },
         { id: 'boias', text: 'Segue as boias até ao Mussulo', when: (m) => m.done.has('embarcou'), done: (m) => m.done.has('atracou'), hints: ['Segue as boias pela ordem, sempre para a que pisca. Se encalhares na areia, faz marcha atrás.'] },
-        { id: 'arranja', text: 'Arranja o motor antes de bateres nos destroços', when: (m) => m.done.has('avariou'), done: (m) => m.done.has('arranjou'), extra: true, hints: ['Se o motor gritou, limpa o hélice. Se tossiu, escoa o filtro e dá à bomba. Se deitou fumo, aperta a mangueira. Primeiro desligas, e no fim puxas a corda.'] },
       ] },
     { title: 'Toda a gente de branco', about: 'O Capitão está nesta festa. Descobre quem é, e onde está o Mestre Firmino.',
       open: [{ who: 'Imbondeiro', text: 'Estás no Mussulo. Um deles é o dono disto tudo. Ouve quem o serve.', s: 4.5 }],
@@ -154,10 +151,8 @@ export const MUSSULO: MissionDef = {
   talks: [
     { who: 'adao', reach: 3, start: (m) => (m.story.spoke('adao') ? 'volta' : 'ola'), nodes: {
       ola: { text: 'Para o Mussulo? Levava-te eu, se tivesse duas mãos. A corda do motor deu-me uma chicotada, olha para isto. Sabes levar um barco?', ask: [{ text: 'Aprendo depressa, mestre.', go: 'empresta' }, { text: 'Quanto é que quer por ele?', go: 'empresta' }] },
-      empresta: { text: 'Leva-o. Não quero dinheiro. Quero que me digas o que é que se passa naquela casa. Eu pesco ali ao lado, e há três semanas que oiço bater, por baixo da música. Só lhe falta gasolina.', clue: 'O Mestre Adão, sobre o barulho', ask: [{ text: 'E o motor, porta-se bem?', go: 'motor' }] },
-      motor: { text: 'Tem feitio. Se gritar, apanhou rede: desliga, levanta-o e limpa o hélice. Se tossir, é água na gasolina: desliga, escoa o filtro, dá à bomba. Se deitar fumo, soltou-se a mangueira: desliga e aperta-a. No fim, sempre a corda. E vai despejando a água, que ele mete muita.', clue: 'O Mestre Adão, sobre o motor', run: (m) => { m.flag('conselho'); if (!m.has.has('ferramentas')) m.give('ferramentas', 'Tens a caixa de ferramentas do Mestre Adão.'); }, ask: [{ text: 'E se eu não conseguir?', go: 'corrente' }, { text: 'Desligar, limpar, puxar a corda. Percebi.' }] },
-      corrente: { text: 'A corrente leva-te para os destroços do cargueiro. Tens minuto e meio, se tanto. Depois vou eu buscar-te a reboque, e gozo contigo até ao Natal.' },
-      volta: { text: 'Segue as boias, uma a uma. Mas guarda isto: a lancha deles precisa de metro e meio de água, e o meu barco passa com um palmo. Se um dia fugires deles, vai pela coroa de areia.', clue: 'O Mestre Adão, sobre a coroa de areia', ask: [{ text: 'Como era o motor, outra vez?', go: 'motor' }, { text: 'Até já, mestre.' }] },
+      empresta: { text: 'Leva-o. Não quero dinheiro. Quero que me digas o que é que se passa naquela casa. Eu pesco ali ao lado, e há três semanas que oiço bater, por baixo da música. Só lhe falta gasolina.', clue: 'O Mestre Adão, sobre o barulho', ask: [{ text: 'Até já, mestre.' }] },
+      volta: { text: 'Segue as boias, uma a uma. Mas guarda isto: a lancha deles precisa de metro e meio de água, e o meu barco passa com um palmo. Se um dia fugires deles, vai pela coroa de areia.', clue: 'O Mestre Adão, sobre a coroa de areia', ask: [{ text: 'Até já, mestre.' }] },
     } },
     { who: 'nanda', reach: 3.4, start: (m) => (m.has.has('bidao') || m.done.has('gasolina') ? 'tem' : 'ola'), nodes: {
       ola: { text: 'Cerveja, cuca, ou conversa? A conversa é de graça.', ask: [{ text: 'Um bidão de gasolina, para o barco do Mestre Adão.', go: 'gas' }, { text: 'Quem é que manda naquela festa?', go: 'festa', once: true }, { text: 'Só conversa.' }] },

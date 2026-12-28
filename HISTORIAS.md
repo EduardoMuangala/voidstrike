@@ -94,8 +94,8 @@ Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz al
 | `H4-04` | Mas atrás de uma cerca, num barracão fechado, há um homem velho que trabalha ao ritmo da festa. Quando a música toca, ele bate. Quando ela falha, ele pára. |
 | `H4-05` | Queriam a assinatura do Mestre Firmino. Têm-no preso por um tornozelo, e chamam-lhe convidado. |
 | `H4-06` | O dono da casa chama-se Capitão. Está todas as noites na pista, no meio dos outros, vestido como os outros. Ninguém sabe dizer qual deles é. |
-| `H4-07` | O Mestre Adão empresta-me o barco. Pede só uma coisa: se o motor tossir, que eu não perca tempo a rezar. |
-| `H4-08` | Cinco boias. Um motor com mau feitio. E do outro lado, o homem que fez a taça da minha aldeia. |
+| `H4-07` | O Mestre Adão empresta-me o barco. |
+| `H4-08` | Cinco boias. E do outro lado, o homem que fez a taça da minha aldeia. |
 
 ### Falas do filme 5: A noite em que a música parou
 

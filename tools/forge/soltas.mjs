@@ -14,7 +14,6 @@ export const SPOKEN = [
   ['conversa_rangel', 'Bento', 't1', 'Diz-me o poste. Mas faz a conta antes, que a perna já eu parti.', 'calm'],
   ['conversa_rangel', 'Bento', 't1', 'A conta não mente. Debaixo dos nossos narizes, três semanas! Vê por onde é que esse cabo segue.', 'calm'],
   ['conversa_rangel', 'Bento', 't1', 'Nesse a conta dá certa. Faz outra vez: o que entra, menos o que segue, tem de ser o que as casas gastam.', 'calm'],
-  ['conversa_mussulo', 'Imbondeiro', 'controlo', 'Parou-te o motor? Tens as ferramentas a bordo. A corrente vai para os destroços. Despacha-te.', 'firm'],
   ['conversa_mussulo', 'Dona Zita', 'f1', 'Diz-me qual deles é, que eu trato do resto. Mas se me enganas, despeço-me eu e enterras-te tu.', 'calm'],
   ['conversa_mussulo', 'Dona Zita', 'f1', 'Esse? Que nunca me deixou gorjeta? Fica descansado. Vai já levar com o molho todo em cima.', 'calm'],
   ['conversa_mussulo', 'Dona Zita', 'f1', 'Esse não pode ser. Vê outra vez: a mão, os pés e o copo. Têm de bater as três.', 'calm'],
