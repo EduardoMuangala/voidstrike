@@ -69,7 +69,7 @@ export class Serra implements Local {
   private get dry() { const t = this.m.def.tank; return !!t && !this.m.done.has(t); }
   private get post() { return this.who('posto1') ?? this.who('posto2') ?? this.who('posto3'); }
   private get calm() { return this.m.hot <= 0 && !this.m.shady; }
-  private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now, text !== POST.found); }
+  private say(g: Guard, text: string, now = true) { this.m.aloud(g, text, now, true); }
   private get through() { return this.m.checks.passed('posto'); }
   save() { return { s: this.car.s, d: this.car.d, covered: Number(this.car.covered), herd: this.herd?.lead ?? 0 }; }
   load(k: Record<string, number>) { this.car.move(k.s, k.d); this.car.covered = !!k.covered; if (k.herd > 9) this.herd?.move(k.herd); }
@@ -145,7 +145,7 @@ export class Serra implements Local {
     if (lights && up && !this.known && car.state === 'in' && post) {
       if ((this.lit += dt) > 6) {
         this.known = true;
-        this.s.hud.say('Rádio deles', POST.car);
+        this.s.hud.say('Rádio deles', POST.car, undefined, false, () => this.s.snd.line(['g1'], POST.car, { radio: true }));
         const w = this.who('posto3');
         if (w && w.calm) { w.stops = [{ x: this.at.x + 2.6, z: this.at.z - 3.0, face: Math.PI / 2, act: 'back', wait: 60 }]; w.leg = -1; w.next(this.s.level); }
       }

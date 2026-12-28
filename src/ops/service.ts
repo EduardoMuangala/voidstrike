@@ -219,7 +219,7 @@ export class Service {
     this.served++;
     this.tips += tip;
     const h = d.hear?.[this.heard];
-    if (h && this.served >= h.after) { this.heard++; const text = typeof h.text === 'string' ? h.text : h.text[Number(this.s.secret.vez ?? 0) % h.text.length]; m.later(1.4, () => { m.overhear(h.who, text); m.jot({ title: h.clue, text: `«${text}»` }); }); }
+    if (h && this.served >= h.after) { this.heard++; const text = typeof h.text === 'string' ? h.text : h.text[Number(this.s.secret.vez ?? 0) % h.text.length]; m.later(1.4, () => { m.overhear(h.who, text, h.voice); m.jot({ title: h.clue, text: `«${text}»` }); }); }
     for (const q of this.errands) if (q.state === 'soon' && this.served >= q.e.after && this.served < d.n && this.guest(q.e.who)?.calm) { q.state = 'open'; m.later(2.2, () => m.note(q.e.text, 7)); break; }
     if (this.served >= d.n) { for (const t of this.tables) t.want = null; m.note('Está tudo servido. Leva a bandeja ao balcão e recebe.', 6); }
     m.goals(true);
@@ -316,7 +316,7 @@ export class Service {
         t.fresh = true;
         t.rest = 24 + Math.random() * 14;
         this.lost++;
-        if (g) m.aloud(g, LATE, true);
+        if (g) m.aloud(g, LATE, true, true);
         m.note(`${t.name} desistiu de esperar. Descontam-te 500 Kz.`, 4);
         m.goals(true);
       } else if (dry && (t.rest -= dt) <= 0) this.ask(t);

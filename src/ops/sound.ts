@@ -482,6 +482,14 @@ export class Sound {
   dial() { if (this.ac) this.tone(this.out(undefined, 1, 0.16), 0, 1.0, 0.5, 425, 425, 'sine'); }
   /** The sliding door of a taxi: it runs along its rail and bangs. */
   slide(p: THREE.Vector3, opens: boolean) { if (!this.ac) return; const o = this.out(p, 4.5, 0.9); this.hiss(o, 0, 0.5, 0.45, 'bandpass', opens ? 700 : 950, opens ? 1000 : 600, 1.4); this.hiss(o, 0.50, 0.09, opens ? 0.7 : 1.5, 'lowpass', 900, 200); this.tone(o, 0.50, 0.14, opens ? 0.35 : 0.9, 130, 62, 'triangle'); }
+  /** Who says these words, when they are somebody's: a note that is said as a whole, or what stands in it between « and ». */
+  spoken(note: string): { who: string; text: string; whole: boolean } | null {
+    for (const [n, r] of this.reels) if (n.startsWith('conversa')) for (const key in r.at) {
+      const i = key.indexOf('|'), text = key.slice(i + 1), whole = note === text;
+      if (r.at[key][1] && (whole || note.includes(`«${text}»`))) return { who: key.slice(0, i), text, whole };
+    }
+    return null;
+  }
   /** The words of a line in the language in which it is heard. */
   said(who: string[], text: string) {
     for (const r of this.reels.values()) for (const w of who) { const q = r.at[`${w}|${text}`]; if (q) return q[3] ?? text; }

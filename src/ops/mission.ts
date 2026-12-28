@@ -291,8 +291,8 @@ export class Mission {
   tellMe(l: Line, now = false, keep = now ? 0 : 2) { this.radio(l, now, keep); }
   /** How this person is called on the screen. */
   called(g: Guard) { return g.name || (TRADE[g.suit] ?? 'Guarda'); }
-  /** Somebody says something that was not meant for the player: it can be read, not heard. */
-  overhear(who: string, text: string) { this.s.hud.say(who, text, undefined, true); }
+  /** Somebody says something that was not meant for the player: it is heard all the same. */
+  overhear(who: string, text: string, voice = '') { this.s.hud.say(who, text, undefined, true, voice ? () => this.s.snd.line([voice], text) : undefined); }
   private radio(l: Line, now = false, keep = 0) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true }), keep); }
   private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Imbondeiro', text: CONTROL_LINES[k] }, now); }
   /** Words in the subtitles. They are heard as well when they are said to the player. */
@@ -371,7 +371,17 @@ export class Mission {
   moves(id: string, stops: Stop[]) { const g = this.s.guards.find((q) => q.id === id); if (g?.alive) g.reroute(stops); }
   /** Brings the target to one of his places, whatever he is doing. */
   lure(tag: string) { const T = this.target, i = T.stops.findIndex((q) => q.tag === tag); if (i < 0 || !T.calm) return; T.leg = (i + T.stops.length - 1) % T.stops.length; T.next(this.s.level); }
-  note(text: string, s = 4) { this.s.hud.say('', text, s); }
+  /** The radio is dead, and with it whoever sat at the other end. */
+  private mute = false;
+  /** Something to be read. When it is somebody's words, and they have been recorded, they are heard, and only the rest is read. */
+  note(text: string, s = 4) {
+    const q = this.s.snd.spoken(text), guide = q?.who === 'controlo';
+    if (!q || (guide && q.whole && this.mute)) { this.s.hud.say('', text, s); return; }
+    this.says(guide ? 'Imbondeiro' : /^[gtf]\d$/.test(q.who) ? '' : q.who, q.who, q.text, guide && q.whole);
+    const rest = q.whole ? '' : text.replace(`«${q.text}»`, '').trim();
+    if (rest) this.s.hud.say('', rest, s);
+  }
+  private says(name: string, who: string, text: string, radio = false) { this.s.hud.say(name, text, undefined, !radio, () => this.s.snd.line([who], text, { radio })); }
 
   // ---- the state the definitions ask about
   get target() { return this.s.targets[0]; }
@@ -519,7 +529,7 @@ export class Mission {
     if (!s.clue && this.time - this.murmur < 16) return;
     this.murmur = this.time;
     this.said.add(say);
-    this.aloud(g, say);
+    this.aloud(g, say, false, true);
     if (s.clue) this.jot({ title: s.clue, text: `«${say}»` });
   }
 
@@ -533,7 +543,7 @@ export class Mission {
     }
     this.leaving = -1;
     if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'fora do caminho'}`); for (const l of this.def.after) this.radio(l); }
-    else this.s.hud.say('', 'O rádio ficou mudo. O Imbondeiro já não responde.', 5);
+    else this.mute = true, this.s.hud.say('', 'O rádio ficou mudo. O Imbondeiro já não responde.', 5);
     this.goals(true);
   }
 
@@ -557,7 +567,7 @@ export class Mission {
   /** Lets go of something heavy. */
   loosen(k: 'tree' | 'logs' | 'load' | 'wagon') { this.s[k]?.release(); }
   release() { this.s.birds?.release(); this.s.snd.locker(); this.goals(true); }
-  read(who: string, text: string) { this.jot({ title: who, text }, true); this.s.snd.paper(); this.s.hud.note(text, Math.min(12, 3 + text.length * 0.05), who); }
+  read(who: string, text: string) { this.jot({ title: who, text }, true); const q = this.s.snd.spoken(text); if (q && text === `«${q.text}»`) { this.says(who, q.who, q.text); return; } this.s.snd.paper(); this.s.hud.note(text, Math.min(12, 3 + text.length * 0.05), who); }
   /** Is the bag at the player's feet? */
   private get bag() { const { player } = this.s; return !!this.sack && !player.seat && !player.free && flat(this.sack.at, player.pos) < 2; }
   /** Puts the guns into a bag and the bag on the ground, or takes it up again. In a hiding place nobody comes across it. */
@@ -606,6 +616,8 @@ export class Mission {
     if (p.kind === 'code' && marks.length) p.slots = marks.map((f) => ({ ...f.digit!, got: this.knows(f) ? this.s.secret.cofre[f.digit!.n] : '' }));
     player.vel.set(0, 0, 0);
     if (l.case) this.done.add('caso:' + l.id);
+    const asks = 'about' in p && p.about ? snd.spoken(p.about) : null;
+    if (asks) snd.line([asks.who], asks.text);
     riddle.show(p, this.notes, (ok, hits) => {
       if (ok) {
         if (!this.done.has(l.id)) this.stats.codes++;

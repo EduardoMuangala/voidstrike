@@ -65,7 +65,7 @@ export class Wits {
     if (!m.powered !== this.dark && T.calm) {
       this.dark = !m.powered;
       T.refuge = this.dark ? T.safe : null;
-      if (this.dark && this.heard(T, 18)) m.aloud(T, TARGET_LINES.dark, true);
+      if (this.dark && this.heard(T, 18)) m.aloud(T, TARGET_LINES.dark, true, true);
     }
     if (!T.calm) return;
     // ---- his man is not where he always is
@@ -76,7 +76,7 @@ export class Wits {
         this.aloneT = 0;
         const to = this.nearest(T.pos)[0];
         man.ward = null;
-        if (to) { if (this.heard(T)) m.aloud(T, TARGET_LINES.alone, true); to.ward = T; to.skip = new Set(T.skip); to.reroute(man.stops); if (!man.found) { man.missed = true; const o = this.nearest(man.stop)[1]; o?.warn(new THREE.Vector3(man.stop.x, level.ground(man.stop.x, man.stop.z), man.stop.z), world); } }
+        if (to) { if (this.heard(T)) m.aloud(T, TARGET_LINES.alone, true, true); to.ward = T; to.skip = new Set(T.skip); to.reroute(man.stops); if (!man.found) { man.missed = true; const o = this.nearest(man.stop)[1]; o?.warn(new THREE.Vector3(man.stop.x, level.ground(man.stop.x, man.stop.z), man.stop.z), world); } }
       }
     }
     // ---- something that lay on his desk
@@ -84,7 +84,7 @@ export class Wits {
     if (miss && (this.missT += dt) > 5) {
       this.missT = 0;
       this.gone.add(miss.item);
-      if (this.heard(T, 30)) m.aloud(T, miss.say, true);
+      if (this.heard(T, 30)) m.aloud(T, miss.say, true, true);
       for (const g of this.nearest(T.pos).slice(0, 2)) { g.wary = true; g.warn(T.pos.clone(), world); }
       for (const e of m.def.edges ?? []) T.skip.add(e.tag);
       m.note('Deu pela falta. Agora já não vai sozinho a lado nenhum.', 5);
@@ -95,7 +95,7 @@ export class Wits {
       if (d < 7 && Math.abs(T.pos.y - player.pos.y) < 2 && Math.cos(Math.atan2(player.pos.x - T.pos.x, player.pos.z - T.pos.z) - T.yaw) > -0.1 && level.clear(T.head, player.eye)) this.faceT += dt * works;
       if (this.faceT > k.face) {
         this.warned = true;
-        m.aloud(T, TARGET_LINES.face, true);
+        m.aloud(T, TARGET_LINES.face, true, true);
         const g = man?.alive ? man : this.nearest(T.pos)[0];
         g?.warn(player.pos.clone(), world);
         m.burnt.add(m.suit);

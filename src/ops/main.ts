@@ -585,7 +585,7 @@ function leap() {
 }
 const hero = new Hero((t) => utter(t, hud.speaking || snd.speaking));
 /** A guard says one of the usual lines: heard in the room when close, picked up from their radio when far. */
-/** What is said to the player can be heard. What they tell each other can only be read, and only when it matters. */
+/** What is said to the player is always heard. What they tell each other only when it matters: close by from them, further away over their radio. */
 const TO_PLAYER = new Set<Bark>(['who', 'leave', 'last', 'gone']), WORTH_READING = new Set<Bark>(['roll', 'door', 'body', 'dead', 'sack', 'power', 'frag']);
 let lastBark = '', lastAt = -99;
 function bark(g: Guard, kind: Bark, now = false) {
@@ -593,7 +593,7 @@ function bark(g: Guard, kind: Bark, now = false) {
   if (d > 60 || !(heard || WORTH_READING.has(kind)) || (!heard && kind === lastBark && clock - lastAt < 10)) return;
   lastBark = kind;
   lastAt = clock;
-  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Segurança') : 'Rádio deles', t, undefined, now, heard ? () => snd.line([g.name, g.voice], t, { p: g.head, from: () => g.head, wall: !level.clear(player.eye, g.head) }) : undefined);
+  if (now || !hud.speaking) hud.say(d < 14 ? (g.name ? short(g.name) : TRADE[g.suit] ?? 'Segurança') : 'Rádio deles', t, undefined, now, () => (heard || d < 14 ? snd.line([g.name, g.voice], t, { p: g.head, from: () => g.head, wall: !level.clear(player.eye, g.head) }) : snd.line([g.name, g.voice], t, { radio: true, gain: 0.7 })));
 }
 
 function finish(r: Result) {
@@ -1095,7 +1095,7 @@ async function speak(id: string) {
   const list = id ? await fetch(`${BASE}voz/${id}/index.json`).then((r) => r.json()).catch(() => ({})) : {};
   if (tongue !== id) return;
   voices = list;
-  await Promise.all([...new Set(['guia', 'seguranca', 'eu', 'telefone', 'rua', ...[def, wanted].flatMap((m) => (m ? [m.id, 'eu_' + m.id] : []))])].map((n) => recordings(n)));
+  await Promise.all([...new Set(['guia', 'seguranca', 'eu', 'telefone', 'rua', 'conversa', ...[def, wanted].flatMap((m) => (m ? [m.id, 'eu_' + m.id, 'conversa_' + m.id] : []))])].map((n) => recordings(n)));
 }
 const tongues = fetch(BASE + 'voz/linguas.json').then((r) => r.json()).then((l) => { menu.tongues = l; }, () => undefined).then(() => { if (!save.picked) menu.ask(); });
 /** Everything that every place needs. */
@@ -1132,9 +1132,10 @@ async function visit(m: MissionDef | null) {
     Promise.all(drops.map((n) => fetchModel('props/' + n))),
     folk.some((p) => p.gun === 'ak') ? fetchModel('guns/ak') : null,
     spread,
-    recordings('telefone'), recordings('rua'),
+    recordings('telefone'), recordings('rua'), recordings('conversa'),
     m && recordings(m.id),
     m && recordings('eu_' + m.id),
+    m && recordings('conversa_' + m.id),
   ]);
   if (wanted !== m) { next?.dispose(); return; }
   const first = !lens;
