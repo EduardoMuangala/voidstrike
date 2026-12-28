@@ -22,11 +22,12 @@ export interface Tally { time: number; runs: number; wins: number; seen: number;
 export interface Save extends Feel { /** Has he chosen a language? */ picked: boolean; /** The camera behind him, and not in his eyes. */ third: boolean; /** Missions of which he has heard the call to the end. */ heard: string[]; /** Arrows on the ground that lead to the next task. */ trail: boolean; /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'ao', picked: false, q: 'auto', trail: true, third: false, heard: [], sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'pt', picked: false, q: 'auto', trail: true, third: false, heard: [], sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
-  if (!s.v && s.tongue) s.tongue = 'ao';
+  // Angolan voices are gone; whoever had them hears the ones from Portugal
+  if (s.tongue === 'ao' || (!s.v && s.tongue)) s.tongue = 'pt';
   // the parts of the missions have changed since, and nobody wants to wake up in the wrong one
   if (s.v < 2) { s.run = null; s.slots = []; }
   s.v = 2;
@@ -136,7 +137,7 @@ const ring = (k: number, text: string | number, small = '') => `<i class="ring" 
 
 export class Menu {
   /** Languages in which the voices have been recorded, by folder. */
-  tongues: Record<string, string> = { ao: 'Português de Angola' };
+  tongues: Record<string, string> = { pt: 'Português de Portugal' };
   root = h(`<div class="menu"><div class="art" aria-hidden="true"></div><header class="top"><button type="button" class="logo" aria-label="Palanca, início">${LOGO}</button><nav aria-label="Menu"><i class="drop"></i></nav><button type="button" class="who"></button></header><main tabindex="-1"></main><div class="bar"></div><footer><div class="song" role="group" aria-label="Música"><button type="button" class="hush"><i></i><i></i><i></i><i></i></button><span><b></b><small></small></span><button type="button" class="skip" aria-label="Outra música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.600c0-1 1.100-1.600 2-1.100l9 5.900V5.500a1.500 1.500 0 0 1 3 0v13a1.500 1.500 0 0 1-3 0v-4.900l-9 5.900c-.9.500-2-.100-2-1.100z"/></svg></button></div><span class="warn"></span><span class="by"></span></footer></div>`);
   /** What is heard in the hall. */
   music: Music;
@@ -506,7 +507,7 @@ export class Menu {
       if ('requestFullscreen' in document.documentElement) two.append(this.button(document.fullscreenElement ? 'Sair do ecrã inteiro' : 'Ecrã inteiro', 'ghost', () => { void (document.fullscreenElement ? document.exitFullscreen() : whole()).then(() => { if (this.page === 'definicoes') this.open('definicoes'); }); }));
     }
     q<HTMLSelectElement>('q').value = s.q;
-    q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'ao' : '';
+    q<HTMLSelectElement>('tongue').value = s.tongue in this.tongues ? s.tongue : s.tongue ? 'pt' : '';
     const has = <T extends string>(l: readonly T[]) => l.filter((n) => q(n)), ranges = has(['sens', 'feel', 'soft', 'aim', 'fov', 'vol', 'music', 'btn', 'see'] as const), checks = has(['toggle', 'fast', 'third', 'dot', 'pin', 'invert', 'raw', 'subs', 'help', 'names', 'lefty', 'buzz'] as const);
     const label = (n: (typeof ranges)[number]) => { const i = q<HTMLInputElement>(n); i.style.setProperty('--v', `${((s[n] - Number(i.min)) / (Number(i.max) - Number(i.min))) * 100}%`); i.nextElementSibling!.textContent = n === 'fov' ? `${s.fov}°` : n === 'vol' || n === 'music' || n === 'soft' || n === 'btn' || n === 'see' ? `${Math.round(s[n] * 100)}%` : s[n].toFixed(2); };
     for (const n of ranges) { q<HTMLInputElement>(n).value = String(s[n]); label(n); }

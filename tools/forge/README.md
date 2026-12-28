@@ -69,7 +69,7 @@ python pack.py film lines.json <pasta do modelo> <pasta de saída>
 python pack.py cut guiao.csv lines.json <vídeo, som ou pasta> ../../public/ops/voz/en
 ```
 
-As conversas de passagem (`conversa*`) só têm voz em português de Portugal, do Brasil e em inglês; em angolano leem-se. As falas em angolano, brasileiro e inglês estão em `falas/`, por código, ao lado do guião em português de Portugal. `eleven/` faz com elas o
+As conversas de passagem (`conversa*`) só têm voz em português de Portugal, do Brasil e em inglês. As vozes angolanas saíram do jogo; os textos continuam em `falas/`. As falas em angolano, brasileiro e inglês estão em `falas/`, por código, ao lado do guião em português de Portugal. `eleven/` faz com elas o
 pacote para a ElevenLabs: uma página que gera tudo com a chave de quem a abre (`gerador.html`), a folha com todas as línguas e os textos voz a voz.
 A chave nunca fica guardada. O zip que a página devolve entra no jogo com `pack.py cut`, e a língua junta-se a `linguas.json`.
 

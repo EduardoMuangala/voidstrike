@@ -1106,7 +1106,7 @@ const common = (async () => {
   models = { arms, gun, mag };
   await tongues;
   // nothing is fetched before he has said which language he wants
-  if (save.picked) await speak(save.tongue && !(save.tongue in menu.tongues) ? 'ao' : save.tongue);
+  if (save.picked) await speak(save.tongue && !(save.tongue in menu.tongues) ? 'pt' : save.tongue);
   arms_ = await Promise.all(['pistol', 'shotgun', 'marksman', 'smoke', 'flash', 'frag'].map((n) => fetchModel('guns/' + n)));
 })();
 let ready = false, job: Promise<void> = Promise.resolve(), wanted: MissionDef | null = MISSIONS[0];
