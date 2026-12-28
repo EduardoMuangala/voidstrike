@@ -37,7 +37,7 @@ export const FAULTS: { id: string; sign: string; steps: string[] }[] = [
   { id: 'agua', sign: 'O motor tossiu, tossiu outra vez, e morreu. O copo do filtro está turvo, com bolhas.', steps: ['desligar', 'filtro', 'bomba', 'corda'] },
   { id: 'calor', sign: 'Cheira a queimado. Sai fumo branco da tampa, e do lado do motor já não esguicha água nenhuma.', steps: ['desligar', 'mangueira', 'corda'] },
 ];
-const EYE = V(0.42, 1.22, -1.95), TOP = 8.6;
+const EYE = V(0.30, 1.86, -2.05), TOP = 8.6;
 
 export class Sail implements Local {
   /** Tied up, at the tiller, adrift with a dead engine, or done with. */
@@ -51,6 +51,8 @@ export class Sail implements Local {
   private work: Work | null = null; private k = 0; private hits = 0; private needle = 0; private press = false;
   private root: HTMLElement; private buoys: { o: THREE.Group; lamp: THREE.Mesh }[] = []; private wake: THREE.Mesh; private trail: { x: number; z: number; a: number; w: number }[] = [];
   private pool: THREE.Mesh; private ground = 0;
+  /** Light on the water where the boat has to lie, with a lamp at each corner. */
+  private berth = new THREE.Group();
   /** On the way back, with somebody aboard and a launch behind. */
   private back = false; private way: [number, number][] = [];
   private foe: { o: THREE.Object3D; pos: THREE.Vector3; yaw: number; v: number; aground: number; wait: number; hits: number; near: number } | null = null;
@@ -71,6 +73,8 @@ export class Sail implements Local {
     g.setIndex(ix);
     this.wake = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.wake.frustumCulled = false; this.group.add(this.wake);
     this.pool = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.2).rotateX(-Math.PI / 2).translate(0, 0, -0.6), new THREE.MeshBasicMaterial({ color: 0x0a171c, transparent: true, opacity: 0.86 })); this.group.add(this.pool);
+    const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.10, 0.85, 0.42), transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide }), lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 4.2, 1.6) });
+    this.berth.add(new THREE.Mesh(new THREE.PlaneGeometry(3.0, 7.4).rotateX(-Math.PI / 2), glow), ...[[-1.5, -3.7], [1.5, -3.7], [-1.5, 3.7], [1.5, 3.7]].map(([x, z]) => new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8).translate(x, 0.24, z), lamp))); this.berth.visible = false; this.group.add(this.berth);
     this.root = document.createElement('div'); this.root.className = 'avaria'; this.root.hidden = true; document.body.append(this.root);
     addEventListener('keydown', this.key, true); addEventListener('keyup', this.up, true);
     this.reset();
@@ -81,7 +85,19 @@ export class Sail implements Local {
   /** Water that has come over the bow. */
   spray = 0; private gust = 2.5;
   get moving() { return this.state === 'helm' || this.state === 'adrift'; }
-  get panel() { return this.state === 'adrift' ? 'BARCO  MOTOR PARADO\nÀ DERIVA' : `BARCO  ${Math.round(Math.abs(this.v) * 1.94)} nós\n${this.next < this.way.length ? `BOIA ${this.next + 1} DE ${this.way.length}` : 'PONTÃO À VISTA'}`; }
+  get panel() { return this.state === 'adrift' ? 'BARCO  MOTOR PARADO\nÀ DERIVA' : `BARCO  ${Math.round(Math.abs(this.v) * 1.94)} nós\n${this.next < this.way.length ? this.sand ? 'FOGE PELA AREIA' : `BOIA ${this.next + 1} DE ${this.way.length}` : `ENCOSTAR A ${Math.round(this.far)} m`}`; }
+  /** Where this crossing ends, what that is called, and how far it still is. */
+  private get quay(): [number, number] { return this.back ? this.d.home ?? this.d.end : this.d.end; }
+  private get shore() { return this.back ? 'Embarcadouro da Ilha' : 'Pontão do Mussulo'; }
+  private get far() { const [x, z] = this.quay; return Math.hypot(this.pos.x - x, this.pos.z - z); }
+  /** Where a launch that follows runs aground, for as long as one does follow. */
+  private get sand() { return this.back && this.d.bar && this.foe && this.foe.hits < 2 && this.pos.z > this.d.bar[1] ? this.d.bar : null; }
+  get now() {
+    if (this.state === 'adrift') return 'Arranja o motor antes de bateres nos destroços';
+    if (this.sand) return 'Foge por cima da coroa de areia: a lancha deles encalha';
+    if (this.next < this.way.length) return `Vai à boia ${this.next + 1} de ${this.way.length}, a que pisca`;
+    return this.far > 11 ? `Encosta entre as luzes verdes: ${this.shore}` : Math.abs(this.v) > 5 ? 'Abranda, para encostares' : 'Atraca, e sai do barco';
+  }
   save(): Record<string, number> { return { chegou: this.state === 'landed' || this.back ? 1 : 0 }; }
   load(k: Record<string, number>) { if (k.chegou) this.moor(); }
   /** Where the boat waits for the way back. */
@@ -96,22 +112,23 @@ export class Sail implements Local {
   }
   get marks(): Mark[] {
     if (this.state !== 'helm') return [];
-    const b = this.way[this.next], [x, z] = b ?? (this.back ? this.d.home ?? this.d.end : this.d.end), out: Mark[] = [{ p: V(x, this.water + 2.3, z), text: b ? `Boia ${this.next + 1}` : this.back ? 'Embarcadouro da Ilha' : 'Pontão do Mussulo', kind: 'thing' }];
-    if (this.back && this.d.bar && this.foe && this.foe.hits < 2 && this.pos.z > this.d.bar[1]) out.push({ p: V(this.d.bar[0], this.water + 1.6, this.d.bar[1]), text: 'Coroa de areia: aqui só passa o teu barco', kind: 'thing' });
+    const b = this.way[this.next], [x, z] = this.quay, sand = this.sand, to: Mark | null = sand ? { p: V(sand[0], this.water + 1.8, sand[1]), text: 'Coroa de areia: só o teu barco passa', kind: 'task' } : b ? { p: V(b[0], this.water + 2.3, b[1]), text: `Boia ${this.next + 1}`, kind: 'task' } : null, out: Mark[] = to ? [to] : [];
+    // where it all leads is in sight from the first metre
+    out.push({ p: V(x, this.water + 2.6, z), text: to ? this.shore : `Encosta aqui: ${this.shore}`, kind: to ? 'thing' : 'task', icon: 'barco' });
     return out;
   }
   actions(): Action[] {
     const { d } = this, p = this.s.player;
     if (this.state === 'tied' && this.m.done.has('barco:pronto')) return [{ key: 'V', label: 'Entrar no barco', at: V(d.pier[0], p.pos.y + 0.6, d.pier[1]), reach: 3.4, hold: 0.4, plain: true, run: () => this.board() }];
     if (this.state === 'landed' && this.m.done.has('salvo') && !this.m.done.has('fugiu')) return [{ key: 'V', label: 'Largar com o Mestre', at: V(d.end[0], p.pos.y + 0.6, d.end[1]), reach: 6, hold: 0.6, plain: true, run: () => this.leave() }];
-    if (this.back) return this.state === 'helm' && d.home && Math.hypot(this.pos.x - d.home[0], this.pos.z - d.home[1]) < 11 && Math.abs(this.v) < 5 ? [{ key: 'V', label: 'Atracar', at: p.eye.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.arrive() }] : [];
-    if (this.state === 'helm' && this.next >= d.buoys.length && Math.hypot(this.pos.x - d.end[0], this.pos.z - d.end[1]) < 7 && Math.abs(this.v) < 4) return [{ key: 'V', label: 'Atracar', at: p.eye.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.tie() }];
+    if (this.back) return this.state === 'helm' && d.home && this.far < 11 && Math.abs(this.v) < 5 ? [{ key: 'V', label: 'Atracar', at: p.pos.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.arrive() }] : [];
+    if (this.state === 'helm' && this.next >= d.buoys.length && this.far < 11 && Math.abs(this.v) < 5) return [{ key: 'V', label: 'Atracar', at: p.pos.clone(), reach: 9, hold: 0.4, plain: true, run: () => this.tie() }];
     return [];
   }
   board() {
     this.state = 'helm'; this.t = 0; this.s.player.hide(true); this.s.snd.engine('start'); this.m.flag('embarcou');
     this.faults = [Number(this.s.secret.avaria ?? 0)]; if (this.hard) this.faults.push((this.faults[0] + 1 + Number(this.s.secret.avaria2 ?? 0)) % 3);
-    this.m.note('W acelera, S trava e anda para trás, A e D viram. Segue as boias pela ordem: fora do canal há coroas de areia.', 8);
+    this.m.note('W acelera, S trava e anda para trás, A e D viram. Segue as boias pela ordem: fora do canal há coroas de areia. No fim encostas ao pontão do Mussulo, entre as luzes verdes.', 9);
   }
   /** Away with the old man, and nobody waves. */
   leave() {
@@ -198,6 +215,7 @@ export class Sail implements Local {
     this.t += dt;
     const { d, s } = this, p = s.player;
     this.buoys.forEach((b, i) => { const on = this.way[this.next] === this.d.buoys[i] && this.moving, k = on ? (Math.sin(this.t * 6) > 0 ? 5 : 0.6) : 0.5; (b.lamp.material as THREE.MeshBasicMaterial).color.setRGB(i % 2 ? 0.2 * k : k, i % 2 ? k : 0.16 * k, 0.1 * k); b.o.rotation.set(0.10 * Math.sin(this.t * 1.1 + i), 0, 0.09 * Math.sin(this.t * 0.9 + i * 2)); b.o.position.y = this.water + 0.06 * Math.sin(this.t * 1.2 + i); });
+    { const [x, z] = this.quay, on = this.state === 'helm' && (this.next >= this.way.length - 1); this.berth.visible = on; if (on) { this.berth.position.set(x, this.water + 0.05, z); ((this.berth.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.24 + 0.10 * Math.sin(this.t * 3); } }
     this.spray = Math.max(0, this.spray - dt * 0.35);
     if (this.state === 'helm' && this.v > 5 && (this.gust -= dt * (this.v / 7)) <= 0) { this.gust = 2.6 + Math.random() * 4; this.spray = 0.45 + Math.random() * 0.45; s.snd.splash(this.pos.clone().addScaledVector(V(Math.sin(this.yaw), 0, Math.cos(this.yaw)), 3)); }
     if (this.state === 'helm') {
@@ -210,9 +228,9 @@ export class Sail implements Local {
       for (const [cx, cz, r] of d.walls) { const ax = this.pos.x - cx, az = this.pos.z - cz, l = Math.hypot(ax, az); if (l < r) { this.pos.x = cx + (ax / l) * r; this.pos.z = cz + (az / l) * r; if (Math.abs(this.v) > 1.5) { s.snd.thud(this.pos.clone()); this.v *= -0.3; } } }
       if (this.back) this.lurch(dt);
       const b = this.way[this.next];
-      if (b && Math.hypot(this.pos.x - b[0], this.pos.z - b[1]) < 9) { this.next++; s.snd.lift(); this.from.copy(this.pos); }
+      if (b && Math.hypot(this.pos.x - b[0], this.pos.z - b[1]) < 9) { this.next++; s.snd.lift(); this.from.copy(this.pos); if (this.next === this.way.length) this.m.note(`Foi a última boia. O ${this.shore.toLowerCase().replace('ilha', 'Ilha').replace('mussulo', 'Mussulo')} está à tua frente: encosta entre as luzes verdes, e atraca.`, 7); }
       // beyond the sand there is nothing in the way any more
-      if (this.back && d.bar && this.pos.z < d.bar[1] - 8) this.next = this.way.length;
+      if (this.back && d.bar && this.pos.z <= d.bar[1]) this.next = this.way.length;
       if (!this.bad && this.next === d.fails && Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z) > d.after) this.die();
       s.snd.engine('run', 900 + Math.abs(this.v) * 330, k.gas > 0 ? 0.7 : 0.2, Math.abs(this.v));
     } else if (this.state === 'adrift') {
@@ -235,9 +253,11 @@ export class Sail implements Local {
     this.foam(dt);
     if (!this.moving) return;
     // whoever steers looks over the bow; in trouble he turns to the engine by himself
-    const eye = (this.state === 'adrift' ? V(0.1, 1.42, -0.7) : EYE).clone().applyMatrix4(this.boat.matrixWorld), seat = p.seat, r0 = seat ? turn(p.yaw - seat.yaw) : 0, rel = clamp(r0, -2.9, 2.9);
+    const eye = (this.state === 'adrift' ? V(0.1, 1.72, -0.7) : EYE).clone().applyMatrix4(this.boat.matrixWorld), seat = p.seat, r0 = seat ? turn(p.yaw - seat.yaw) : 0, rel = clamp(r0, -2.9, 2.9);
     p.yaw = this.yaw + rel; p.pitch = clamp(p.pitch, -1.1, 0.8); if (this.state === 'adrift' && this.long - this.left < 1.2) p.yaw += turn(this.yaw + 2.75 - p.yaw) * Math.min(1, dt * 5);
     p.seat = { eye, yaw: this.yaw, pitch: 0.012 * Math.sin(this.t * 1.1), roll: this.boat.rotation.z * 0.6, q: this.boat.quaternion };
+    // one hand on the tiller behind him, the other at his side
+    p.reach = this.state === 'helm' ? { L: V(0.62, 1.02, -1.98).applyMatrix4(this.boat.matrixWorld), R: V(0.12, 1.02, -2.52).applyMatrix4(this.boat.matrixWorld) } : null;
     p.pos.set(this.pos.x, this.water, this.pos.z);
   }
   private foam(dt: number) {

@@ -913,7 +913,8 @@ function step(dt: number, real = dt) {
     if (overT > 2.2 && !menu.visible) { release(); hud.root.hidden = true; menu.open('resultado', { result: result! }); }
   }
   // whoever sets off does not need the list any more
-  if (hud.wide && mission && player.speed > 1) { if ((strode += player.speed * dt) > 3) { hud.way(0); strode = 0; } } else strode = 0;
+  const pace = player ? (mission?.local?.moving ? 3 : player.speed) : 0;
+  if (hud.wide && mission && pace > 1) { if ((strode += pace * dt) > 3) { hud.way(0); strode = 0; } } else strode = 0;
   panes?.update(dt);
   { const g = state === 'play' && mission && !sits && !riddle.open && mission.hot <= 0 ? mission.lead : null; hud.guided = !!g; trail_?.update(dt, player.pos, g, player.probe[2].x);
     // he begins with his face to where he has to go

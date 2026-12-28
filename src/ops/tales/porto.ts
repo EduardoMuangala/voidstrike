@@ -175,7 +175,7 @@ export const PORTO: Tale = {
         { id: 'cafe', way: 3, name: 'No café das cinco', about: 'Bebe sempre na varanda, virado para o navio. Umas gotas para dormir no café, e ninguém pergunta nada.', cost: 'Uma ida ao fundo do armazém', known: (m) => m.done.has('quadro') || m.has.has('veneno') },
       ] },
       tasks: [
-        { id: 'chega', text: 'Espera que o Pimenta chegue', done: (m) => m.done.has('chegou'), hints: ['O Pimenta vem de carro com o Valadas. Vai já para o sítio que escolheste, e espera por ele.'] },
+        { id: 'chega', text: 'Espera que o Pimenta chegue', at: (m) => (plan(m, 'grua') ? [-16.4, 27.9] : plan(m, 'linha') ? [52.6, 23.2] : plan(m, 'porao') ? 'Escada do navio' : plan(m, 'cafe') ? [-29.7, 8.0] : 'Despachos'), done: (m) => m.done.has('chegou'), hints: ['O Pimenta vem de carro com o Valadas. Vai já para o sítio que escolheste, e espera por ele.'] },
         { id: 'codigo', text: 'Descobre o número do cofre', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O número do cofre é o do contentor que nunca sai do pátio. Vê no quadro do armazém os que saem hoje: é o que lá falta.', 'Na secretária à entrada dos Despachos há um bilhete que explica o código. E o contentor certo tem erva por baixo.'] },
       ] },
   ],

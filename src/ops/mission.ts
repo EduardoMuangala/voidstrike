@@ -83,6 +83,8 @@ export interface Local {
   /** Something went off, or somebody fired. */
   loud?(at: THREE.Vector3): void;
   readonly panel?: string;
+  /** What has to be done now, while it carries the player. */
+  readonly now?: string;
   dispose?(): void;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -194,6 +196,8 @@ export class Mission {
   /** The one thing to go to next. */
   goal(): Mark | null {
     if (this.over) return null;
+    // on the water only the water counts
+    if (this.local?.moving && this.local.marks) return this.local.marks[0] ?? null;
     const { d, T } = { d: this.def, T: this.target }, a = this.story.next.mark;
     if (a) return a;
     if (d.acts && !this.story.last) return null;
@@ -201,6 +205,29 @@ export class Mission {
     if (!this.settled && T.alive && !T.away && !this.hidden) return { p: T.head.add(V(0, 0.3, 0)), text: d.mercy ? T.name : 'Alvo', kind: 'target' };
     for (const i of this.needs) { const q = this.spot(i.id); if (q) return { ...q, kind: 'thing' }; }
     return null;
+  }
+  private gateT = 0;
+  private gate: { door: Door; text: string } | null = null;
+  /** What he sees marked first: the next shut door on the way there, as long as he can open it, and what lies behind it. */
+  private entry(to: Mark, dt: number): Mark {
+    const { player: p, level, things } = this.s;
+    if (p.seat || !things.doors.length) return to;
+    if ((this.gateT -= dt) <= 0 || (this.gate && this.gate.door.want)) {
+      this.gateT = 0.7; this.gate = null;
+      let a = p.pos;
+      for (const b of level.path(p.pos, to.p)) {
+        const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1;
+        const hit = things.doors.map((d) => { const u = Math.max(0, Math.min(l, ((d.mid.x - a.x) * x + (d.mid.z - a.z) * z) / l)); return { d, u, off: Math.hypot(a.x + (x / l) * u - d.mid.x, a.z + (z / l) * u - d.mid.z) }; }).filter((q) => q.off < q.d.data.w * 0.6 && q.u > 0.05).sort((q, r) => q.u - r.u).find((q) => !q.d.want && !q.d.open);
+        if (hit) {
+          const { d } = hit, key = d.data.lock && (this.has.has(d.data.lock) || this.def.items.some((q) => q.opens === d.data.lock && this.has.has(q.id)));
+          // one that he cannot open yet would only send him to a wall
+          if (!d.locked || key) { const z_ = this.zoneAt(V(d.mid.x + (x / l) * 1.4, d.mid.y, d.mid.z + (z / l) * 1.4)); this.gate = { door: d, text: `${key && d.locked ? 'Abre com a chave' : 'Entra por esta porta'}: ${z_.name}` }; if (z_ === this.zone) this.gate.text = 'Passa por esta porta'; }
+          break;
+        }
+        a = b;
+      }
+    }
+    return this.gate ? { p: this.gate.door.mid.clone().setY(this.gate.door.mid.y + 1.5), text: this.gate.text, kind: 'task', icon: 'porta' } : to;
   }
   /** The nearest way out that is open. */
   private out(): Mark | null {
@@ -1006,17 +1033,19 @@ export class Mission {
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }
     // one thing at a time: whom he has to see now, or where he has to go. Everything else he finds in his notebook
     const m: Mark[] = [];
-    this.now = this.over ? '' : this.story.next.text;
-    hud.doing = this.level.scan ? this.now : '';
+    const sea = !this.over && this.local?.moving && this.local.marks ? this.local : null;
+    this.now = this.over ? '' : sea?.now ?? this.story.next.text;
+    hud.doing = this.level.scan || sea ? this.now : '';
     if (!this.over && this.hot <= 0) {
       const one = this.goal();
-      if (one) m.push(one);
+      if (sea) m.push(...sea.marks!); else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
     } else if (!this.over && this.clear) { const x = this.out(); if (x) m.push(x); }
     if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
     // what a job is about: tables that have ordered, boxes to carry
     if (!this.over && this.story.job) m.splice(0, 9, ...this.story.marks());
     this.marks = m;
-    if (!this.level.scan && !this.story.job) m.length = 0;
+    // buoys and a landing stage are there for everybody, and so is what one has to aim at
+    if (!this.level.scan && !this.story.job && !sea) m.length = 0;
     if (this.waypoint && !this.over) {
       const w = this.waypoint;
       if (flat(w, player.pos) < 2.5) { this.waypoint = null; snd.tick(); } else hud.marks([...m, { p: V(w.x, level.ground(w.x, w.z) + 1.8, w.z), text: 'A tua marca', kind: 'way' }], cam);

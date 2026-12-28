@@ -8,6 +8,8 @@ export const man = (m: Mission, id: string) => m.s.guards.find((g) => g.id === i
 /** Asleep, gone, or not there at all. */
 export const out = (m: Mission, id: string) => { const g = man(m, id); return !g || g.away || !g.alive; };
 export const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
+/** The guard who is closest to the player and still on his feet. */
+export const nearest = (m: Mission) => m.s.guards.filter((g) => g.role === 'guard' && g.alive && !g.away && !g.hidden).sort((a, b) => a.pos.distanceToSquared(m.s.player.pos) - b.pos.distanceToSquared(m.s.player.pos))[0]?.id;
 export const noted = (m: Mission, t: string) => m.notes.some((n) => n.title === t);
 export const lot = (m: Mission) => Number(m.s.secret.vez ?? 0);
 /** Those of the other side who are still on their feet leave by the nearest of these ways. */

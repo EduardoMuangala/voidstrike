@@ -26,12 +26,13 @@ export interface Say { /** Places and people it speaks of: from then on they are
 /** Everything one person has to say. */
 export interface Talk { who: string; /** Calls out to the player when he walks by, in the words with which the talk begins. */ calls?: boolean; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
 
+export type Spot = string | string[] | [number, number];
 /** Something to be done before the story goes on. */
 export interface Task {
   id: string;
   text: string;
-  /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. With several, each until he has been there. */
-  at?: string | string[] | [number, number];
+  /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. With several, each until he has been there. Where it depends on what has happened, it is worked out. */
+  at?: Spot | ((m: Mission) => Spot | undefined);
   done: (m: Mission) => boolean;
   when?: (m: Mission) => boolean;
   /** Said by Imbondeiro when the player gets nowhere, one after the other. */
@@ -80,7 +81,7 @@ export interface Keep { hung?: [string, number][]; id: string; level: string; ac
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-const several = (at: Task['at']): at is string[] => Array.isArray(at) && typeof at[0] === 'string';
+const several = (at: Spot | undefined): at is string[] => Array.isArray(at) && typeof at[0] === 'string';
 export const kz = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ')} Kz`;
 /** Guests whose drink is wrong, or late. */
 /** Said by whoever is asked for one thing more. */
@@ -148,6 +149,8 @@ export class Story {
     });
     return true;
   }
+  /** What is marked for a task, as things stand. */
+  private to(t: Task) { return typeof t.at === 'function' ? t.at(this.m) : t.at; }
   /** Is this task for him, now? */
   private mine(t: Task) { return (!t.plan || t.plan.split(' ').includes(this.plan)) && (!t.when || t.when(this.m)); }
   get talking() { return !!this.now; }
@@ -334,7 +337,7 @@ export class Story {
   /** He has seen for himself what is there. */
   private arrive() {
     const { m, s } = this, p = s.player, here = (id: string) => { const w = this.where(id); return !w || flat(w.p, p.pos) < (p.seat ? 9 : 4.2); };
-    for (const t of this.chapter?.tasks ?? []) if (several(t.at) && this.mine(t) && !t.done(m)) for (const id of t.at) if (!m.done.has('visto:' + id) && here(id)) m.done.add('visto:' + id);
+    for (const t of this.chapter?.tasks ?? []) { const to = this.to(t); if (several(to) && this.mine(t) && !t.done(m)) for (const id of to) if (!m.done.has('visto:' + id) && here(id)) m.done.add('visto:' + id); }
     this.behind();
     for (const id of this.pins.keys()) if (here(id)) { this.pins.delete(id); m.done.add('visto:' + id); }
   }
@@ -515,9 +518,10 @@ export class Story {
     }
     const free = (p: THREE.Vector3) => !out.some((q) => flat(q.p, p) < 4.5);
     for (const t of this.chapter?.tasks ?? []) if (t.at && this.mine(t) && !t.done(m)) {
-      for (const id of several(t.at) ? t.at.filter((q) => !m.done.has('visto:' + q)) : [t.at]) {
+      const to = this.to(t);
+      if (to) for (const id of several(to) ? to.filter((q) => !m.done.has('visto:' + q)) : [to]) {
         const q = this.where(id);
-        if (q && (!known || q.known) && (!several(t.at) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
+        if (q && (!known || q.known) && (!several(to) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
       }
     }
     // whoever has asked for help sees where to look
@@ -535,8 +539,9 @@ export class Story {
       // the places of the numbers, one after the other, and then the safe
       const l = t.lock ? m.def.locks?.find((q) => q.id === t.lock) : undefined, f = l?.case?.guide && m.level.trail ? this.open_(t.lock!).find((q) => q.at) : undefined;
       if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.digit ? `${f.ask}. Procura o círculo vermelho` : f.where ?? f.ask }; }
-      if (!t.at) continue;
-      const q = mark(several(t.at) ? t.at.find((id) => !m.done.has('visto:' + id)) ?? t.at[0] : t.at, t.text);
+      const to = this.to(t);
+      if (!to) continue;
+      const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, t.text);
       if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || t.text };
     }
     return { mark: null, text: open[0]?.text ?? '' };

@@ -165,7 +165,7 @@ export const LUANDA: Tale = {
       set: (m, again) => m.comes(['dario', 'teixeira'], again),
       open: [{ who: 'Imbondeiro', text: 'Vem aí. Fato branco, e o Teixeira colado às costas.', s: 4 }, { who: 'Imbondeiro', text: 'Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.', s: 5 }],
       tasks: [
-        { id: 'chega', text: 'Espera que o Dário entre', done: (m) => m.done.has('chegou'), hints: ['O Dário vem a caminho. Vai para o sítio que escolheste, e espera por ele com calma.'] },
+        { id: 'chega', text: 'Espera que o Dário entre', at: (m) => (plan(m, 'copo') ? [21.4, 13.2] : plan(m, 'palco') ? [-9.9, 15.1] : plan(m, 'pontao') ? 'Pontão' : plan(m, 'contas') ? [-26.4, 19.8] : 'Balcão'), done: (m) => m.done.has('chegou'), hints: ['O Dário vem a caminho. Vai para o sítio que escolheste, e espera por ele com calma.'] },
         { id: 'lure', text: 'Pede a música dele ao DJ', extra: true, when: (m) => m.done.has('musica'), at: 'dj', done: (m) => m.done.has('tocou') },
       ] },
   ],

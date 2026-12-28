@@ -1,5 +1,5 @@
 import { hunt, tail, type Hunt, type Tail } from './acao';
-import { f as at_, man } from './ajuda';
+import { nearest, f as at_, man } from './ajuda';
 import { CLAPS, ringed } from '../cases';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
@@ -161,7 +161,7 @@ export const MAIOMBE: Tale = {
         { id: 'numeros', text: 'Vê os quatro números com círculo vermelho', at: 'quadro', lock: 'cofre', when: ringed, done: (m) => m.done.has('cofre') || CLAPS.every((c) => read(m, c.title)), hints: ['São quatro números, cada um dentro de um círculo vermelho: na oficina, na cantina, no pontão e nas jaulas dos papagaios. Vai a cada sítio, por esta ordem.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele diz-te o que viu.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['A Dona Lina pendura a chave numa trave da cantina, por cima do fogão. Tira-a quando ela estiver de costas.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m), hints: ['O gerador está atrás da casa do Moreira. Desliga-o, e entra pela frente enquanto os guardas o vão ver.'] },
-        { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
+        { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', at: (m) => nearest(m), done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['Entra pelas traseiras com a chave, pela frente às escuras, ou de farda pela varanda. Sobe até à sala do cofre.'] },
         { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre pede os quatro números dos círculos vermelhos, por esta ordem: oficina, cantina, pontão e papagaios. Estão no teu caderno.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m), hints: ['O envelope dos ordenados está dentro do cofre, ao lado do caderno das cópias. Leva os dois.'] },
@@ -194,7 +194,7 @@ export const MAIOMBE: Tale = {
       set: (m, again) => m.comes(['moreira', 'rocha'], again),
       open: [{ who: 'Imbondeiro', text: 'Já ouço o motor no rio. Chapéu de palha, e o Rocha atrás dele.', s: 4.5 }, { who: 'Imbondeiro', text: 'Deixa-o fazer a volta do costume. Só tens de estar num dos sítios antes dele.', s: 4.5 }],
       tasks: [
-        { id: 'chega', text: 'Espera que o Moreira desembarque', done: (m) => m.done.has('chegou'), hints: ['O Moreira vem de lancha com o Rocha. Vai já para o sítio que escolheste, e espera.'] },
+        { id: 'chega', text: 'Espera que o Moreira desembarque', at: (m) => (plan(m, 'vinho') ? [14.6, 37.0] : plan(m, 'arvore') ? [44.6, 60.6] : plan(m, 'troncos') ? [-42.4, 29.8] : [24, -6.4]), done: (m) => m.done.has('chegou'), hints: ['O Moreira vem de lancha com o Rocha. Vai já para o sítio que escolheste, e espera.'] },
         { id: 'sinal', text: 'Dá o sinal ao Bernardo, quando o Moreira estiver à frente da árvore', extra: true, at: 'lenhador', when: (m) => plan(m, 'arvore') && (friends(m) || m.done.has('bernardo:pago')), done: (m) => m.done.has('cunha') },
       ] },
   ],
