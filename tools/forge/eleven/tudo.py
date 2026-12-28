@@ -10,8 +10,32 @@ THREE = [('pt-PT', '1_portugues_de_portugal', 'Português de Portugal'), ('pt-BR
 HOW = {'natural, in conversation': 'natural, em conversa', 'low, clear, close to the ear': 'baixo e claro, ao ouvido', 'loud, alert': 'voz alta, em alerta', 'weak': 'sem forças'}
 LEIA = """PALANCA: TODAS AS FALAS DO JOGO
 
-São {N} falas em cada língua: português de Portugal, português do Brasil e inglês. Estão cá todas, também as que já tinhas gravado,
-porque muitas mudaram. Não há português de Angola neste pacote.
+São {N} falas em cada língua: português de Portugal, português do Brasil e inglês. Estão cá todas, também as que o jogo já tem gravadas.
+Não há português de Angola neste pacote.
+
+NOVO NESTE PACOTE: {C} falas com código C (CG, C1 a C5, CL, CM, CB, CS). São as conversas que se ouvem de passagem, o que os seguranças dizem
+uns aos outros, os recados e os avisos do Imbondeiro. Até aqui só apareciam escritas. Se já gravaste as outras, grava só estas.
+
+
+O CAMINHO RÁPIDO: a página gera tudo
+
+1. Tira tudo do zip e abre gerador_de_vozes.html com o Chrome ou o Edge.
+2. Em elevenlabs.io/app/developers/api-keys cria uma chave e cola-a na página. A chave vai só para a ElevenLabs. Não a mandes a mais ninguém, nem a mim.
+3. Escolhe a língua e carrega em «Escolher por mim». A página distribui as vozes pelas personagens.
+4. Carrega em «Testar uma fala de cada voz», ouve, e troca as que não gostares.
+5. Carrega em «Gerar tudo». A página mostra quantos créditos gasta antes de começar. Se a fechares, o que está feito fica guardado.
+6. Descarrega o zip e manda-mo. Repete para cada língua.
+
+
+À MÃO, OU COM PESSOAS
+
+1. Escolhe a língua, e uma voz para cada personagem. O Palanca e o Narrador são a mesma pessoa: usa a mesma voz.
+2. Grava cada fala num ficheiro com o código no nome, por exemplo BA-014.mp3
+3. O que está entre [ ] diz como se fala. Não é para ler.
+4. Junta os ficheiros de uma língua num zip, diz qual é a língua, e manda-mo. Eu ponho no jogo.
+
+Podes mandar por partes. O que faltar fica como está agora no jogo.
+O tempo ao lado de cada fala é aproximado. O jogo espera sempre que a voz acabe.
 
 
 COMO ESTÁ ARRUMADO
@@ -23,15 +47,9 @@ Cada língua tem a sua pasta. Lá dentro há:
   por_missao              um ficheiro de texto por missão, pela ordem do jogo
 
 
-COMO GRAVAR
+O QUE NÃO ESTÁ CÁ
 
-1. Escolhe a língua, e uma voz para cada personagem. O Palanca e o Narrador são a mesma pessoa: usa a mesma voz.
-2. Grava cada fala num ficheiro com o código no nome, por exemplo BA-014.mp3
-3. O que está entre [ ] diz como se fala. Não é para ler.
-4. Junta os ficheiros de uma língua num zip, diz qual é a língua, e manda-mo. Eu ponho no jogo.
-
-Podes mandar por partes. O que faltar continua com a voz que o jogo tem agora.
-O tempo ao lado de cada fala é aproximado. O jogo espera sempre que a voz acabe.
+O que se lê e ninguém diz: papéis, cartazes, notas do caderno, objetivos e botões.
 
 
 OS CÓDIGOS
@@ -48,7 +66,8 @@ def main(lines, out):
     assert not lost, lost[:10]
     root = f'{out}/palanca_todas_as_falas'; shutil.rmtree(root, ignore_errors=True); os.makedirs(root)
     parts = list(dict.fromkeys(l['part'] for l in own)); codes = '\n'.join(f"{next(l['code'] for l in own if l['part'] == p).split('-')[0]:4} {p} ({sum(l['part'] == p for l in own)} falas)" for p in parts)
-    open(root + '/LEIA-ME.txt', 'w', encoding='utf-8-sig', newline='\r\n').write(LEIA.replace('{N}', str(len(own))).replace('{CODES}', codes))
+    open(root + '/LEIA-ME.txt', 'w', encoding='utf-8-sig', newline='\r\n').write(LEIA.replace('{N}', str(len(own))).replace('{C}', str(sum(l['code'][0] == 'C' for l in own))).replace('{CODES}', codes))
+    K.LINGUAS = [x for x in K.LINGUAS if x[0] in {t[0] for t in THREE}]; open(root + '/gerador_de_vozes.html', 'w', encoding='utf-8').write(K.page(own))
     for k, folder, name in THREE:
         d = f'{root}/{folder}'; os.makedirs(d + '/por_personagem'); os.makedirs(d + '/por_missao'); row = lambda l: [l['code'], l['part'], l['who'], OF[l['who']], HOW.get(l['how'], l['how']), K.secs(l, k), K.quote(l['text'][k])]; heads = ['Código', 'Onde', 'Quem fala', 'Voz', 'Como se diz', 'Tempo, cerca de (s)', name]
         with open(d + '/todas_as_falas.csv', 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f, delimiter=';'); w.writerow(heads); w.writerows(row(l) for l in own)

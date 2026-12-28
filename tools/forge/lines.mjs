@@ -1,14 +1,16 @@
 // Lists every line of the game that is heard: `node lines.mjs > lines.json`. The recordings are made from it by voices.py, and
 // the film for whoever records them elsewhere by pack.py. Only what is meant for the player has a voice: the guide in his ear, the
-// people he talks with, and those who stop him. What others tell each other is only written.
+// people he talks with, those who stop him, and (in the sets called conversa) what others say to each other near him.
 import { registerHooks } from 'node:module';
 // the game leaves out the endings of its files, as its bundler allows
 registerHooks({ resolve(name, from, next) { try { return next(name, from); } catch (e) { if (name.startsWith('.')) return next(name + '.ts', from); throw e; } } });
-const { CHATTER, CONTROL_LINES, MISSIONS, SCOLDS, VOICES } = await import('../../src/ops/missions.ts');
+const { CHATTER, CONTROL_LINES, MISSIONS, SCOLDS, TARGET_LINES, VOICES } = await import('../../src/ops/missions.ts');
 const { SEARCH } = await import('../../src/ops/checks.ts');
 const { HERD, POST } = await import('../../src/ops/post.ts');
 const { GUIDE } = await import('../../src/ops/guide.ts');
-const { MORE } = await import('../../src/ops/story.ts');
+const { GUESTS, MORE } = await import('../../src/ops/story.ts');
+const { BOUNDS } = await import('../../src/ops/bounds.ts');
+const { SPOKEN } = await import('./soltas.mjs');
 const { CRIES, DEAL, haggle, open } = await import('../../src/ops/hero.ts');
 const { AGAIN, call, SHOUTS } = await import('../../src/ops/calls.ts');
 const { FILMS, span } = await import('../../src/ops/films.ts');
@@ -76,4 +78,23 @@ const STREET = { passa: ['Cobrador', 'cobrador', 't2'], para: ['Cobrador', 'cobr
 for (const [k, l] of Object.entries(SHOUTS)) for (const all of l) sets.rua.push({ who: STREET[k][1], voice: STREET[k][2], text: all[0], mood: k === 'deixa' ? 'calm' : 'loud', name: STREET[k][0], all, how: 'shouting in the street, cheerful' });
 // the story before each mission: the game looks for it by the code of the picture, `say` is what is read
 for (const [id, list] of Object.entries(FILMS)) sets['filme_' + id] = list.told.map((l) => ({ who: 'narrador', voice: 'narrador', text: l.id, say: l.say, mood: 'calm', name: 'Narrador', secs: +span(l.say).toFixed(1) }));
+// what people say to each other or to nobody, and what the game says from inside its own code
+const called = (p) => p.name || MEN[p.voice] || STAFF[p.voice], known = (t) => Object.values(sets).some((l) => l.some((q) => q.text === t));
+const hear = (set, voice, text, name, who, mood = 'calm') => { if (!sets[set].some((l) => l.name === name && l.text === text)) sets[set].push({ who, voice, text, mood, name }); };
+sets.conversa = [];
+for (const v of ['g1', 'g2', 'g3']) for (const [ls, mood] of [[CHATTER.roll, 'calm'], [CHATTER.door, 'calm'], [CHATTER.body, 'loud'], [CHATTER.sack, 'loud'], [CHATTER.power, 'calm'], [[POST.car, POST.found], 'loud']]) for (const t of ls) hear('conversa', v, t, MEN[v], v, mood);
+for (const v of Object.keys(STAFF)) for (const t of [...GUESTS.wrong, ...GUESTS.late]) hear('conversa', v, t, STAFF[v], v);
+for (const t of ['alone', 'face', 'dark']) for (const m of MISSIONS) { const p = m.people.find((q) => q.role === 'target'); if (p) hear('conversa', p.voice, TARGET_LINES[t], p.name, p.name, 'loud'); }
+for (const b of Object.values(BOUNDS)) for (const t of b.say) hear('conversa', 'controlo', t, 'Imbondeiro', 'controlo', 'firm');
+for (const m of MISSIONS) {
+  const set = 'conversa_' + m.id, first = m.people.find((p) => p.role === 'target');
+  sets[set] = [];
+  for (const p of m.people) for (const s of p.stops ?? []) for (const t of [s.say ?? []].flat()) if (!sets[m.id].some((l) => l.text === t && l.name === p.name)) hear(set, p.voice, t, called(p), p.name || p.voice);
+  for (const q of m.misses ?? []) hear(set, first.voice, q.say, first.name, first.name, 'loud');
+  for (const j of m.jobs ?? []) {
+    for (const h of j.hear ?? []) { const n = h.who === 'A visita' ? h.who : STAFF[h.voice]; hear(set, h.voice, h.text, n, h.voice); }
+    for (const q of [j.serves ?? [], j.extra ?? [], j.asks ?? [], j.errands ?? []].flat()) if (q.text) hear(set, 'controlo', q.text, 'Imbondeiro', 'controlo', 'firm');
+  }
+}
+for (const [set, name, voice, text, mood] of SPOKEN) if (!known(text)) hear(set, voice, text, name, MEN[voice] === name || STAFF[voice] === name ? voice : voice === 'controlo' ? voice : name, mood);
 console.log(JSON.stringify(sets, null, 1));

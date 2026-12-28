@@ -2224,3 +2224,240 @@ BA-069;Baía de Luanda;;;;;Kota Zé Graxa;homem, 58 anos, engraxador, falador e 
 BA-070;Baía de Luanda;;;;;Toy;homem, 22 anos, anda de skate, despachado;natural, em conversa;Diz lá.
 BA-071;Baía de Luanda;;;;;Dona Albertina;mulher, 60 anos, vende gelados, observadora;natural, em conversa;Diz lá.
 BA-072;Baía de Luanda;;;;;Mestre Januário;homem, 62 anos, dirige o grupo de Carnaval, enérgico;natural, em conversa;Diz lá.
+CG-001;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Falta um. Não responde no rádio. Vou lá ver.
+CG-002;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Posto, responde aí. Nada? Vou lá eu.
+CG-003;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Quem foi o boelo que deixou isto aberto?
+CG-004;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Esta porta tava fechada, mano.
+CG-005;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Tá um homem no chão! Tá vivo, mas alguém lhe deu!
+CG-006;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Um saco cheio de armas! Xé, há aqui alguém!
+CG-007;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Foi-se a luz! Alguém que vá lá ver.
+CG-008;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Vem um carro a subir a serra. Fiquem atentos.
+CG-009;Conversas de todo o lado;;;;;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Está aqui um jipe sem ninguém! Revistem isto!
+CG-010;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Falta um. Não responde no rádio. Vou lá ver.
+CG-011;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Posto, responde aí. Nada? Vou lá eu.
+CG-012;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Quem foi o boelo que deixou isto aberto?
+CG-013;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Esta porta tava fechada, mano.
+CG-014;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Tá um homem no chão! Tá vivo, mas alguém lhe deu!
+CG-015;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Um saco cheio de armas! Xé, há aqui alguém!
+CG-016;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Foi-se a luz! Alguém que vá lá ver.
+CG-017;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Vem um carro a subir a serra. Fiquem atentos.
+CG-018;Conversas de todo o lado;;;;;Segurança 2;homem, 28 anos, rápido;voz alta, em alerta;Está aqui um jipe sem ninguém! Revistem isto!
+CG-019;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Falta um. Não responde no rádio. Vou lá ver.
+CG-020;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Posto, responde aí. Nada? Vou lá eu.
+CG-021;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Quem foi o boelo que deixou isto aberto?
+CG-022;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Esta porta tava fechada, mano.
+CG-023;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Tá um homem no chão! Tá vivo, mas alguém lhe deu!
+CG-024;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Um saco cheio de armas! Xé, há aqui alguém!
+CG-025;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Foi-se a luz! Alguém que vá lá ver.
+CG-026;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Vem um carro a subir a serra. Fiquem atentos.
+CG-027;Conversas de todo o lado;;;;;Segurança 3;homem, 45 anos, grave;voz alta, em alerta;Está aqui um jipe sem ninguém! Revistem isto!
+CG-028;Conversas de todo o lado;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Xé, não foi isto que eu pedi.
+CG-029;Conversas de todo o lado;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Já me passou a sede. Esquece.
+CG-030;Conversas de todo o lado;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Xé, não foi isto que eu pedi.
+CG-031;Conversas de todo o lado;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Já me passou a sede. Esquece.
+CG-032;Conversas de todo o lado;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Xé, não foi isto que eu pedi.
+CG-033;Conversas de todo o lado;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Já me passou a sede. Esquece.
+CG-034;Conversas de todo o lado;;;;;Mulher 2;mulher, 40 anos;natural, em conversa;Xé, não foi isto que eu pedi.
+CG-035;Conversas de todo o lado;;;;;Mulher 2;mulher, 40 anos;natural, em conversa;Já me passou a sede. Esquece.
+CG-036;Conversas de todo o lado;;;;;Mulher 3;mulher, 28 anos;natural, em conversa;Xé, não foi isto que eu pedi.
+CG-037;Conversas de todo o lado;;;;;Mulher 3;mulher, 28 anos;natural, em conversa;Já me passou a sede. Esquece.
+CG-038;Conversas de todo o lado;;;;;Faísca;homem, 38 anos, sabido, voz baixa;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-039;Conversas de todo o lado;;;;;Candimba;homem, 60 anos, frio, manda procurar o rapaz;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-040;Conversas de todo o lado;;;;;Brasa;homem, 50 anos, fundidor, irritado;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-041;Conversas de todo o lado;;;;;Senhor Faria;homem, 55 anos, de fato, frio;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-042;Conversas de todo o lado;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-043;Conversas de todo o lado;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-044;Conversas de todo o lado;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-045;Conversas de todo o lado;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;voz alta, em alerta;Onde é que se meteu o meu homem? Mandem outro, já!
+CG-046;Conversas de todo o lado;;;;;Faísca;homem, 38 anos, sabido, voz baixa;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-047;Conversas de todo o lado;;;;;Candimba;homem, 60 anos, frio, manda procurar o rapaz;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-048;Conversas de todo o lado;;;;;Brasa;homem, 50 anos, fundidor, irritado;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-049;Conversas de todo o lado;;;;;Senhor Faria;homem, 55 anos, de fato, frio;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-050;Conversas de todo o lado;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-051;Conversas de todo o lado;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-052;Conversas de todo o lado;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-053;Conversas de todo o lado;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;voz alta, em alerta;Tu outra vez? Hoje já te topei em sítios a mais.
+CG-054;Conversas de todo o lado;;;;;Faísca;homem, 38 anos, sabido, voz baixa;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-055;Conversas de todo o lado;;;;;Candimba;homem, 60 anos, frio, manda procurar o rapaz;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-056;Conversas de todo o lado;;;;;Brasa;homem, 50 anos, fundidor, irritado;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-057;Conversas de todo o lado;;;;;Senhor Faria;homem, 55 anos, de fato, frio;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-058;Conversas de todo o lado;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-059;Conversas de todo o lado;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-060;Conversas de todo o lado;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-061;Conversas de todo o lado;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;voz alta, em alerta;Ninguém arreda pé até a luz voltar.
+CG-062;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Por aí já não há festa nenhuma. O que tu queres está no clube.
+CG-063;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Daí para a frente não há nada para ti. Volta para trás.
+CG-064;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O ensaio acaba aqui, e a Marginal também. O que procuras ficou para trás.
+CG-065;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Para esse lado já não é a Maianga. O que tu procuras está neste largo.
+CG-066;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Por aí não há barco nenhum para o Mussulo.
+CG-067;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Por aí sai-se do Rangel, e a luz que falta é aqui.
+CG-068;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Nando não saiu daqui. Procura dentro do mercado.
+CG-069;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Para esse lado não se passa. O porto acaba aí.
+CG-070;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Para aí é mato cerrado. Nem os da equipa lá entram.
+CG-071;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Sem trilho, na mata, ninguém volta. Procura outro caminho.
+CG-072;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A encosta é a pique e a cerca não é de enfeitar. Sobe pela estrada, ou por um trilho.
+CG-073;Conversas de todo o lado;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Para aí só há precipício. Volta à estrada.
+C1-001;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;Entramos pelo quintal, com as velhas à frente a contar. O kumbu é vosso. Eu só quero a caixinha.
+C1-002;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;Sim, senhor. Hoje mesmo. Uma caixinha de madeira, com dois chifres na tampa. Eu sei.
+C1-003;Conversas: Maianga;;;;;Marreta;homem, 45 anos, bruto, fala pouco;natural, em conversa;E se a velha não abrir? A mão dela abre.
+C1-004;Conversas: Maianga;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Já li esta página dez vezes…
+C1-005;Conversas: Maianga;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Tudo calmo. A velha não saiu.
+C1-006;Conversas: Maianga;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Cinco e meia, motor ligado. Cinco e trinta e dois, já não me vês.
+C1-007;Conversas: Maianga;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Dobro cinco! Ó kota, tás a dormir?
+C1-008;Conversas: Maianga;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;A oficina fechou há um ano. E ontem à noite havia lá luz.
+C1-009;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;Tá ali. Eu não disse? Marreta, tira o pano.
+C1-010;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;Dois minutos. As velhas já entraram todas.
+C1-011;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;voz alta, em alerta;Cadê a caixinha? Eu quero a caixinha!
+C1-012;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;Despeja o saco em cima da mesa. Vá, conta lá isso.
+C1-013;Conversas: Maianga;;;;;Faísca;homem, 38 anos, sabido, voz baixa;natural, em conversa;O kumbu é vosso. Eu só quero a caixinha de madeira, a dos dois chifres. O homem paga por ela mais do que há naquele cofre todo.
+C1-014;Conversas: Maianga;;;;;Dona Luzia;mulher, 60 anos;natural, em conversa;Diz-me o nome, meu filho. Mas pensa bem, que isto é um bairro pequeno.
+C1-015;Conversas: Maianga;;;;;Dona Luzia;mulher, 60 anos;natural, em conversa;Eu já desconfiava, e não queria acreditar. Vai lá falar com essa pessoa. Com calma, ouviste?
+C1-016;Conversas: Maianga;;;;;Dona Luzia;mulher, 60 anos;natural, em conversa;Não. Por esse ponho eu a mão no fogo. Pensa outra vez.
+C1-017;Conversas: Maianga;;;;;Tio Zeca;homem, 42 anos;voz alta, em alerta;Devagar com isso, que não é só pano!
+C2-001;Conversas: São Paulo;;;;;Candimba;homem, 60 anos, frio, manda procurar o rapaz;natural, em conversa;Cinquenta mil a quem me disser onde dorme o rapaz. Cinquenta mil, e nem perguntamos o nome.
+C2-002;Conversas: São Paulo;;;;;Candimba;homem, 60 anos, frio, manda procurar o rapaz;natural, em conversa;Ainda não, chefe. Mas daqui ele não sai. Tenho gente nos dois portões.
+C2-003;Conversas: São Paulo;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Aqui ninguém passa sem eu ver a cara. Nem dentro de um saco.
+C2-004;Conversas: São Paulo;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Ó mãe, viu este rapaz? Tem cara de quem não come há dias.
+C2-005;Conversas: São Paulo;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;O chaveiro disse que o ouviu tossir. Eu não ouço nada.
+C2-006;Conversas: São Paulo;;;;;Senhor Pena;homem, 50 anos;natural, em conversa;Eu cá não vi nada. Mas por cinquenta mil, até via.
+C2-007;Conversas: São Paulo;;;;;Dona Bela;mulher, 60 anos;natural, em conversa;Carapau de Cacuaco! Ainda abre a boca!
+C2-008;Conversas: São Paulo;;;;;Homem 1;homem, 50 anos, trabalhador;voz alta, em alerta;Fiscal! Fiscal!
+C3-001;Conversas: Rangel;;;;;Brasa;homem, 50 anos, fundidor, irritado;natural, em conversa;O velho fazia isto a olho. Eu já parti nove moldes, e ele nem me diz porquê!
+C3-002;Conversas: Rangel;;;;;Brasa;homem, 50 anos, fundidor, irritado;natural, em conversa;Trinta taças iguais. Se uma delas falasse, eu é que ia preso.
+C3-003;Conversas: Rangel;;;;;Brasa;homem, 50 anos, fundidor, irritado;natural, em conversa;Ele não quer trabalhar, chefe. Lá do outro lado da água, ainda há de querer.
+C3-004;Conversas: Rangel;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Fechou às seis. Portas, só segunda-feira.
+C3-005;Conversas: Rangel;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;O pão nunca mais vem. Um homem não derrete de barriga vazia.
+C3-006;Conversas: Rangel;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Quando a luz falta, toda a gente aqui dentro sustém a respiração.
+C3-007;Conversas: Rangel;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Vinte minutos certos. Nem o candongueiro é tão pontual.
+C3-008;Conversas: Rangel;;;;;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Diz-me o poste. Mas faz a conta antes, que a perna já eu parti.
+C3-009;Conversas: Rangel;;;;;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;A conta não mente. Debaixo dos nossos narizes, três semanas! Vê por onde é que esse cabo segue.
+C3-010;Conversas: Rangel;;;;;Bento;homem, 50 anos, marinheiro, bem-disposto;natural, em conversa;Nesse a conta dá certa. Faz outra vez: o que entra, menos o que segue, tem de ser o que as casas gastam.
+C4-001;Conversas: Mussulo;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Branco dos pés à cabeça, ou nada feito.
+C4-002;Conversas: Mussulo;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Aqui atrás só há caixas e mosquitos. Volta para a festa.
+C4-003;Conversas: Mussulo;;;;;Dona Zita;mulher, 55 anos;natural, em conversa;Mufete, minha gente! Com feijão e banana!
+C4-004;Conversas: Mussulo;;;;;Nelinho;homem, 26 anos;natural, em conversa;Mais uma lancha, mais um par de sapatos molhados.
+C4-005;Conversas: Mussulo;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Parou-te o motor? Tens as ferramentas a bordo. A corrente vai para os destroços. Despacha-te.
+C4-006;Conversas: Mussulo;;;;;Dona Zita;mulher, 55 anos;natural, em conversa;Diz-me qual deles é, que eu trato do resto. Mas se me enganas, despeço-me eu e enterras-te tu.
+C4-007;Conversas: Mussulo;;;;;Dona Zita;mulher, 55 anos;natural, em conversa;Esse? Que nunca me deixou gorjeta? Fica descansado. Vai já levar com o molho todo em cima.
+C4-008;Conversas: Mussulo;;;;;Dona Zita;mulher, 55 anos;natural, em conversa;Esse não pode ser. Vê outra vez: a mão, os pés e o copo. Têm de bater as três.
+C4-009;Conversas: Mussulo;;;;;DJ Tarrafa;homem, 26 anos;voz alta, em alerta;Silêncio na praia! O dono da casa faz anos!
+C5-001;Conversas: Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Quatro malas, quatro homens. Se um falhar, há mais três.
+C5-002;Conversas: Baía de Luanda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Isto é só para o pessoal do grupo. Quem não dança, não entra.
+C5-003;Conversas: Baía de Luanda;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Tanta pluma. Isto faz-me espirrar.
+C5-004;Conversas: Baía de Luanda;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Guardar plumas. Cheguei a isto.
+C5-005;Conversas: Baía de Luanda;;;;;Mestre Januário;homem, 62 anos, dirige o grupo de Carnaval, enérgico;natural, em conversa;Outra vez, do princípio! E agora com alegria, que isto não é um enterro!
+C5-006;Conversas: Baía de Luanda;;;;;Dona Zeza;mulher, 50 anos, grelha peixe, direta;natural, em conversa;Peixe na brasa! Quem dança tem fome!
+C5-007;Conversas: Baía de Luanda;;;;;Senhor Tavares;homem, 74 anos, fotógrafo de rua, sereno e com graça;natural, em conversa;Fotografei os quatro. Diz-me qual é, e eu dou-te a dele.
+C5-008;Conversas: Baía de Luanda;;;;;Senhor Tavares;homem, 74 anos, fotógrafo de rua, sereno e com graça;natural, em conversa;Também me parecia. Toma a fotografia, e vê-a à lupa: até se lê o número da etiqueta. Agora vai atrás dele, que já está a olhar para o relógio.
+C5-009;Conversas: Baía de Luanda;;;;;Senhor Tavares;homem, 74 anos, fotógrafo de rua, sereno e com graça;natural, em conversa;Não bate certo. Vê outra vez a mão, os sapatos, e como é que ele pousa a mala. Têm de bater as três coisas.
+C5-010;Conversas: Baía de Luanda;;;;;Rato;homem, 30 anos, ladrão pequeno, assustado;voz alta, em alerta;Está bem, está bem! Eu nem sabia o que era! Vi quatro homens de fato a guardar uma mala, e pensei: aquilo é meu.
+C5-011;Conversas: Baía de Luanda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Para o jornal? Com o grupo?
+CL-001;Conversas: Ilha;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;natural, em conversa;Mais uma garrafa pra esta mesa, que a boda é nossa!
+CL-002;Conversas: Ilha;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;natural, em conversa;Boa noite, Ilha! Hoje a primeira rodada é na minha conta!
+CL-003;Conversas: Ilha;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;natural, em conversa;Quarenta taças num mês. E cada boelo acha que a dele é a única.
+CL-004;Conversas: Ilha;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;natural, em conversa;Moreira, quero mais cinco até sexta. E vê lá se o ouro não sai com o suor!
+CL-005;Conversas: Ilha;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Boa noite, chefe. Primeiro a revista, depois a boda.
+CL-006;Conversas: Ilha;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O VIP é só pra quem vem com alguém. Diz-me com quem, e depois a gente vê.
+CL-007;Conversas: Ilha;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;O cartão suplente tá pendurado no quadro da cozinha. Um dia cassumbulam-no, e a maka é minha.
+CL-008;Conversas: Ilha;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Quando o boss telefona no pontão, nem o Teixeira se pode chegar.
+CL-009;Conversas: Ilha;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O boss só bebe do copo dele. É aquele ali, na mesa do canto.
+CL-010;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Raticida ao pé das grades de birra! Eu já avisei que isto ainda dá maka.
+CL-011;Conversas: Ilha;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O Dário vende qualquer mambo a qualquer madié. Até o mesmo mambo, duas vezes.
+CL-012;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Quem manda no VIP hoje é a Helena. É só dizeres que vens com ela.
+CL-013;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Quem manda no VIP hoje é a Beatriz. É só dizeres que vens com ela.
+CL-014;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Quem manda no VIP hoje é a Lurdes. É só dizeres que vens com ela.
+CL-015;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Quem manda no VIP hoje é a Teresa. É só dizeres que vens com ela.
+CL-016;Conversas: Ilha;;;;;Dário Fontes;homem, 50 anos, dono do clube, vaidoso;voz alta, em alerta;O cofre! Quem é que esteve aqui dentro?
+CL-017;Conversas: Ilha;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;A Alda despediu dois de uma vez. Um partiu um copo, e o outro riu-se.
+CL-018;Conversas: Ilha;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Dizem que o cofre do Dário muda de número todas as semanas. Ele próprio já ficou à porta dele, a fazer contas nos dedos.
+CL-019;Conversas: Ilha;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Recado da Tia Guida: um café para o Mestre Joaquim, o alfaiate do lado. Aproveita enquanto as mesas bebem.
+CL-020;Conversas: Ilha;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E uma gasosa para a Dona Fátima, que vende peixe ao fundo do passeio.
+CL-021;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;A casa faz anos hoje. Quantos? Está à porta, em letras maiores do que eu.
+CL-022;Conversas: Ilha;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Aquela mesa do canto tem uma placa com o nome dele. Ninguém se senta lá, nem quando ele não vem.
+CL-023;Conversas: Ilha;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;No ano passado ficou sem luz a meio do discurso. Foi a correr para o escritório e só saiu de manhã.
+CL-024;Conversas: Ilha;;;;;Homem da lancha;homem, 45 anos, desconfiado, fala baixo;voz alta, em alerta;Leva, leva! Eu só faço entregas!
+CL-025;Conversas: Ilha;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;O patrão da casa? Todas as noites vai sozinho à ponta do pontão, falar ao telefone. Fica lá um bom bocado.
+CM-001;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;natural, em conversa;Vinho de palma fresquinho, e silêncio. De manhã não peço mais nada.
+CM-002;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;natural, em conversa;Estes papagaios apanham o texto mais depressa do que os atores.
+CM-003;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;natural, em conversa;Três meses a montar esta árvore, e vai cair em quatro segundos. Isto é que é cinema!
+CM-004;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;natural, em conversa;Quero dez troncos ocos por dia. Dez, ouviram? E que pareçam cheios.
+CM-005;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;natural, em conversa;Duarte, os cenários seguem hoje pro porto. As taças vão onde tu sabes.
+CM-006;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Hoje só entra o camião dos cenários. Mais ninguém, nem que chore.
+CM-007;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Há malta que passa o rio por cima do tronco caído. Um dia ainda vão pitar água.
+CM-008;Conversas: Cabinda;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;O produtor vai sozinho ao pontão. Diz que o telefone é mambo dele.
+CM-009;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Os calços daqueles troncos tão podres. Eu ali por baixo não passo, nem pago.
+CM-010;Conversas: Cabinda;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;As aves do filme não se calam a noite inteira. E são as únicas que sabem o texto, tás a ver?
+CM-011;Conversas: Cabinda;;;;;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;Se me pagassem o mês passado, eu já tava no meu cubico.
+CM-012;Conversas: Cabinda;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O caderno das cópias tá em casa dele. É lá que ele guarda o jajão todo.
+CM-013;Conversas: Cabinda;;;;;Mulher 3;mulher, 28 anos;natural, em conversa;Os papagaios já não acordam a aldeia. Foram todos para o filme, do outro lado do rio.
+CM-014;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;voz alta, em alerta;O cofre está aberto! Quem é que subiu a minha escada?
+CM-015;Conversas: Cabinda;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Ontem passaram três jaulas na canoa. Tapadas com uma lona. A lona sabia o texto do filme.
+CM-016;Conversas: Cabinda;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O meu cunhado pintou quarenta taças de dourado, todas iguais. Diz que é para um campeonato. Que campeonato?
+CM-017;Conversas: Cabinda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Recado da Dona Bia: uma cerveja para o Senhor Arlindo, da loja ao lado. Aproveita enquanto as mesas bebem.
+CM-018;Conversas: Cabinda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E um café para o velho Simão, à porta de casa, lá em baixo.
+CM-019;Conversas: Cabinda;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Quando a cena grande estiver pronta, é avisar pelo rádio lá de casa. Ele larga tudo e vem dizer «ação».
+CM-020;Conversas: Cabinda;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Vem sempre pelo rio, e encosta sozinho ao pontão. O Rocha só aparece depois.
+CM-021;Conversas: Cabinda;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Quantos papagaios há nas jaulas? Conta-os tu, que ele conta-os todas as manhãs.
+CM-022;Conversas: Cabinda;;;;;Homem 2;homem, 35 anos, trabalhador;voz alta, em alerta;Eu não vi nada! Também a mim me devem três meses!
+CM-023;Conversas: Cabinda;;;;;Baltazar Moreira;homem, 55 anos, produtor de cinema, vaidoso;voz alta, em alerta;A cena grande está pronta? Não toquem em nada! Quem diz «ação» sou eu. Estou aí num instante.
+CM-024;Conversas: Cabinda;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Porto chama estúdio. O navio sai quinta-feira. O homem da Casa quer tudo a bordo.
+CB-001;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Café a esta hora, eu sei. Mas hoje ninguém fecha o olho até o navio largar.
+CB-002;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Cenários, cenários, cenários. Ninguém tem paciência pra ler isto até ao fim.
+CB-003;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Estas caixas não vão à balança, ouviram? É direitinho pro porão.
+CB-004;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Senhor Sarmento, hoje segue tudo. Pode dormir descansado, lá em cima na serra.
+CB-005;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Xé, devagar com isso! Aquela caixa vale mais do que a grua!
+CB-006;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;natural, em conversa;Ali em baixo ainda cabe mais uma fila. Cabe sempre mais uma.
+CB-007;Conversas: Lobito;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Colete e capacete, ou não entras, mano. Ordem do Pimenta.
+CB-008;Conversas: Lobito;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Cinquenta troncos em cima, e o camião vai leve? Isto tem maka. Epá, passa lá.
+CB-009;Conversas: Lobito;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;O muro caiu do lado da praia. Já pedi três vezes pra taparem aquilo, e nada.
+CB-010;Conversas: Lobito;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O doutor tranca o gabinete, mas a chave tá sempre na gaveta da secretária. Grande segurança.
+CB-011;Conversas: Lobito;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Não me perguntes o que vai nas caixas do fundo. Eu também não pergunto, que tenho filhos.
+CB-012;Conversas: Lobito;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Aquele vagão tá preso só pelo travão de mão. E a linha vai sempre a descer.
+CB-013;Conversas: Lobito;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O quadro da grua tá maluco. Se carregam no botão errado, larga a carga toda.
+CB-014;Conversas: Lobito;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Nem passageiros nem visitas. Aqui é só tripulação e estiva.
+CB-015;Conversas: Lobito;;;;;Dulce;mulher, 45 anos;natural, em conversa;Quatro caixas a mais no navio, quatro a menos na minha lista. Bonito serviço.
+CB-016;Conversas: Lobito;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O kumbu vem no fim do mês. Qual mês é que ele não diz.
+CB-017;Conversas: Lobito;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Os marinheiros já nem descem. É pitar, dormir e jogar às cartas lá em cima.
+CB-018;Conversas: Lobito;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;O doutor manda buscar o café todos os dias à mesma hora. E nem um obrigado, o madié.
+CB-019;Conversas: Lobito;;;;;Zeferino;homem, 42 anos;natural, em conversa;O meu ajudante hoje não apareceu. O colete dele ficou ali no camião, a tchilar.
+CB-020;Conversas: Lobito;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Por ali? O muro tá partido. Os candengues entram por lá pra ir ver os barcos.
+CB-021;Conversas: Lobito;;;;;Mulher 3;mulher, 28 anos;natural, em conversa;Limpo este chão todos os dias. O lixo a sério, esse, está nas gavetas.
+CB-022;Conversas: Lobito;;;;;Duarte Pimenta;homem, 52 anos, manda no porto, sempre a mandar;voz alta, em alerta;A lista! Quem é que mexeu no cofre?
+CB-023;Conversas: Lobito;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O Pimenta deve dinheiro a meio porto. Se o navio não sair hoje, vem cá ele próprio gritar com toda a gente.
+CB-024;Conversas: Lobito;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;No porão há caixas que ninguém pode ver. Eu cá não pergunto. O último que perguntou foi a nado para casa.
+CB-025;Conversas: Lobito;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Recado da Celeste: a Dona Rosa pediu uma gasosa. Está lá fora, ao pé da cancela. Aproveita enquanto as mesas bebem.
+CB-026;Conversas: Lobito;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E um café para o Zeferino, ao pé do camião azul. Está ali há três horas.
+CB-027;Conversas: Lobito;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A senhora da fruta foi à cancela fazer queixa. Já conhecem a tua cara.
+CB-028;Conversas: Lobito;;;;;Zeferino;homem, 42 anos;voz alta, em alerta;Pronto, pronto! Toma lá os dois mil da velha!
+CS-001;Conversas: Huíla;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;O café é a única coisa que ainda faço com as minhas mãos.
+CS-002;Conversas: Huíla;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;Trezentos metros de silêncio. Nenhum quadro vale isto.
+CS-003;Conversas: Huíla;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;Água fria logo de manhã. É assim que se chega a velho.
+CS-004;Conversas: Huíla;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;Silêncio. Esta parte é a melhor do disco.
+CS-005;Conversas: Huíla;;;;;Reis;homem, 35 anos;natural, em conversa;A visita chegou de noite, sem ninguém atrás. Este mambo tá esquisito.
+CS-006;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;O quadro da luz tá no arrumo do corredor. Se isto vai abaixo outra vez, lá vou eu, como sempre.
+CS-007;Conversas: Huíla;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O velho agarra-se sempre àquele corrimão da piscina. E o fio da bomba tá mesmo ali.
+CS-008;Conversas: Huíla;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Quando ele tá com a visita, no escritório não entra nem mosca.
+CS-009;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;No miradouro falta um bocado de grade. Meteram lá uma corda, e tá a andar.
+CS-010;Conversas: Huíla;;;;;Dona Luzia;mulher, 60 anos;natural, em conversa;A roupa da casa ainda tá molhada. Leva a que tá na ponta, meu filho.
+CS-011;Conversas: Huíla;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Aquele carro veio de Luanda a noite toda. E o homem nem um café quis.
+CS-012;Conversas: Huíla;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Mel da serra, meu filho! O dono da casa só vai ao miradouro quando nasce o sol. Fica lá sozinho, a falar com os pensamentos dele.
+CS-013;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem a senha. Ontem era um peixe, hoje é uma árvore.
+CS-014;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem a senha. Ontem era uma árvore, hoje é um pássaro.
+CS-015;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem a senha. Ontem era um pássaro, hoje é uma flor.
+CS-016;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem a senha. Ontem era uma flor, hoje é um peixe.
+CS-017;Conversas: Huíla;;;;;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;Os meus cabritos sobem por aqui, entre as pedras. Vão sair mesmo por baixo do muro da estrada de cima.
+CS-018;Conversas: Huíla;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Xé, que frio! E o VIP a dormir no quentinho. Nesta fogueira ninguém mexe.
+CS-019;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;A escala tá na casa dos cantoneiros. Se alguém se atrasa, quem leva a boca sou eu.
+CS-020;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Quadros, estátuas, máscaras. E a mim pagam-me em bolachas, tás a ver?
+CS-021;Conversas: Huíla;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O muro acaba na falésia. Os cabritos passam por ali todos os dias, na boa.
+CS-022;Conversas: Huíla;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;A água do poço é boa. A da casa do VIP vem numa camioneta, com segurança e tudo.
+CS-023;Conversas: Huíla;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Os homens que arranjam a estrada passam em todo o lado. Ninguém pede a palavra a quem traz um colete cor de laranja.
+CS-024;Conversas: Huíla;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Uma vez a luz da serra foi-se. Os seguranças ficaram meia hora às aranhas, a gritar uns com os outros.
+CS-025;Conversas: Huíla;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Recado do Velho Lucas: um café para a Dona Marta, da loja ao lado. Aproveita enquanto as mesas bebem.
+CS-026;Conversas: Huíla;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;E uma cerveja para o Mestre Zeca, na oficina do outro lado da estrada.
+CS-027;Conversas: Huíla;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;O miradouro devia ter uma grade nova. Aquela corda não segura nem um cabrito.
+CS-028;Conversas: Huíla;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O cofre dele abre à hora em que a mulher o deixou. Quem é que põe uma coisa dessas num cofre?
+CS-029;Conversas: Huíla;;;;;A visita;homem, 45 anos. A mesma voz de Imbondeiro, mas na sala;natural, em conversa;Sim. O Palanca já está na serra. Quando ele acabar, a taça é minha.
+CS-030;Conversas: Huíla;;;;;A visita;homem, 45 anos. A mesma voz de Imbondeiro, mas na sala;natural, em conversa;Vinte e cinco anos, Palanca. Podíamos ter ficado ricos os dois.
+CS-031;Conversas: Huíla;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;O muro acaba na falésia, para lá das pedras. Os cabritos entram por ali e ninguém os vê.
+CS-032;Conversas: Huíla;;;;;Mestre Inácio;homem, 45 anos;voz alta, em alerta;Devagar com isso! Quem corre com uma caixa destas perde 500 Kz, e talvez a sobrancelha.
