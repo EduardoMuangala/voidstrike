@@ -103,7 +103,9 @@ export class World {
     const res = profile.settings.quality === 'high' ? 2048 : profile.settings.quality === 'medium' ? 1536 : 1024;
     const gm = this.def.ground(this, res);
     this.groundColor = gm.color;
-    this.group.add(this.terrain.mesh(groundMaterial(gm.color, gm.mask, S)));
+    const groundMesh = this.terrain.mesh(groundMaterial(gm.color, gm.mask, S));
+    groundMesh.receiveShadow = profile.settings.quality === 'high';
+    this.group.add(groundMesh);
 
     this.water = new THREE.Mesh(new THREE.CircleGeometry(S + 600, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: this.def.sky.water }));
     this.water.position.y = 0;

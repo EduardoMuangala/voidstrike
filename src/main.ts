@@ -15,6 +15,12 @@ const loading = document.getElementById('loading')!;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile.settings.quality !== 'low', alpha: true, powerPreference: 'high-performance' });
 renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+if (profile.settings.quality === 'high') {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+}
 
 let lobby: Lobby | null = null;
 let match: Match | null = null;
