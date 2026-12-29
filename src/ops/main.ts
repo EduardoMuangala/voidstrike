@@ -118,6 +118,8 @@ const touch: Touch = new Touch(hud.root, chart.root, save, {
 const fresh = new Set<string>(), brief = new Set<string>();
 
 let level: Level, things: Things, solid = 0, place = '';
+/** What the folder of a place by night ends with. */
+const DARK = '_noite';
 let lens: Lens, fx: Fx, player: Player, guards: Guard[] = [], targets: Guard[] = [];
 let models: { arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'film' | 'play' | 'over' = 'menu';
@@ -134,7 +136,7 @@ let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zo
 let mato: import('./mato').Mato | null = null, sowing = false, shed_: Barraca | null = null;
 function sow() {
   if (mato || sowing || pacer.look < 2 || !level.flora) return;
-  const here = level, where = place;
+  const here = level, where = place.replace(DARK, '');
   sowing = true;
   void import('./mato').then(async ({ Mato, FLOWERS }) => { const flowers = (await Promise.all(['arbusto', ...(FLOWERS[where] ?? []).map((q) => q[0])].map((n) => planta(n).catch(() => null)))).filter((p) => !!p); if (level === here && !mato) { level.chart(renderer); mato = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined, flowers); level.group.add(mato.group); } }).finally(() => { sowing = false; });
 }
@@ -417,6 +419,7 @@ function lightThings() {
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
 
 function noise(p: THREE.Vector3, r: number, loud: boolean) {
+  if (r <= 0) return;
   if (loud && r > 20) crowd?.scare();
   if (def?.rain) r *= 0.65;
   // engines and music cover small sounds
@@ -448,14 +451,14 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   // a muzzle poking through cover must not shoot past it
   const eyeTo = m.clone().sub(player.eye), l = eyeTo.length();
   const o = level.raycast(player.eye, eyeTo.divideScalar(l), l) ? player.eye.clone() : m.clone();
-  const struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3; head: boolean }>();
+  const FAR = w.scope ? 260 : 90, struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3; head: boolean }>();
   let heard = 0, headed = false, last: THREE.Vector3 | null = null;
   for (const d of dirs) {
-    const wall = level.raycast(o, d, 90);
-    panes?.pierce(o, o.clone().addScaledVector(d, wall?.t ?? 90));
-    const lens_ = cams.shot(o, d, wall?.t ?? 90);
+    const wall = level.raycast(o, d, FAR);
+    panes?.pierce(o, o.clone().addScaledVector(d, wall?.t ?? FAR));
+    const lens_ = cams.shot(o, d, wall?.t ?? FAR);
     if (lens_) { fx.impact(lens_.root.position, new THREE.Vector3(0, 1, 0), 'metal', a, 1); snd.impact(lens_.root.position, true); }
-    let max = wall?.t ?? 90, hit: { g: Guard; t: number; part: string } | null = null;
+    let max = wall?.t ?? FAR, hit: { g: Guard; t: number; part: string } | null = null;
     for (const g of guards) { if (g.hidden || !g.alive) continue; const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
     const p = o.clone().addScaledVector(d, max);
     // those who only live and work there get a fright, and no more
@@ -476,7 +479,8 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
   }
   noise(player.pos, w.noise, true);
-  if (last && !struck.size) noise(last, w.pellets > 1 ? 12 : 5, false);
+  // from a gun that nobody hears, not even the dart that misses is heard
+  if (last && !struck.size && w.noise > 0) noise(last, w.pellets > 1 ? 12 : 5, false);
 }
 
 /** A charge meant for rock: louder and dirtier than anything that is thrown by hand. */
@@ -635,6 +639,7 @@ function finish(r: Result) {
   state = 'over';
   overT = 0;
   result = r;
+  if (r.won && def) { snd.feat(2); hud.feat('Missão concluída', def.title, '', 2); }
   const st = mission?.stats, tally = save.tally;
   if (st) { tally.seen += st.seen; tally.shots += st.shots; }
   if (!r.won || !def) {
@@ -814,6 +819,33 @@ function now_(): Now {
     toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bomb: !!mission && mission.bombs > 0 && !p.free && !mission.story.job, plans: !!mission?.story.chapter?.plans,
   };
 }
+/** The keys that stay on the screen of a computer, with what they do at this moment. */
+function shelf_() {
+  if (touch.on || !save.bar || !mission || film || state !== 'play' || phone.open || riddle.reading || riddle.open || chart.open || satchel.open || mission.story.talking || hud.wide) return [];
+  const n = now_(), list: Parameters<Hud['dock']>[0] = [{ key: 'I', pic: 'saco', name: 'Inventário' }, { key: 'N', pic: 'caderno', name: 'Caderno' }, { key: 'M', pic: 'mapa', name: 'Mapa' }, { key: 'Tab', pic: 'lista', name: 'Missão' }];
+  if (n.plans) list.push({ key: 'O', pic: 'planos', name: 'Planos' });
+  list.push({ key: 'T', pic: 'dica', name: 'Pedir dica' });
+  if (n.mode === 'pe') list.push({ key: 'U', pic: 'oculos', name: 'Visão noturna', on: n.goggles, call: night && !goggled });
+  list.push({ key: 'F', pic: n.mode === 'carro' ? 'farois' : 'lanterna', name: n.mode === 'carro' ? 'Faróis' : 'Lanterna', on: n.torch });
+  if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
+  list.push({ key: 'Y', pic: 'vista', name: save.third ? 'Ver pelos olhos' : 'Ver por trás' }, { key: 'Esc', pic: 'pausa', name: 'Pausa' });
+  return list;
+}
+/** Measured ten times a second, along the line of the barrel. */
+const range = { t: 0, far: null as number | null, who: '', foe: false };
+function range_(dt: number) {
+  if ((range.t -= dt) <= 0) {
+    range.t = 0.1;
+    const d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), wall = level.raycast(player.eye, d, 400);
+    let far = wall?.t ?? 400, who: Guard | null = null;
+    for (const g of guards) { if (g.hidden || g.away) continue; const h = g.alive ? g.trace(player.eye, d, far) : null; if (h) { far = h.t; who = g; } }
+    range.far = far < 400 ? far : null; range.foe = !!who && who.role !== 'civil'; range.who = !who ? '' : who.role === 'target' ? 'Alvo' : range.foe ? 'Vigilante' : 'Pessoa inocente';
+  }
+  return { zoom: player.magnification, far: range.far, who: range.who, foe: range.foe, steady: player.steady };
+}
+/** Has he put the goggles on in this round? Until then their key asks for it at night. */
+let goggled = false;
+function see_() { goggles.on = !goggles.on; if (goggles.on) goggled = true; snd.click(0, goggles.on ? 2400 : 1100, 0.45); lens.cut(); }
 /** `real`: how long it was in truth, when the computer could not keep up. A story goes by that, or its voice would run ahead of it. */
 function step(dt: number, real = dt) {
   clock += dt;
@@ -882,8 +914,8 @@ function step(dt: number, real = dt) {
   world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
   // among leaves nobody sees him; the gap between one bush and the next does not count
   nested = !sits && level.flora?.nest(player.pos, keys.crouch ? 0.55 : 0.95) ? 0.6 : nested - dt;
-  // in the dark they see less far and take longer to be sure, unless he carries a light
-  world.gloom = night && !player.torch ? 0.55 : 1;
+  // in the dark they see less far and take longer to be sure; under a lamp, or with a light in his hand, he is as plain as by day
+  world.gloom = night && !player.torch ? 0.4 + 0.6 * Math.min(1, seen * 1.25) : 1;
   world.leafy = nested > 0; hud.leaf(world.leafy && state === 'play' && !!mission && (!mission.welcome || mission.shady || mission.hot > 0));
   { const v = mission?.local?.visible; if (v !== null && v !== undefined) world.visible = v; }
   // wading and running are heard, unless one is where one belongs
@@ -967,6 +999,8 @@ function step(dt: number, real = dt) {
     watched: guards.some((g) => g.alive && !g.hidden && g.mood === 'suspect'), winded: player.puff > 0.93, thrown, quiet: hud.speaking || riddle.open || !!mission?.story.talking,
   });
   warnEye();
+  hud.optic(state === 'play' && player.scoped ? range_(dt) : null);
+  hud.dock(shelf_());
   hud.dot(state === 'play' && save.dot && player.ads < 0.4 && !player.free && !player.away && !player.reloading && !keys.run ? player.aims(dt) : null, cam);
   const bomb = throws.live.find((l) => l.kind === 'fragmentacao' && l.p.distanceTo(player.pos) < 8);
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
@@ -999,7 +1033,7 @@ function draw(dt: number) {
   if (!film || film.live) for (const g of guards) g.show(cam.position, on, shown_, world);
   goggles.update(state === 'menu' || film ? [] : guards, player.pos);
   lens.green += ((goggles.on && state !== 'menu' && !film ? 1 : 0) - lens.green) * Math.min(1, dt * 9);
-  lens.night = night && state !== 'menu' && !film ? 1 : 0; player.lamp = lens.night ? 9 : 1;
+  lens.night = night && state !== 'menu' && !film ? 1 : 0;
   lens.render(scene, cam, clock, dt);
 }
 
@@ -1164,14 +1198,15 @@ function prepare(m: MissionDef | null) {
 }
 async function visit(m: MissionDef | null) {
   const map = m?.map ?? HALL;
-  if (ready && def === m && state === 'menu' && place === map) return;
+  if (ready && def === m && state === 'menu' && place === (m && NIGHTS.includes(m.id) && save.dark ? map + DARK : map)) return;
   await common;
   always ??= new Set(asked);
   asked = new Set(always);
-  const next = place === map ? null : new Level();
+  // the same place by night is lit all over again: lamps, windows and fires, and next to nothing between them
+  const dir = m && NIGHTS.includes(m.id) && save.dark ? map + DARK : map, next = place === dir ? null : new Level();
   const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
-  const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
+  const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path), dir).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
     Promise.all(kinds.map((k) => fetchModel(k === 'guard' ? k : 'people/' + k))),
     Promise.all(stuff_.map(([, n]) => fetchModel('props/' + n))),
@@ -1197,7 +1232,7 @@ async function visit(m: MissionDef | null) {
     mato?.dispose(); mato = null; shed_?.dispose(); shed_ = null;
     if (place) { scene.remove(level.group); things.dispose(); level.dispose(); }
     level = next;
-    place = map;
+    place = dir;
     things = laid!.t;
     things.onDoor = (d, on) => snd.door(d.mid, on, d.data.kind === 'ferro' || d.data.kind === 'vidro');
     laid!.put();
@@ -1478,7 +1513,7 @@ ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.ov
   // nobody rings in the middle of a chase; and once his voice has been heard behind a door he has nothing more to say
   || guards.some((g) => g.alive && !g.hidden && g.trek && !g.trek.done && g.trek.speed > 3) || mission.has.has('gravacao');
 hud.busy = () => !!mission?.story.talking || riddle.open || phone.open;
-const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; } }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
+const satchel: Bag = new Bag(new Showcase(renderer), snd, { bag, held: () => held, hold: (id) => { held = id; }, torch: () => { player.torch = !player.torch; }, green: () => goggles.on, see: see_ }, async (path, whole) => { const g = await fetchModel(path); return whole ? clone(g.scene) : g.scene; }, (t) => hud.words(t));
 /** What only a story needs, by mission. It is let go again when the story is over. */
 const extras = new Map<string, Promise<void>>();
 const roll = new Map<string, GLTF>();
@@ -1540,7 +1575,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
     then(left);
     told = null;
   };
-  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
+  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${place.endsWith(DARK) ? '22:20, noite cerrada' : m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;
@@ -1556,7 +1591,8 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
 function enter(m: MissionDef | null, from?: Keep, story = false) {
   if (!ready || def !== m) return;
   if (story && m && SHOTS[m.id]) return void tell(m, (left) => { if (left) quit(); else enter(m); });
-  night = !!m && NIGHTS.includes(m.id) && (from ? !!from.night : save.dark);
+  goggled = false;
+  night = !!m && place.endsWith(DARK);
   snd.start();
   snd.volume(save.vol);
   reset();
@@ -1585,7 +1621,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   menu.playing(m);
   // the first thing there is is a telephone that rings
   hud.way(0);
-  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); if (night) hud.note(touch.on ? 'Está escuro. Toca no botão dos óculos para veres no escuro, e onde estão os vigilantes. A lanterna denuncia-te.' : 'Está escuro. U põe os óculos: vês no escuro, e onde estão os vigilantes. F acende a lanterna, mas denuncia-te.', 11); });
+  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); if (night) hud.note(touch.on ? 'Está escuro. Toca no botão da visão noturna (óculos) para veres no escuro, e onde estão os vigilantes. A lanterna denuncia-te.' : 'Está escuro. U liga a visão noturna: vês no escuro, e onde estão os vigilantes. F acende a lanterna, mas denuncia-te.', 11); });
   facing_ = !!m && !from;
   resume();
 }
@@ -1744,6 +1780,7 @@ function press_(code: string) {
   if (code === 'Digit1') player.draw(player.carry[0]);
   if (code === 'Digit2') player.draw(player.carry[1]);
   if (code === 'Digit3') player.draw(player.carry[2]);
+  if (code === 'Digit4') player.draw(player.carry[3]);
   if (code === 'KeyZ') player.hide();
   if (code === 'KeyT') mission?.scan();
   if (code === 'KeyL') ringer.press();
@@ -1751,7 +1788,7 @@ function press_(code: string) {
   if (code === 'KeyI' || code === 'KeyN') rummage(code === 'KeyI' ? 'coisas' : 'notas');
   if (code === 'KeyO') mission?.story.choose();
   if (code === 'Tab' && mission) hud.way(hud.wide ? 0 : 20);
-  if (code === 'KeyU' && mission && !film) { goggles.on = !goggles.on; snd.click(0, goggles.on ? 2400 : 1100, 0.45); lens.cut(); }
+  if (code === 'KeyU' && mission && !film) see_();
   if (code === 'KeyF') { player.torch = !player.torch; snd.click(0, 3000, 0.3); }
 }
 function lift_(code: string) { if (fresh.has(code)) brief.add(code); else down.delete(code); if (code === 'KeyG') release_(); }

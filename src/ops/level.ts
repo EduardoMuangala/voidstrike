@@ -168,8 +168,8 @@ export class Level {
 
   /** How far the player gets, where that has been settled. */
   limits: Limits | null = null;
-  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, press: Press, base: string, name: string, trails: [number, number][][] = []) {
-    const im = new THREE.ImageLoader(), tl = new THREE.TextureLoader(), dir = `${base}maps/${name}/`;
+  async load(gltf: GLTFLoader, r: THREE.WebGLRenderer, press: Press, base: string, name: string, trails: [number, number][][] = [], folder = name) {
+    const im = new THREE.ImageLoader(), tl = new THREE.TextureLoader(), dir = `${base}maps/${folder}/`;
     const data = await fetch(dir + 'level.json').then((q) => q.json() as Promise<LevelData>);
     const T = data.tiles;
     const G = data.ground;
@@ -645,7 +645,12 @@ export class Level {
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ), t = dot( normalize( q.xz + 1e-5 ), normalize( d.xz ) ) * .5 + .5, land_ = smoothstep( .05, -.12, q.z ); k = c * mix( mix( vec3( 1.02, .98, 1.06 ), vec3( 2.5, 1.45, .74 ), t * t * t ), vec3( .52, .72, 1.04 ), smoothstep( -.02, .62, up ) ); k += vec3( 1., .62, .28 ) * ( pow( s, 1300. ) * 130. + pow( s, 50. ) * 2.4 + pow( s, 6. ) * .6 );
           float cl = clouds( q ); k = mix( k, c * mix( vec3( 1.25, 1.02, 1.05 ), vec3( 3.1, 1.75, .92 ), t * t ), smoothstep( .50, .82, cl ) * smoothstep( .05, .15, y ) * smoothstep( .66, .22, y ) * .62 );
           for ( int r = 0; r < 2; r++ ) { float o = float( r ), w = a * ( 17. + o * 11. ) + o * 3.7, i = floor( w ), x = fract( w ), e = ( ( .13 - o * .045 ) * pow( h( i + o * 31. ), 2.6 ) + .026 ) * land_; vec3 f = c * mix( vec3( 1.02, .90, .84 ), vec3( .70, .60, .54 ), o ) * ( .8 + .3 * h( i + 7. ) ); k = mix( k, f, ( 1. - smoothstep( e - .001, e + .001, y ) ) * step( .04, x ) * step( x, .96 ) * land_ ); }
-          k = mix( k, mix( c * vec3( 1.05, .95, .95 ), vec3( 2.1, 1.25, .70 ), t * t * t ), exp( -abs( y ) * 38. ) * .55 );`][this.data.backdrop] + `
+          k = mix( k, mix( c * vec3( 1.05, .95, .95 ), vec3( 2.1, 1.25, .70 ), t * t * t ), exp( -abs( y ) * 38. ) * .55 );`, `
+          // the forest at night: a thin moon behind broken cloud, stars, and the black edge of the trees
+          float s = max( dot( q, d ), 0. ), cl = smoothstep( .42, .80, clouds( q ) ); k = c * mix( 1.5, .75, smoothstep( 0., .7, y ) );
+          vec2 u = vec2( a * 90. * max( cos( y * 1.4 ), .1 ), y * 110. ), g = floor( u ), f = fract( u ) - .5; float r = h( g.x + g.y * 91. ); f -= ( vec2( h( r * 77. ), h( r * 131. ) ) - .5 ) * .6; k += step( .955, r ) * exp( -dot( f, f ) * 150. ) * mix( vec3( .85, .90, 1.2 ), vec3( 1.2, .95, .75 ), h( r * 19. ) ) * ( .10 + .75 * pow( h( r * 53. ), 4. ) ) * smoothstep( .10, .40, y ) * ( 1. - cl );
+          k = mix( k, c * 2.1 + vec3( .10, .13, .17 ) * pow( s, 14. ), cl * smoothstep( .05, .3, y ) * .8 ); k += vec3( .80, .90, 1. ) * ( smoothstep( .99955, .99972, dot( q, d ) ) * 3.2 * ( 1. - cl * .5 ) + pow( s, 160. ) * .14 + pow( s, 16. ) * .018 );
+          float t = .10 + .055 * n( a * 9. ) + .030 * n( a * 37. ) + .012 * n( a * 140. ); k = mix( k, mist * .55, 1. - smoothstep( t - .004, t + .004, y ) );`][this.data.backdrop] + `
           gl_FragColor = vec4( k, 1. ); }`,
     });
     const o = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 10), m);

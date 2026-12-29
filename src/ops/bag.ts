@@ -18,13 +18,13 @@ export interface Belonging {
   acts?: { text: string; run(): string | void }[];
 }
 /** What only the game itself can do. */
-export interface Reach { bag: Record<ThrowId, number>; held(): ThrowId; hold(id: ThrowId): void; torch(): void }
+export interface Reach { bag: Record<ThrowId, number>; held(): ThrowId; hold(id: ThrowId): void; torch(): void; /** Are the goggles on? */ green(): boolean; see(): void }
 
 const THROWN: Record<ThrowId, string> = {
   capsula: 'Vazias, das tuas. Uma no chão tilinta, e quem a ouve vai ver o que foi.', fumo: 'Tapa a vista a toda a gente durante uns segundos. A ti também.',
   atordoar: 'Um clarão e um estoiro. Quem estiver a olhar fica um bom bocado sem ver nada.', fragmentacao: 'Faz um estrago dos grandes, e a banda inteira fica a saber.',
 };
-const loud = (n: number) => (n < 7 ? 'quase nenhum' : n < 15 ? 'pouco' : 'ouve-se ao longe');
+const loud = (n: number) => (n <= 0 ? 'nenhum' : n < 7 ? 'quase nenhum' : n < 15 ? 'pouco' : 'ouve-se ao longe');
 /** Everything he carries, wears or has hidden. */
 export function belongings(m: Mission, x: Reach): Belonging[] {
   const p = m.s.player, out: Belonging[] = [], gun = (id: GunId, s: { ammo: number; reserve: number }, o: Partial<Belonging>): Belonging => { const w = ARSENAL[id]; return { id, form: id, kind: 'arma', name: w.name, look: w.about.replace(' A roda do rato aproxima e afasta.', ''), facts: [['No carregador', `${s.ammo} de ${w.size}`], ['De reserva', String(s.reserve)], ['Barulho', loud(w.noise)]], ...o }; };
@@ -35,6 +35,7 @@ export function belongings(m: Mission, x: Reach): Belonging[] {
   // ---- what belongs to him in every mission
   out.push({ id: 'radio', form: 'radio', kind: 'equipamento', name: 'Rádio do Imbondeiro', look: 'Canal 3. É por aqui que ele te fala ao ouvido, e nunca lhe viste a cara.', tag: 'Ligado', acts: m.level.scan ? [{ text: 'Pedir uma dica', run: () => m.scan() }] : undefined });
   out.push({ id: 'lanterna', form: 'lanterna', kind: 'equipamento', name: 'Lanterna', look: 'Com ela vês, e com ela te veem. De lado, mostra o que os dedos deixaram nas coisas.', tag: p.torch ? 'Acesa' : 'Apagada', lit: p.torch, acts: [{ text: p.torch ? 'Apagar' : 'Acender', run: () => x.torch() }] });
+  out.push({ id: 'oculos', form: 'oculos', kind: 'equipamento', name: 'Óculos de visão noturna', look: `Com eles vês no escuro, e vês toda a gente através das paredes.`, facts: [['Vermelho', 'vigilantes'], ['Azul', 'as outras pessoas'], ['Amarelo', 'quem procuras']], tag: x.green() ? 'Postos' : 'Guardados', lit: x.green(), acts: [{ text: x.green() ? 'Tirar os óculos' : 'Pôr os óculos', run: () => x.see() }] });
   out.push({ id: 'camara', form: 'camara', kind: 'equipamento', name: 'Câmara do peito', look: 'Grava tudo o que tens à frente. O que ela apanhar vale por prova.', tag: 'A gravar' });
   // ---- clothes: those on him, and those he has worn
   for (const k of new Set([m.suit, m.def.own, ...m.worn])) {

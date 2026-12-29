@@ -131,9 +131,16 @@ export class Sound {
   gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman' | 'ak' | 'classica' | 'revolver') {
     const a = this.ac;
     if (!a) return;
+    // a silencer that is one: a puff of air and the bolt, and nothing that carries
+    if (kind === 'pistol' || kind === 'marksman') {
+      const o = this.out(undefined, 1, 0.34), long = kind === 'marksman';
+      this.hiss(o, 0, long ? 0.10 : 0.07, 1.1, 'bandpass', long ? 1500 : 2100, 420, 0.7); this.hiss(o, 0.004, long ? 0.20 : 0.12, 0.45, 'lowpass', 700, 120); this.tone(o, 0, 0.05, 0.30, 150, 60);
+      for (const [at, f, g] of long ? [[0.20, 2600, 0.5], [0.33, 1900, 0.55], [0.46, 3100, 0.45]] : [[0.035, 3400, 0.4], [0.075, 2500, 0.35]]) this.hiss(o, at, 0.035, g, 'bandpass', f, f * 0.65, 4);
+      return;
+    }
     const o = this.out(undefined, 1, 1.0), hot = new GainNode(a, { gain: 1.25 }), t = a.currentTime;
     hot.connect(this.crush);
-    const big = kind === 'revolver' ? 1.7 : kind === 'classica' ? 1.15 : kind === 'shotgun' || kind === 'ak' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
+    const big = kind === 'revolver' ? 1.7 : kind === 'classica' ? 1.15 : kind === 'shotgun' || kind === 'ak' ? 1.5 : kind === 'carbine' ? 0.95 : 0.7;
     // the first instant overloads the microphone
     this.hiss(hot, 0, 0.045, 1.5 * big, 'highpass', 700, 2200);
     this.hiss(hot, 0.001, 0.11 * big + 0.03, 1.6 * big, 'lowpass', 4600, 420);
@@ -148,7 +155,6 @@ export class Sound {
     if (kind === 'classica') { this.tone(hot, 0.002, 0.09, 0.9, 320, 95, 'triangle'); this.hiss(o, 0.040, 0.035, 0.8, 'bandpass', 2600, 1700, 5); this.tone(o, 0.092, 0.05, 0.35, 1450, 900, 'triangle'); this.hiss(o, 0.092, 0.03, 0.7, 'bandpass', 3600, 2400, 4); }
     if (kind === 'revolver') { this.tone(hot, 0, 0.26, 1.5, 120, 28); this.hiss(hot, 0.006, 0.20, 1.1, 'lowpass', 2600, 200); this.hiss(o, 0.16, 1.3, 0.8, 'lowpass', 700, 90); this.hiss(o, 0.15, 0.03, 0.4, 'bandpass', 2900, 2300, 6); this.hiss(o, 0.23, 0.03, 0.45, 'bandpass', 3700, 3000, 6); }
     else if (kind === 'shotgun') { this.hiss(o, 0.42, 0.06, 0.7, 'bandpass', 1900, 1100, 3); this.tone(o, 0.42, 0.05, 0.4, 300, 160); this.hiss(o, 0.60, 0.07, 0.8, 'bandpass', 2500, 1300, 3); this.tone(o, 0.60, 0.05, 0.4, 340, 180); }
-    else if (kind === 'marksman') { this.hiss(o, 0.10, 0.05, 0.5, 'bandpass', 3200, 1900, 4); this.hiss(o, 0.19, 0.05, 0.5, 'bandpass', 2400, 1500, 4); }
     else { this.hiss(o, 0.026, 0.03, 0.55, 'bandpass', 4300, 2900, 4); this.hiss(o, 0.058, 0.03, 0.45, 'bandpass', 3000, 2200, 4); }
     const d = this.duck.gain;
     d.cancelScheduledValues(t);
@@ -567,6 +573,17 @@ export class Sound {
     this.tone(o, 0, 0.05, 0.35, 1320, 1320, 'square');
     for (let i = 0; i < words; i++) { const f = 96 * (0.9 + Math.random() * 0.25), at = 0.12 + i * 0.16; this.tone(o, at, 0.13, 0.20, f, f * 0.9, 'square'); this.hiss(o, at, 0.12, 0.26, 'bandpass', 600 + Math.random() * 1500, 900, 6); }
     this.hiss(o, 0.14 + words * 0.16, 0.08, 0.5, 'bandpass', 2600, 2000, 2);
+  }
+  /** Something is done: two notes for a task, a rising figure for a whole part, and a longer one with drums for the mission. */
+  feat(size: 0 | 1 | 2) {
+    if (!this.ac) return;
+    const o = this.out(undefined, 1, size ? 0.62 : 0.42), bell = (at: number, f: number, d: number, g: number) => { this.tone(o, at, d, g, f, f, 'triangle'); this.tone(o, at, d * 0.7, g * 0.35, f * 2, f * 2, 'sine'); this.tone(o, at, d * 0.35, g * 0.14, f * 3.01, f * 3, 'sine'); };
+    if (!size) { bell(0, 784, 0.22, 0.42); bell(0.11, 1175, 0.55, 0.42); return; }
+    const up = size > 1 ? [392, 523.3, 659.3, 784, 1046.5] : [523.3, 659.3, 784], gap = 0.13, end = up.length * gap;
+    up.forEach((f, i) => bell(i * gap, f, 0.34, 0.40));
+    for (const f of size > 1 ? [523.3, 659.3, 784, 1046.5, 1318.5] : [523.3, 784, 1046.5]) bell(end + 0.05, f, size > 1 ? 2.4 : 1.5, 0.30);
+    // a skin drum under the last chord
+    for (const [at, g] of size > 1 ? [[0, 0.7], [gap * 2, 0.5], [end + 0.05, 1.1], [end + 0.42, 0.5], [end + 0.62, 0.8]] : [[end + 0.05, 0.9]]) { this.tone(o, at, 0.26, g, 150, 62); this.hiss(o, at, 0.05, g * 0.35, 'bandpass', 900, 400, 1); }
   }
   tick() { if (this.ac) this.tone(this.out(undefined, 1, 0.3), 0, 0.05, 0.5, 2100, 2100, 'square'); }
   /** Coins and notes, taken or given. */

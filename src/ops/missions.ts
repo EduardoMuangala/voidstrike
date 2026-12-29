@@ -746,7 +746,7 @@ export const CHATTER = {
   down: ['Caiu um dos nossos!', 'Aiué, perdemos um!'],
   lost: ['O gajo sumiu.', 'Pra onde é que ele bazou?'],
   body: ['Tá um homem no chão! Tá vivo, mas alguém lhe deu!'],
-  dead: ['Mataram um dos nossos! Procurem esse gajo!'],
+  dead: ['Derrubaram um dos nossos! Procurem esse gajo!'],
   heart: ['Boss? Xé, caiu pro lado… Acho que foi o coração.'],
   accident: ['Aiué, meu Deus. Foi acidente. Ninguém mexe em nada.'],
   nothing: ['Nada. Voltem pros vossos sítios, mas de olho aberto.'],
@@ -758,7 +758,7 @@ export const CHATTER = {
 };
 export type Bark = keyof typeof CHATTER;
 /** What people without a gun shout, by voice. */
-export const CRIES: Record<string, string[]> = { m: ['Socorro! Tá aqui um homem armado!', 'Aiué! Mataram um madié!'], f: ['Socorro! Alguém ajude!', 'Aiué! Venham rápido!'] };
+export const CRIES: Record<string, string[]> = { m: ['Socorro! Tá aqui um homem armado!', 'Aiué! Derrubaram um madié!'], f: ['Socorro! Alguém ajude!', 'Aiué! Venham rápido!'] };
 /** Staff to a stranger in their kitchen, first and last time. */
 export const SCOLDS: Record<string, string[]> = { m: ['Ei, amigo! Aqui é só para o pessoal.', 'Vou chamar o segurança.'], f: ['Meu filho, aqui não podes entrar.', 'Vou chamar o segurança, ouviste?'] };
 /** Said by the target, whoever it is. */

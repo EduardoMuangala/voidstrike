@@ -82,6 +82,14 @@ const TRACKS = ['Maré cheia', 'Lua nova', 'Vento sul', 'Areia quente'];
 
 /** A round of brass that has been fired; three of them. */
 const shells = () => { const brass = metal('#c9983a', 0.3), dark = metal('#4a3714', 0.6), one = () => group(lathe([[0, 0], [4.4, 0], [4.9, 0.5], [4.9, 1.3], [4.1, 1.8], [4.1, 2.4], [4.8, 3.2], [4.6, 27], [3.2, 33], [3.2, 41], [2.7, 41], [2.7, 32]], brass), lathe([[0, 30], [2.75, 30]], dark), put(lathe([[0, 0], [1.9, 0], [1.9, 0.2]], metal('#e0c27a', 0.4)), 0, -0.05, 0, Math.PI)); return group(one(), put(one(), 13, 3, 4, 0.2, 1, 0.5), put(one(), -12, -1, 5, 0.3, 2, -0.42)); };
+/** Two tubes with green glass on a mask, and the strap that holds them. */
+function goggles() {
+  const m = (color: string, metalness: number, roughness: number, emissive = '#000') => new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, side: THREE.DoubleSide }), dark = m('#22262a', 0.35, 0.5), rim = m('#6d7378', 0.9, 0.35), cloth = m('#3d4232', 0, 0.95), glass = m('#1d6b35', 0.1, 0.08, '#0c5a24'), put = (g: THREE.BufferGeometry, q: THREE.Material, x: number, y: number, z: number, rx = 0) => { const o = new THREE.Mesh(g, q); o.position.set(x, y, z); o.rotation.x = rx; return o; }, l: THREE.Object3D[] = [];
+  for (const s of [-1, 1]) l.push(put(new THREE.CylinderGeometry(0.022, 0.026, 0.062, 28), dark, s * 0.034, 0, 0.045, Math.PI / 2), put(new THREE.CylinderGeometry(0.029, 0.027, 0.020, 28), dark, s * 0.034, 0, 0.082, Math.PI / 2), put(new THREE.TorusGeometry(0.0265, 0.0032, 12, 36), rim, s * 0.034, 0, 0.092), put(new THREE.SphereGeometry(0.045, 24, 10, 0, Math.PI * 2, 0, 0.60), glass, s * 0.034, 0, 0.054, Math.PI / 2), put(new THREE.TorusGeometry(0.0235, 0.002, 8, 30), rim, s * 0.034, 0, 0.030));
+  l.push(put(new THREE.BoxGeometry(0.030, 0.016, 0.040), dark, 0, 0.006, 0.040), put(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 16), rim, 0, 0.020, 0.040), put(new THREE.CapsuleGeometry(0.026, 0.082, 8, 20).rotateZ(Math.PI / 2).scale(1, 1.15, 0.55), dark, 0, 0, 0.006));
+  const band = new THREE.CylinderGeometry(0.078, 0.078, 0.026, 48, 1, true, Math.PI * 0.42, Math.PI * 1.16); l.push(put(band, cloth, 0, 0, -0.056));
+  return group(...l);
+}
 
 export const FORMS: Record<string, Form> = {
   // ---- what shoots, and what is thrown
@@ -89,6 +97,7 @@ export const FORMS: Record<string, Form> = {
   bomba: { kind: 'arma', pose: [24, 26], make: () => { const o = new THREE.Mesh(shape('bomba'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); o.scale.setScalar(1000); return group(o); } },
   capsula: { kind: 'arma', make: shells, pose: [20, 12] }, fumo: { kind: 'arma', model: 'guns/smoke', pose: [20, 10] }, atordoar: { kind: 'arma', model: 'guns/flash', pose: [20, 10] }, fragmentacao: { kind: 'arma', model: 'guns/frag', pose: [20, 10] },
   // ---- what he always has on him
+  oculos: { kind: 'equipamento', make: goggles, pose: [28, 14] },
   radio: { kind: 'equipamento', model: 'props/radinho', pose: [24, 8] }, lanterna: { kind: 'equipamento', model: 'props/lanterna', pose: [-28, 14] }, camara: { kind: 'equipamento', model: 'props/camara_peito', pose: [20, 6] }, saco: { kind: 'equipamento', model: 'props/saco', pose: [30, 18] },
   // ---- what opens doors and mouths
   cartao: { kind: 'chave', model: 'props/cartao', pose: [18, 62] }, cartao_cofre: { kind: 'chave', model: 'props/cartao', pose: [18, 62] }, cartao_posto: { kind: 'chave', model: 'props/cartao', pose: [18, 62] }, cartao_gaveta: { kind: 'chave', model: 'props/cartao', pose: [18, 62] }, cartao_mala: { kind: 'chave', model: 'props/cartao', pose: [18, 62] }, chave: { kind: 'chave', model: 'props/chave', pose: [22, 58] }, chaves: { kind: 'chave', model: 'props/chave', pose: [22, 58] }, gazua: { kind: 'chave', model: 'props/gazuas', pose: [16, 6] },

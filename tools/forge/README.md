@@ -28,6 +28,7 @@ cara nas linhas `who(...)`: `face` e `jaw` (largura), `chin`, `bone` (maçãs do
 |---|---|---|
 | Luanda | `ilha.py` | clube Maré Alta, na Ilha: avenida, restaurante, cozinha, pista, VIP, escritório, praia e pontão |
 | Maiombe | `maiombe.py` | um estúdio de cinema na floresta: rio, aldeia, oficina de cenários, aves do filme e casa do produtor sobre estacas |
+| Maiombe, de noite | `maiombe_noite.py` | o mesmo lugar às 22:20: lua fina, lâmpadas do gerador, candeeiros a petróleo na aldeia. Fica em `maps/maiombe_noite`, e só se carrega quando se escolhe a noite |
 | Benguela | `porto.py` | porto comercial: portão, contentores, despacho, armazém, linha do comboio, cais e navio |
 | Huíla | `leba.py` | Serra da Leba: 1,2 km de estrada com ganchos, que se sobe de jipe (`src/ops/drive.ts`), uma aldeia onde começa, e a casa do VIP lá em cima |
 

@@ -1,3 +1,4 @@
+import { icon } from './touch';
 import * as THREE from 'three';
 import { ICONS } from './chart';
 
@@ -53,6 +54,9 @@ export class Hud {
   private bomb = el('bomb', this.root);
   private air = el('air', this.root);
   private stamp_ = el('stamp', this.root);
+  private feat_ = el('feat', this.root);
+  private dock_ = el('dock', this.root);
+  private dockSig = '';
   private tip_ = el('tip', this.root);
   private badge_ = el('badge', this.root);
   private purse_ = el('purse', this.root);
@@ -60,6 +64,9 @@ export class Hud {
   private keptT = 0;
   private purseT = 0;
   private stampT = 0;
+  private featT = 0;
+  /** What the new part asks for is shown when the praise for the last one is over. */
+  private after = false;
   private badgeSig = '';
   private pool: HTMLElement[] = [];
   private queue: Said_[] = [];
@@ -147,6 +154,25 @@ export class Hud {
   toggleFps() { this.fps_.hidden = !this.fps_.hidden; }
   fps(t: string) { set(this.fps_, t); }
 
+  /** The keys that open something or switch it, for whoever has a keyboard: a picture, a word and the key. `call`: the one to try now. */
+  dock(list: { key: string; pic: string; name: string; on?: boolean; call?: boolean }[]) {
+    const sig = list.map((q) => q.key + q.name + +!!q.on + +!!q.call).join();
+    if (sig === this.dockSig) return;
+    this.dockSig = sig;
+    this.dock_.replaceChildren(...list.map((q) => { const d = document.createElement('div'); d.className = (q.on ? 'on ' : '') + (q.call ? 'nudge' : ''); d.innerHTML = icon(q.pic); el('', d, 'span').textContent = q.name; el('', d, 'kbd').textContent = q.key; return d; }));
+  }
+
+  private optic_ = el('optic', this.root);
+  /** What the telescope reads off: how close it brings things, how far away they are, and who that is. */
+  optic(o: { zoom: number; far: number | null; who: string; foe: boolean; steady: boolean } | null) {
+    show(this.optic_, !!o);
+    if (!o) return;
+    if (!this.optic_.childElementCount) for (const c of ['far', 'zoom', 'who']) el(c, this.optic_, 'b');
+    const [far, zoom, who] = this.optic_.children as unknown as HTMLElement[];
+    set(far, o.far === null ? '--- m' : `${Math.round(o.far)} m`); set(zoom, `${o.zoom}x`); set(who, o.who);
+    this.optic_.classList.toggle('foe', o.foe); this.optic_.classList.toggle('still', o.steady);
+  }
+
   prompts(list: Prompt[]) {
     const sig = list.map((p) => p.key + p.label).join('|');
     if (sig !== this.sig) {
@@ -211,7 +237,7 @@ export class Hud {
   }
   goals(list: Goal[], flash = false) {
     this.list = list;
-    if (this.turned) { this.turned = false; this.way(7); }
+    if (this.turned) { this.turned = false; if (this.featT > 0) this.after = true; else this.way(7); }
     const sig = list.map((g) => g.text + g.done).join('|');
     if (this.goals_.dataset.sig !== sig) {
       this.goals_.dataset.sig = sig;
@@ -245,6 +271,19 @@ export class Hud {
   remains: number | null = null;
   /** One line in the middle, for the few moments that matter. */
   stamp(text: string) { set(this.stamp_, text); this.stampT = 3.4; this.stamp_.classList.add('on'); }
+  /** Something is done: a task (0), a whole part (1) or the mission (2). Large, short, and with what comes next under it. */
+  feat(kicker: string, title: string, next: string, size: 0 | 1 | 2) {
+    this.feat_.replaceChildren();
+    el('seal', this.feat_, 'i').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6 10 17.500 19.500 7"/></svg>';
+    el('', this.feat_, 'b').textContent = kicker;
+    el('', this.feat_, 'span').textContent = this.words(title);
+    if (next) el('', this.feat_, 'p').textContent = this.words(next);
+    this.feat_.className = `feat f${size}`;
+    void this.feat_.offsetWidth;
+    this.feat_.classList.add('on');
+    this.featT = size ? 6.5 : 2.8;
+    if (size) { this.stampT = 0; this.stamp_.classList.remove('on'); }
+  }
   /** The next step of the way the player follows. */
   tip(text: string) { set(this.tip_, text); show(this.tip_, !!text); }
   /** What the player wears, where he is, and what follows from that. */
@@ -296,6 +335,7 @@ export class Hud {
     const w = innerWidth, h = innerHeight, em = this.em * 0.82, held: [number, number, number, number][] = [], far: { q: Mark; m: HTMLElement; x: number; y: number; d: number; off: boolean; text: string; wide: number }[] = [];
     // one thing at a time waits at the border of the picture; the others are there for whoever looks that way
     const lead = list.findIndex((q) => q.kind === 'task'), g = this.goals_, box = this.goals_.classList.contains('on') && g.childElementCount ? [g.offsetLeft - 8, g.offsetTop - 8, g.offsetLeft + g.offsetWidth + 8, g.offsetTop + g.offsetHeight + 30] : null;
+    const keys_ = this.dock_.childElementCount && this.dock_.offsetLeft ? (2 * (this.dock_.offsetLeft - 24)) / w - 1 : 0;
     this.pool.forEach((m, i) => {
       const q = list[i];
       if (!q) return show(m, false);
@@ -307,7 +347,9 @@ export class Hud {
         const p = this.v.copy(q.p).applyMatrix4(cam.matrixWorldInverse), l = Math.hypot(p.x, p.z) || 1, a = Math.atan2(p.x, -p.z);
         d = p.length(); on = off = true;
         x = Math.max(-0.88, Math.min(0.88, (a / 1.1) * 0.9)); y = Math.max(-0.6, Math.min(0.6, (p.y / l) * 0.8));
-        if (Math.abs(x) < 0.88 && Math.abs(y) < 0.6) y = Math.sign(p.y || 1) * 0.6;
+        if (Math.abs(x) < (keys_ && x > 0 ? keys_ - 0.01 : 0.88) && Math.abs(y) < 0.6) y = Math.sign(p.y || 1) * 0.6;
+        // the column of keys has the right side for itself
+        if (keys_ && x > 0) x = Math.min(x, keys_);
         // the list of what is to be done hangs in the corner up there
         if (x < -0.3) y = Math.min(y, -0.02);
         // and under the right thumb lies what can be pressed
@@ -371,8 +413,10 @@ export class Hud {
       this.loud = len > 0;
       if (q && this.subtitles) { set(this.who, q.who ? q.who + ': ' : ''); set(this.line, words || q.text); this.msg.classList.add('on'); } else this.msg.classList.remove('on');
     }
-    this.noteAge += dt;
-    if ((this.noteT -= dt) <= 0 || (this.notes.length && this.noteAge > 1.6)) {
+    // a hint waits until the banner over it is gone
+    const over = this.featT > 0;
+    if (!over) this.noteAge += dt;
+    if (!over && ((this.noteT -= dt) <= 0 || (this.notes.length && this.noteAge > 1.6))) {
       const n = this.notes.shift();
       if (n) { this.toast.replaceChildren(); if (n.title) el('', this.toast, 'b').textContent = n.title; el('', this.toast, 'span').textContent = n.text; this.noteT = n.s; this.noteAge = 0; this.toast.classList.add('on'); }
       else if (this.noteT <= 0) this.toast.classList.remove('on');
@@ -383,6 +427,7 @@ export class Hud {
     this.goals_.classList.toggle('on', this.pinned || this.goalT > 0);
     if (this.purseT > 0 && (this.purseT -= dt) <= 0) this.purse_.classList.remove('on');
     if (this.stampT > 0 && (this.stampT -= dt) <= 0) this.stamp_.classList.remove('on');
+    if (this.featT > 0 && (this.featT -= dt) <= 0) { this.feat_.classList.remove('on'); if (this.after) { this.after = false; this.way(7); } }
     if (this.keptT > 0 && (this.keptT -= dt) <= 0) this.kept_.classList.remove('on');
     if ((this.osdT -= dt) > 0) return;
     this.osdT = 0.1;

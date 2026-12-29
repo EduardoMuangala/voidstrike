@@ -100,6 +100,9 @@ export const kz = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+
 export const MORE = 'Diz lá.';
 export const GUESTS = { wrong: ['Xé, não foi isto que eu pedi.'], late: [LATE] };
 
+/** What Imbondeiro says when a part is done, one after the other. */
+const PRAISE = ['Boa, Palanca! A primeira parte está feita. Agora foca-te na próxima etapa.', 'Muito bem. Mais uma etapa concluída. Vamos à próxima, com calma.', 'É assim mesmo! Mais uma já está. Continua, que estamos a fechar isto.', 'Bom trabalho. Essa etapa ficou para trás. Olhos na próxima.', 'Boa! Está a correr bem. Não percas o foco, e segue para a próxima.'];
+const LAST_PART = 'Boa, Palanca! Falta só a última etapa. Concentra-te, e acabamos esta missão.';
 /** Leads through the acts of a mission: talks, jobs, money, what is to be done next and help for whoever is stuck. */
 export class Story {
   act = 0;
@@ -223,11 +226,22 @@ export class Story {
     this.stuck = this.hint = this.asked = this.led = 0;
     this.ripe = -1;
     this.ticked.clear();
-    if (this.acts.length > 1) this.s.hud.stamp(`${this.act + 1}. ${a.title}`);
+    if (!again && this.act > 0) this.praise();
+    else if (this.acts.length > 1) this.s.hud.stamp(`${this.act + 1}. ${a.title}`);
     if (again) this.m.note(a.about, 7); else for (const l of a.open ?? []) this.m.tellMe(l);
     this.s.keep(this.keep());
     this.m.goals(true);
   }
+  /** A part is behind him: it is heard, it stands on the screen, and Imbondeiro says what comes now. */
+  private praise() {
+    const was = this.acts[this.act - 1], a = this.chapter, { hud, snd } = this.s, n = this.act, t = a.tasks.find((q) => !q.extra && this.mine(q) && !q.done(this.m)), left = this.acts.length - n;
+    this.cheer = null;
+    snd.feat(1);
+    hud.feat(`Etapa ${n} de ${this.acts.length} concluída`, was.title, t ? `A seguir: ${this.word(t)}` : `A seguir: ${a.title}`, 1);
+    this.m.tellMe({ who: 'Imbondeiro', text: left === 1 ? LAST_PART : PRAISE[(n - 1) % PRAISE.length] }, false, 2);
+  }
+  /** A task that was finished in the middle of a conversation is praised when it is over. */
+  private cheer: string | null = null;
   keep(): Keep {
     const { m, s } = this, p = s.player;
     return { night: !!s.night, id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), hung: m.hung.map((q): [string, number] => [q[0], q[1]]), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, kit: [p.stock.pistol.ammo, p.stock.pistol.reserve, m.bombs, 2], guns: Object.fromEntries((['classica', 'revolver'] as const).map((k) => [k, [p.stock[k].ammo, p.stock[k].reserve]])), at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
@@ -469,7 +483,7 @@ export class Story {
     if (m.over) return;
     const a = this.chapter, open = a.tasks.filter((t) => this.mine(t)), done = (t: Task) => t.done(m);
     let fresh = false;
-    for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; m.later(9, () => m.goals()); }
+    for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; this.cheer = this.word(t); m.later(9, () => m.goals()); }
     if (fresh) { s.snd.pencil(); this.stuck = this.hint = 0; m.goals(true); if (m.hot <= 0) s.keep(this.keep()); }
     // ---- what is left to him is asked as soon as he has a quiet moment
     { const c = this.open_choice; if (c && !m.done.has('perguntou:' + c.id) && !s.hud.wide && !j && !s.hud.heard && this.decide()) return; }
@@ -479,6 +493,7 @@ export class Story {
     }
     const must = open.filter((t) => !t.extra);
     if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
+    if (this.cheer && !this.now && !s.riddle.open && !s.hud.wide) { s.snd.feat(0); s.hud.feat('Feito', this.cheer, '', 0); this.cheer = null; }
     // ---- a word from Imbondeiro for whoever gets nowhere
     const t = must.find((q) => !done(q));
     if (!t) return;

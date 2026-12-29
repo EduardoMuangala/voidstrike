@@ -21,7 +21,10 @@ const PANE = new THREE.PlaneGeometry(0.034, 0.0345);
 const GLASS = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   vertexShader: 'varying vec3 w, f; void main(){ vec4 p = modelMatrix * vec4( position, 1. ); w = p.xyz - cameraPosition; f = normalize( mat3( modelMatrix ) * vec3( 0., 0., 1. ) ); gl_Position = projectionMatrix * viewMatrix * p; }',
-  fragmentShader: 'varying vec3 w, f; void main(){ float a = acos( clamp( dot( normalize( w ), f ), -1., 1. ) ); float d = min( 1., 1. - smoothstep( .0026, .0042, a ) + .6 * ( 1. - smoothstep( .0005, .0018, abs( a - .024 ) ) ) ); gl_FragColor = vec4( vec3( 16., .25, .12 ) * d + vec3( .004, .007, .009 ), .06 + .94 * d ); }',
+  // a holographic picture: a dot, a ring round it and four short strokes, always where the bore points
+  fragmentShader: `varying vec3 w, f; void main(){ vec3 n = normalize( w ); float a = acos( clamp( dot( n, f ), -1., 1. ) ); vec3 x = normalize( cross( vec3( 0., 1., 0. ), f ) ), y = cross( f, x ); vec2 q = vec2( dot( n, x ), dot( n, y ) ), b = abs( q );
+    float ring = 1. - smoothstep( .0006, .0019, abs( a - .022 ) ), tick = step( .0235, a ) * step( a, .031 ) * ( 1. - smoothstep( .0007, .0017, min( b.x, b.y ) ) ), d = min( 1., 1. - smoothstep( .0022, .0036, a ) + .75 * max( ring, tick ) );
+    gl_FragColor = vec4( vec3( 16., .7, .18 ) * d + vec3( .004, .008, .012 ), .06 + .94 * d ); }`,
 });
 
 export interface Keys { f: number; r: number; lean: number; run: boolean; crouch: boolean; ads: boolean; fire: boolean }

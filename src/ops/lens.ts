@@ -197,8 +197,9 @@ export class Lens {
         }
         float lz = linear( z ); if ( mir > 0 && z < .999999 ) s = pool( s, c, z, lz, n0.y, n ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
         if ( rich > .5 ) s += haze( c, min( lz, far ) ) * ( 1. - .85 * night ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
-        // the sun of the day stands for the moon: what it shines on keeps its shape, and the sky goes out
-        if ( night > 0. ) { float k = z > .999998 ? .035 : .075; s *= mix( vec3( 1. ), k * vec3( .62, .82, 1.15 ), night ); s *= mix( 1., 11., green * night ); }
+        // the goggles gather what little light there is
+        // the wide glass of the telescope gathers what light there is
+        if ( night > 0. ) s *= mix( 1. + 2.4 * scope * night, 3.6, green * night );
         if ( film > .5 ) s *= tone * ( 1. - smoothstep( .10, .62, r2 ) * .55 ); else s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
         { // what a camera sees and a paint box does not: strong colours give way first, leaves are nearer to olive than to green
@@ -218,11 +219,16 @@ export class Lens {
         if ( dead > 0. ) { s *= 1. - dead * .45; s = mix( s, vec3( dot( s, vec3( .33 ) ) ), dead * .7 ); }
         if ( blind > 0. ) { float w = smoothstep( 0., .55, blind ); s = mix( s, vec3( 1., .99, .96 ), w ); s = mix( s, 1. - s, ( 1. - w ) * smoothstep( 0., .3, blind ) * .22 ); }
         if ( scope > 0. ) { vec2 k = e * vec2( asp2, 1. ); float r = length( k ), t = 1. / res.y;
-          s *= 1. - smoothstep( .430, .462, r ); s *= 1. - .55 * smoothstep( .28, .45, r );
-          vec2 a = abs( k ); float l = max( smoothstep( t * 1.2, t * .3, a.x ), smoothstep( t * 1.2, t * .3, a.y ) ) * step( .018, r );
-          l = max( l, max( step( a.y, .0040 ) * step( .20, a.x ), step( a.x, .0040 ) * step( .20, a.y ) ) );
-          float m = step( abs( mod( k.y + .0175, .035 ) - .0175 ), t * .8 ) * step( a.x, .009 ) * step( k.y, -.01 ) + step( abs( mod( k.x + .0175, .035 ) - .0175 ), t * .8 ) * step( a.y, .006 ) * step( .01, a.x );
-          s *= 1. - .92 * clamp( max( l, m ), 0., 1. ) * step( r, .44 ); s = mix( s, vec3( .95, .12, .06 ), smoothstep( t * 2.4, t * 1.2, r ) ); }
+          s *= 1. - smoothstep( .430, .462, r ); s *= 1. - .35 * smoothstep( .34, .45, r );
+          // a fine cross that stops short of the middle, steps for the distance, and a lit dot in a broken ring
+          vec2 a = abs( k ); float w1 = t * .75, l = max( smoothstep( w1 * 1.8, w1 * .6, a.x ) * step( .030, a.y ), smoothstep( w1 * 1.8, w1 * .6, a.y ) * step( .030, a.x ) ) * .85;
+          l = max( l, max( step( a.y, .0030 ) * step( .25, a.x ), step( a.x, .0030 ) * step( .25, k.y > 0. ? 0. : a.y ) * step( .25, a.y ) ) );
+          for ( int i = 1; i < 6; i++ ) { float o = float( i ) * .038 + .012, h_ = i == 5 ? .016 : .009 - float( i ) * .0008; l = max( l, step( abs( k.y + o ), t * .8 ) * step( a.x, h_ ) ); l = max( l, step( abs( a.x - o ), t * .8 ) * step( a.y, i == 5 ? .011 : .006 ) ); }
+          s *= 1. - .92 * clamp( l, 0., 1. ) * step( r, .43 ); s += vec3( .42, .05, .02 ) * night * clamp( l, 0., 1. ) * step( r, .43 );
+          float an = atan( k.y, k.x ), ring = smoothstep( t * 1.5, t * .5, abs( r - .021 ) ) * step( .32, abs( fract( an / 1.5708 + .5 ) - .5 ) * 2. );
+          s = mix( s, vec3( 1., .16, .06 ), clamp( smoothstep( t * 2.3, t * 1.1, r ) + ring * .9, 0., 1. ) );
+          // coated glass: a cool edge that catches the light
+          s += vec3( .02, .05, .09 ) * smoothstep( .36, .43, r ) * step( r, .44 ); }
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= film > .5 ? focus.z : 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
