@@ -189,6 +189,7 @@ def camp():
         with at(x, y, z, r):
             hut(3.4, 2.4, 2.35, gaps_s=[(-.55, .55, 0, 2.08), (1.3, 2.5, 1.0, 1.75)], gaps_n=[(-2.4, -1.4, 1.0, 1.75), (1.2, 2.2, 1.0, 1.75)]); window_('x', -2.4, 1.3, 2.5, 1.0, 1.75, -1); window_('x', 2.4, -2.4, -1.4, 1.0, 1.75); window_('x', 2.4, 1.2, 2.2, 1.0, 1.75)
             leaf(-.55, -2.4, 0, 1.1, 2.05, 'tabua', 1); bunk(-2.3, 1.6, 0); bunk(2.35, 1.55, 0); bunk(-2.6, -1.2, 90); table(.2, 1.7, 0, .5, .3, .7); bulb(0, 2.0, 0); prop('garrafao', .3, .725, 1.7); box('cream', (2.7, .02, -.9), (.35, .01, .6), 12, solid=False)
+    prop('caixa', 20.95, 1.35, 11.8, 90, 1.22); prop('merenda', 21.62, 2.095, 12.0, 80)  # Evaristo eats here, with his back to the door
     for x, z in ((14.6, 21.4), (19.4, 23.6)): tube('bark', (x, 1.1, z), (x, 3.0, z), .05, 7); rod(x, 1.6, z, .06, 1, 'wood')
     tube('dark', (14.6, 2.85, 21.4), (19.4, 2.85, 23.6), .006, 4)
     for t, m, w in ((.16, 'cblue', .30), (.32, 'cyellow', .28), (.52, 'cream', .34), (.70, 'cgreen', .28), (.86, 'pano', .40)): x, z = 14.6 + 4.8 * t, 21.4 + 2.2 * t; box('fabric' if m in ('cblue',) else m if m in ('cream', 'pano') else 'canvas', (x, 2.85 - .36, z), (w, .36, .008), -24.6, solid=False)

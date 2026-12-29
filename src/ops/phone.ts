@@ -103,6 +103,10 @@ export class Pocket {
   private show(text: string, key: boolean) { this.root.hidden = false; this.root.className = 'pocket ' + this.state; this.root.querySelector('small')!.textContent = text; this.root.querySelector('kbd')!.hidden = !key; }
   /** He calls the player. */
   ring(kind: Again = 'parado') { if (this.state) return false; this.state = 'rings'; this.kind = kind; this.t = this.bell = 0; this.show('está a ligar para ti', true); return true; }
+  private own: { lines: string[]; then?: () => void } | null = null;
+  /** He has something to say that cannot wait: two rings, and the call is taken. Whoever is busy gets it in writing. */
+  urge(lines: string[], then?: () => void) { this.end(); if (!lines.length) return; if (this.bad()) { this.wrote(lines); then?.(); return; } this.own = { lines, then }; this.state = 'rings'; this.t = this.bell = 0; this.show('está a ligar para ti', true); }
+  private wrote(l: string[]) { this.hud.note(l.map((t) => this.snd.said(['controlo'], t)).join(' '), 9, 'Mensagem do Imbondeiro'); }
   /** L: takes the call, hangs up, or calls him. */
   press() {
     if (this.state === 'rings') this.talk();
@@ -113,12 +117,14 @@ export class Pocket {
     this.state = 'talks'; this.t = 0;
     this.snd.click(0, 1500, 0.4);
     this.show('em chamada', true);
-    const more = this.advice(), list = [this.one(this.kind), ...(more.length ? more : [this.one('nada')]), this.one('fim')];
+    const own = this.own; this.own = null;
+    const more = own ? [] : this.advice(), list = own ? own.lines : [this.one(this.kind), ...(more.length ? more : [this.one('nada')]), this.one('fim')];
     this.todo = list;
     list.forEach((text, i) => this.hud.say('Imbondeiro', text, undefined, i === 0, () => { this.last = 0; this.todo = list.slice(i + 1); const r = this.snd.line(['controlo'], text, { radio: true }); this.t = 0; this.last = (r[0] || 1.4 + text.length * 0.055) + 0.5; return r; }, 1));
+    own?.then?.();
   }
   /** Back into the pocket. */
-  end() { if (!this.state) return; if (this.state === 'talks') { this.hud.drop('Imbondeiro'); this.snd.click(0, 900, 0.4); } this.state = ''; this.todo = []; this.root.hidden = true; }
+  end() { this.own = null; if (!this.state) return; if (this.state === 'talks') { this.hud.drop('Imbondeiro'); this.snd.click(0, 900, 0.4); } this.state = ''; this.todo = []; this.root.hidden = true; }
   update(dt: number) {
     if (!this.state) return;
     this.t += dt;
@@ -128,13 +134,15 @@ export class Pocket {
       this.bell = this.state === 'rings' ? 2.6 : 1.7;
       if (this.state === 'rings') { this.snd.phone(0.55); try { navigator.vibrate?.([260, 120, 260]); } catch { /* no motor */ } } else this.snd.dial();
     }
-    if (this.state === 'dials' && this.t > 2.4) this.talk();
+    if (this.own && this.t > 1.8) this.talk();
+    else if (this.state === 'dials' && this.t > 2.4) this.talk();
     else if (this.state === 'rings' && this.t > 13) this.miss();
   }
   /** Nobody answered. */
   private miss() {
-    const was = this.state;
+    const was = this.state, own = this.own;
     this.end();
+    if (own) { this.own = null; this.wrote(own.lines); own.then?.(); return; }
     if (was !== 'rings') return;
     const l = this.advice();
     if (l.length) this.hud.note(l.map((t) => this.snd.said(['controlo'], t)).join(' '), 9, 'Mensagem do Imbondeiro');

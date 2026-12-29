@@ -10,6 +10,7 @@ const canvas = (w: number, h: number) => { const c = document.createElement('can
 export const ICONS: Record<string, string> = {
   carro: 'M3 5h3l2 11h11v2H6.400L4.4 7H3zM9 8h11v6H9.900zM8.5 19.500a1.7 1.7 0 1 0 .01 0zM17 19.500a1.7 1.7 0 1 0 .01 0z', fala: 'M4 4h16v11h-8l-5 5v-5H4z', alvo: 'M12 3a9 9 0 1 0 .01 0zM12 6.500a5.5 5.5 0 1 1-.01 0zM12 9.500a2.5 2.5 0 1 0 .01 0z', bandeira: 'M6 3h2v18H6zM9 4h10l-2.5 3.500L19 11H9z',
   bar: 'M5 4h14l-1.6 7.2A5.6 5.6 0 0 1 13 15.4V19h4v2H7v-2h4v-3.6a5.6 5.6 0 0 1-4.4-4.2z', loja: 'M4 9h16l-1.6 11H5.6zM8 9l2.6-5M16 9l-2.6-5M8.5 8 11 3h2l2.5 5z', oficina: 'M20 6.5 16.6 9.900l-2.5-2.500L17.5 4a5 5 0 0 0-6.3 6.300L4 17.5 6.5 20l7.2-7.200A5 5 0 0 0 20 6.500z',
+  cartao: 'M2 5h20v14H2zM2 8h20v3H2zM5 14h6v2H5z',
   casa: 'M3 12 12 4l9 8h-2.500v8h-5v-5h-3v5h-5v-8z', porta: 'M6 3h12v18H6zm8 8v2.500h2V11z', cofre: 'M4 4h16v15H4zM12 8a3.5 3.5 0 1 0 .01 0zM6 19h3v2H6zM15 19h3v2h-3z', luz: 'M13 2 5 13.500h5.500L9.5 22 19 9.500h-6z', barco: 'M3 14h18l-3 6H6zM11 4h2v9h-2zM13 5l6 7h-6z',
   pessoa: 'M12 3a4 4 0 1 0 .01 0zM4 21c0-5 3.5-8 8-8s8 3 8 8z', trabalho: 'M3 8h5V4h8v4h5v12H3zM10 6v2h4V6zM10.5 12.500v2.500h3v-2.500z', camiao: 'M1 6h13v9.500H1zM15 9h4l4 4v2.500h-8zM5.5 14.500a2.7 2.7 0 1 0 .01 0zM18 14.500a2.7 2.7 0 1 0 .01 0z', caixa: 'M2 5h20v14H2zM4.5 7.500v9h3v-9zM10.5 7.500v9h3v-9zM16.5 7.500v9h3v-9z', escada: 'M7 2h2v20H7zM15 2h2v20h-2zM8 5h8v2H8zM8 10h8v2H8zM8 15h8v2H8z', roupa: 'M8 3 3 6.5 5 11l2-1v11h10V10l2 1 2-4.500L16 3c-.6 1.6-2 2.5-4 2.500S8.6 4.6 8 3z',
 };

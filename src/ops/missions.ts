@@ -119,6 +119,8 @@ export interface MissionDef {
   mercy?: { goal: string; done?: (m: Mission) => boolean; /** What is written over him when he is seen for the first time, instead of what is said of a target. */ seen?: string };
   /** Who has got which card in his pocket. */
   carriers?: Carrier[];
+  /** Who can be tied up, and when: there has to be rope, and nobody about. */
+  ties?: { who: string; when: (m: Mission) => boolean }[];
   /** Traffic, boats, cranes, and poles across a road. */
   life?: LifeDef;
   /** Oxen that want to be taken somewhere. */
@@ -195,7 +197,7 @@ export interface Tale {
   intro?: Intro; limit?: Limit; epilogue?: MissionDef['epilogue'];
   money: number; quiet?: boolean; brief?: string[]; acts: Act[]; talks: Talk[]; jobs: Job[]; places: Place[]; people: Person[];
   herd?: HerdDef; builds?: MissionDef['builds'];
-  cellars?: MissionDef['cellars']; sway?: MissionDef['sway']; climbs?: MissionDef['climbs']; life?: LifeDef; misses?: Miss[]; goods?: MissionDef['goods'];
+  cellars?: MissionDef['cellars']; sway?: MissionDef['sway']; climbs?: MissionDef['climbs']; life?: LifeDef; misses?: Miss[]; goods?: MissionDef['goods']; ties?: MissionDef['ties'];
   /** These come before those that are there already, because the first that fits counts. */
   zones?: Zone[];
   /** Whatever else has to be different. */
@@ -641,7 +643,7 @@ const maiombe: MissionDef = {
     { id: 'rio', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g3', gun: 'ak', hard: true, stops: [f(12.6, 4.4, { face: S, wait: 6 }), f(33.2, -2.4, { face: S, wait: 6 }), f(-12, -3.6, { face: S, wait: 6 })] },
     { id: 'crista', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g1', gun: 'ak', hard: true, stops: [f(56.4, 21.6, { face: 2.2, wait: 9 }), f(47.6, 30.2, { face: E, wait: 7 }), f(59.6, 5.6, { face: S, wait: 7 })] },
     { id: 'serrador', role: 'civil', model: 'operario', suit: 'trabalhador', voice: 't1', safe: [21.8, 21.4], stops: [f(-18.4, 35.95, { face: N, act: 'work', wait: 40, tag: 'serra' }), f(2.0, 14.0, { face: 1.7, act: 'sit', wait: 26, say: 'Se me pagassem o mês passado, eu já tava no meu cubico.' })] },
-    { id: 'ajudante', role: 'civil', model: 'operario2', suit: 'trabalhador', voice: 't2', safe: [22.6, 23.4], stops: [f(-13.0, 38.2, { face: E, act: 'work', wait: 22 }), f(-23.8, 34.6, { face: E, act: 'work', wait: 18 }), f(-10.4, 26.0, { face: E, act: 'talk', wait: 12, say: 'O caderno das cópias tá em casa dele. É lá que ele guarda o jajão todo.' })] },
+    { id: 'ajudante', role: 'civil', name: 'Evaristo', model: 'jardineiro', suit: 'trabalhador', voice: 't2', safe: [22.6, 23.4], stops: [f(-13.0, 38.2, { face: E, act: 'work', wait: 22 }), f(-23.8, 34.6, { face: E, act: 'work', wait: 18 }), f(-10.4, 26.0, { face: E, act: 'talk', wait: 12, say: 'O caderno das cópias tá em casa dele. É lá que ele guarda o jajão todo.' })] },
     { id: 'capataz', role: 'civil', model: 'operario', suit: 'trabalhador', voice: 't2', safe: [18.4, 11.6], stops: [f(-26.4, 32.2, { face: -2.4, act: 'talk', wait: 26 }), f(-18.4, 17.2, { face: 2.4, act: 'back', wait: 20 }), f(-15.4, 24.6, { face: S, act: 'read', wait: 16 })] },
     { id: 'cozinheira', role: 'civil', model: 'cozinheira', suit: 'cozinha', voice: 'f1', size: 0.93, safe: [20.6, 12.8], stops: [f(10.6, 17.2, { face: S, act: 'work', wait: 34, say: 'A chave das traseiras fica aqui comigo. Quem é que lhe leva o jantar? Sou sempre eu.' }), f(6.9, 16.9, { face: 2.8, act: 'work', wait: 16 }), f(12.7, 17.8, { face: W, act: 'back', wait: 10 })] },
     { id: 'lenhador', role: 'civil', model: 'operario2', suit: 'trabalhador', voice: 't1', safe: [24.6, 40.4], stops: [f(45.6, 55.6, { face: -0.6, act: 'work', wait: 26, say: 'Já só falta tirar a cunha. Quando ela saltar, vai tudo pra aquele lado.' }), f(36.4, 49.6, { face: 0.4, act: 'back', wait: 20 }), f(6.9, 14.2, { face: -1.4, act: 'sit', wait: 30 })] },
@@ -663,11 +665,11 @@ const maiombe: MissionDef = {
     { id: 'calcos', at: [-42.4, 29.8], label: 'Soltar os calços dos troncos', hold: 1.4, once: true, mark: 'Calços dos troncos', run: (m) => m.loosen('logs') },
     { id: 'jaulas', at: [32.8, 29.9], reach: 2.4, label: 'Abrir as jaulas', hold: 2.4, once: true, mark: 'Jaulas', run: (m) => m.release() },
     { id: 'cartao_ave', at: [33.4, 29.5], y: 1.2, reach: 2.5, key: 'X', label: 'Meter a mão na jaula e tirar o cartão', hold: 1.6, once: true, mark: 'Jaula dos papagaios', when: (m) => !m.has.has('cartao_cofre') && !m.done.has('cofre'), run: (m) => { m.give('cartao_cofre', 'Tens o cartão suplente do cofre, e uma bicada no dedo. Os papagaios fizeram um barulho do diabo: sai daqui!'); m.s.noise(m.where, 11, false); } },
-    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano das filmagens', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres.» E ao canto, na letra dele: «O cartão do cofre fica com o ajudante. O suplente, com os papagaios.»') },
+    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano das filmagens', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres.» E ao canto, na letra dele: «O cartão do cofre fica com o Evaristo, o ajudante. O suplente, com os papagaios.»') },
     { id: 'radio', at: [9.25, 41.2], y: 3.2, label: 'Ligar o rádio', hold: 0.6, plain: true, when: (m) => m.has.has('livro'), once: true, run: (m) => m.read('Rádio', '«Porto chama estúdio. O navio sai quinta-feira. O homem da Casa quer tudo a bordo.»') },
   ],
   secrets: (r) => ({ aves: String(3 + Math.floor(r() * 3)) }),
-  carriers: [{ who: 'ajudante', item: 'cartao_cofre', label: 'Tirar-lhe o cartão do cofre do bolso', got: 'Tens o cartão do cofre. O ajudante continuou a trabalhar, sem dar por nada.' }],
+  carriers: [{ who: 'ajudante', item: 'cartao_cofre', label: 'Tirar-lhe o cartão do cofre do bolso', got: 'Tens o cartão do cofre. O Evaristo não deu por nada.' }],
   locks: [{ id: 'cofre', model: 'cofre', at: [8.28, 42.3], turn: 2.36, label: 'Abrir o cofre', mark: 'Cofre do Moreira', case: cases.maiombe, card: 'cartao_cofre', shut: 'Não tem botões nem números: só abre com um cartão. Descobre quem anda com ele.' }],
   signs: [
   ],

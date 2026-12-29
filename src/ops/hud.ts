@@ -109,6 +109,18 @@ export class Hud {
     if (sig !== this.gaugeSig) { this.gaugeSig = sig; this.gauge_.className = 'gauge ' + tone + (text === null ? '' : ' on'); if (text !== null) { this.gauge_.replaceChildren(); el('', this.gauge_, 'span').textContent = text; el('', this.gauge_, 'i'); } }
     if (text !== null) this.gauge_.style.setProperty('--k', String(Math.max(0, Math.min(1, k))));
   }
+  private timer_ = el('timer', this.root);
+  private timerSig = '';
+  /** A clock that runs down, for something that takes exactly so long. `go`: this is the time to act. */
+  timer(text: string | null, left = 0, k = 0, go = false) {
+    const s = Math.ceil(left), sig = text === null ? '' : text + s + go;
+    if (sig === this.timerSig) return;
+    this.timerSig = sig;
+    this.timer_.className = 'timer' + (text === null ? '' : ' on') + (go ? ' go' : '') + (go && s <= 30 ? ' late' : '');
+    if (text === null) return;
+    if (!this.timer_.firstChild) { el('', this.timer_, 'b'); el('', this.timer_, 'span'); el('', this.timer_, 'i'); }
+    this.timer_.children[0].textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; this.timer_.children[1].textContent = this.words(text); this.timer_.style.setProperty('--k', k.toFixed(3));
+  }
   private live: Said_ | null = null;
   /** Is he in the middle of something, so that what can wait has to wait? */
   busy: () => boolean = () => false;

@@ -558,7 +558,9 @@ export class Story {
     const l = this.s.level, { m } = this;
     if (typeof at !== 'string') return { p: V(at[0], l.ground(...at) + 1.3, at[1]), text: '', known: true };
     const told = m.done.has('sitio:' + at), g = this.guard(at);
-    if (g) return { p: g.pos.clone().setY(g.pos.y + 1.95), text: m.called(g), icon: 'fala', known: told || this.spoke(at) || !!m.def.places?.some((q) => (!q.after || m.done.has('sitio:' + q.name)) && flat({ x: q.at[0], z: q.at[1] }, g.pos) < 5) };
+    // whoever has the card is told apart from everybody else
+    const holds = !!g && !!m.def.carriers?.some((c) => c.who === at && !m.has.has(c.item) && (!c.when || c.when(m)));
+    if (g) return { p: g.pos.clone().setY(g.pos.y + (g.bed ? 0.7 : 1.95)), text: holds ? `${m.called(g)}: tem o cartão` : m.called(g), icon: holds ? 'cartao' : 'fala', known: told || this.spoke(at) || !!m.def.places?.some((q) => (!q.after || m.done.has('sitio:' + q.name)) && flat({ x: q.at[0], z: q.at[1] }, g.pos) < 5) };
     const q = m.def.places?.find((p) => p.name === at);
     if (q) return { p: V(q.at[0], l.ground(...q.at) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
     const s = m.spot(at);

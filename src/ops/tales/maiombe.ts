@@ -1,5 +1,6 @@
 import { hunt, tail, type Hunt, type Tail } from './acao';
 import { nearest, f as at_, man } from './ajuda';
+import { routine, whereabouts, type Routine } from './rotina';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -23,19 +24,29 @@ const inHouse = (m: Mission) => m.zone.name === 'Casa do produtor' || m.done.has
 const friends = (m: Mission) => m.done.has('equipa:contigo');
 
 /** The forest: a village that needs help, a river to get across, a day of work on a film that never ends, and a man who comes when the big scene is ready. */
-/** Dona Lina takes him his supper by the back stairs, and hangs up the key on her way home. */
+/** Dona Lina takes him his breakfast by the back stairs, and hangs up the key on her way home. */
 const SUPPER: Tail = {
   id: 'jantar', who: 'cozinheira', way: [{ at: [12.8, 20.4] }, { at: [17.4, 25.4], look: 2.4 }, { at: [18.6, 31.4] }, { at: [18.4, 36.6], look: 2.6 }, { at: [16.4, 41.2], act: 'carry' }], close: 3.4, far: 24,
-  go: 'A Dona Lina saiu da cantina com o jantar do produtor. Segue-a, sem que ela te veja.', seen: 'Ela deu por ti, e voltou para trás a resmungar. Dá-lhe um minuto, e segue-a de mais longe.', lost: 'Perdeste-a no meio do acampamento. Ela sai sempre da cantina: espera por ela lá.',
+  go: 'A Dona Lina saiu da cantina com o pequeno-almoço do produtor. Segue-a, sem que ela te veja.', seen: 'Ela deu por ti, e voltou para trás a resmungar. Dá-lhe um minuto, e segue-a de mais longe.', lost: 'Perdeste-a no meio do acampamento. Ela sai sempre da cantina: espera por ela lá.',
   end: (m) => { m.flag('sabe:chave'); m.flag('sabe:gerador'); m.read('O caminho da Dona Lina', 'Foi pelas traseiras da casa, e abriu a porta da cozinha com uma chave que traz ao pescoço. Quando não precisa dela, pendura-a numa trave da cantina. Ao lado da escada está o gerador, e ninguém olha para ele.'); const g = man(m, 'cozinheira'); m.later(6, () => g?.settle()); },
 };
 /** Somebody has seen the light in the safe, and thinks of the reward. */
 const TELLS: Hunt = {
-  id: 'ajudante', who: 'ajudante', way: [[-4, 34.4], [-11, 30.2], [-19.6, 29.6], [-21, 21], [-30, 15], [-38, 13.4]], go: 'O ajudante viu-te sair com os papéis, e corre para a torre a dar o alarme! Apanha-o!',
+  id: 'ajudante', who: 'ajudante', way: [[-4, 34.4], [-11, 30.2], [-19.6, 29.6], [-21, 21], [-30, 15], [-38, 13.4]], go: 'O Evaristo viu-te sair com os papéis, e corre para a torre a dar o alarme! Apanha-o!',
   got: (m) => { m.flag('calou:ajudante'); m.note('«Eu não vi nada! Também a mim me devem três meses!» Ficou calado, e do teu lado.', 6); m.later(3, () => man(m, 'ajudante')?.settle()); },
   lost: (m) => { m.flag('deu:alarme'); m.note('Chegou à torre e deu o alarme. Vêm dois homens ver a casa. Sai daí, e mistura-te com a equipa.', 7); for (const id of ['ronda1', 'ronda2']) man(m, id)?.hear(m.where.clone(), false, m.world); m.later(5, () => man(m, 'ajudante')?.settle()); },
 };
+/** Evaristo has the card on him, and eats and sleeps in the hut by the kitchen. */
+const NAP: Routine = {
+  who: 'ajudante', card: 'cartao_cofre', room: 'Quarto do Evaristo', box: [17.7, 22.4, 8.6, 15.4],
+  eat: { x: 20.95, z: 11.8, face: W, act: 'sit', wait: 9999 }, bed: { x: 21.6, y: 1.91, z: 14.25, yaw: S }, up: [20.4, 13.2],
+  over: (m) => m.has.has('cartao_cofre') || m.done.has('cofre'),
+};
+const CARD = ['A Dona Lina, sobre o cofre', 'Plano das filmagens', 'O Paulino, sobre o cartão'];
+/** Asleep or tied: nobody who could run to the tower. */
+const quiet = (m: Mission) => { const g = man(m, 'ajudante'); return !g || !g.alive || g.tied || !!g.bed; };
 export const MAIOMBE: Tale = {
+  ties: [{ who: 'ajudante', when: (m) => { const g = man(m, 'ajudante')!, p = g.alive ? g.pos : g.chest, [a, b, c, d] = NAP.box; return p.x > a && p.x < b && p.z > c && p.z < d; } }],
   money: 2500,
   quiet: true,
   goods: { cartao_cofre: { name: 'Cartão do cofre', look: 'Verde, riscado por bicos de papagaio. «Produção: B. Moreira.» É só passá-lo no cofre.' } },
@@ -149,27 +160,29 @@ export const MAIOMBE: Tale = {
     { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
       open: [{ who: 'Imbondeiro', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Imbondeiro', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Imbondeiro', text: 'O que queremos está no cofre do Moreira. Descobre quem é que anda com o cartão.', s: 5 }],
       plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
-        { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
+        { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe a comida pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
         { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
         { id: 'farda', name: 'Vestido de segurança', about: 'A farda deles abre-te a varanda. Mas primeiro tens de a sacar a alguém, e o Rocha conhece as caras todas.', cost: 'Um guarda a dormir', known: () => true },
       ] },
       tasks: [
         { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre'), hints: ['Fala com o Mestre Rui, na oficina. Pergunta-lhe há quanto tempo a equipa não recebe.'] },
-        { id: 'casa_como', text: 'Segue a Dona Lina, quando ela levar o jantar a casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m) || m.done.has('seguiu:jantar'), hints: ['A Dona Lina sai da cantina com o jantar do produtor. Segue-a a uns dez passos: ela mostra-te a porta das traseiras e onde guarda a chave.'] },
+        { id: 'casa_como', text: 'Segue a Dona Lina, quando ela levar o pequeno-almoço a casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m) || m.done.has('seguiu:jantar'), hints: ['A Dona Lina sai da cantina com o pequeno-almoço do produtor. Segue-a a uns dez passos: ela mostra-te a porta das traseiras e onde guarda a chave.'] },
         { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['O camião dos troncos está ao pé da serração. Espreita para dentro de um tronco e filma o que lá está.'] },
-        { id: 'segredo', text: 'Descobre quem tem o cartão do cofre do Moreira', at: 'cozinheira', done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || ['A Dona Lina, sobre o cofre', 'Plano das filmagens', 'O Paulino, sobre o cartão'].some((t) => read(m, t)), hints: ['Fala com a Dona Lina, na cantina: ela sabe quem entra e sai de casa do Moreira.', 'O plano das filmagens, na parede da cantina, tem um recado do Moreira. Lê-o.'] },
-        { id: 'cartao', text: 'Tira o cartão do cofre do bolso de trás do ajudante: chega-te por trás, sem ninguém ver', at: 'ajudante', when: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || ['A Dona Lina, sobre o cofre', 'Plano das filmagens', 'O Paulino, sobre o cartão'].some((t) => read(m, t)), done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre'), hints: ['O ajudante traz o cartão no bolso de trás. Espera que ele pare a trabalhar, chega-te por trás devagar, e tira-lho quando nenhum guarda estiver a olhar.', 'O suplente está na jaula dos papagaios. Tira-lo num instante, mas eles gritam: sai logo dali.'] },
+        { id: 'segredo', text: 'Descobre quem tem o cartão do cofre do Moreira', at: 'cozinheira', done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || CARD.some((t) => read(m, t)), hints: ['Fala com a Dona Lina, na cantina: ela sabe quem entra e sai de casa do Moreira.', 'O plano das filmagens, na parede da cantina, tem um recado do Moreira. Lê-o.'] },
+        { id: 'cartao', text: 'Tira o cartão do cofre ao Evaristo, quando ele estiver a dormir no quarto', at: (m) => whereabouts(m, NAP), when: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || CARD.some((t) => read(m, t)), done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre'), hints: ['O Evaristo fez o turno da noite: come e dorme sozinho no quarto, ao lado da cozinha. Eu ligo-te quando ele adormecer: entra devagar, tira-lhe o cartão e sai antes de o relógio chegar a zero.', 'Se tiveres pressa, chega-te por trás dele, no trabalho ou à mesa, quando ninguém estiver a olhar. No quarto também o podes agarrar até adormecer, e amarrá-lo.', 'O suplente está na jaula dos papagaios. Tira-lo num instante, mas eles gritam: sai logo dali.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['A Dona Lina pendura a chave numa trave da cantina, por cima do fogão. Tira-a quando ela estiver de costas.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m), hints: ['O gerador está atrás da casa do Moreira. Desliga-o, e entra pela frente enquanto os guardas o vão ver.'] },
         { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', at: (m) => nearest(m), done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['Entra pelas traseiras com a chave, pela frente às escuras, ou de farda pela varanda. Sobe até à sala do cofre.'] },
-        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre está na sala, em casa do Moreira. Passa-lhe o cartão que tiraste ao ajudante, ou o da jaula dos papagaios.'] },
+        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre está na sala, em casa do Moreira. Passa-lhe o cartão que tiraste ao Evaristo, ou o da jaula dos papagaios.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m), hints: ['O envelope dos ordenados está dentro do cofre, ao lado do caderno das cópias. Leva os dois.'] },
-        { id: 'cala', text: 'Apanha o ajudante, antes que ele dê o alarme', at: 'ajudante', when: (m) => m.has.has('envelope') && !friends(m), done: (m) => m.done.has('apanhou:ajudante'), hints: ['O ajudante corre para a torre, do outro lado do acampamento. Corta caminho pela oficina, e agarra-o antes que lá chegue.'] },
+        { id: 'cala', text: 'Apanha o Evaristo, antes que ele dê o alarme', at: 'ajudante', when: (m) => m.done.has('viu:papeis') && !friends(m), done: (m) => m.done.has('apanhou:ajudante'), hints: ['O Evaristo corre para a torre, do outro lado do acampamento. Corta caminho pela oficina, e agarra-o antes que lá chegue.'] },
       ],
       tick: (m) => {
         if (!inHouse(m) && !m.story.plan) tail(m, SUPPER);
+        if (CARD.some((t) => read(m, t))) routine(m, NAP);
         if (!m.has.has('envelope') || friends(m) || m.done.has('apanhou:ajudante')) return;
+        if (!m.done.has('viu:papeis') && quiet(m)) { m.flag('apanhou:ajudante'); m.note('O Evaristo não viu nada. Ninguém vai dar o alarme.', 5); return; }
         if (!m.done.has('viu:papeis')) { m.flag('viu:papeis'); m.later(3, () => { man(m, 'ajudante')?.place(m.s.level, [at_(2.4, 36.4)]); m.flag('corre:ajudante'); }); }
         if (m.done.has('corre:ajudante')) hunt(m, TELLS);
       } },
@@ -275,7 +288,7 @@ export const MAIOMBE: Tale = {
         anda: { text: 'Funje para um, peixe para outro. Se trocares, comem na mesma, mas falam mal de mim.' },
         depois: { text: 'Obrigada, que o produtor nunca agradece. Senta-te, homem.', ask: [{ text: 'É a mãe que lhe leva o jantar?', go: 'jantar', once: true }, { text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Este funje tava a cuiar bué.' }] },
         jantar: { shows: ['chave'], text: 'Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.', clue: 'A Dona Lina, sobre a casa do Moreira', run: (m) => m.flag('sabe:chave'), ask: [{ text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Tá certo, mãe.' }] },
-        cofre: { text: 'Um cofre, que só abre com um cartão. Quem anda com ele é o ajudante, no bolso de trás. O outro, escondeu-o na jaula dos papagaios, onde ninguém mete a mão. Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
+        cofre: { text: 'Um cofre, que só abre com um cartão. Quem anda com ele é o Evaristo, o ajudante, no bolso de trás. Come e dorme sozinho, aqui no quarto ao lado. O outro, escondeu-o na jaula dos papagaios, onde ninguém mete a mão. Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
       } },
     { who: 'lenhador', when: worker, start: (m) => (m.done.has('sabe:cunha') ? 'fim' : 'ola'),
       nodes: {
@@ -292,7 +305,7 @@ export const MAIOMBE: Tale = {
     { who: 'serrador', when: worker, start: 'ola',
       nodes: {
         ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'E o cartão do cofre do produtor, quem é que o tem?', go: 'cartao', once: true }, { text: 'Nada, nada, kota.' }] },
-        cartao: { text: 'O ajudante dele, mano. No bolso de trás. E aquele, quando pega no trabalho, nem ouve quem lhe chega às costas.', clue: 'O Paulino, sobre o cartão' },
+        cartao: { text: 'O Evaristo, o ajudante dele, mano. No bolso de trás. E aquele fez o turno da noite: come qualquer coisa e dorme no quarto que nem uma pedra.', clue: 'O Paulino, sobre o cartão' },
         gerador: { shows: ['Gerador'], text: 'Atrás da casa do produtor. Quando aquilo se cala, os guardas correm para lá feitos galinhas. Têm medo de que ele acorde às escuras.', clue: 'O Paulino, sobre o gerador', run: (m) => m.flag('sabe:gerador') },
         noite: { text: 'De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.', clue: 'O Paulino, sobre os troncos ocos' },
       } },
@@ -309,10 +322,10 @@ export const MAIOMBE: Tale = {
     { id: 'latas', kind: 'haul', from: [-13.2, 7.0], to: [-24.4, 31.6], n: 5, pay: 3000, what: 'latas de tinta', model: 'lata', pair: true, cart: [-14.6, 7.6, -0.4] },
     { id: 'almoco', kind: 'serve', n: 7, pay: 2000, wait: 130, room: 8, reach: 1.5, drinks: [{ name: 'funje', at: [9.2, 17.2] }, { name: 'feijão', at: [10.6, 17.7] }, { name: 'peixe seco', at: [12.0, 17.2] }],
       seats: [{ at: [2.8, 14.8], who: 'come1', name: 'Mesa de baixo', heads: 2 }, { at: [6.2, 14.3], who: 'come2', name: 'Mesa de cima', heads: 2 }, { at: [24.2, 18.6], name: 'Pessoal do gerador', heads: 2 }, { at: [-17.6, 32.0], who: 'serrador', name: 'Oficina do Paulino', heads: 1 }],
-      hear: [{ after: 2, who: 'Alguém da equipa', voice: 't2', text: 'Quando a cena grande estiver pronta, é avisar pelo rádio lá de casa. Ele larga tudo e vem dizer «ação».', clue: 'Conversa ao almoço, sobre a cena grande' }, { after: 4, who: 'Alguém da equipa', voice: 't1', text: 'Vem sempre pelo rio, e encosta sozinho ao pontão. O Rocha só aparece depois.', clue: 'Conversa ao almoço, sobre a chegada do Moreira' }, { after: 6, who: 'Alguém da equipa', voice: 't2', text: 'Quantos papagaios há nas jaulas? Conta-os tu, que ele conta-os todas as manhãs.', clue: 'Conversa ao almoço, sobre os papagaios' }] },
+      hear: [{ after: 2, who: 'Alguém da equipa', voice: 't2', text: 'Quando a cena grande estiver pronta, é avisar pelo rádio lá de casa. Ele larga tudo e vem dizer «ação».', clue: 'Conversa à mesa, sobre a cena grande' }, { after: 4, who: 'Alguém da equipa', voice: 't1', text: 'Vem sempre pelo rio, e encosta sozinho ao pontão. O Rocha só aparece depois.', clue: 'Conversa à mesa, sobre a chegada do Moreira' }, { after: 6, who: 'Alguém da equipa', voice: 't2', text: 'Quantos papagaios há nas jaulas? Conta-os tu, que ele conta-os todas as manhãs.', clue: 'Conversa à mesa, sobre os papagaios' }] },
   ],
   places: [
     { name: 'Cantina da Dona Bia', at: [31, -69], icon: 'bar' }, { name: 'Loja do Arlindo', at: [21.8, -68.6], icon: 'loja' }, { name: 'Mãe Zefa', at: [41.8, -65], icon: 'pessoa' }, { name: 'Casa do Simão', at: [40.4, -57], icon: 'barco' }, { name: 'Casa da Joana', at: [33.4, -54], icon: 'casa' },
-    { name: 'Oficina de cenários', at: [-22, 31], icon: 'trabalho' }, { name: 'Cozinha', at: [9, 16], icon: 'bar' }, { name: 'Árvore grande', at: [44, 58], icon: 'pessoa', after: 'sabe:arvore' }, { name: 'Troncos soltos', at: [-40.4, 30], icon: 'escada', after: 'sabe:calcos' }, { name: 'Pontão', at: [24, -7], icon: 'barco', after: 'sabe:pontao' }, { name: 'Rádio', at: [9.3, 41], icon: 'casa', after: 'sabe:arvore' }, { name: 'Ponte', at: [-36, -29], icon: 'porta', after: 'sitio:Ponte' }, { name: 'Tronco caído', at: [7.9, -36], icon: 'escada', after: 'sitio:Tronco caído' }, { name: 'Vau do rio', at: [51, -28], icon: 'escada', after: 'sitio:Vau do rio' }, { name: 'Gerador', at: [-0.4, 46.6], icon: 'luz', after: 'sabe:gerador' },
+    { name: 'Oficina de cenários', at: [-22, 31], icon: 'trabalho' }, { name: 'Cozinha', at: [9, 16], icon: 'bar' }, { name: 'Quarto do Evaristo', at: [18.6, 12], icon: 'casa', after: 'sitio:Quarto do Evaristo' }, { name: 'Árvore grande', at: [44, 58], icon: 'pessoa', after: 'sabe:arvore' }, { name: 'Troncos soltos', at: [-40.4, 30], icon: 'escada', after: 'sabe:calcos' }, { name: 'Pontão', at: [24, -7], icon: 'barco', after: 'sabe:pontao' }, { name: 'Rádio', at: [9.3, 41], icon: 'casa', after: 'sabe:arvore' }, { name: 'Ponte', at: [-36, -29], icon: 'porta', after: 'sitio:Ponte' }, { name: 'Tronco caído', at: [7.9, -36], icon: 'escada', after: 'sitio:Tronco caído' }, { name: 'Vau do rio', at: [51, -28], icon: 'escada', after: 'sitio:Vau do rio' }, { name: 'Gerador', at: [-0.4, 46.6], icon: 'luz', after: 'sabe:gerador' },
   ],
 };

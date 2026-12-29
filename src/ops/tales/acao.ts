@@ -88,11 +88,11 @@ export interface Pocket { who: string; flag: string; label: string; hold?: numbe
 export function pick(m: Mission, k: Pocket): Action | null {
   if (m.done.has(k.flag) || (k.when && !k.when(m))) return null;
   const g = man(m, k.who), p = m.s.player;
-  if (!g?.alive || g.away || g.hidden || !g.calm || flat(g.pos, p.pos) > 1.45) return null;
+  if (!g?.alive || g.away || g.hidden || !g.calm || flat(g.pos, p.pos) > (g.bed ? 1.7 : 1.45)) return null;
   const x = p.pos.x - g.pos.x, z = p.pos.z - g.pos.z, l = Math.hypot(x, z) || 1;
   // his back is where the pockets are
-  if ((x * Math.sin(g.yaw) + z * Math.cos(g.yaw)) / l > -0.15) return null;
-  const at = new THREE.Vector3(g.pos.x, g.pos.y + 1.0, g.pos.z);
+  if (g.bed ? !g.slept : (x * Math.sin(g.yaw) + z * Math.cos(g.yaw)) / l > -0.15) return null;
+  const at = new THREE.Vector3(g.pos.x, g.pos.y + (g.bed ? 0.2 : 1.0), g.pos.z);
   return { key: 'X', label: k.label, at, reach: 1.5, hold: k.hold ?? 1.5, run: () => {
     const who = m.s.guards.find((q) => q !== g && q.role !== 'civil' && q.calm && sees(m, q, { pos: p.pos, head: p.eye } as unknown as Guard, 11));
     if (who) { who.hear(p.pos.clone(), false, m.world); m.note('Alguém reparou na tua mão. Afasta-te, e tenta outra vez quando ninguém estiver a olhar.', 6); return; }

@@ -532,7 +532,7 @@ export class Mission {
   }
 
   found(g: Guard, b: Guard) {
-    if (b.found) return;
+    if (b.found || b.tied) return;
     b.found = true;
     if (['poison', 'crushed', 'drowned', 'fell', 'burnt'].includes(b.fate)) { if (g.role !== 'civil') this.s.bark(g, b.fate === 'poison' ? 'heart' : 'accident', true); return; }
     this.stats.found++;
@@ -694,6 +694,7 @@ export class Mission {
     for (const g of guards) {
       if (g.hidden || Math.abs(g.pos.y - player.pos.y) > 1.6) continue;
       if (g.alive) {
+        if (g.bed) { if (g.slept && !g.tied && d.ties?.some((t) => t.who === g.id && t.when(this)) && flat(g.pos, player.pos) < 1.7) out.push({ key: 'V', label: 'Amarrar', at: V(g.pos.x, g.pos.y + 0.2, g.pos.z), reach: 1.75, hold: 3, run: () => this.tie(g) }); continue; }
         if (!g.calm && !(g.mood === 'suspect' && !g.sees) && g.mood !== 'panic' && g.dizzy <= 0) continue;
         // guests, and whoever one works or talks with, are left in peace
         if (g.role === 'civil' && g.mood !== 'panic' && (g.suit === 'cliente' || this.story.job || d.talks?.some((t) => t.who === g.id && (!t.when || t.when(this))))) continue;
@@ -706,7 +707,8 @@ export class Mission {
         const at = g.chest, suit = d.suits[g.suit];
         // whatever he carried stays where it fell: no gun and no knife ever comes into these hands
         out.push({ key: 'V', label: 'Arrastar para um esconderijo', at, reach: 1.5, run: () => { this.carried = g; this.rob(g.id); player.free = true; player.load = 1.8; snd.rustle(); } });
-        if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.rob(g.id); this.burnt.delete(g.suit); this.wear(g.suit); } });
+        if (!g.tied && d.ties?.some((t) => t.who === g.id && t.when(this)) && !d.carriers?.some((c) => c.who === g.id && !this.has.has(c.item))) out.push({ key: 'X', label: 'Amarrar', at, reach: 1.5, hold: 2, run: () => this.tie(g) });
+        else if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.rob(g.id); this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
     for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); this.from.set(i.id, this.zone.name); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
@@ -748,6 +750,22 @@ export class Mission {
   }
   /** The hand goes to what is taken, opened or handed over; not to people one talks to, nor to a car across the road. */
   private reachFor(b: Action) { const p = this.s.player; if (!b.last && b.at !== p.pos && flat(b.at, p.pos) < 1.9) p.grab(b.at.y > p.pos.y + 0.2 ? b.at : b.at.clone().setY(p.pos.y + 0.9)); }
+  /** A rope round arms and chest. Nobody comes to harm, and nobody who finds him has to raise the alarm: he sleeps, or keeps quiet. */
+  private tie(g: Guard) {
+    g.tied = true; g.slept = false; this.s.snd.rustle(); this.rob(g.id);
+    const a = g.joint('chest', 0.04), up = g.joint('chest', 0.2).sub(a).normalize(), bone = g.rig.bones.chest, m = new THREE.MeshLambertMaterial({ color: 0x6d5838 }), ring = new THREE.TorusGeometry(0.22, 0.011, 5, 22), side = g.joint('armL').sub(g.joint('armR')), turned = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side.addScaledVector(up, -side.dot(up)).normalize(), up.clone().cross(side).normalize(), up));
+    for (const h of [-0.10, -0.03, 0.04]) { const o = new THREE.Mesh(ring, m); o.name = 'kit'; o.position.copy(a).addScaledVector(up, h); o.quaternion.copy(turned); o.scale.set(1.1, 0.64, 1); this.s.level.group.add(o); o.updateMatrixWorld(true); bone.updateWorldMatrix(true, false); bone.attach(o); }
+    this.flag('amarrado:' + g.id);
+    this.note(`${g.name || 'O homem'} está amarrado e bem. Só o soltam quando já cá não estiveres.`, 6);
+  }
+  /** Something that takes exactly so long, with a clock on the screen: seconds of the game, no more and no less. */
+  private count: { left: number; all: number; text: string; go: boolean; run: () => void } | null = null;
+  countdown(s: number, text: string, run: () => void, go = false) { this.count = { left: s, all: s, text, go, run }; }
+  uncount() { this.count = null; this.s.hud.timer(null); }
+  /** Seconds that are left on that clock. */
+  get counted() { return this.count ? Math.ceil(this.count.left) : 0; }
+  /** Imbondeiro is on the telephone: it rings once or twice, and then he speaks. Without a word, he hangs up. */
+  phone: (lines: string[], then?: () => void) => void = (l, then) => { for (const text of l) this.tellMe({ who: 'Imbondeiro', text }, true, 1); then?.(); };
   private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = false; p.load = 0; p.reach = null; }
 
   power(on: boolean, at = this.def.power.at) {
@@ -919,6 +937,7 @@ export class Mission {
     this.shotT += dt;
     this.crimeT -= dt;
     for (const q of [...this.due]) if ((q.t -= dt) <= 0) { this.due.splice(this.due.indexOf(q), 1); q.run(); }
+    { const c = this.count; if (c && this.over) this.uncount(); else if (c) { c.left -= dt; if (c.left <= 0) { this.uncount(); c.run(); } else hud.timer(c.text, c.left, c.left / c.all, c.go); } }
     this.scanT -= dt;
     this.scanWait -= dt;
     this.hurry(dt);

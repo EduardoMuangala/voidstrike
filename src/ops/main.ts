@@ -1341,6 +1341,7 @@ function stage(drawn?: Secret) {
   }
   mission = new Mission(d, menu.level, s);
   mission.story.calls = (k) => !ringer.bad() && ringer.ring(k);
+  mission.phone = (lines, then) => ringer.urge(lines, then);
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);

@@ -141,6 +141,28 @@ export class Guard {
   private helper: Guard | null = null;
   private told = false;
   private calmT = 0;
+  /** The bed he lies in: the middle of it, how high, and which way his feet point. */
+  bed: { x: number; y: number; z: number; yaw: number } | null = null;
+  /** Fast asleep, and how far down he is already. */
+  slept = false;
+  private down = 0;
+  /** Hands on his back, and quiet: he sees who comes and goes, and can tell nobody. */
+  tied = false;
+  lay(b: { x: number; y: number; z: number; yaw: number }) { this.relax(); this.trek = null; this.errand = null; this.chat = null; this.path = []; this.vel.set(0, 0, 0); this.bed = b; this.down = 0; this.slept = false; }
+  /** Out of bed, beside it, on whatever floor there is. */
+  rise(l: Level, x: number, z: number) { if (!this.bed) return; this.bed = null; this.slept = false; this.rig.root.rotation.x = 0; this.pos.set(x, l.ground(x, z), z); this.there = false; this.placed = false; this.path = []; this.seat = 0; }
+  private rests(dt: number) {
+    const b = this.bed!, s = this.st, h = s.hands, r = this.rig.root, k = (this.down = Math.min(1, this.down + dt / 1.4)), e = k * k * (3 - 2 * k);
+    this.sees = false; this.notice = 0; this.saying -= dt; this.clock += dt;
+    if (h) for (const a in h) h[a as keyof Hands] *= Math.exp(-dt * 6);
+    s.vx = s.vz = s.aim = s.crouch = s.pitch = s.yaw = s.flinch = s.held = 0; this.seat = 0;
+    const f = turn(this.yaw, b.yaw); this.yaw += f * Math.min(1, dt * 6);
+    this.pos.set(this.pos.x + (b.x - this.pos.x) * Math.min(1, dt * 5), b.y, this.pos.z + (b.z - this.pos.z) * Math.min(1, dt * 5));
+    // the root of a body is between its feet: it goes to the foot of the bed, and the rest leans back from there
+    r.position.set(this.pos.x + Math.sin(this.yaw) * 0.90 * e, b.y - 0.30 * (1 - e) + 0.11 * e, this.pos.z + Math.cos(this.yaw) * 0.90 * e);
+    r.rotation.order = 'YXZ'; r.rotation.y = this.yaw; r.rotation.x = -Math.PI / 2 * e;
+    this.body.tick(s, dt); this.stale = true; r.updateMatrix(); r.matrixWorld.copy(r.matrix);
+  }
   /** Part of the way into a seat. */
   seat = 0;
   hp = 100;
@@ -300,7 +322,7 @@ export class Guard {
     if (d > 13) { f.set(0, 0, 0, 0); s.look = s.nod = 0; return; }
     if (t > this.blink + 0.2) this.blink = t + (Math.random() < 0.12 ? 0.1 : 1.6 + Math.random() * 4.2);
     const b = t - this.blink, shut = b < 0 ? 0 : b < 0.06 ? b / 0.06 : Math.max(0, 1 - (b - 0.06) / 0.13);
-    f.x = Math.max(shut, this.sick > 3 ? 0.4 : this.mood === 'combat' || this.mood === 'suspect' ? 0.16 : 0);
+    f.x = Math.max(this.slept ? 1 : shut, this.sick > 3 ? 0.4 : this.mood === 'combat' || this.mood === 'suspect' ? 0.16 : 0);
     // the voice moves the lips; words that nobody recorded move them just the same
     const loud = this.saying > 0 ? Math.max(w.murmur(), Math.max(0, 0.42 + 0.5 * Math.sin(t * 29) * Math.sin(t * 7.3 + 1)) * (Math.sin(t * 2.9) > -0.8 ? 0.7 : 0)) : this.mood === 'panic' ? 0.35 + 0.2 * Math.sin(t * 11) : 0;
     f.y += (Math.min(0.8, loud) - f.y) * Math.min(1, dt * 24);
@@ -509,7 +531,7 @@ export class Guard {
   seize() { this.doze = -1; this.mood = 'held'; this.path = []; this.vel.set(0, 0, 0); this.notice = 0; }
 
   alert(w: GuardWorld, delay = 0.45) {
-    if (this.mood === 'dead' || this.mood === 'held' || this.doze >= 0) return;
+    if (this.mood === 'dead' || this.mood === 'held' || this.doze >= 0 || this.bed) return;
     this.notice = 1;
     this.wary = true;
     if (this.role === 'civil') { this.fright(w.eye, w); return; }
@@ -519,7 +541,7 @@ export class Guard {
   }
   /** Someone without a gun saw enough: they run to a guard, tell him, and hide. */
   fright(p: THREE.Vector3, w: GuardWorld) {
-    if (this.mood === 'dead' || this.mood === 'held' || this.mood === 'panic') return;
+    if (this.mood === 'dead' || this.mood === 'held' || this.mood === 'panic' || this.bed) return;
     this.mood = 'panic';
     this.scare.copy(p);
     this.path = [];
@@ -882,6 +904,7 @@ export class Guard {
       if (this.gun) this.dropGun(dt);
       return;
     }
+    if (this.bed) { if (this.doze < 0) return this.rests(dt); this.fall('ko', this.head, V(), w); return; }
     const s = this.st;
     let m: Move = { speed: 0, face: this.yaw };
     this.blind = Math.max(0, this.blind - dt);
