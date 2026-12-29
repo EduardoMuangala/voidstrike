@@ -47,6 +47,8 @@ export interface Stage {
   life?: { halt(what: string): void; bring(ids: string[], then: () => void): boolean };
   /** Are the goggles on that show everybody through the walls? */
   goggles?(): boolean;
+  /** Is it played at night? */
+  night?: boolean;
   /** Glasses and plates for those who wait at tables. */
   ware: Tableware;
   /** A thing of its own to be moved about, with the light of its place. */

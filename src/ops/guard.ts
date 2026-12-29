@@ -72,6 +72,8 @@ export interface GuardWorld {
   visible: number;
   /** How sharp everybody's senses are. */
   acuity: number;
+  /** 1 by day; less in the dark, when they do not see as far. */
+  gloom: number;
   people: Guard[];
   /** Nothing in the player's hands. */
   bare: boolean;
@@ -629,7 +631,7 @@ export class Guard {
     if (this.think <= 0) {
       this.think = 0.12;
       const l = w.level, cone = this.mood === 'patrol' ? 0.95 : 1.35;
-      const far = this.mood === 'combat' ? Math.max(45, this.range) : this.range;
+      const far = this.mood === 'combat' ? Math.max(45, this.range) : this.range * w.gloom;
       this.sees = w.alive && this.blind <= 0 && dist < far && (off < cone || dist < 1.1) && (l.clear(eye, w.eye) || l.clear(eye, w.eye.clone().setY(w.eye.y - 0.45))) && !w.hazy(eye, w.eye);
       this.thin = this.sees && dist > 1.6 ? w.veil(eye, w.eye) : 1;
       if (this.thin < 0.25 || (w.leafy && dist > 1.6)) this.sees = false;
@@ -642,7 +644,7 @@ export class Guard {
     }
     const cover = this.sees ? w.cover(this, dist) : 0;
     if (this.sees && cover > 0) {
-      const rate = (w.visible * this.thin * cover * w.acuity * (28 / Math.max(28, this.range) + (this.range > 28 ? 0.6 : 0)) * (this.mood === 'patrol' ? 1 : 1.8) * (this.wary ? 1.35 : 1) * (off < 0.45 ? 1.5 : 0.8) * 7) / (dist + 2.5);
+      const rate = (w.visible * this.thin * cover * w.acuity * w.gloom * (28 / Math.max(28, this.range) + (this.range > 28 ? 0.6 : 0)) * (this.mood === 'patrol' ? 1 : 1.8) * (this.wary ? 1.35 : 1) * (off < 0.45 ? 1.5 : 0.8) * 7) / (dist + 2.5);
       this.notice = Math.min(1, this.notice + rate * dt);
       if (this.mood !== 'patrol' || this.notice > 0.4) { this.last.copy(w.eye); this.seenT = 0; }
       if (this.notice >= 1 && this.mood !== 'escort') {

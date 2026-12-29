@@ -9,7 +9,7 @@ import { ANGOLA, CITY, PINS, ROADS, STREETS, TRAIL } from './atlas';
 import { FILMS, span as takes } from './films';
 import { AIMS } from './aims';
 import { PRIMARY, type GunId } from './arsenal';
-import { LEVELS, MISSIONS, spot, type Difficulty, type MissionDef } from './missions';
+import { LEVELS, MISSIONS, NIGHTS, spot, type Difficulty, type MissionDef } from './missions';
 import type { Result } from './mission';
 import { kz, type Keep } from './story';
 import { THUMBS, icon as pen, whole, type Feel } from './touch';
@@ -19,10 +19,10 @@ export interface Slot { /** When, in milliseconds. */ at: number; auto: boolean;
 /** What the player has been up to, over all games. */
 export interface Tally { time: number; runs: number; wins: number; seen: number; shots: number }
 /** What the player keeps between visits. */
-export interface Save extends Feel { /** Has he chosen a language? */ picked: boolean; /** The camera behind him, and not in his eyes. */ third: boolean; /** Missions of which he has heard the call to the end. */ heard: string[]; /** Arrows on the ground that lead to the next task. */ trail: boolean; /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
+export interface Save extends Feel { /** Has he chosen a language? */ picked: boolean; /** The camera behind him, and not in his eyes. */ third: boolean; /** Missions of which he has heard the call to the end. */ heard: string[]; /** Arrows on the ground that lead to the next task. */ trail: boolean; /** Fingers get a little help with aiming. */ help: boolean; /** Which kind of save this is. */ v: number; /** What he calls himself. */ name: string; slots: Slot[]; tally: Tally; /** Counters behind the badges. */ counts: Counts; /** For each game that has been kept: how far it had got, how often he went back, and whether it had ended. */ trails: Record<string, { s: number; r: number; over?: boolean }>; /** Language of the voices; empty for none at all. */ tongue: string; q: string; sens: number; /** How much the movement of the mouse is rounded off, 0..1. */ soft: number; aim: number; invert: boolean; raw: boolean; toggle: boolean; /** As many pictures as the screen can show, instead of sixty a second. */ fast: boolean; dot: boolean; fov: number; gun: GunId; vol: number; /** The music of the hall: how loud, which song, and whether it was turned off. */ music: number; song: number; quiet: boolean; subs: boolean; /** What is to be done stays on the picture. */ pin: boolean; level: string; /** At night, where there is a choice. */ dark: boolean; climbed: boolean; /** Missions whose story has been told to the end. */ films: string[]; /** Where one began again, in games of before there were slots. */ run: Keep | null; best: Record<string, { stars: number; time: number; ending?: string }> }
 const KEY = 'palanca.negra', OLD = 'voidstrike.unidade7';
 export function load(): Save {
-  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'pt', picked: false, q: 'auto', trail: true, third: false, heard: [], sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', climbed: false, films: [], run: null, best: {} };
+  const s: Save = { v: 0, name: '', slots: [], tally: { time: 0, runs: 0, wins: 0, seen: 0, shots: 0 }, counts: {}, trails: {}, tongue: 'pt', picked: false, q: 'auto', trail: true, third: false, heard: [], sens: 1, soft: 0.5, aim: 0.85, invert: false, raw: true, toggle: false, fast: false, dot: true, fov: 86, gun: 'carbine', vol: 0.9, music: 0.6, song: 0, quiet: false, subs: true, pin: true, feel: 1, btn: 1, see: 0.9, lefty: false, buzz: true, names: true, help: true, pad: {}, level: 'medio', dark: false, climbed: false, films: [], run: null, best: {} };
   // settings of the earlier version are kept, its results are not
   try { const now = localStorage.getItem(KEY); Object.assign(s, JSON.parse(now ?? localStorage.getItem(OLD) ?? '{}')); if (!now) { s.best = {}; s.climbed = false; } } catch { /* storage can be off */ }
   // until then there was one language only, so nobody had chosen it
@@ -300,7 +300,7 @@ export class Menu {
     }
     return [h(`<header class="title">${WORDMARK}<p>O ouro de uma aldeia</p></header>`), list, now, ol];
   }
-  private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
+  private resume(s: Slot) { const m = MISSIONS.find((q) => q.id === s.keep.id)!; this.save.level = s.keep.level; if (NIGHTS.includes(m.id)) this.save.dark = !!s.keep.night; this.inGame = false; this.open('abertura', { mission: m, keep: s.keep }); }
 
   private campaign() {
     const next = MISSIONS.find((m) => !this.save.best[m.id]) ?? MISSIONS[0], town = MISSIONS.filter((m) => m.id in STREETS), land = MISSIONS.filter((m) => !(m.id in STREETS)), done = (m: MissionDef) => (this.save.best[m.id] ? ' done' : '');
@@ -335,6 +335,19 @@ export class Menu {
       box.append(r);
     }
     return f;
+  }
+
+  /** By day or by night: the same mission, with other eyes. */
+  private pickHour(m: MissionDef) {
+    const f = h('<fieldset class="pick"><legend>A que horas</legend><div class="seg"></div></fieldset>'), box = f.querySelector('div')!;
+    for (const [v, name] of [[false, 'De dia, 06:20'], [true, 'De noite, 22:20']] as const) {
+      const r = h(`<label><input type="radio" name="hora"${v === this.save.dark ? ' checked' : ''}><span>${name}</span></label>`);
+      r.querySelector('input')!.onchange = () => { this.save.dark = v; store(this.save); this.open('missao', { mission: m }); };
+      box.append(r);
+    }
+    const o = h('<div></div>');
+    o.append(f, h(`<p class="dim">${this.save.dark ? `Está escuro, e os vigilantes veem menos longe. ${this.thumbs ? 'O botão dos óculos' : '<kbd>U</kbd>'} liga a visão noturna. A lanterna ajuda-te, mas denuncia-te.` : `Vê-se bem, e também te veem. ${this.thumbs ? 'O botão dos óculos' : '<kbd>U</kbd>'} mostra os vigilantes através das paredes.`}</p>`));
+    return o;
   }
 
   private pair() { const d = h('<div class="pair"><div class="panel"></div><div class="panel"></div></div>'); d.firstElementChild!.append(this.pickLevel()); d.lastElementChild!.remove(); return d; }
@@ -386,8 +399,9 @@ export class Menu {
     wall.append(h(snap(`maps/${m.map}/photo.webp`, spot(m), 'spot')));
     for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) wall.append(h(snap(`people/${t.model}.webp`, t.name ?? 'Ninguém sabe quem é', 'face')), h(`<p class="about">${t.brief ?? ''}</p>`));
     side.append(wall);
+    if (NIGHTS.includes(m.id)) side.append(this.pickHour(m));
     side.append(this.pickLevel(), h('<p class="dim">Ganhas com informação e com um plano. Levas três pistolas de dardos de dormir, uma delas silenciosa, e bombas por montar: são para apertos, e tiram-te pontos.</p>'));
-    const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
+    const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id && (!NIGHTS.includes(m.id) || !!q.keep.night === this.save.dark))[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
     else row.append(this.button('Começar missão', 'go', () => this.open('abertura', { mission: m }), 'play'));
     if (this.save.films.includes(m.id)) row.append(this.button('Rever a história', 'ghost', () => this.calls.story(m), 'again'));
@@ -410,7 +424,7 @@ export class Menu {
       row.append(this.start(m, 'Bora continuar', k));
     } else {
       const key = (k: string) => `<kbd>${k}</kbd>`;
-      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="aim"><small>A missão de hoje</small>${AIMS[m.id].today}</p>`), h('<h3>Para começar, precisas de</h3>'), this.way(m),
+      tale.append(h(`<p class="kicker">Missão ${place(MISSIONS, m)}. ${m.province}. ${NIGHTS.includes(m.id) && this.save.dark ? '22:20, noite cerrada' : m.when}</p>`), h(`<h2>${m.title}</h2>`), h(`<p class="aim"><small>A missão de hoje</small>${AIMS[m.id].today}</p>`), h('<h3>Para começar, precisas de</h3>'), this.way(m),
         h(`<p class="where"><b>Onde estás.</b> ${i?.lead ?? m.place}</p>`),
         h(`<p class="dim">Como o fazes é contigo. ${this.thumbs ? 'Toca no que aparece escrito para falar ou usar.' : `${key('V')} fala e usa. ${key('T')} mostra-te o caminho, se te perderes.`}</p>`),
         this.tale([THREAD[m.id].before, ...(i ? [...i.story, i.you] : m.brief)]));
@@ -430,7 +444,7 @@ export class Menu {
     if (this.inGame) out.push(this.state());
     else out.push(h(`<p class="lead">O jogo guarda sozinho sempre que cumpres alguma coisa. Na pausa podes guardar tu, onde quiseres. Fica tudo neste navegador.</p>`));
     for (const q of all) {
-      const m = MISSIONS.find((x) => x.id === q.keep.id)!, k = q.keep, a = m.acts![k.act], l = m.limit?.min[rung(k.level)], li = h(`<li><img alt="" width="160" height="90" src="${this.base}maps/${m.map}/photo.webp"><div><b>${m.title}</b><span>Parte ${k.act + 1}: ${a.title}</span><small>Guardado ${when(q.at)}${q.auto ? ', pelo jogo' : ', por ti'}</small></div><dl><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${l ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, l * 60 - k.time))}</dd></div>` : ''}<div><dt>Nível</dt><dd>${LEVELS.find((x) => x.id === k.level)?.name ?? ''}</dd></div></dl><p></p></li>`), box = li.lastElementChild!;
+      const m = MISSIONS.find((x) => x.id === q.keep.id)!, k = q.keep, a = m.acts![k.act], l = m.limit?.min[rung(k.level)], li = h(`<li><img alt="" width="160" height="90" src="${this.base}maps/${m.map}/photo.webp"><div><b>${m.title}</b><span>Parte ${k.act + 1}: ${a.title}</span><small>${k.night ? 'De noite. ' : ''}Guardado ${when(q.at)}${q.auto ? ', pelo jogo' : ', por ti'}</small></div><dl><div><dt>Jogaste</dt><dd>${span(k.time)}</dd></div>${l ? `<div><dt>Faltam</dt><dd>${span(Math.max(420, l * 60 - k.time))}</dd></div>` : ''}<div><dt>Nível</dt><dd>${LEVELS.find((x) => x.id === k.level)?.name ?? ''}</dd></div></dl><p></p></li>`), box = li.lastElementChild!;
       const del = this.button('Apagar', 'link', () => { if (del.dataset.sure) { this.save.slots = this.save.slots.filter((x) => x !== q); store(this.save); this.open('guardados'); } else { del.dataset.sure = '1'; del.lastElementChild!.textContent = 'Apagar mesmo?'; } });
       box.append(this.button('Carregar', 'ghost', () => this.resume(q), 'play'), del);
       list.append(li);

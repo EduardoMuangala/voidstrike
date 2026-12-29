@@ -27,7 +27,7 @@ import * as cloud from './cloud';
 import { BADGES, count, score, tier } from './skills';
 import { Menu, load, record, store } from './menu';
 import { Mission, type Result, type Stage } from './mission';
-import { CHATTER, CONTROL_LINES, MISSIONS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
+import { CHATTER, CONTROL_LINES, MISSIONS, NIGHTS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Tableware } from './service';
 import { Riddle, type Secret } from './riddle';
@@ -279,8 +279,9 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 let nested = 0;
 /** Everybody in the warm colours of the goggles. */
 const goggles = new Goggles((g) => { let b: THREE.SkinnedMesh | null = null; g.rig.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!b && m.isSkinnedMesh && m.customDepthMaterial) b = m; }); return b; });
-/** A trial: the forest at night, with `?noite` in the address. */
-const NIGHT = new URLSearchParams(location.search).has('noite');
+/** Is this round played at night? Chosen in the menu, where the place has both, or with `?noite` in the address. */
+let night = false;
+if (new URLSearchParams(location.search).has('noite')) save.dark = true;
 /** Everybody takes their place for a new round. */
 function reset() {
   hero.reset();
@@ -528,7 +529,7 @@ const box = cube();
 function lightAt(p: THREE.Vector3) { level.probe(p, box); return amb(box); }
 
 const world: GuardWorld = {
-  get level() { return level; }, eye: new THREE.Vector3(), alive: true, bare: false, visible: 0.5, acuity: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
+  get level() { return level; }, eye: new THREE.Vector3(), alive: true, bare: false, visible: 0.5, acuity: 1, gloom: 1, rush: 0, people: [], skill: menu.level.skill, squad: new Squad(),
   murmur: () => snd.murmur(),
   hazy: (a, b) => throws.blocks(a, b),
   grave: (g) => (mission ? mission.grave(g) : true),
@@ -881,6 +882,8 @@ function step(dt: number, real = dt) {
   world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
   // among leaves nobody sees him; the gap between one bush and the next does not count
   nested = !sits && level.flora?.nest(player.pos, keys.crouch ? 0.55 : 0.95) ? 0.6 : nested - dt;
+  // in the dark they see less far and take longer to be sure, unless he carries a light
+  world.gloom = night && !player.torch ? 0.55 : 1;
   world.leafy = nested > 0; hud.leaf(world.leafy && state === 'play' && !!mission && (!mission.welcome || mission.shady || mission.hot > 0));
   { const v = mission?.local?.visible; if (v !== null && v !== undefined) world.visible = v; }
   // wading and running are heard, unless one is where one belongs
@@ -996,7 +999,7 @@ function draw(dt: number) {
   if (!film || film.live) for (const g of guards) g.show(cam.position, on, shown_, world);
   goggles.update(state === 'menu' || film ? [] : guards, player.pos);
   lens.green += ((goggles.on && state !== 'menu' && !film ? 1 : 0) - lens.green) * Math.min(1, dt * 9);
-  lens.night = NIGHT && state !== 'menu' && !film && def?.id === 'maiombe' ? 1 : 0; player.lamp = lens.night ? 9 : 1;
+  lens.night = night && state !== 'menu' && !film ? 1 : 0; player.lamp = lens.night ? 9 : 1;
   lens.render(scene, cam, clock, dt);
 }
 
@@ -1295,7 +1298,7 @@ function stage(drawn?: Secret) {
   for (const w of d.people) if (typeof w.mala === 'function') { const g = guards.find((q) => q.id === w.id); if (g) g.side = w.mala(secret); }
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { goggles: () => goggles.on, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { goggles: () => goggles.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1361,7 +1364,7 @@ function stage(drawn?: Secret) {
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
-  if (NIGHT && d.id === 'maiombe' && t) { t[1] = '22'; t[2] = '20'; }
+  if (night && t) { t[1] = '22'; t[2] = '20'; }
   hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
 }
 /** What a card is held against: a dark box with a slot, and a lamp that is red until it opens. */
@@ -1553,6 +1556,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
 function enter(m: MissionDef | null, from?: Keep, story = false) {
   if (!ready || def !== m) return;
   if (story && m && SHOTS[m.id]) return void tell(m, (left) => { if (left) quit(); else enter(m); });
+  night = !!m && NIGHTS.includes(m.id) && (from ? !!from.night : save.dark);
   snd.start();
   snd.volume(save.vol);
   reset();
@@ -1581,7 +1585,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   menu.playing(m);
   // the first thing there is is a telephone that rings
   hud.way(0);
-  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); });
+  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); if (night) hud.note(touch.on ? 'Está escuro. Toca no botão dos óculos para veres no escuro, e onde estão os vigilantes. A lanterna denuncia-te.' : 'Está escuro. U põe os óculos: vês no escuro, e onde estão os vigilantes. F acende a lanterna, mas denuncia-te.', 11); });
   facing_ = !!m && !from;
   resume();
 }
@@ -1707,7 +1711,9 @@ document.addEventListener('fullscreenchange', () => { if (touch.on && !document.
 /** Held upright there is no room to play, so everything waits until it lies on its side again. */
 const standing = () => touch.on && state !== 'menu' && upright();
 matchMedia('(orientation: portrait)').addEventListener('change', () => { if (!touch.on || state === 'menu') return; stale = true; touch.drop(); if (standing()) idle(); film?.halt(standing()); });
-hud.words = (t) => (touch.on ? spoken(t) : t);
+hud.words = (t) => { const q = night ? dusk(t) : t; return touch.on ? spoken(q) : q; };
+/** At night nobody is brought breakfast. */
+const dusk = (t: string) => t.replace(/pequeno-almoço/g, 'jantar').replace(/o almoço/g, 'o jantar');
 touch.changed = () => { riddle.finger = chart.finger = hud.slim = satchel.finger = touch.on; if (touch.on) { drag = false; if (locked()) release(); } else if (state !== 'menu') drag = true; hud.fit(); menu.fingers(touch.on); };
 touch.changed();
 turn(() => { if (film) film.leave(true); else quit(); });

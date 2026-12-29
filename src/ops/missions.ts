@@ -716,6 +716,8 @@ export const ENDINGS: Record<string, { title: string; text: string[] }> = {
   verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Imbondeiro a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
 };
 
+/** Missions that can be played by day and by night. */
+export const NIGHTS = ['maiombe'];
 export interface Difficulty { /** Seconds without progress after which Imbondeiro helps; 0 for never. */ hint: number; id: string; name: string; /** Arrows on the ground. */ trail: boolean; /** Its place in the lists of what a mission has for each level. */ n: number; acuity: number; damage: number; regen: number; escape: number; calm: number; more: boolean; marks: boolean; scan: boolean; ways: boolean; /** Leads through a plan step by step. */ steps: boolean; /** Metres at which people of the same trade notice a strange face. */ faces: number; ammo: number; skill: Skill;
   /** How sharp the other side is: seconds between roll calls, until the target misses his man, and until he knows a face (0: never). */
   wits: { roll: number; alone: number; face: number };
