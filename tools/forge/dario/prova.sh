@@ -1,0 +1,3 @@
+# builds, slims and thins for the test in the game
+cd /tmp/claude-0/s/697000086498/scratchpad/dario; rm -f novo.log prova.log; bash faz.sh novo; cp novo.glb leve.glb; R=/home/user/voidstrike; node $R/tools/forge/slim.mjs $PWD/leve.glb; cp leve.glb tmp/people/dario.glb
+sed "s#new URL('../../public/ops/', import.meta.url)#new URL('file://$PWD/tmp/')#; s#^await S.ready;#for (const k of Object.keys(plan)) if (k !== 'people/dario') delete plan[k];\nawait S.ready;#" $R/tools/forge/lod.mjs > $R/tools/forge/_lodtmp.mjs; node $R/tools/forge/_lodtmp.mjs; rm $R/tools/forge/_lodtmp.mjs; ls -la leve.glb > prova.log
