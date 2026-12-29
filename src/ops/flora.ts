@@ -239,7 +239,7 @@ function leafMaterial(u: Record<string, THREE.IUniform>, wood: boolean, falls = 
         float nl = dot( n, uSunD ), sh = uSunC.r > 0. ? sun( vS ) : 0.; vec3 L = uSunC * sh, amb = mix( vDn, vUp, n.y * .5 + .5 );
         vec3 o = col * ( amb + L * max( nl, 0. ) ) + col * vec3( 1.5, 1.45, .55 ) * through * ( L * max( -nl, 0. ) * .75 + vUp * .22 );
         // waxy leaves mirror the bright canopy, and glint in the sun
-        vec3 r = reflect( -v, n ); float fr = .028 + .16 * pow( 1. - max( dot( n, v ), 0. ), 5. ); o += vUp * fr * gloss * smoothstep( -.1, .8, r.y ) * .8; o += L * pow( max( dot( r, uSunD ), 0. ), 30. ) * gloss * .16 * step( 0., nl );
+        vec3 r = reflect( -v, n ); float fr = .028 + .16 * pow( 1. - max( dot( n, v ), 0. ), 5. ); o += vUp * vec3( .92, 1., .72 ) * fr * gloss * smoothstep( -.1, .8, r.y ) * .38; o += L * pow( max( dot( r, uSunD ), 0. ), 30. ) * gloss * .10 * step( 0., nl );
         vec3 fd = uFlash.xyz - vP; o += col * vec3( 1., .69, .4 ) * uFlash.w * max( dot( n, normalize( fd ) ), 0.15 ) / ( 1. + dot( fd, fd ) );
         gl_FragColor = vec4( o * .3183, ${wood ? '1.' : 'al'} ); }`,
   });
@@ -359,6 +359,8 @@ export class Flora {
       }
     });
   }
+  /** Where trees stand, and how far they spread. */
+  trunks() { const out: [number, number, number][] = []; for (const c of this.crops) if (c.kind.wood) for (let i = 0; i < c.n; i++) out.push([c.at[i * 8], c.at[i * 8 + 2], (c.name === 'gigante' ? 7 : c.name === 'fino' ? 2 : 4) * Math.max(0.6, c.at[i * 8 + 3])]); return out; }
   /** The light of the place, for other things that want to stand in it. */
   get light() { return this.u; }
   power(on: boolean) { this.u.uAmb.value = on ? this.amb.on : this.amb.off; }
@@ -480,8 +482,6 @@ export class Flora {
     this.group.add(group);
     return (m: THREE.Matrix3) => { turn.value.copy(m); };
   }
-  /** Takes the small plants away where `gone` says so. */
-  clear(gone: (x: number, z: number) => boolean) { for (const c of this.crops) if (!c.kind.wood) { for (let i = 0; i < c.n; i++) if (gone(c.at[i * 8], c.at[i * 8 + 2])) c.at[i * 8 + 3] = 0; this.fresh(c); } this.level.sun.shadow.needsUpdate = true; }
   private again() { for (const s of this.seen) s.p.set(1e9, 0, 0); }
   private fresh(c: Crop) { for (const b of c.all) b.needsUpdate = true; this.again(); }
   /** Puts the tree back, for a new round. */

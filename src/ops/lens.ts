@@ -196,7 +196,9 @@ export class Lens {
         if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
         if ( film > .5 ) s *= tone * ( 1. - smoothstep( .10, .62, r2 ) * .55 ); else s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
-        s = mix( vec3( y ), s, sat ); if ( film > .5 ) s = mix( s, ( .12 + .88 * y ) * wash.rgb, wash.w ); else s = mix( s, s * vec3( .95, 1.02, 1.01 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
+        { // what a camera sees and a paint box does not: strong colours give way first, leaves are nearer to olive than to green
+          float gr = max( 0., s.g - max( s.r, s.b ) ); s += vec3( .10, -.34, .06 ) * gr; vec3 c_ = s - y; float m_ = max( max( abs( c_.r ), abs( c_.g ) ), abs( c_.b ) ); s = y + c_ * sat / ( 1. + 1.5 * m_ ); }
+        if ( film > .5 ) s = mix( s, ( .12 + .88 * y ) * wash.rgb, wash.w ); else s = mix( s, s * vec3( .97, 1., 1.02 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
         // noise grows with gain
         s += ( ( n0.x + n0.y - 1. ) + ( n1.rgb - .5 ) * .7 ) * ( .018 + .030 * smoothstep( .3, 3., ex ) * ( 1. - .7 * film ) ) * ( 1.15 - y );
         if ( hurt > 0. ) s = mix( s, vec3( y * .55, y * .10, y * .07 ), min( hurt * ( .25 + smoothstep( .10, .5, r2 ) * 1.1 ), .9 ) );

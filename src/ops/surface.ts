@@ -149,7 +149,7 @@ export function levelMaterial(light: THREE.Texture, scale: number, maps: LevelMa
 }
 
 /** The ground of a big place: dead leaves everywhere, with red earth or low green on top where the map says so. */
-export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false, cliffs = false, lush = false) {
+export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMaps, splat: THREE.Texture, layers: number[], tints: number[][], dry = false, cliffs = false, lush = false, /** Finer shadows, for the soil close by. */ fine?: { tex: THREE.IUniform; mat: THREE.IUniform; on: THREE.IUniform }) {
   const m = new THREE.MeshStandardMaterial({ lightMap: light, lightMapIntensity: scale }), tint = [0, 1, 2].map((i) => new THREE.Vector3(...(tints[i] ?? [1, 1, 1])));
   m.onBeforeCompile = (s) => {
     base(s, 0.42, `
@@ -168,7 +168,7 @@ export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMap
           float a = texture2D( uGrime, vXZ.yx / 3.3 + .37 ).r, b = gm.r, f = a * .6 + b * .4; c0 *= mix( vec3( .60, .72, .62 ), vec3( 1.62, 1.36, .98 ), smoothstep( .36, .64, f ) ); c0 = mix( c0, vec3( .20, .125, .062 ) * ( .5 + 6. * dot( c0, vec3( .333 ) ) ), smoothstep( .58, .70, a * .5 + ( 1. - b ) * .5 ) * .45 ); }` : ''}
         if ( up > .04 ) { float l = mix( uLay.z, uLay.y, mud ); if ( uRich > .5 ) n1 = textureGrad( uNrm, vec3( q1, l ), gx, gy ).rgb; c1 = textureGrad( uCol, vec3( q1, l ), gx, gy ).rgb * mix( uTints[ 2 ], uTints[ 1 ], mud ); }
         // bright leaves lie on top of the soil, so they go last
-        float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
+        float lum = dot( c0, vec3( .5 ) ), k = smoothstep( .30, .70, up + ( gm.r - .5 ) * .30 + ( texture2D( uGrime, vXZ.yx / 1.7 ).g - .5 ) * .42 * uRich - ( lum - .10 ) * 1.6 * mud ); float wet = sp.b * smoothstep( .25, .75, sp.b + ( gm.g - .5 ) * .5 );
         vec3 nr = mix( n0, n1, k ); diffuseColor.rgb = mix( c0, c1, k ) * ( .70 + .55 * gm.r ) * ( 1. - .42 * wet ); float pool = smoothstep( .62, .86, sp.b + ( gm.b - .5 ) * .25 ) * k * mud; nr = mix( nr, vec3( .5, .5, .035 ), pool * .92 ); nr.b *= 1. - .45 * wet; diffuseColor.rgb *= 1. - .35 * pool;${dry ? ' nr.b = max( nr.b, .66 );' : ''}${cliffs ? `
         { // layers of rock come through where the ground is steep; every ledge is light above and dark below. Seen from the side, so nothing is drawn out
           float st = smoothstep( .74, .50, vUp.x + ( gm.b - .5 ) * .30 ), ft = log2( max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) ) + 1e-5 );
@@ -183,9 +183,22 @@ export function landMaterial(light: THREE.Texture, scale: number, maps: LevelMap
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = nr.b;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <normal_fragment_maps>', '{ vec2 b = nr.xy * 2. - 1.; b.x *= 1.; mat3 f = vFrame; vec3 g = normal; f[ 0 ] = normalize( f[ 0 ] - g * dot( g, f[ 0 ] ) ); f[ 1 ] = normalize( f[ 1 ] - g * dot( g, f[ 1 ] ) ); normal = normalize( f[ 0 ] * b.x + f[ 1 ] * b.y + g * sqrt( max( 0., 1. - dot( b, b ) ) ) ); }')
-      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', '( uRich < .5 && roughness > .55 ? vec4( 0. ) : vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ), 1. ) )'));
+      .replace('#include <envmap_physical_pars_fragment>', CH.envmap_physical_pars_fragment.replaceAll('textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )', '( roughness > .62 ? vec4( 0. ) : vec4( room( envMapRotation * reflectVec, roughnessToMip( roughness ) ) * smoothstep( .62, .38, roughness ), 1. ) )'));
   };
-  m.customProgramCacheKey = () => 'land' + dry + cliffs + lush;
+  if (fine) {
+    const own = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      own.call(m, s, r);
+      Object.assign(s.uniforms, { uFine: fine.tex, uFineM: fine.mat, uFineOn: fine.on });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uFineM; varying vec3 vFine;').replace('vXZ = position.xz;', 'vXZ = position.xz; vFine = ( uFineM * vec4( position, 1. ) ).xyz;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform highp sampler2DShadow uFine; uniform float uFineOn; varying vec3 vFine;')
+        .replace('if ( sh > 0. ) { directLight.color *= sh;', `if ( sh > 0. && uFineOn > 0. && all( greaterThan( vFine, vec3( 0. ) ) ) && all( lessThan( vFine, vec3( 1. ) ) ) ) { float f_ = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); mat2 t_ = mat2( cos( f_ ), sin( f_ ), -sin( f_ ), cos( f_ ) ); float b_ = 0.;
+          for ( int i = 0; i < 5; i++ ) { float o = float( i ); b_ += .2 * shadowAt( uFine, vec3( vFine.xy + t_ * vec2( cos( o * 2.4 ), sin( o * 2.4 ) ) * sqrt( ( o + .5 ) / 5. ) * .0006, vFine.z - .0002 ) ); } sh *= b_; }
+        if ( sh > 0. ) { directLight.color *= sh;`);
+    };
+  }
+  m.customProgramCacheKey = () => 'land' + dry + cliffs + lush + !!fine;
   return m;
 }
 
@@ -243,13 +256,13 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
       // cloth uses the metal channel to say which parts take the uniform's colour
       .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
       // skin and cloth give back little of the sky, or a dark face turns to ash. The eyes keep a glint, but not so much that they look blind
-      .replace('#include <aomap_fragment>', orm(CH.aomap_fragment) + (o.face ? '\nreflectedLight.indirectSpecular *= .38;' : ''))
+      .replace('#include <aomap_fragment>', orm(CH.aomap_fragment) + (o.face ? '\nreflectedLight.indirectSpecular *= .38;' : o.tint && o.weave ? '\nreflectedLight.indirectSpecular *= .20; reflectedLight.directSpecular *= .26;' : ''))
       .replace(RE_PROBE, `${RE_PROBE}
           { vec3 wn = inverseTransformDirection( normal, viewMatrix ), w2 = wn * wn;
             irradiance += 1.7 * ( w2.x * ( wn.x > 0. ? uProbe[ 0 ] : uProbe[ 1 ] ) + w2.y * ( wn.y > 0. ? uProbe[ 2 ] : uProbe[ 3 ] ) + w2.z * ( wn.z > 0. ? uProbe[ 4 ] : uProbe[ 5 ] ) ); }`);
     // cloth threads that the sculpt's texture is too coarse to hold
     if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
-      'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
+      'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( ' + (o.tint ? '.74, .88' : '.6, .85') + ', orm.g );'));
     if (o.coat) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', VARNISH);
   };
   m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face, !!o.white, o.hem, !!o.coat].join();

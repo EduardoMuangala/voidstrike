@@ -592,11 +592,12 @@ export class Player {
   private stoop = 0;
   private grabAt = V();
   private digits: Digits;
-  /** Where an empty hand is held, in the world: in front of the chest, elbow bent, following the look and the step. */
+  /** Where an empty hand is, in the world: it hangs beside the thigh and swings with the step. Only a runner bends his elbows, and a swimmer needs them before him. */
   private open(sg: number) {
-    const w = this.stride * Math.PI, m = Math.min(1, this.speed / 2.4), rn = this.run, s = Math.sin(w) * sg, t = performance.now() * 0.0013;
-    return V(sg * (0.150 + 0.02 * rn), -0.195 + Math.abs(Math.cos(w)) * 0.012 * m + 0.026 * rn * s + Math.sin(t + sg) * 0.004, 0.45 + s * (0.014 * m + 0.034 * rn) - 0.03 * rn)
-      .applyQuaternion(new THREE.Quaternion().setFromEuler(E(Math.max(-0.75, Math.min(0.75, this.pitch)) * 0.9, this.yaw - this.lead * 0.5, 0))).add(this.eye);
+    const w = this.stride * Math.PI, m = Math.min(1, this.speed / 2.4), rn = this.run, s = Math.sin(w) * sg, t = performance.now() * 0.0013, swim = Math.max(0, Math.min(1, (this.wading - 0.6) / 0.3));
+    const low = V(sg * (0.275 - 0.045 * rn), -0.80 + 0.36 * rn + (0.03 * m + 0.10 * rn) * Math.max(0, s) + Math.sin(t + sg) * 0.003, 0.03 + 0.24 * rn + s * (0.17 * m * (1 - rn) + 0.15 * rn)).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(V(0, 1), this.yaw - this.lead * 0.5));
+    if (swim > 0) low.lerp(V(sg * 0.15, -0.195 + s * 0.02, 0.45 + s * 0.04).applyQuaternion(new THREE.Quaternion().setFromEuler(E(Math.max(-0.75, Math.min(0.75, this.pitch)) * 0.9, this.yaw, 0))), swim);
+    return low.add(this.eye);
   }
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
@@ -646,7 +647,7 @@ export class Player {
       let p = this.reach ? this.reach[s].clone().applyMatrix4(inv) : this.open(sg).applyMatrix4(inv), q: THREE.Quaternion | null = null;
       if (this.reach && way.f) { const [a, b] = r.clasp(s, ahead, p, { p: V(), f: way.f, t: way.t!, c: way.c }); p = a.clone(); q = b.clone(); }
       p.lerp(r.at['hand' + s], 1 - this.stow);
-      r.limb('arm' + s, 'fore' + s, 'hand' + s, p, V(sg * 0.7, -1, -0.25));
+      r.limb('arm' + s, 'fore' + s, 'hand' + s, p, this.reach ? V(sg * 0.7, -1, -0.25) : V(sg * 0.45, -0.15, -1).applyQuaternion(ahead));
       r.rot['hand' + s].copy(r.rot['fore' + s]);
       if (q) r.turn(s, was.slerp(q, this.stow), 1);
       if (idle) D.set(s, way.hold, 0.3);

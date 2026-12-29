@@ -318,9 +318,11 @@ export class Level {
    * The bare ground of a big place, in square pieces. Each has coarser versions for when it is far away. They never lie higher
    * than the real ground, so that no road drowns in them, and their borders hang down, so that no gap shows between two pieces.
    */
+  /** The colours laid over the pictures of the ground. In a town, moss is short grass that has seen no rain for months. */
+  private get tones() { const t = (this.data.tints ?? []).map((q) => [...q]), G = this.data.ground!; if (!this.data.lush && t[2] && this.data.tiles[G.layers[2]] === 'moss' && this.data.tiles[G.layers[0]] !== 'litter') t[2] = [2.1, 1.28, 1.15]; if (this.data.lush) for (const q of t) if (q[1] > q[2] * 1.3) { q[0] *= 0.94; q[1] *= 0.84; q[2] *= 1.05; } return t; }
   private terrain(G: GroundData) {
     const g = this.grounds!, X = (G.nx - 1) * G.step, Z = (G.nz - 1) * G.step, H = this.high!, steep = !!this.data.road, e = G.step, n = Math.round(CHUNK / e);
-    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.data.tints ?? [], this.data.dry, steep, this.data.lush));
+    const mat = (this.land_ = landMaterial(g.on, this.data.scale, this.maps, g.splat, G.layers, this.tones, this.data.dry, steep, this.data.lush));
     const h = (i: number, j: number) => H[Math.min(G.nz - 1, Math.max(0, j)) * G.nx + Math.min(G.nx - 1, Math.max(0, i))];
     const P: number[] = [], N: number[] = [], U: number[] = [], Z0: number[] = [], pieces: Piece[] = [], v = new THREE.Vector3(), box = new THREE.Box3();
     const put = (i: number, j: number, y: number, s: number) => {
@@ -472,7 +474,52 @@ export class Level {
     shade.castShadow = true;
     shade.layers.set(SHADE);
     this.group.add(mesh, depth, shade);
+    this.built = mesh;
   }
+
+  private built: THREE.Mesh | null = null;
+  private lid: { w: number; h: number; k: number; x: number; z: number; on: Uint8Array } | null = null;
+  private paint: { w: number; h: number; d: Uint8ClampedArray } | null = null;
+  private wood: { w: number; h: number; x: number; z: number; k: Float32Array } | null = null;
+  /** Looks at the place from above once, to learn where the bare ground is covered by roads, floors and roofs, where trees stand, and what the ground is made of. */
+  chart(r: THREE.WebGLRenderer) {
+    if (this.lid || !this.built || !this.data.ground) return;
+    const [x0, x1, z0, z1] = this.data.inside, m = 6, X = x0 - m, Z = z0 - m, W = x1 - x0 + 2 * m, D = z1 - z0 + 2 * m, k = Math.max(0.09, Math.max(W, D) / 2048), w = Math.ceil(W / k), h = Math.ceil(D / k), lo = this.data.ground.low - 1, span = 200;
+    const cam = new THREE.OrthographicCamera(0, w * k, 0, -h * k, 1, 700), t = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), own = this.built.material, was = r.getRenderTarget(), tone = r.getClearColor(new THREE.Color()), a = r.getClearAlpha();
+    cam.position.set(X, lo + 500, Z); cam.up.set(0, 0, -1); cam.lookAt(X, lo, Z); cam.updateMatrixWorld();
+    const see = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { lo: { value: lo }, span: { value: span } }, vertexShader: 'varying float y; void main(){ y = position.y; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1. ); }', fragmentShader: 'uniform float lo, span; varying float y; void main(){ float e = clamp( ( y - lo ) / span, 0., .99999 ) * 255.; gl_FragColor = vec4( floor( e ) / 255., fract( e ), 0., 1. ); }' });
+    this.built.material = see;
+    r.setClearColor(0, 0); r.setRenderTarget(t); r.clear(); r.render(this.built as unknown as THREE.Scene, cam);
+    const px = new Uint8Array(w * h * 4), on = new Uint8Array(w * h);
+    r.readRenderTargetPixels(t, 0, 0, w, h, px);
+    r.setRenderTarget(was); r.setClearColor(tone, a); this.built.material = own; see.dispose(); t.dispose();
+    // rows of a picture run from the bottom up
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = ((h - 1 - j) * w + i) * 4; if (px[o + 3]) { const y = lo + ((px[o] + px[o + 1] / 255) / 255) * span; if (y > this.land(X + (i + 0.5) * k, Z + (j + 0.5) * k) + 0.006) on[j * w + i] = 1; } }
+    this.lid = { w, h, k, x: X, z: Z, on };
+    const im = this.paper as HTMLImageElement, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0);
+    this.paint = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
+    c.width = 0;
+    const tw = Math.ceil(W / 2), th = Math.ceil(D / 2), q = new Float32Array(tw * th);
+    for (const [x, z, reach] of this.flora?.trunks() ?? []) for (let j = Math.max(0, Math.floor((z - reach - Z) / 2)); j <= Math.min(th - 1, (z + reach - Z) / 2); j++) for (let i = Math.max(0, Math.floor((x - reach - X) / 2)); i <= Math.min(tw - 1, (x + reach - X) / 2); i++) { const d = Math.hypot(X + (i + 0.5) * 2 - x, Z + (j + 0.5) * 2 - z); q[j * tw + i] = Math.max(q[j * tw + i], 1 - d / (reach + 1)); }
+    this.wood = { w: tw, h: th, x: X, z: Z, k: q };
+  }
+  /** Is there a road, a floor or a roof over the bare ground? Outside the place there is always something. */
+  covered(x: number, z: number) { const l = this.lid; if (!l) return true; const i = Math.floor((x - l.x) / l.k), j = Math.floor((z - l.z) / l.k); return i < 0 || j < 0 || i >= l.w || j >= l.h || l.on[j * l.w + i] > 0; }
+  /** How close something built is: 1 right beside it, 0 from about a metre on. */
+  edge(x: number, z: number) { const c = (d: number) => { const e = d * 0.71; return this.covered(x + d, z) || this.covered(x - d, z) || this.covered(x, z + d) || this.covered(x, z - d) || this.covered(x + e, z + e) || this.covered(x - e, z - e); }; return c(0.22) ? 1 : c(0.5) ? 0.65 : c(0.95) ? 0.25 : 0; }
+  /** Earth and green in the picture of the ground, 0..1. */
+  splat(x: number, z: number): [number, number] { const p = this.paint, G = this.data.ground!; if (!p) return [0, 0]; const i = Math.min(p.w - 1, Math.max(0, Math.floor(((x - G.x) / ((G.nx - 1) * G.step)) * p.w))), j = Math.min(p.h - 1, Math.max(0, Math.floor(((z - G.z) / ((G.nz - 1) * G.step)) * p.h))), o = (j * p.w + i) * 4; return [p.d[o] / 255, p.d[o + 1] / 255]; }
+  /** How much a tree spreads over this spot. */
+  shadeOf(x: number, z: number) { const q = this.wood; if (!q) return 0; const i = Math.floor((x - q.x) / 2), j = Math.floor((z - q.z) / 2); return i < 0 || j < 0 || i >= q.w || j >= q.h ? 0 : q.k[j * q.w + i]; }
+  /** The same soil once more, for what is laid over it close by; it also takes the shadows in the map `fine`. */
+  soil(tex: THREE.IUniform, mat: THREE.IUniform, on: THREE.IUniform) {
+    const g = this.grounds!, G = this.data.ground!;
+    this.near = landMaterial(this.powered ? g.on : g.off, this.data.scale, this.maps, g.splat, G.layers, this.tones, this.data.dry, !!this.data.road, this.data.lush, { tex, mat, on });
+    this.near.envMap = this.env[0];
+    return this.near;
+  }
+  private near: THREE.MeshStandardMaterial | null = null;
 
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
@@ -506,6 +553,7 @@ export class Level {
     this.bulbs.value = on ? 1 : 0;
     this.mat.lightMap = on ? this.maps2.on : this.maps2.off;
     if (this.land_ && this.grounds) this.land_.lightMap = on ? this.grounds.on : this.grounds.off;
+    if (this.near && this.grounds) this.near.lightMap = on ? this.grounds.on : this.grounds.off;
     this.flora?.power(on);
     if (this.data.flood) this.sun.intensity = on ? this.data.sunE[0] : 0;
   }

@@ -57,6 +57,7 @@ import { Loose, bundle, sight } from './sight';
 import { Showcase } from './showcase';
 import { Signs } from './signs';
 import { Sound, type Cut } from './sound';
+import { Barraca } from './barraca';
 import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, forgeMaterial, setAniso, varnished } from './surface';
 import { isPistol, pistol } from './pistols';
 import { Things } from './things';
@@ -127,8 +128,14 @@ let tick_ = 0;
 const lag: number[] = [];
 let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
 let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zone = -1, stale = true;
-/** The trial corner, if it was asked for. */
-let prova: import('./prova').Prova | null = null;
+/** What lies and grows on the ground close by, for looks from "média" up; and the old shed in the forest. */
+let mato: import('./mato').Mato | null = null, sowing = false, shed_: Barraca | null = null;
+function sow() {
+  if (mato || sowing || pacer.look < 2 || !level.flora) return;
+  const here = level, where = place;
+  sowing = true;
+  void import('./mato').then(({ Mato }) => { if (level === here && !mato) { level.chart(renderer); mato = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined); level.group.add(mato.group); } }).finally(() => { sowing = false; });
+}
 const pacer = new Pacer(), lods = new Lods();
 lods.first = press.fine ? 0 : 1;
 let watch: Stopwatch;
@@ -967,7 +974,8 @@ function draw(dt: number) {
   if (on) level.follow(who);
   ghost?.show(player, dt, on && !film, twin.root.visible ? twin.yaw : player.yaw);
   level.tick(clock, cam);
-  prova?.update(level);
+  shed_?.update();
+  if (state !== 'menu') { sow(); mato?.update(cam, pacer.look, !shown_); }
   things.show(cam.position);
   level.limits?.show(cam.position);
   singles.show(); crowd?.show();
@@ -1167,7 +1175,7 @@ async function visit(m: MissionDef | null) {
   }
   ready = false;
   if (next) {
-    prova?.dispose(); prova = null;
+    mato?.dispose(); mato = null; shed_?.dispose(); shed_ = null;
     if (place) { scene.remove(level.group); things.dispose(); level.dispose(); }
     level = next;
     place = map;
@@ -1182,6 +1190,7 @@ async function visit(m: MissionDef | null) {
     trail_ = new Trail(level);
     // it only tells which way is the right one; nothing is drawn on the ground
     level.group.add(things.group);
+    if (map === 'maiombe') { shed_ = new Barraca(level); level.group.add(shed_.group); }
     solid = level.size;
     scene.add(level.group);
     actors.visible = things_.visible = yard.visible = false;
@@ -1197,21 +1206,13 @@ async function visit(m: MissionDef | null) {
     BEYOND.value = level.data.beyond ?? (level.big ? 0.22 : 1);
     lens.film(level.sun, level.look, level.fog, level.reach);
     lens.sea = level.data.water ?? null;
-    // a trial of one corner, for whoever asks for it in the address
-    if (map === 'maiombe' && new URLSearchParams(location.search).has('prova')) {
-      prova = new (await import('./prova')).Prova(renderer, level);
-      scene.add(prova.group);
-      solid = level.size;
-      const [key, gain, air, beams_] = level.look;
-      const [fr, fg, fb, thick] = level.fog;
-      lens.film(level.sun, [key * 0.74, gain, air * 0.35, beams_ * 0.8, 0.70], [fr, fg, fb, thick * 0.45], level.reach);
-    }
+    sow();
   }
   if (!fx) {
     fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
     fx.onShell = (p, thrown) => { snd.shell(p); if (thrown) noise(p.clone(), 9, false); };
     scene.add(fx.group, ware.group);
-    { const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)]; hands = { probe, tint, skin: material(models.arms, probe, { tint, weave: true, lift: false }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }), forge: forgeMaterial({ value: probe }) }; }
+    { const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)]; hands = { probe, tint, skin: material(models.arms, probe, { tint, weave: true, lift: false }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }), forge: forgeMaterial({ value: probe }) }; /* so close to the lens skin would wash out where the picture is opened up for a dark forest */ (hands.skin as THREE.MeshStandardMaterial).color.setRGB(1, 0.94, 0.88).multiplyScalar(map === 'maiombe' ? 0.5 : 0.78); }
     (['shotgun', 'marksman'] as GunId[]).forEach((k, i) => { rack[k] = { src: arms_[i + 1], mat: material(arms_[i + 1], hands.probe, { metal: true }) }; });
     const probe = cube(), shells = (['fumo', 'atordoar', 'fragmentacao'] as ThrowId[]).map((k, i) => [k, dress(arms_[i + 3].scene.clone(), material(arms_[i + 3], probe, { metal: true }))] as const);
     throws = new Throws({ get level() { return level; }, fx, snd, light: lightAt, burst }, Object.fromEntries(shells));
@@ -1720,4 +1721,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { get prova() { return prova; }, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { get mato() { return mato; }, sow, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

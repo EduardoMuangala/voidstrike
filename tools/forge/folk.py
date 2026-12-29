@@ -7,6 +7,7 @@ import sys
 from sdfkit import *
 from scipy.interpolate import PchipInterpolator
 from people import SH, EL, WR, HIP, KN, AN, ARM, FORE, BONES, ORDER, HANDM, gate, folds, finger, mir
+import mao
 
 SKIN, HAIR, EYE, TOP, UNDER, BOTTOM, SHOE, SOLE, OVER, STRAP, METAL, PLASTIC, HAT, BAND, TIE, GLASS, LINING = range(17)
 CLOTHS = [TOP, UNDER, BOTTOM, OVER, HAT, TIE, LINING]
@@ -546,16 +547,26 @@ class Bracos(Folk):
         g = np.full(len(P), 9., F); near = np.linalg.norm(M - WR, axis=1) < .24
         for right in (True, False):
             m = near & ((x < 0) == right)
-            if m.any(): g[m] = palm((M[m] - WR) @ HANDM, 0)  # the game closes them, see src/ops/hands.ts
-        q = (M - WR) @ HANDM; r = np.linalg.norm(q[:, 1:], axis=1); wt = np.where(x > 0, np.minimum(cyl(q, (-.040, 0, .020), (-.040, 0, .0345), .0200, .002), np.maximum(np.abs(np.abs(np.hypot(q[:, 0] + .040, q[:, 1]) - .0185) - .0012) - .0010, np.abs(q[:, 2] - .0350) - .0015)), 9); st = np.where(x > 0, np.maximum(np.abs(np.hypot(q[:, 1] / 1.10, q[:, 2]) - .0282) - .0028, np.abs(q[:, 0] + .040) - .0100), 9); br = np.where(x < 0, np.maximum(np.abs(np.hypot(q[:, 1] / 1.10, q[:, 2]) - .0290 - .0009 * np.sin(np.arctan2(q[:, 1], q[:, 2]) * 24)) - .0032, np.abs(q[:, 0] + .034) - .0062), 9)
-        d_ = np.stack([smin(a, g, .012), d, wt, st, br]).astype(F); i = d_.argmin(0); return d_[i, np.arange(len(P))], np.array([SKIN, TOP, METAL, STRAP, HAT])[i]
+            if m.any(): g[m] = mao.hand((M[m] - WR) @ HANDM)  # the game closes them, see src/ops/hands.ts
+        q = (M - WR) @ HANDM; r = np.linalg.norm(q[:, 1:], axis=1); wt = np.where(x > 0, np.minimum(cyl(q, (-.040, 0, .020), (-.040, 0, .0345), .0200, .002), np.maximum(np.abs(np.abs(np.hypot(q[:, 0] + .040, q[:, 1]) - .0185) - .0012) - .0010, np.abs(q[:, 2] - .0350) - .0015)), 9); st = np.where(x > 0, np.maximum(np.abs(np.hypot(q[:, 1] / 1.10, q[:, 2]) - .0282) - .0028, np.abs(q[:, 0] + .040) - .0100), 9)
+        d_ = np.stack([smin(a, g, .012), d, wt, st]).astype(F); i = d_.argmin(0); return d_[i, np.arange(len(P))], np.array([SKIN, TOP, METAL, STRAP])[i]
+    def limbs(self, P, M):
+        """Forearms with muscle, a flat wrist, tendons inside it and veins under the skin."""
+        a = super().limbs(P, M); q = (M - WR) @ HANDM; x, y, z = q.T; low = sm(-.02, -.06, x) * sm(-.24, -.16, x); a = a + .0022 * g1(x, -.035, .045) * np.clip(np.abs(z) / .02, 0, 1)
+        a = a - .0011 * (g1(y, .004, .0026) + g1(y, -.005, .0026)) * (z < -.008) * sm(-.095, -.02, x); ve = 0
+        for y0, sl, f, k in ((.010, .05, 38, 1.), (-.012, -.06, 31, 3.), (.002, .16, 44, 5.)): ve = np.maximum(ve, g1(y, y0 + sl * (x + .1) + .004 * np.sin(x * f + k) + .0015 * np.sin(x * f * 2.7), .0022))
+        return a - .0010 * ve * low * (z > 0) + .00014 * np.abs(noise(P * 520)) + .0005 * noise(P * 60)
+    def focus(self, V):
+        """Most of the picture goes to the hands, less to the forearms, little to the sleeves."""
+        M = V.copy(); M[:, 0] = np.abs(M[:, 0]); s = np.sign(V[:, 0])[:, None] * v(1, 0, 0) + v(0, 1, 1); t = (M - WR) @ FORE; k = 1 + 1.9 * sm(-.05, -.005, t) - .62 * sm(-.20, -.26, t); return (WR + (M - WR) * k[:, None]) * s
     def paint(self, P, n, part, ao):
-        c, r, m = super().paint(P, n, part, ao); k = part == HAT; a = np.arctan2(((P[k] - 0) @ np.asarray(HANDM))[:, 1], ((P[k]) @ np.asarray(HANDM))[:, 2]); q = (np.stack([np.abs(P[k, 0]), P[k, 1], P[k, 2]], 1) - WR) @ HANDM; a = np.floor((np.arctan2(q[:, 1], q[:, 2]) / (2 * np.pi) + .5) * 24).astype(int) % 3; c[k] = np.array([(.42, .02, .015), (.012, .012, .012), (.55, .36, .03)], F)[a]; m[:] = (part == TOP) * 1.; return c, r, m
+        c, r, m = super().paint(P, n, part, ao); M = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1); k = part == SKIN; q = (M[k] - WR) @ HANDM; nz = np.stack([np.sign(P[k, 0]) * n[k][:, 0], n[k][:, 1], n[k][:, 2]], 1) @ np.asarray(HANDM)[:, 2]
+        co, ro = mao.paint(q.astype(F), nz, self.skin, fbm(P[k] * 14, 4), fbm(P[k] * 90 + 5, 3)); c[k] = np.clip(co * (.50 + .55 * np.clip(ao[k] * 1.2, 0, 1))[:, None], 0, 1); r[k] = ro; m[:] = (part == TOP) * 1.; return c, r, m
 
 if __name__ == '__main__':
     kind, out = sys.argv[1:3]; q = float(sys.argv[3]) if len(sys.argv) > 3 else 1
     for k in STARS: CAST[k]['mag'] = 2.4
     if kind.startswith('cabeca:'): o = Folk(**CAST[kind[7:]]); build(o, (-.24, 1.40, -.24), (.24, 1.90, .24), .0026 * q, 16000, 1024, out)
     elif kind.startswith('corpo:'): build(Folk(**CAST[kind[6:]]), (-.75, -.01, -.27), (.75, 1.90, .27), .0034 * q, 25000, 1024, out)
-    elif kind == 'bracos': build(Bracos(top='farda', topc=(.115, .125, .105), skin=(.100, .049, .028), watch=True), (-.75, .85, -.14), (.75, 1.52, .18), .0026 * q, 14000, int(2048 / q), out, BONES)
+    elif kind == 'bracos': build(Bracos(top='farda', topc=(.115, .125, .105), skin=(.088, .044, .026), watch=True), (-.75, .85, -.14), (.75, 1.52, .18), .0013 * q, 30000, int(2048 / q), out, BONES)
     else: o = Folk(**CAST[kind]); build(o, (-.75, -.01, -.27), (.75, 1.90, .27), .0034 * q, 32000 if kind in STARS else 26000, int((1536 if kind in STARS else 1024) / max(1, q * .75)), out, BONES)
