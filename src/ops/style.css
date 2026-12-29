@@ -370,7 +370,7 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .dock .on { color: #9ff0b6; } .dock .on svg { stroke: #9ff0b6; } .dock .on kbd { background: #9ff0b6; }
 .dock .nudge { background: #7a4a00d9; box-shadow: 0 0 0 2px var(--sun); animation: call 1.6s ease-in-out infinite; } @keyframes call { 50% { box-shadow: 0 0 0 5px #ffb02e55; } }
 .planning .dock, .routing > .dock, .touch .dock { display: none; }
-@media (max-height: 620px) { .dock { font-size: .78em; gap: .16em; } } @media (prefers-reduced-motion: reduce) { .dock .nudge { animation: none; } }
+@media (max-height: 760px) { .dock { font-size: .78em; gap: .16em; top: 53%; } } @media (prefers-reduced-motion: reduce) { .dock .nudge { animation: none; } }
 
 /* what the telescope reads off */
 .optic { position: absolute; inset: 0; font: 700 1.05em/1 ui-monospace, Consolas, monospace; color: #ff6a3c; text-shadow: 0 0 6px #ff3c0066, 0 1px 2px #000; }
