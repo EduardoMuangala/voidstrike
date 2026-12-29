@@ -7,7 +7,7 @@ export interface Mark {
   p: THREE.Vector3;
   text: string;
   /** `told`: somebody spoke of it. `order`: a table wants something. `tap`: where that is to be had. */
-  kind: 'target' | 'thing' | 'exit' | 'task' | 'way' | 'told' | 'order' | 'tap';
+  kind: 'target' | 'thing' | 'exit' | 'task' | 'way' | 'told' | 'order' | 'tap' | 'heat';
   /** The picture on the pin, see ICONS in chart.ts. */
   icon?: string;
   /** What is wanted there: colour and how many. */
@@ -108,6 +108,16 @@ export class Hud {
     const sig = text === null ? '' : text + tone;
     if (sig !== this.gaugeSig) { this.gaugeSig = sig; this.gauge_.className = 'gauge ' + tone + (text === null ? '' : ' on'); if (text !== null) { this.gauge_.replaceChildren(); el('', this.gauge_, 'span').textContent = text; el('', this.gauge_, 'i'); } }
     if (text !== null) this.gauge_.style.setProperty('--k', String(Math.max(0, Math.min(1, k))));
+  }
+  private leaf_ = Object.assign(el('leaf', this.root), { textContent: 'Entre as folhas: não te veem' });
+  /** He is among leaves, where it matters. */
+  leaf(on: boolean) { this.leaf_.classList.toggle('on', on); }
+  private heat_ = el('heat', this.root);
+  /** What the goggles count, or null when they are off. */
+  heat(men: number | null, others = 0) {
+    const sig = men === null ? '' : men + '/' + others; if (this.heat_.dataset.sig === sig) return;
+    this.heat_.dataset.sig = sig; this.heat_.className = 'heat' + (sig ? ' on' : '');
+    if (sig) this.heat_.innerHTML = `<b class="g">${men}</b><span>${men === 1 ? 'vigilante' : 'vigilantes'}</span><b class="c">${others}</b><span>${others === 1 ? 'pessoa' : 'pessoas'}</span>`;
   }
   private timer_ = el('timer', this.root);
   private timerSig = '';

@@ -94,6 +94,8 @@ export interface GuardWorld {
   report(g: Guard, at: THREE.Vector3): void;
   /** Part of the view between two points that plants leave open. */
   veil(a: THREE.Vector3, b: THREE.Vector3): number;
+  /** Is the player among leaves? Then nobody sees him who does not all but step on him. */
+  leafy: boolean;
   /** Opens whatever door is in the way. */
   pass(a: THREE.Vector3, b: THREE.Vector3): void;
   /** Someone without a gun tells a guard what they saw. */
@@ -630,7 +632,7 @@ export class Guard {
       const far = this.mood === 'combat' ? Math.max(45, this.range) : this.range;
       this.sees = w.alive && this.blind <= 0 && dist < far && (off < cone || dist < 1.1) && (l.clear(eye, w.eye) || l.clear(eye, w.eye.clone().setY(w.eye.y - 0.45))) && !w.hazy(eye, w.eye);
       this.thin = this.sees && dist > 1.6 ? w.veil(eye, w.eye) : 1;
-      if (this.thin < 0.10) this.sees = false;
+      if (this.thin < 0.25 || (w.leafy && dist > 1.6)) this.sees = false;
       if (this.sees && this.mood === 'combat') { w.squad.spot.copy(w.eye); w.squad.spotT = 0; }
       if (this.mood === 'patrol' || this.mood === 'suspect') for (const b of w.people) {
         if (b.alive || b.hidden || b.found) continue;

@@ -530,6 +530,19 @@ export class Flora {
     this.level.sun.shadow.needsUpdate = true;
   }
 
+  /** Does somebody whose feet are at `p` stand among leaves that reach `tall` metres up on him? */
+  nest(p: THREE.Vector3, tall: number) {
+    const i0 = Math.floor((p.x - 2 - this.x0) / CELL), i1 = Math.floor((p.x + 2 - this.x0) / CELL), j0 = Math.floor((p.z - 2 - this.z0) / CELL), j1 = Math.floor((p.z + 2 - this.z0) / CELL);
+    for (let j = Math.max(0, j0); j <= Math.min(this.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(this.nx - 1, i1); i++) for (const c of this.crops) {
+      const [r, h] = c.kind.veil, k = j * this.nx + i;
+      if (r) for (let n = c.start[k]; n < c.start[k + 1]; n++) {
+        const o = n * 8, sc = c.at[o + 3], R = r * sc + 0.35;
+        if ((c.at[o] - p.x) ** 2 + (c.at[o + 2] - p.z) ** 2 < R * R && c.at[o + 1] + h * sc > p.y + tall && c.at[o + 1] < p.y + 1) return true;
+      }
+    }
+    return false;
+  }
+
   /** Share of the view between two points that plants let through. */
   veil(a: THREE.Vector3, b: THREE.Vector3) {
     const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-6, L = Math.sqrt(L2), done = new Set<number>();

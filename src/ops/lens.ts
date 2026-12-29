@@ -28,6 +28,9 @@ export interface Cinema {
 /** The body-worn camera: sun shafts, bloom, automatic exposure and a cheap wide lens. */
 export class Lens {
   damage = 0;
+  /** Goggles before the glass: what is dark becomes bright and green, and people shine. And how far it is night, 0..1. */
+  green = 0;
+  night = 0;
   /** Water on the glass, 0..1: just out of the sea, or spray over the bow. */
   wet = 0;
   dead = 0;
@@ -126,7 +129,7 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, wet, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich, sea; uniform int mir; uniform highp mat4 cur, fwd; uniform highp vec3 eye; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float green, night, time, hurt, wet, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich, sea; uniform int mir; uniform highp mat4 cur, fwd; uniform highp vec3 eye; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
@@ -193,7 +196,9 @@ export class Lens {
           }
         }
         float lz = linear( z ); if ( mir > 0 && z < .999999 ) s = pool( s, c, z, lz, n0.y, n ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
-        if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
+        if ( rich > .5 ) s += haze( c, min( lz, far ) ) * ( 1. - .85 * night ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
+        // the sun of the day stands for the moon: what it shines on keeps its shape, and the sky goes out
+        if ( night > 0. ) { float k = z > .999998 ? .035 : .075; s *= mix( vec3( 1. ), k * vec3( .62, .82, 1.15 ), night ); s *= mix( 1., 11., green * night ); }
         if ( film > .5 ) s *= tone * ( 1. - smoothstep( .10, .62, r2 ) * .55 ); else s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
         { // what a camera sees and a paint box does not: strong colours give way first, leaves are nearer to olive than to green
@@ -201,6 +206,14 @@ export class Lens {
         if ( film > .5 ) s = mix( s, ( .12 + .88 * y ) * wash.rgb, wash.w ); else s = mix( s, s * vec3( .97, 1., 1.02 ), 1. - y ); s = smoothstep( -.035, 1.04, s );
         // noise grows with gain
         s += ( ( n0.x + n0.y - 1. ) + ( n1.rgb - .5 ) * .7 ) * ( .018 + .030 * smoothstep( .3, 3., ex ) * ( 1. - .7 * film ) ) * ( 1.15 - y );
+        if ( green > 0. ) {
+          float g = dot( clamp( s, 0., 1. ), vec3( .3, .59, .11 ) ), v = pow( g, .82 ) * 1.08 + .02; v += ( n1.g - .5 ) * ( .06 + .10 * night ); v *= .94 + .06 * sin( gl_FragCoord.y * 1.6 );
+          vec3 h_ = textureLod( t, at( c, n ), 0. ).rgb; float top = max( h_.r, h_.b ), hot = smoothstep( .8, 1.6, top ) * ( 1. - smoothstep( .012, .05, h_.g / max( top, .01 ) ) ), red = step( .25, h_.r / max( top, .01 ) ), blue = step( .25, h_.b / max( top, .01 ) );
+          vec3 warm = red * blue > .5 ? vec3( 1., .82, .16 ) : red > .5 ? vec3( 1., .30, .10 ) : vec3( .35, .80, 1. ); float f = clamp( ( top - 1.2 ) / 2.6, 0., 1. );
+          vec3 pic = mix( vec3( .10, 1., .30 ) * v, vec3( .75, 1., .80 ), smoothstep( .72, 1.1, v ) );
+          if ( red > .5 && blue < .5 && hot < .99 ) hot *= hot;
+          pic = mix( pic, mix( warm * .45, mix( warm, vec3( 1. ), .35 ), f * f ), hot );
+          s = mix( s, pic, green ); }
         if ( hurt > 0. ) s = mix( s, vec3( y * .55, y * .10, y * .07 ), min( hurt * ( .25 + smoothstep( .10, .5, r2 ) * 1.1 ), .9 ) );
         if ( dead > 0. ) { s *= 1. - dead * .45; s = mix( s, vec3( dot( s, vec3( .33 ) ) ), dead * .7 ); }
         if ( blind > 0. ) { float w = smoothstep( 0., .55, blind ); s = mix( s, vec3( 1., .99, .96 ), w ); s = mix( s, 1. - s, ( 1. - w ) * smoothstep( 0., .3, blind ) * .22 ); }
@@ -213,7 +226,7 @@ export class Lens {
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= film > .5 ? focus.z : 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, wet: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), sea: 0, mir: 0, fwd: new THREE.Matrix4(), eye: new THREE.Vector3(), dir: new THREE.Vector3(0, 1, 0) },
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, green: 0, night: 0, time: 0, hurt: 0, wet: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), sea: 0, mir: 0, fwd: new THREE.Matrix4(), eye: new THREE.Vector3(), dir: new THREE.Vector3(0, 1, 0) },
       `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat, film; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ), w = film > .5 ? .04 : .98; return p * ( tan( r * w ) / tan( w ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
@@ -372,6 +385,8 @@ export class Lens {
     o.wet.value = this.wet < 0.01 ? 0 : this.wet;
     o.hurt.value = this.damage < 0.004 ? 0 : this.damage;
     o.dead.value = this.dead;
+    o.green.value = this.cinema || this.green < 0.01 ? 0 : this.green;
+    o.night.value = this.night;
     o.shock.value = this.shock < 0.02 ? 0 : this.shock;
     o.beat.value = time % 50;
     o.blind.value = this.blind < 0.01 ? 0 : this.blind;

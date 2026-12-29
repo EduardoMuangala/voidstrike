@@ -39,6 +39,8 @@ export class Player {
   pitch = 0;
   hp = 100;
   torch = false;
+  /** How much more a torch does when it is night. */
+  lamp = 1;
   ads = 0;
   noise = 0;
   gunQ = new THREE.Quaternion();
@@ -533,7 +535,7 @@ export class Player {
     this.level.probe(this.eye, this.probe);
     // the lamp stays in the scene when it is off: removing it would mean other shaders
     const b = this.far, s = this.spot;
-    s.intensity = this.torch && alive ? (b ? 360 : 42) : 0;
+    s.intensity = this.torch && alive ? (b ? 360 : 42 * this.lamp) : 0;
     s.distance = b ? 90 : 34;
     s.angle = b ? 0.62 : 0.40;
     s.shadow.intensity = b ? 0 : 1;

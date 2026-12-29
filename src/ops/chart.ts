@@ -244,6 +244,8 @@ export class Chart {
     };
     // only what he has seen for himself; the rest he has in his notebook
     { const used: number[][] = []; for (const q of m.def.places ?? []) if (m.done.has('fui:' + q.name)) this.sign(g, X(q.at[0]), Y(q.at[1]), q.icon, q.name, W, used); }
+    // with the goggles on, the map knows where everybody is as well
+    if (m.s.goggles?.()) for (const q of m.s.guards) if (!q.hidden && !q.away) dot(q.pos.x, q.pos.z, !q.alive ? '#8a8f94' : q.role === 'civil' ? '#59b8ff' : q.role === 'target' ? '#ffd23f' : '#ff5a30', '');
     const one = m.story.job ? null : m.goal();
     if (one && one.kind !== 'task') dot(one.p.x, one.p.z, one.kind === 'target' ? '#ff5038' : one.kind === 'exit' ? '#58d07c' : '#f0b13a', one.text);
     // what is to be done now, on every level of difficulty: a pin that cannot be missed, and only one

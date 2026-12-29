@@ -1,4 +1,5 @@
 import type { Fact, Reasoning } from './cases';
+import { REACH } from './goggles';
 import { AIMS } from './aims';
 import * as THREE from 'three';
 import { Checks, type CheckDef } from './checks';
@@ -44,6 +45,8 @@ export interface Stage {
   known: boolean;
   /** Cars, boats and machines on the move. */
   life?: { halt(what: string): void; bring(ids: string[], then: () => void): boolean };
+  /** Are the goggles on that show everybody through the walls? */
+  goggles?(): boolean;
   /** Glasses and plates for those who wait at tables. */
   ware: Tableware;
   /** A thing of its own to be moved about, with the light of its place. */
@@ -303,7 +306,7 @@ export class Mission {
       for (const a of def.acts ?? []) for (const p of a.plans?.list ?? []) if (p.way !== undefined && this.done.has('plano:' + p.id)) this.way = p.way;
     } else for (const l of def.open) this.radio(l);
     this.story.begin(k);
-    if (!k) s.hud.say('', level.scan ? document.documentElement.classList.contains('touch') ? 'Toca nos objetivos para veres a missão toda. Nos três pontos pedes uma dica ou ligas ao Imbondeiro.' : 'Tab: a missão e o que já sabes. T: mostra o caminho. L: liga ao Imbondeiro.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos. L liga ao Imbondeiro.', 6);
+    if (!k) s.hud.say('', level.scan ? document.documentElement.classList.contains('touch') ? 'Toca nos objetivos para veres a missão toda. Nos três pontos pedes uma dica ou ligas ao Imbondeiro.' : 'Tab: a missão e o que já sabes. T: mostra o caminho. U: óculos que veem os vigilantes através das paredes. L: liga ao Imbondeiro.' : 'M abre o mapa. N abre o caderno e o bolso. O mostra os teus planos. L liga ao Imbondeiro.', 6);
     this.goals(true);
   }
 
@@ -1145,10 +1148,17 @@ export class Mission {
     // what a job is about: tables that have ordered, boxes to carry
     if (!this.over && this.story.job) m.splice(0, 9, ...this.story.marks());
     this.marks = m;
+    // through the goggles: how far away each of the guards is
+    const eyes: Mark[] = [];
+    if (!this.over && this.s.goggles?.()) {
+      const all = guards.filter((g) => !g.hidden && !g.away && g.role !== 'civil' && flat(g.pos, player.pos) < REACH).sort((a, b) => flat(a.pos, player.pos) - flat(b.pos, player.pos));
+      for (const g of all.slice(0, 9)) eyes.push({ p: V(g.pos.x, g.alive ? g.pos.y + 2.05 : g.chest.y + 0.4, g.pos.z), text: g.alive ? (g.role === 'target' ? g.name : '') : 'a dormir', kind: 'heat' });
+      hud.heat(all.filter((g) => g.alive && g.role !== 'target').length, guards.filter((g) => !g.hidden && !g.away && g.alive && g.role === 'civil' && flat(g.pos, player.pos) < REACH).length);
+    } else hud.heat(null);
     this.onward(m[0], !!sea);
     if (this.waypoint && !this.over) {
       const w = this.waypoint;
-      if (flat(w, player.pos) < 2.5) { this.waypoint = null; snd.tick(); } else hud.marks([...m, { p: V(w.x, level.ground(w.x, w.z) + 1.8, w.z), text: 'A tua marca', kind: 'way' }], cam);
-    } else hud.marks(m, cam);
+      if (flat(w, player.pos) < 2.5) { this.waypoint = null; snd.tick(); } else hud.marks([...m, ...eyes, { p: V(w.x, level.ground(w.x, w.z) + 1.8, w.z), text: 'A tua marca', kind: 'way' }], cam);
+    } else hud.marks(eyes.length ? [...m, ...eyes] : m, cam);
   }
 }
