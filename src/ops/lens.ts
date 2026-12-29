@@ -140,22 +140,25 @@ export class Lens {
       vec3 pool( vec3 s, vec2 c, float z, float lz, float j, float n ) {
         highp vec4 q = cur * vec4( vec3( c, z ) * 2. - 1., 1. ); highp vec3 p = q.xyz / q.w;
         if ( abs( p.y - sea ) > .035 + lz * .0035 || p.y > eye.y ) return s;
-        vec3 v = normalize( p - eye ); vec2 w = vec2( 0. );
-        for ( int i = 0; i < 4; i++ ) { float o = float( i ), a = .7 + o * 2.4, k = .8 * pow( 1.72, o ); vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p.xz, d ) * k + time * ( .7 + .55 * o ) ) / ( 1. + lz * k * .035 ); }
+        p = eye + ( p - eye ) * ( ( sea - eye.y ) / ( p.y - eye.y ) ); vec3 v = normalize( p - eye ); vec2 w = vec2( 0. );
+        // how much of the water one pixel covers from here: ripples smaller than that would only be stripes
+        float foot = lz * lz / max( eye.y - sea, .3 ) * 1.6 / res.y;
+        for ( int i = 0; i < 4; i++ ) { float o = float( i ), a = .7 + o * 2.4, k = .8 * pow( 1.72, o ); vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p.xz, d ) * k + time * ( .7 + .55 * o ) ) / ( 1. + lz * k * .035 ) * ( 1. - smoothstep( .25, 1.2, k * foot ) ); }
         vec3 m = normalize( vec3( w.x * .022, 1., w.y * .022 ) ), r = reflect( v, m ); r.y = max( r.y, .015 ); r = normalize( r );
         float f = .03 + .97 * pow( 1. - clamp( dot( -v, m ), 0., 1. ), 5. ), far_ = 0., st = .35 + lz * .035, was = 0.; vec2 u = c; bool hit = false;
         for ( int i = 0; i < mir; i++ ) {
           was = far_; far_ += st * ( i == 0 ? .75 + .25 * j : 1. ); st *= mir > 8 ? 1.42 : 1.95;
           highp vec4 h = fwd * vec4( p + r * far_, 1. ); if ( h.w < .1 ) break; u = h.xy / h.w * .5 + .5; if ( abs( u.x - .5 ) > .5 || abs( u.y - .5 ) > .5 ) break;
           float zs = linear( textureLod( d, at( u, n ), 0. ).r );
-          if ( h.w > zs + .02 ) { hit = h.w - zs < ( far_ - was ) * 2.4 + 1.; if ( hit ) break; }
+          // far away a line of pixels is metres of water, and that must not be taken for a thing that stands in it
+          if ( h.w > zs + .02 && eye.y + ( p.y + r.y * far_ - eye.y ) * zs / h.w > sea + .05 + zs * .003 ) { hit = h.w - zs < ( far_ - was ) * 2.4 + 1.; if ( hit ) break; }
         }
         if ( ! hit ) return s;
-        for ( int i = 0; i < 4; i++ ) { float k = ( was + far_ ) * .5; highp vec4 h = fwd * vec4( p + r * k, 1. ); u = h.xy / h.w * .5 + .5; if ( h.w > linear( textureLod( d, at( u, n ), 0. ).r ) + .02 ) far_ = k; else was = k; }
+        for ( int i = 0; i < 4; i++ ) { float k = ( was + far_ ) * .5; highp vec4 h = fwd * vec4( p + r * k, 1. ); u = h.xy / h.w * .5 + .5; float zs = linear( textureLod( d, at( u, n ), 0. ).r ); if ( h.w > zs + .02 && eye.y + ( p.y + r.y * k - eye.y ) * zs / h.w > sea + .05 + zs * .003 ) far_ = k; else was = k; }
         vec2 g = smoothstep( vec2( .5 ), vec2( .38 ), abs( u - .5 ) );
         vec3 o = vec3( 0. ); float k = 0.; vec2 up = vec2( 0., 2.5 / res.y );
         for ( int i = -1; i < 2; i++ ) { vec2 a = u + up * ( float( i ) + j - .5 ); if ( linear( textureLod( d, at( a, n ), 0. ).r ) < lz * .7 ) continue; o += min( textureLod( t, at( a, n ), 0. ).rgb, 12. ); k += 1.; }
-        return k > 0. ? mix( s, o / k * .92, f * g.x * g.y * smoothstep( 0., .25, r.y * far_ ) ) : s;
+        return k > 0. ? mix( s, o / k * .92, f * g.x * g.y ) : s;
       }
       void main(){
         vec2 c = c0, e = uv0 - .5; float r2 = dot( e, e );
