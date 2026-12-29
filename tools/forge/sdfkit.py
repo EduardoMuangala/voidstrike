@@ -129,6 +129,7 @@ def _normals(P):
 
 def _surf(P, layer=None):
     """Push onto the true surface, then read normal, occlusion and paint."""
+    if hasattr(_model, 'surf'): return _model.surf(P, layer)  # made of many pieces, see alfaiate.py
     _only(layer)
     for _ in range(getattr(_model, 'settle', 2)):
         n = _normals(P); d = _sdf(P)
@@ -235,8 +236,8 @@ def _texture(pool, V, N, T, UV, S, plain=None):
     ok = tid >= 0; tt = T[tid[ok]]; bb = bar[ok][:, :, None]
     P = (V[tt] * bb).sum(1).astype(F); n0 = norm((N[tt] * bb).sum(1))
     n, ao, col, rough, mask = np.zeros((len(P), 3), F), np.zeros(len(P), F), np.zeros((len(P), 3), F), np.zeros(len(P), F), np.zeros(len(P), F)
-    kind = np.zeros(len(P), bool) if plain is None else plain[tt[:, 0]]
-    for k in (0, 1):
+    kind = np.zeros(len(P), int) if plain is None else plain[tt[:, 0]].astype(int)
+    for k in np.unique(kind):
         w = np.where(kind == k)[0]
         if not len(w): continue
         res = pool.map(_wraps, [(P[c], None if plain is None else k) for c in np.array_split(w, len(w) // 12000 + 1)], chunksize=2)

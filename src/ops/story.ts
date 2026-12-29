@@ -33,6 +33,8 @@ export interface Task {
   text: string;
   /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. With several, each until he has been there. Where it depends on what has happened, it is worked out. */
   at?: Spot | ((m: Mission) => Spot | undefined);
+  /** How it reads from then on, once this has happened: the work is done, and what was promised for it is still to be had. */
+  then?: [string, string];
   done: (m: Mission) => boolean;
   when?: (m: Mission) => boolean;
   /** Said by Imbondeiro when the player gets nowhere, one after the other. */
@@ -490,7 +492,7 @@ export class Story {
       const done = way && !this.plan ? false : own.length > 0 && !open.length && !a.tasks.some((t) => ids.includes(t.id) && !t.done(m) && !own.includes(t) && !t.plan && !own.some((u) => u.done(m)));
       const more = way && !done ? (o.now ? `: ${o.now.toLowerCase()}` : o.known.length ? ` (conheces ${o.known.length} de ${o.all})` : '') : '';
       out.push({ text: q.text + more, done });
-      if (way && o.now && !done) for (const t of open.filter((t) => t.plan || ids.includes(t.id)).slice(0, 2)) out.push({ text: t.text, done: false, sub: true });
+      if (way && o.now && !done) for (const t of open.filter((t) => t.plan || ids.includes(t.id)).slice(0, 2)) out.push({ text: this.word(t), done: false, sub: true });
     }
     return out;
   }
@@ -500,12 +502,14 @@ export class Story {
     if (j) out.push(...(j.porter?.goals() ?? j.service?.goals() ?? [{ text: `Procura ${(j.d as Gather).what}: ${j.n} de ${j.d.n}`, done: false }]));
     if (this.torn && (this.act > 0 || this.met.size > 0)) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
     // what is done stays on the list for a moment, and then makes room
-    for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${t.text}` : t.text, done, extra: t.extra }); if (t.lock && !done) out.push(...this.open_(t.lock).slice(0, 3).map((f) => ({ text: f.ask, done: false, sub: true }))); }
+    for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${this.word(t)}` : this.word(t), done, extra: t.extra }); if (t.lock && !done) out.push(...this.open_(t.lock).slice(0, 3).map((f) => ({ text: f.ask, done: false, sub: true }))); }
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
     return out;
   }
   /** Is a lock being worked on in this part of the story? */
   about(lock: string) { return !!this.chapter?.tasks.some((t) => t.lock === lock && this.mine(t) && !t.done(this.m)); }
+  /** What a task is called by now. */
+  private word(t: Task) { return t.then && this.m.done.has(t.then[0]) ? t.then[1] : t.text; }
   /** What is still to be found out about a lock, one question after the other. */
   private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case && (!l.case.when || l.case.when(this.m)) ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
   /** What is marked for the tasks at hand, and what people have spoken of. With `known` only what he can know of: what he has been told, whom he has met, and what anybody can see from the street. */
@@ -513,7 +517,11 @@ export class Story {
     const { m, s } = this, out: Mark[] = [], j = this.job, y = (q: [number, number]) => s.level.ground(...q), at = (q: [number, number], h = 1.3) => V(q[0], y(q) + h, q[1]);
     if (j) {
       if (j.porter) out.push(...j.porter.marks()); else if (j.service) out.push(...j.service.marks());
-      else if (j.d.kind === 'gather') for (const [i, q] of j.d.spots.entries()) if (j.objs[i].visible && flat({ x: q[0], z: q[1] }, s.player.pos) < 16) out.push({ p: at(q, 0.5), text: j.d.what, kind: 'task' });
+      else if (j.d.kind === 'gather') {
+        // the nearest one is always marked, the others once he is close to them
+        const { d } = j, far = (q: [number, number]) => flat({ x: q[0], z: q[1] }, s.player.pos);
+        d.spots.filter((_, i) => j.objs[i].visible).sort((a, b) => far(a) - far(b)).forEach((q, i) => { if (!i || far(q) < 16) out.push({ p: at(q, 0.5), text: d.what[0].toUpperCase() + d.what.slice(1), kind: 'task' }); });
+      }
       return out;
     }
     const free = (p: THREE.Vector3) => !out.some((q) => flat(q.p, p) < 4.5);
@@ -521,7 +529,7 @@ export class Story {
       const to = this.to(t);
       if (to) for (const id of several(to) ? to.filter((q) => !m.done.has('visto:' + q)) : [to]) {
         const q = this.where(id);
-        if (q && (!known || q.known) && (!several(to) || free(q.p))) out.push({ p: q.p, text: q.text || t.text, kind: 'task', icon: q.icon });
+        if (q && (!known || q.known) && (!several(to) || free(q.p))) out.push({ p: q.p, text: q.text || this.word(t), kind: 'task', icon: q.icon });
       }
     }
     // whoever has asked for help sees where to look
@@ -532,19 +540,19 @@ export class Story {
   }
   /** The one place or person he has to go to now, and why. Never more than one. */
   get next(): { mark: Mark | null; text: string } {
-    const { m } = this, open = (this.chapter?.tasks ?? []).filter((t) => !t.extra && this.mine(t) && !t.done(m));
+    const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan) ? 'Escolhe o teu plano (tecla O)' : '', open = (this.chapter?.tasks ?? []).filter((t) => !t.extra && this.mine(t) && !t.done(m));
     const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
     for (const t of open) {
-      if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: t.text }; }
+      if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: this.word(t) }; }
       // what is still to be found out, one thing after the other, and then the safe
       const l = t.lock ? m.def.locks?.find((q) => q.id === t.lock) : undefined, f = l?.case?.guide && m.level.trail ? this.open_(t.lock!).find((q) => q.at) : undefined;
       if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.where ?? f.ask }; }
       const to = this.to(t);
       if (!to) continue;
-      const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, t.text);
-      if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || t.text };
+      const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, this.word(t));
+      if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || this.word(t) };
     }
-    return { mark: null, text: open[0]?.text ?? '' };
+    return { mark: null, text: open[0] ? this.word(open[0]) : wait };
   }
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
     const l = this.s.level, { m } = this;

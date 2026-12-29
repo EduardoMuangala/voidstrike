@@ -116,7 +116,7 @@ export class Hud {
   private noteT = 0;
   private noteAge = 0;
   /** Something to be read and not to be heard. It has a place of its own, so that it never takes the words from anybody. */
-  note(text: string, s = 4, title = '') { this.notes.push({ text: this.words(text), s, title }); if (this.notes.length > 3) this.notes.splice(0, this.notes.length - 3); }
+  note(text: string, s = 4, title = '') { if (title) this.notes = this.notes.filter((n) => n.title !== title); this.notes.push({ text: this.words(text), s, title }); if (this.notes.length > 3) this.notes.splice(0, this.notes.length - 3); }
   private loud = false;
   /** Is a voice to be heard, or about to be? Notes on the screen do not count. */
   get heard() { return (this.left > 0 && this.loud) || this.queue.some((q) => q.play); }

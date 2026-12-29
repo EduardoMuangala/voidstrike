@@ -107,7 +107,7 @@ export const MUSSULO: MissionDef = {
         { id: 'bidao', text: 'Arranja um bidão de gasolina', at: 'nanda', when: (m) => m.story.spoke('adao'), done: (m) => m.has.has('bidao') || m.done.has('gasolina'), hints: ['A Dona Nanda, do bar, vende um bidão de gasolina por mil kwanzas. Diz-lhe que é para o barco do Mestre Adão.'] },
         { id: 'encher', text: 'Enche o depósito do barco', at: 'encher', when: (m) => m.has.has('bidao') || m.done.has('gasolina'), done: (m) => m.done.has('gasolina'), hints: ['O barco do Mestre Adão está ao fundo do pontão. Deita lá a gasolina.'] },
         { id: 'convite', plan: 'convite', text: 'Compra uma pulseira e a roupa branca à Lisete', at: 'lisete', done: (m) => m.suit === 'convidado', hints: ['A Lisete, na bilheteira, vende a pulseira e a roupa branca por cinco mil. Sem isso não entras na festa.'] },
-        { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Leva as quatro caixas de gelo do Quim até ao pontão. Depois pede-lhe o avental de ajudante.'] },
+        { id: 'gelo', plan: 'gelo', text: 'Oferece-te ao Quim do Gelo', then: ['trabalho:gelo', 'Pede o avental de ajudante ao Quim do Gelo'], at: 'quim', done: (m) => m.suit === 'empregado', hints: ['Leva as quatro caixas de gelo do Quim até ao pontão. Depois pede-lhe o avental de ajudante.'] },
       ] },
     { title: 'A travessia', about: 'Cinco boias até ao Mussulo. Segue-as pela ordem, e encosta ao pontão.',
       open: [{ who: 'Imbondeiro', text: 'Cinco boias. Pela ordem. Fora do canal há areia, e um cargueiro que já lá ficou.', s: 5 }],
