@@ -391,7 +391,12 @@ export class Player {
     this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch, this.swims);
     // here the mission ends, whatever lies beyond
     const wall = this.level.limits;
-    if (wall) this.told = wall.lean(wall.hold(this.pos, 0.32) && go.lengthSq() > 0.5, dt) ?? this.told;
+    if (wall) {
+      const held = wall.hold(this.pos, 0.32);
+      // where the edge of the mission meets a fence, the fence has the last word
+      if (held) this.level.resolve(this.pos, 0.28, this.pos.y + 0.42, this.pos.y + h + 0.1 - 0.24 * this.crouch, this.swims);
+      this.told = wall.lean(held && go.lengthSq() > 0.5, dt) ?? this.told;
+    }
     const floor = this.level.tread(this.pos, ax, az, this.pos.y, !this.swims);
     if (this.air) {
       // no farther than where he could have walked

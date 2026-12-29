@@ -51,6 +51,8 @@ import { Goggles } from './goggles';
 import { Phone, Pocket } from './phone';
 import { Twin } from './twin';
 import { WORN } from './goods';
+import { CERCA, Cerca } from './cerca';
+import { Lorry } from './camiao';
 import { Life } from './life';
 import { Mouse } from './mouse';
 import type { Keep } from './story';
@@ -278,7 +280,7 @@ function caster(o: THREE.Object3D, layer = MOVING) {
 }
 
 /** Seconds for which he still counts as being among the leaves. */
-let nested = 0;
+let nested = 0, fence: Cerca | null = null;
 /** Everybody in the warm colours of the goggles. */
 const goggles = new Goggles((g) => { let b: THREE.SkinnedMesh | null = null; g.rig.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!b && m.isSkinnedMesh && m.customDepthMaterial) b = m; }); return b; });
 /** Is this round played at night? Chosen in the menu, where the place has both, or with `?noite` in the address. */
@@ -287,7 +289,7 @@ if (new URLSearchParams(location.search).has('noite')) save.dark = true;
 /** Everybody takes their place for a new round. */
 function reset() {
   hero.reset();
-  phone.drop(); ringer.end(); goggles.clear();
+  phone.drop(); ringer.quiet(); goggles.clear();
   panes?.reset();
   trail_?.hide();
   actors.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
@@ -306,6 +308,7 @@ function reset() {
   riddle.close();
   satchel.forget();
   mission?.local?.dispose?.();
+  fence?.dispose(); fence = null;
   mission = null;
   result = null;
   fx.clear();
@@ -474,9 +477,14 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     }
   }
   if (struck.size) mission?.struck(headed);
+  // whoever suspects nothing does not see it coming: one dart is enough, wherever it goes in, and he has no time to call anybody
+  if (w.dart) for (const [g, k] of struck) if (g.calm) k.dmg = Math.max(k.dmg, 1000);
   for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.dart?.push ?? (w.body > 60 || w.pellets > 1 ? 7.5 : 4.2), !!w.dart?.slow && !k.head)) {
     // whoever sees a colleague drop does not need to wonder
-    for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
+    for (const o of guards) if (o !== g && o.alive && !o.hidden && o.pos.distanceTo(g.pos) < 40 && level.clear(o.head, k.p) && facing(o, k.p) && (level.flora?.veil(o.head, k.p) ?? 1) > 0.35) {
+      // a dart makes no noise: who has not seen where it came from only sees a man lie down, and goes to look
+      if (w.dart && mission && !o.sees) mission.found(o, g); else o.alert(world, 0.6);
+    }
   }
   noise(player.pos, w.noise, true);
   // from a gun that nobody hears, not even the dart that misses is heard
@@ -913,7 +921,7 @@ function step(dt: number, real = dt) {
   lux += (Math.pow(l.g, 0.8) * 420 - lux) * Math.min(1, dt * 4);
   world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
   // among leaves nobody sees him; the gap between one bush and the next does not count
-  nested = !sits && level.flora?.nest(player.pos, keys.crouch ? 0.55 : 0.95) ? 0.6 : nested - dt;
+  nested = !sits && !level.indoors(player.pos.x, player.pos.z) && level.flora?.nest(player.pos, keys.crouch ? 0.55 : 0.95) ? 0.6 : nested - dt;
   // in the dark they see less far and take longer to be sure; under a lamp, or with a light in his hand, he is as plain as by day
   world.gloom = night && !player.torch ? 0.4 + 0.6 * Math.min(1, seen * 1.25) : 1;
   world.leafy = nested > 0; hud.leaf(world.leafy && state === 'play' && !!mission && (!mission.welcome || mission.shady || mission.hot > 0));
@@ -1025,6 +1033,7 @@ function draw(dt: number) {
   ghost?.show(player, dt, on && !film, twin.root.visible ? twin.yaw : player.yaw);
   level.tick(clock, cam);
   shed_?.update();
+  fence?.show(cam.position);
   if (state !== 'menu') { sow(); mato?.update(cam, pacer.look, !shown_); }
   things.show(cam.position);
   level.limits?.show(cam.position);
@@ -1204,7 +1213,7 @@ async function visit(m: MissionDef | null) {
   asked = new Set(always);
   // the same place by night is lit all over again: lamps, windows and fires, and next to nothing between them
   const dir = m && NIGHTS.includes(m.id) && save.dark ? map + DARK : map, next = place === dir ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...(m.haul ? ['camiao', 'cabine', 'volante'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path), dir).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1395,9 +1404,12 @@ function stage(drawn?: Secret) {
   }
   mission = new Mission(d, menu.level, s);
   mission.story.calls = (k) => !ringer.bad() && ringer.ring(k);
-  mission.phone = (lines, then) => ringer.urge(lines, then);
+  mission.hang = () => ringer.quiet();
+  mission.phone = (lines, then, last) => ringer.urge(lines, then, last);
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
+  if (d.haul) { const lorry = new Lorry(d.haul, mission, s, { body: put('camiao'), inside: put('cabine'), wheel: put('volante') }, pedals); yard.add(lorry.group); mission.local = lorry; }
+  if (CERCA[d.map]) { fence = mission.fence = new Cerca(level, CERCA[d.map]); fence.cars = () => [...(life?.wheels ?? []), ...(mission?.local instanceof Lorry && mission.local.moving ? [mission.local.pos] : [])]; yard.add(fence.group); }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
   if (night && t) { t[1] = '22'; t[2] = '20'; }
   hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
@@ -1512,6 +1524,7 @@ const phone = new Phone(snd, (t) => hud.words(t));
 /** The same one, in his pocket, once the mission is under way. */
 const ringer = new Pocket(snd, hud);
 ringer.advice = () => { const s = mission?.story; return s ? [...(s.near && ringer.state === 'talks' ? [AGAIN.perto[Math.floor(clock) % AGAIN.perto.length][0]] : []), ...s.advice()] : []; };
+ringer.matter = () => !!mission?.story.consult();
 ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.over || mission.story.talking || riddle.open || phone.open || player.hp <= 0
   // nobody rings in the middle of a chase; and once his voice has been heard behind a door he has nothing more to say
   || guards.some((g) => g.alive && !g.hidden && g.trek && !g.trek.done && g.trek.speed > 3) || mission.has.has('gravacao');
@@ -1604,6 +1617,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
     stage(from?.secret ?? told ?? undefined);
     if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
     if (from?.local) mission!.local?.load?.(from.local);
+    if (from) fence?.load(new Set(from.done));
     safeAt = from?.time ?? 0;
     mission!.begin(from);
     const now = mission!;

@@ -48,7 +48,7 @@ export interface Stage {
   /** Has the player been here before? */
   known: boolean;
   /** Cars, boats and machines on the move. */
-  life?: { halt(what: string): void; bring(ids: string[], then: () => void): boolean };
+  life?: { clear(model: string, away: boolean): void; stay: boolean; halt(what: string): void; bring(ids: string[], then: () => void): boolean };
   /** Are the goggles on that show everybody through the walls? */
   goggles?(): boolean;
   /** Is it played at night? */
@@ -146,6 +146,8 @@ export class Mission {
   /** How he has hung them up in his notebook: which sheet, on which of the three lines, in their order. */
   hung: [string, number][] = [];
   local: Local | null = null;
+  /** Wire around the place, with gates in it. */
+  fence: import('./cerca').Cerca | null = null;
   checks: Checks;
   /** What the other side notices. */
   private wits: Wits;
@@ -520,7 +522,17 @@ export class Mission {
     this.alarm(player.pos);
   }
   /** A worker reached a guard and told him everything. */
-  tell(to: Guard, at: THREE.Vector3) { to.warn(at, this.s.world); if (to.alive) this.s.bark(to, 'huh'); this.alarm(at); }
+  tell(to: Guard, at: THREE.Vector3) { to.warn(at, this.s.world); if (to.alive) this.s.bark(to, 'huh'); if (this.quietly && at.distanceTo(this.quietly) < 1.5) { this.quietly = null; this.look(to, at); return; } this.alarm(at); }
+  /** Where somebody lies who was found by one who has seen nobody do it. */
+  private quietly: THREE.Vector3 | null = null;
+  /** How many have been found asleep. One may have fainted; two have not. */
+  private lying = 0;
+  /** Something is not as it should be, but nobody has seen why: he goes and looks, with those who are closest. Everybody else stays where he is. */
+  look(g: Guard, at: THREE.Vector3) {
+    const { guards, world } = this.s, free = (q: Guard) => q.alive && !q.hidden && !q.ward && q.calm && q.range < 40 && (q.role === 'guard' || q.role === 'chief');
+    if (g.alive) { g.wary = true; g.warn(at, world); this.s.bark(g, 'huh'); }
+    for (const q of guards.filter((e) => e !== g && free(e) && flat(e.pos, at) < 34).sort((a, b) => flat(a.pos, at) - flat(b.pos, at)).slice(0, 2)) { q.wary = true; q.warn(at, world); }
+  }
 
   /** Someone of the staff fetches the nearest guard, who comes to see. */
   report(g: Guard, at: THREE.Vector3) {
@@ -544,8 +556,11 @@ export class Mission {
     b.found = true;
     if (['poison', 'crushed', 'drowned', 'fell', 'burnt'].includes(b.fate)) { if (g.role !== 'civil') this.s.bark(g, b.fate === 'poison' ? 'heart' : 'accident', true); return; }
     this.stats.found++;
-    if (g.role === 'civil') { g.fright(b.chest, this.s.world); return; }
+    const first = b.role !== 'target' && ++this.lying === 1 && this.hot <= 0 && g.role !== 'target';
+    if (first) this.note('Deram com um homem a dormir. Ninguém te viu, por isso não há alarme geral: vêm só os que estão perto. Sai daí.', 7);
+    if (g.role === 'civil') { if (first) this.quietly = b.chest.clone(); g.fright(b.chest, this.s.world); return; }
     if (g.role !== 'target') this.s.bark(g, b.fate === 'ko' ? 'body' : 'dead', true);
+    if (first) { this.look(g, b.chest); return; }
     this.alarm(b.chest);
   }
 
@@ -691,6 +706,7 @@ export class Mission {
     if (this.s.ahead().glass) out.push({ key: 'V', label: 'Partir o vidro', at: V(player.pos.x + Math.sin(player.yaw) * 1.1, 0, player.pos.z + Math.cos(player.yaw) * 1.1), reach: 1.6, plain: true, last: true, run: () => { this.s.elbow(); } });
     for (const c of d.climbs ?? []) for (const [a, b, label] of [[c.top, c.foot, c.down], [c.foot, c.top, c.up]] as const) if (Math.abs(player.pos.y - a[1]) < 1.2) out.push({ key: 'V', label, at: V(...a), reach: 1.5, plain: true, run: () => player.climb(player.pos.clone(), V(...b), c.at[0], c.at[1]) });
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
+    if (this.fence) out.push(...this.fence.actions(this));
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
       const g = this.carried;
@@ -773,8 +789,10 @@ export class Mission {
   uncount() { this.count = null; this.s.hud.timer(null); }
   /** Seconds that are left on that clock. */
   get counted() { return this.count ? Math.ceil(this.count.left) : 0; }
+  /** The telephone goes back into the pocket. */
+  hang: () => void = () => {};
   /** Imbondeiro is on the telephone: it rings once or twice, and then he speaks. Without a word, he hangs up. */
-  phone: (lines: string[], then?: () => void) => void = (l, then) => { for (const text of l) this.tellMe({ who: 'Imbondeiro', text }, true, 1); then?.(); };
+  phone: (lines: string[], then?: () => void, last?: () => void) => void = (l, then, last) => { for (const text of l) this.tellMe({ who: 'Imbondeiro', text }, true, 1); then?.(); last?.(); };
   private drop() { if (!this.carried) return; this.carried.carry(null); this.carried = null; const p = this.s.player; p.free = false; p.load = 0; p.reach = null; }
 
   power(on: boolean, at = this.def.power.at) {
@@ -841,6 +859,7 @@ export class Mission {
   }
   /** One goes off: what is shut beside it stands open, and everybody has heard it. */
   private burst(at: THREE.Vector3) {
+    this.fence?.blow(at, this);
     const doors = this.barred_(at, 4.5), locks = this.strong_(at, 2.8);
     this.blast(at.clone().setY(at.y + 0.3), 16, [], true);
     for (const o of doors) { o.locked = false; o.mine = true; if (!o.want) this.s.things.toggle(o); }
@@ -1020,6 +1039,7 @@ export class Mission {
     player.busy = !!this.grab || this.hold.t > 0 || this.s.riddle.open;
     if (!this.over) { this.checks.update(dt); this.story.update(dt); this.wits.update(dt); this.guide.update(dt); }
     this.local?.update(dt);
+    this.fence?.update(dt, this);
     // on board nothing is ever quite level
     { const w = d.sway, q = player.pos, on = !!w && q.x > w.box[0] && q.x < w.box[1] && q.z > w.box[2] && q.z < w.box[3] && (q.y > w.y || q.y < -1); player.sea += ((on ? 1 : 0) - player.sea) * Math.min(1, dt * 1.5); }
     if (this.sack && !this.sack.safe && (this.sack.t += dt) > 0.5) {

@@ -390,6 +390,6 @@ export class Awake {
 }
 /** There are no keys on a telephone: the same advice, in terms of what is on the glass. */
 const WORDS: [RegExp, string][] = [
-  [/ \(tecla O\)/g, ' (botão ⋯)'], [/com T pedes uma pista/g, 'no botão ⋯ pedes uma pista'], [/ \([MNFVXTZOI]\)/g, ''], [/sconde-as com B/g, 'sconde-as no botão ⋯'], [/A lanterna é a tecla F\./g, 'A lanterna está do lado esquerdo do ecrã.'], [/Não largues a tecla a meio/g, 'Não largues o botão a meio'],
+  [/ \(tecla O\)/g, ' (botão ⋯)'], [/ \(tecla L\)/g, ' (botão do telefone)'], [/com T pedes uma pista/g, 'no botão ⋯ pedes uma pista'], [/ \([MNFVXTZOIL]\)/g, ''], [/sconde-as com B/g, 'sconde-as no botão ⋯'], [/A lanterna é a tecla F\./g, 'A lanterna está do lado esquerdo do ecrã.'], [/Não largues a tecla a meio/g, 'Não largues o botão a meio'],
 ];
 export const spoken = (t: string) => WORDS.reduce((s, [a, b]) => s.replace(a, b), t);

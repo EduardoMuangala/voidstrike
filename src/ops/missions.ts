@@ -114,6 +114,8 @@ export interface MissionDef {
   incognito?: { name: string; brief: string };
   /** A boat, and the way it has to go. */
   sail?: SailDef;
+  /** A lorry to be driven in. */
+  haul?: import('./camiao').HaulDef;
   start: [number, number, number];
   /** The story in parts, what people have to say, work to be had, and what is worth knowing on the plan. */
   acts?: Act[]; talks?: Talk[]; jobs?: Job[]; places?: Place[];
@@ -607,7 +609,7 @@ const maiombe: MissionDef = {
   brief: [
     'Baltazar Moreira está há três anos a rodar um filme que ninguém viu. É na oficina de cenários dele que se fazem as cópias da Taça da Palanca.',
     'O estúdio fica escondido na floresta, depois do rio. A equipa é gente da zona que só quer receber o ordenado: não lhe faças mal.',
-    'Entras pelo mato, a sul. Na ponte revistam quem passa; o rio tem outros sítios para atravessar. Traz o caderno das cópias, que o Moreira fecha no cofre de casa.',
+    'Entras pelo mato, a sul. O estúdio está cercado, e na ponte revistam quem passa. Traz o caderno das cópias, que o Moreira fecha no cofre de casa.',
   ],
   suits: {
     mato: { name: 'Roupa do mato', sleeve: [1, 1, 1] },
@@ -624,6 +626,7 @@ const maiombe: MissionDef = {
     { name: 'Clareira da cena grande', box: [12, 50, 47, 66], suits: ['guarda', 'trabalhador'], grave: true },
     { name: 'Estúdio', box: [-40, 30, 1, 52], suits: ['guarda', 'trabalhador'], grave: true },
     { name: 'Ponte', box: [-39, -33, -27, -5], suits: ['guarda', 'trabalhador'] },
+    { name: 'Aldeia', box: [-24, 52, -78, -45] },
     { name: 'Cancela', box: [-62, -46, -64, -49], suits: ['guarda', 'trabalhador'] },
     { name: 'Mato', box: [-80, 80, -80, 80], suits: ['guarda', 'trabalhador'] },
   ],
@@ -667,9 +670,7 @@ const maiombe: MissionDef = {
     { id: 'roupa', at: [17.2, 22.6], label: 'Vestir roupa de trabalho do estendal', key: 'X', hold: 1.8, once: true, mark: 'Roupa de trabalho', run: (m) => m.wear('trabalhador') },
     { id: 'cunha', at: [44.6, 60.6], label: 'Tirar a cunha da árvore', hold: 1.7, once: true, mark: 'Cunha da árvore', run: (m) => m.loosen('tree') },
     { id: 'calcos', at: [-42.4, 29.8], label: 'Soltar os calços dos troncos', hold: 1.4, once: true, mark: 'Calços dos troncos', run: (m) => m.loosen('logs') },
-    { id: 'jaulas', at: [32.8, 29.9], reach: 2.4, label: 'Abrir as jaulas', hold: 2.4, once: true, mark: 'Jaulas', run: (m) => m.release() },
-    { id: 'cartao_ave', at: [33.4, 29.5], y: 1.2, reach: 2.5, key: 'X', label: 'Meter a mão na jaula e tirar o cartão', hold: 1.6, once: true, mark: 'Jaula dos papagaios', when: (m) => !m.has.has('cartao_cofre') && !m.done.has('cofre'), run: (m) => { m.give('cartao_cofre', 'Tens o cartão suplente do cofre, e uma bicada no dedo. Os papagaios fizeram um barulho do diabo: sai daqui!'); m.s.noise(m.where, 11, false); } },
-    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano das filmagens', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres.» E ao canto, na letra dele: «O cartão do cofre fica com o Evaristo, o ajudante. O suplente, com os papagaios.»') },
+    { id: 'quadro', at: [1.4, 12.0], y: 2.6, reach: 1.7, label: 'Ler o plano das filmagens', hold: 0.3, plain: true, mark: 'Plano das filmagens', run: (m) => m.read('Plano das filmagens', '«O produtor: vinho de palma na varanda, aves, árvore grande, troncos, pontão. AO PONTÃO VAI SOZINHO. Ninguém passa debaixo dos troncos: os calços estão podres.» E ao canto, na letra dele: «O cartão do cofre fica com o Evaristo, o ajudante. O suplente, no porta-luvas do camião dos troncos.»') },
     { id: 'radio', at: [9.25, 41.2], y: 3.2, label: 'Ligar o rádio', hold: 0.6, plain: true, when: (m) => m.has.has('livro'), once: true, run: (m) => m.read('Rádio', '«Porto chama estúdio. O navio sai quinta-feira. O homem da Casa quer tudo a bordo.»') },
   ],
   secrets: (r) => ({ aves: String(3 + Math.floor(r() * 3)) }),
@@ -688,7 +689,7 @@ const maiombe: MissionDef = {
   tree: { at: [44, 58], to: [14, 50.4] },
   logs: { at: [-40.4, 30], to: [-25, 30] },
   birds: [[30.4, 1.95, 32.2], [32.1, 1.95, 32.6], [33.9, 1.95, 32.3], [35.6, 1.95, 32.0], [30.5, 1.95, 29.9]],
-  extra: [{ id: 'jaulas', text: 'Solta as aves do filme', done: (m) => m.done.has('jaulas') }],
+  extra: [],
   ways: [
     { title: 'Vinho de palma amargo', about: 'Bebe sempre do mesmo copo, na varanda, sozinho.', steps: [{ text: 'Saca as gotas para dormir, ao pé do gerador', done: (m) => m.has.has('veneno'), at: 'veneno' }, { text: 'Mete-o no copo da varanda', done: (m) => m.dosed || m.drunk, at: 'copo' }, { text: 'Aguenta até ele se sentar a beber', done: (m) => m.drunk }] },
     { title: 'A cena grande', about: 'A árvore grande é um cenário de duas toneladas, preso só por uma cunha.', steps: [{ text: 'Aguenta até ele se pôr à frente da árvore', done: (m) => m.at('arvore') }, { text: 'Tira a cunha, ou dá o sinal ao Bernardo', done: (m) => m.done.has('cunha'), at: 'cunha' }] },

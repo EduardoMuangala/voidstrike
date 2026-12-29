@@ -393,6 +393,7 @@ export class Guard {
   }
 
   hear(p: THREE.Vector3, loud: boolean, w: GuardWorld) {
+    if (this.hidden) return; // whoever is not there yet hears and sees nothing
     if (this.mood !== 'patrol' && this.mood !== 'suspect') return;
     if (this.role === 'civil') { if (loud) this.fright(p, w); return; }
     this.last.copy(p);
@@ -535,6 +536,7 @@ export class Guard {
   seize() { this.doze = -1; this.mood = 'held'; this.path = []; this.vel.set(0, 0, 0); this.notice = 0; }
 
   alert(w: GuardWorld, delay = 0.45) {
+    if (this.hidden) return;
     if (this.mood === 'dead' || this.mood === 'held' || this.doze >= 0 || this.bed) return;
     this.notice = 1;
     this.wary = true;
@@ -601,6 +603,7 @@ export class Guard {
   }
   /** Something is wrong, though nobody has seen who. */
   warn(p: THREE.Vector3, w: GuardWorld) {
+    if (this.hidden) return;
     if (this.mood !== 'patrol' && this.mood !== 'suspect') return;
     this.wary = true;
     if (this.role === 'civil') return;
@@ -639,7 +642,8 @@ export class Guard {
       if (this.mood === 'patrol' || this.mood === 'suspect') for (const b of w.people) {
         if (b.alive || b.hidden || b.found) continue;
         const c = b.chest, x = c.x - eye.x, z = c.z - eye.z, d = Math.hypot(x, z);
-        if (d < 13 && Math.abs(turn(this.yaw, Math.atan2(x, z))) < 0.95 && l.clear(eye, c.clone().setY(Math.max(c.y, l.ground(c.x, c.z)) + 0.25))) { w.found(this, b); break; }
+        // whoever lies among leaves is found by those who all but step on him
+        if (d < 13 && (d < 3 || !l.flora?.nest(c, 0.25)) && Math.abs(turn(this.yaw, Math.atan2(x, z))) < 0.95 && l.clear(eye, c.clone().setY(Math.max(c.y, l.ground(c.x, c.z)) + 0.25))) { w.found(this, b); break; }
       }
     }
     const cover = this.sees ? w.cover(this, dist) : 0;

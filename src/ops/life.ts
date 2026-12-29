@@ -99,6 +99,12 @@ export class Life {
   }
   private near(l: Line, p: [number, number]) { let b = 0, d = 1e9; for (let i = 0; i <= l.n; i++) { const e = Math.hypot(l.p[i * 2] - p[0], l.p[i * 2 + 1] - p[1]); if (e < d) { d = e; b = i; } } return b; }
 
+  /** Keeps those of one kind off the road, or lets them come again from the start of their line. */
+  clear(model: string, away: boolean) { for (const c of this.cars) if (c.d.model === model) { c.s = 0; c.v = 0; c.rest = away ? 1e9 : 6; c.o.visible = false; c.o.position.set(9999, -50, 9999); } }
+  /** The poles stay down for him, until somebody has seen his papers. */
+  stay = false;
+  /** Where all that has wheels is. */
+  get wheels() { return this.cars.filter((c) => !c.d.boat && c.rest <= 0).map((c) => c.o.position); }
   /** Stops a crane for good. */
   halt(what: string) { for (const h of this.hooks) if (h.d.name === what) h.on = false; }
   /** A car brings somebody. Says no when there is no way for it. */
@@ -178,7 +184,7 @@ export class Life {
       }
     }
     for (const b of this.bars) {
-      const m = { x: (b.d.at[0] + b.d.to[0]) / 2, z: (b.d.at[1] + b.d.to[1]) / 2 }, open = this.cars.some((c) => !c.d.boat && flat(c.o.position, m) < 15 && c.s < c.l.n - 1) || (!!player.seat && flat(player.pos, m) < 9);
+      const m = { x: (b.d.at[0] + b.d.to[0]) / 2, z: (b.d.at[1] + b.d.to[1]) / 2 }, open = this.cars.some((c) => !c.d.boat && flat(c.o.position, m) < 15 && c.s < c.l.n - 1) || (!this.stay && !!player.seat && flat(player.pos, m) < 9);
       b.k = Math.max(0, Math.min(1, b.k + (open ? dt : -dt) * 0.8));
       b.o.rotation.x = -b.k * b.k * (3 - 2 * b.k) * 1.35;
       b.wall.off = b.k > 0.35;

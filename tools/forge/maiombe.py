@@ -13,6 +13,11 @@ SKID = np.array([(9, 19), (17, 30), (24, 44), (33, 53), (44, 58)], float)
 TRAILS = [np.array(t, float) for t in ([(8, -68), (14, -64.5), (22, -62), (31, -61)], [(8, -76), (7, -58), (9, -42), (6, -26), (5, -15)], [(9, -42), (24, -38), (42, -32), (56, -25), (62, -12), (61, 4), (57, 20), (47, 29), (36, 32)], [(7, -58), (-14, -52), (-34, -50), (-52, -56)], [(10, 0), (13, 7), (12, 16)], [(24, -3), (21, 5), (13, 13)], [(57, 20), (55, 38), (47, 52)])]
 CLEAR = [(-6, 20, 27, 16, 0), (-19, 36, 17, 10, 0), (12, 38, 11, 9, 0), (33, 31, 8, 6.5, 0), (32, 56, 19, 7.5, -12), (-54, -56, 7, 6, 0), (23, -5.5, 5, 3.4, 0), (-36, -5, 5, 5, 0), (-36, -26, 5, 5, 0), (20, 12, 4.4, 5.6, 0), (24.5, 21.8, 4.4, 5.6, 0), (0, 47, 5, 4, 0), (-44, 13, 3, 3, 0), (-9.5, 6.6, 5, 3, 0), (31, -61.5, 20, 11.5, 0)]
 WATER = -1.75
+# What came later: the village grew along a street that lorries use, and the studio put a fence around itself. The forest was planted before that, so it only gives way.
+STREET = np.array([(27, -61.6), (14, -62.4), (2, -60.8), (-12, -57.6), (-28, -58.4), (-40, -66), (-48.5, -71.6), (-55, -71.6), (-58, -66.5), (-56.4, -59)], float)
+LATER = [(-4, -63, 17.5, 9.5, 0), (16, -54.5, 5, 4.4, 0), (-54, -69.5, 7, 5.2, 0)]
+# the same line as CERCA in src/ops/cerca.ts
+FENCE = np.array([(-36.2, -.9), (-37.6, 1.8), (-46.5, 4), (-48.6, 13), (-47.6, 22), (-46.4, 34), (-46.2, 46), (-41, 52), (-24, 53.4), (-8, 53.6), (3, 55.2), (9, 63.5), (18, 66.8), (34, 67.2), (46, 66.4), (51, 61), (51.4, 50), (50.4, 38), (48.8, 29), (45, 21), (44.6, 9), (40.6, 1), (37, -4.6), (31, -4.4), (24.8, -2.3), (23.3, -2.15), (14, 1.2), (9.6, 2.6), (3, .2), (-8, -4.6), (-15, -6.2), (-23, -5.4), (-27.6, -3.4), (-31.4, -4)], float)
 
 def dist(x, z, line):
     """Metres to a line of points, and how far along it (0..1)."""
@@ -26,8 +31,9 @@ def curve(p, n=9):
     for i in range(1, len(q) - 2):
         for t in np.linspace(0, 1, n, endpoint=False): a, b, c, d = q[i - 1:i + 3]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return np.array(o + [p[-1]])
-RIVER, ROAD, SPUR, SKID = map(curve, (RIVER, ROAD, SPUR, SKID)); TRAILS = [curve(t) for t in TRAILS]
-road = lambda x, z: np.minimum(np.minimum(dist(x, z, ROAD), dist(x, z, SPUR)), dist(x, z, SKID) + .5)
+RIVER, ROAD, SPUR, SKID, STREET = map(curve, (RIVER, ROAD, SPUR, SKID, STREET)); TRAILS = [curve(t) for t in TRAILS]
+road0 = lambda x, z: np.minimum(np.minimum(dist(x, z, ROAD), dist(x, z, SPUR)), dist(x, z, SKID) + .5)
+road = lambda x, z: np.minimum(road0(x, z), dist(x, z, STREET) + .3)
 trail = lambda x, z: np.min([dist(x, z, t) for t in TRAILS], 0)
 
 def broad(x, z):
@@ -35,7 +41,7 @@ def broad(x, z):
     h = h + 8.6 * np.exp(-(((x - 67) / 13.) ** 2 + ((z - 24) / 23) ** 2)) + 4.0 * np.exp(-(((x + 66) / 13) ** 2 + ((z - 42) / 20) ** 2)) + 3.2 * np.exp(-(((x - 2) / 20) ** 2 + ((z - 74) / 11) ** 2)) + 2.4 * np.exp(-(((x - 40) / 16) ** 2 + ((z + 66) / 12) ** 2))
     return h
 # flat places: x, z, half sizes, height, how soon they give way to the wild ground
-PADS = [(-6, 20, 24, 12, 1.30, 7), (-19, 36, 13, 7.5, 1.45, 5), (12, 39, 7.5, 6.5, 1.50, 4), (0, 47, 3.4, 2.6, 1.6, 3), (20, 12, 5, 4, 1.35, 3), (24.5, 21.5, 5, 4, 1.45, 3), (33, 31, 5.5, 4, 1.7, 4), (30, 56, 14, 4, 2.1, 6), (-54, -56, 5, 4.2, .35, 4), (-44, 13, 2, 2, 1.7, 3), (31, -61.5, 16, 7.5, .62, 6)]
+PADS = [(-6, 20, 24, 12, 1.30, 7), (-19, 36, 13, 7.5, 1.45, 5), (12, 39, 7.5, 6.5, 1.50, 4), (0, 47, 3.4, 2.6, 1.6, 3), (20, 12, 5, 4, 1.35, 3), (24.5, 21.5, 5, 4, 1.45, 3), (33, 31, 5.5, 4, 1.7, 4), (30, 56, 14, 4, 2.1, 6), (-54, -56, 5, 4.2, .35, 4), (-44, 13, 2, 2, 1.7, 3), (31, -61.5, 16, 7.5, .62, 6), (-4, -63.5, 15, 7, .62, 6), (16, -54.5, 3.6, 3.2, .62, 4), (-53, -69.5, 5, 3.4, .42, 5)]
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); low = broad(x, z); h = low + .13 * value(x / 4.6, z / 4.6, 3) + .06 * value(x / 1.9, z / 1.9, 4)
     # the slope where the logs wait
@@ -49,14 +55,14 @@ g = lambda x, z: float(ground(x, z))
 
 def splat(x, z):
     """How much red earth, low green cover and standing water there is."""
-    n = .5 * value(x / 2.3, z / 2.3, 7) + .35 * value(x / .8, z / .8, 8) + .2 * value(x / .33, z / .33, 9); r = road(x, z); mud = 1 - sm(1.9, 3.3, r + 1.1 * n); c = np.min([oval(x, z, q) for q in CLEAR], 0); mud = np.maximum(mud, (1 - sm(.72, 1.02, c + .28 * n)) * (.80 + .3 * n)); mud = np.maximum(mud, (1 - sm(.25, .95, trail(x, z) + .5 * n)) * .82); d = dist(x, z, RIVER); mud = np.maximum(mud, 1 - sm(4.6, 6.8, d + 1.2 * n))
+    n = .5 * value(x / 2.3, z / 2.3, 7) + .35 * value(x / .8, z / .8, 8) + .2 * value(x / .33, z / .33, 9); r = road(x, z); mud = 1 - sm(1.9, 3.3, r + 1.1 * n); c = np.min([oval(x, z, q) for q in CLEAR + LATER], 0); mud = np.maximum(mud, (1 - sm(.72, 1.02, c + .28 * n)) * (.80 + .3 * n)); mud = np.maximum(mud, (1 - sm(.25, .95, trail(x, z) + .5 * n)) * .82); d = dist(x, z, RIVER); mud = np.maximum(mud, 1 - sm(4.6, 6.8, d + 1.2 * n))
     ruts = np.exp(-((np.abs(r) - .92) / .26) ** 2) * (1 - sm(1.4, 2.2, r)); green = np.clip(sm(-.05, .75, value(x / 7.5, z / 7.5, 10) + .5 * n), 0, 1) * (1 - mud) * .8; edge = np.exp(-((r - 2.9) / .8) ** 2) * .8; green = np.maximum(green, edge * sm(-.4, .3, n)); wet = np.clip(np.maximum(ruts * sm(-.25, .45, value(x / 5, z / 5, 11) + .4 * n), 1 - sm(3.6, 5.4, d + .5 * n)) + .5 * sm(.35, .8, value(x / 3.1, z / 3.1, 12)) * mud, 0, 1)
     return np.stack([mud, green, wet], -1)
 
 # ---------------------------------------------------------------- plants
 def free(x, z, road_=3.1, trail_=.9, clear=1.0, river=5.6):
     """Nothing grows on roads, in the camp or in the water."""
-    return (road(x, z) > road_) & (trail(x, z) > trail_) & (np.min([oval(x, z, c) for c in CLEAR], 0) > clear) & (dist(x, z, RIVER) > river)
+    return (road0(x, z) > road_) & (trail(x, z) > trail_) & (np.min([oval(x, z, c) for c in CLEAR], 0) > clear) & (dist(x, z, RIVER) > river)
 def scatter(n, box_, gap, ok, others=(), tries=60):
     """Points at least `gap` apart, and as far from `others` (x, z, r)."""
     P = np.zeros((0, 2)); O = np.array(others, float).reshape(-1, 3)
@@ -86,6 +92,8 @@ def plants():
     v = R.permutation(len(tall))[:190]; an = R.uniform(0, 6.283, len(v)); vine = np.column_stack([tall[v] + np.stack([np.cos(an), np.sin(an)], 1) * R.uniform(.5, 2.4, (len(v), 1)), an, R.uniform(.7, 1.35, len(v)), R.random(len(v))]); vine = vine[free(vine[:, 0], vine[:, 1], 3.4, .8, 1.03, 3)]
     return dict(gigante=huge, alto=row(tall, .74, 1.30), fino=row(thin, .65, 1.45), dendem=row(palm, .6, 1.25), feto=row(fern, .60, 1.45), folha=row(leaf_, .60, 1.35), arbusto=row(bush, .55, 1.35), moita=row(tuft, .55, 1.25), erva=row(herb, .6, 1.4), liana=vine)
 FLORA = plants()
+for _k, _r, _w in (('gigante', 1.3, 3.4), ('alto', .75, 2.9), ('fino', .45, 2.6), ('dendem', .6, 2.8), ('feto', .3, 2.2), ('folha', .3, 2.2), ('arbusto', .55, 2.5), ('moita', .1, 1.9), ('erva', .1, 1.9), ('liana', .4, 2.4)):
+    _x, _z = FLORA[_k][:, 0], FLORA[_k][:, 1]; FLORA[_k] = FLORA[_k][(dist(_x, _z, STREET) > _w) & (np.min([oval(_x, _z, c) for c in LATER], 0) > 1 + _r * .05) & (dist(_x, _z, np.concatenate([FENCE, FENCE[:1]])) > _r)]
 
 # ---------------------------------------------------------------- what people built
 def log(a, b, r, m='bark', hard=True):
@@ -101,7 +109,7 @@ def bunk(x, z, r):
         solid(0, .75, 0, .98, .75, .42, 'wood')
 def stump(x, z, r=.42, h=.55): y = g(x, z); cone('bark', (x, y - .15, z), (x, y + h, z), r * 1.35, r, 14); tube('ends', (x, y + h, z), (x, y + h + .005, z), r * .98, 14, True); rod(x, y + h / 2, z, r * 1.05, h / 2, 'wood')
 
-VILLAGE = [('bar', 31.0, -70.2, 0), ('shop', 21.6, -69.6, 14), ('healer', 43.2, -66.4, -52), ('hunter', 42.4, -56.0, -118), ('home', 33.4, -52.2, 180)]
+VILLAGE = [('bar', 31.0, -70.2, 0), ('shop', 21.6, -69.6, 14), ('healer', 43.2, -66.4, -52), ('hunter', 42.4, -56.0, -118), ('home', 33.4, -52.2, 180), ('home2', -4.4, -68.6, 4), ('hunter', -15.2, -66.2, -6), ('home', 16.0, -54.0, 176)]
 def beside(k, P):
     """Nothing grows into a house of the village: how far each plant reaches at scale 1."""
     reach = dict(alto=.7, fino=1.0, dendem=2.5, feto=.55, folha=.55, arbusto=.9, moita=.35, erva=.25, liana=.9).get(k, 0) * P[:, 3]; keep = np.ones(len(P), bool)
@@ -264,7 +272,7 @@ def camp():
     for kind, x, z, r in VILLAGE:
         with at(x, .66, z, r):
             hx, hz = dict(bar=(5.0, 3.4), shop=(3.6, 3.2)).get(kind, (3.2, 2.6)); K.deck(0, .5, hx, hz + .8, 0); box('mud', (0, -.24, .5), (hx + .2, .24, hz + .9), skip='d', solid=False)
-            dict(bar=lambda: venda.bar(m='oldwood', foot=None, top='thatch', rise=1.5, floor='planks'), shop=lambda: venda.shop(m='planks', foot=None, top='zinc', rise=.7, floor='planks'), healer=lambda: (venda.home(m='mud', top='thatch', back=False), healer()), hunter=lambda: venda.home(m='planks', top='thatch'), home=lambda: venda.home(m='oldwood', top='zinc', back=False))[kind]()
+            dict(bar=lambda: venda.bar(m='oldwood', foot=None, top='thatch', rise=1.5, floor='planks'), shop=lambda: venda.shop(m='planks', foot=None, top='zinc', rise=.7, floor='planks'), healer=lambda: (venda.home(m='mud', top='thatch', back=False), healer()), hunter=lambda: venda.home(m='planks', top='thatch'), home=lambda: venda.home(m='oldwood', top='zinc', back=False), home2=lambda: venda.home(m='mud', top='zinc', back=False))[kind]()
     for x, z, m, w, r in ((24.0, -58.8, 'cgreen', 'fruta', 10),):
         with at(x, g(x, z), z, r): venda.stand(m, 1.3, w)
     y = g(32.6, -60.2)

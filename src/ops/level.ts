@@ -9,7 +9,7 @@ import { barred, type PaneData } from './panes';
 import { picture } from './fetching';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
-export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
+export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; /** A fence: whoever swims is held by it too. */ wire?: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
 /** Floor above the ground, climbing along its own x. */
 interface Deck { x: number; z: number; hx: number; hz: number; c: number; s: number; y0: number; y1: number }
 export interface DoorData { p: [number, number, number]; a: number; w: number; h: number; kind: string; side: number; lock?: string; name?: string; open?: boolean }
@@ -780,7 +780,7 @@ export class Level {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const c of this.buckets[j * this.bw + i] ?? NONE) {
         if (c.q === stamp) continue;
         c.q = stamp;
-        if (c.off || c.y + c.hy < y0 || c.y - c.hy > y1 || (limp && c.mat === 'edge') || (plan && c.door)) continue;
+        if (c.off || c.y + c.hy < y0 || c.y - c.hy > y1 || (limp && c.mat === 'edge' && !c.wire) || (plan && c.door)) continue;
         const px = p.x - c.x, pz = p.z - c.z;
         if (c.round) {
           const d = Math.hypot(px, pz), k = r + c.hx;

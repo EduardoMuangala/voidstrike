@@ -70,9 +70,9 @@ export const AIMS: Record<string, Aim> = {
     short: 'Acabar com o estúdio do Moreira',
     today: 'É no estúdio do Moreira, do outro lado do rio, que se fazem as cópias. Entra, descobre como, e tira-o do caminho.',
     needs: [
-      [n('Saber o que se passa na aldeia', 'bia pistas'), n('Uma maneira de passar o rio', '*')],
-      [n('Passar para o outro lado', 'ponte nado tronco')],
-      [n('Parecer alguém da equipa', 'roupa nome almoco'), n('Saber quando é que o Moreira vem', 'sabe')],
+      [n('Saber o que se passa na aldeia', 'bia pistas'), n('Uma maneira de entrar no estúdio', '*')],
+      [n('Passar para lá da cerca', 'camiao ponte portao vau tronco rede')],
+      [n('Parecer alguém da equipa', 'patio roupa nome almoco'), n('Saber quando é que o Moreira vem', 'sabe')],
       [n('Uma prova do que sai nos troncos', 'prova'), n('Saber como é a casa dele', 'queixa casa_como'), n('O cartão do cofre', 'segredo cartao'), n('Uma maneira de lá entrar', '* casa'), n('O que está no cofre', 'cofre envelope')],
       [n('Um sítio onde ele fique a jeito', 'plano *'), n('Fazê-lo vir até ti', 'chama')],
       [n('Esperar que o Moreira chegue', 'chega')],
