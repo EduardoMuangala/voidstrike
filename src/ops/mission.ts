@@ -276,6 +276,7 @@ export class Mission {
       s.dress(def.suits[k.suit].sleeve);
       // what he had left of his kit; games from before he had this one begin with a full one
       if (k.kit?.length === 4) { s.player.stock.pistol = { ammo: k.kit[0], reserve: k.kit[1] }; this.bombs = k.kit[2]; }
+      for (const g in k.guns) if (s.player.stock[g]) s.player.stock[g] = { ammo: k.guns[g][0], reserve: k.guns[g][1] };
       // nobody gets up again because somebody looked away
       for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
       // and nobody has to begin again with a clock that has all but run out

@@ -37,6 +37,9 @@ export class Lens {
   scope = 0;
   /** For the stories the small camera on the chest makes way for a real one: no bent edges and no housing, but a plane that is sharp, and colours of its own. */
   cinema: Cinema | null = null;
+  /** Height of the water here, which shows what stands behind it upside down; and how many steps the look for that takes, 0 for none. */
+  sea: number | null = null;
+  mirror = 0;
   /** Pixels shaded per frame, in millions. */
   shaded = 0;
   private quad = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.PlaneGeometry(2, 2));
@@ -123,7 +126,7 @@ export class Lens {
       gl_FragColor = vec4( s.rgb / s.a, z ); }`, { t: null });
 
     // everything that varies smoothly over the frame is worked out on a coarse grid
-    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, wet, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
+    this.out = sm(`${AT} ${LINEAR} uniform sampler2D t, v, b, d, grain; uniform vec2 res; uniform ivec2 go; uniform float time, hurt, wet, dead, blind, scope, asp2, far, sat, film; uniform vec4 fog, wash; uniform vec3 tone, focus; uniform float rich, sea; uniform int mir; uniform highp mat4 cur, fwd; uniform highp vec3 eye; varying vec2 c0, mv0; varying float ex; varying vec3 mist;
       // shafts from the small image, taken from the texel on the same surface where depths differ
       vec3 haze( vec2 u, float z ) { vec4 q = textureLod( v, u, 0. ); if ( abs( q.a - z ) < .06 * z ) return q.rgb;
         ivec2 n = textureSize( v, 0 ); vec2 p = u * vec2( n ) - .5; ivec2 b = ivec2( floor( p ) ); vec2 f = fract( p ); vec4 s = vec4( 0. );
@@ -132,6 +135,28 @@ export class Lens {
       float h( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
       // circle of confusion of a thin lens, in pixels
       float coc( float z ) { return min( abs( 1. - focus.x / z ), 1.5 ) * focus.y; }
+      // Water: a ray goes from it to where the sky would be seen, step by step through what is already in the picture. Nothing is drawn twice, and
+      // only what is water pays for it. What is found takes the place of the sky that the water shows by itself.
+      vec3 pool( vec3 s, vec2 c, float z, float lz, float j, float n ) {
+        highp vec4 q = cur * vec4( vec3( c, z ) * 2. - 1., 1. ); highp vec3 p = q.xyz / q.w;
+        if ( abs( p.y - sea ) > .035 + lz * .0035 || p.y > eye.y ) return s;
+        vec3 v = normalize( p - eye ); vec2 w = vec2( 0. );
+        for ( int i = 0; i < 4; i++ ) { float o = float( i ), a = .7 + o * 2.4, k = .8 * pow( 1.72, o ); vec2 d = vec2( cos( a ), sin( a ) ); w += d * cos( dot( p.xz, d ) * k + time * ( .7 + .55 * o ) ) / ( 1. + lz * k * .035 ); }
+        vec3 m = normalize( vec3( w.x * .022, 1., w.y * .022 ) ), r = reflect( v, m ); r.y = max( r.y, .015 ); r = normalize( r );
+        float f = .03 + .97 * pow( 1. - clamp( dot( -v, m ), 0., 1. ), 5. ), far_ = 0., st = .35 + lz * .035, was = 0.; vec2 u = c; bool hit = false;
+        for ( int i = 0; i < mir; i++ ) {
+          was = far_; far_ += st * ( i == 0 ? .75 + .25 * j : 1. ); st *= mir > 8 ? 1.42 : 1.95;
+          highp vec4 h = fwd * vec4( p + r * far_, 1. ); if ( h.w < .1 ) break; u = h.xy / h.w * .5 + .5; if ( abs( u.x - .5 ) > .5 || abs( u.y - .5 ) > .5 ) break;
+          float zs = linear( textureLod( d, at( u, n ), 0. ).r );
+          if ( h.w > zs + .02 ) { hit = h.w - zs < ( far_ - was ) * 2.4 + 1.; if ( hit ) break; }
+        }
+        if ( ! hit ) return s;
+        for ( int i = 0; i < 4; i++ ) { float k = ( was + far_ ) * .5; highp vec4 h = fwd * vec4( p + r * k, 1. ); u = h.xy / h.w * .5 + .5; if ( h.w > linear( textureLod( d, at( u, n ), 0. ).r ) + .02 ) far_ = k; else was = k; }
+        vec2 g = smoothstep( vec2( .5 ), vec2( .38 ), abs( u - .5 ) );
+        vec3 o = vec3( 0. ); float k = 0.; vec2 up = vec2( 0., 2.5 / res.y );
+        for ( int i = -1; i < 2; i++ ) { vec2 a = u + up * ( float( i ) + j - .5 ); if ( linear( textureLod( d, at( a, n ), 0. ).r ) < lz * .7 ) continue; o += min( textureLod( t, at( a, n ), 0. ).rgb, 12. ); k += 1.; }
+        return k > 0. ? mix( s, o / k * .92, f * g.x * g.y * smoothstep( 0., .25, r.y * far_ ) ) : s;
+      }
       void main(){
         vec2 c = c0, e = uv0 - .5; float r2 = dot( e, e );
         if ( wet > 0. ) { // drops on the glass: each bends what lies behind it, the big ones run down
@@ -163,7 +188,7 @@ export class Lens {
             s = max( s + clamp( s - q * .25, -.35 * s, .35 * s ) * .8 * ( 1. - m2 / 2.2 ) * ( 1. - r2 / .08 * r2 / .08 ), 0. );
           }
         }
-        float lz = linear( z ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
+        float lz = linear( z ); if ( mir > 0 && z < .999999 ) s = pool( s, c, z, lz, n0.y, n ); if ( fog.w > 0. && z < .999999 ) s = mix( mist, s, exp( -max( lz - 3., 0. ) * fog.w ) );
         if ( rich > .5 ) s += haze( c, min( lz, far ) ); s = mix( s, textureLod( b, c, 0. ).rgb, .053 + .05 * film ) * ex;
         if ( film > .5 ) s *= tone * ( 1. - smoothstep( .10, .62, r2 ) * .55 ); else s *= 1. - smoothstep( .16, .62, r2 ) * .75; s *= 1.35; s = 1.02 * s * ( 1. + s * .055 ) / ( 1. + s * .72 );
         s = pow( s, vec3( 1. / 2.2 ) ); float y = dot( s, vec3( .3, .59, .11 ) );
@@ -182,7 +207,7 @@ export class Lens {
         // rounded housing
         vec2 q = abs( e ) * 2., q2 = q * q; q *= q2 * q2 * q2; s *= film > .5 ? focus.z : 1. - smoothstep( 1., 1.36, q.x + q.y );
         gl_FragColor = vec4( s, 1. ); }`,
-      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, wet: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), dir: new THREE.Vector3(0, 1, 0) },
+      { t: this.main.texture, v: this.vol2.texture, b: this.ups[0].texture, d, l: null, grain: grain(), go: new THREE.Vector2(), cur: new THREE.Matrix4(), old: this.prev, res: new THREE.Vector2(), shut: 0.45, time: 0, hurt: 0, wet: 0, dead: 0, asp: 1, asp2: 1, key: 0.66, gain: 4, blind: 0, scope: 0, shock: 0, beat: 0, far: 15.9, rich: 1, sat: 0.8, film: 0, tone: new THREE.Vector3(1, 1, 1), wash: new THREE.Vector4(), focus: new THREE.Vector3(), fog: new THREE.Vector4(), sea: 0, mir: 0, fwd: new THREE.Matrix4(), eye: new THREE.Vector3(), dir: new THREE.Vector3(0, 1, 0) },
       `uniform sampler2D l; uniform mat4 cur, old; uniform float asp, shut, key, gain, shock, beat, film; uniform vec4 fog; uniform vec3 dir; varying vec2 uv0, c0, mv0; varying float ex; varying vec3 mist;
       // equidistant wide lens squeezed out of a rectilinear render
       vec2 lens( vec2 u ) { vec2 p = ( u - .5 ) * vec2( asp, 1. ) * 2.; float r = length( p ) / length( vec2( asp, 1. ) ), w = film > .5 ? .04 : .98; return p * ( tan( r * w ) / tan( w ) / max( r, 1e-4 ) ) / vec2( asp, 1. ) * .5 + .5; }
@@ -348,6 +373,10 @@ export class Lens {
     const f = this.cinema;
     o.film.value = f ? 1 : 0;
     if (f) { o.focus.value.set(f.focus, f.blur * this.H / 1080, f.open); o.tone.value.copy(f.tone); o.wash.value.copy(f.wash); }
+    o.mir.value = this.sea === null || this.scope > 0.5 ? 0 : this.mirror;
+    o.sea.value = this.sea ?? 0;
+    o.fwd.value.copy(this.vp);
+    o.eye.value.setFromMatrixPosition(cam.matrixWorld);
     o.key.value = f?.key ?? this.key;
     o.sat.value = f?.sat ?? this.sat;
     this.pass(this.out, null);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CAST, MOVING, SHADE, type Collider, type DoorData, type Level, type PropData } from './level';
 import { aim, sight, still } from './sight';
-import { actorMaterial, propMaterial } from './surface';
+import { actorMaterial, propMaterial, varnished } from './surface';
 
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 const meshOf = (g: GLTF) => g.scene.getObjectByProperty('isMesh', true) as Mesh;
@@ -36,7 +36,7 @@ class Herd {
   private now: Uint8Array;
   private data: THREE.InstancedInterleavedBuffer[];
   private first: number;
-  constructor(level: Level, src: Mesh, list: PropData[], parent: THREE.Object3D, lighter: THREE.BufferAttribute[], first: number) {
+  constructor(level: Level, src: Mesh, list: PropData[], parent: THREE.Object3D, lighter: THREE.BufferAttribute[], first: number, coat = false) {
     this.first = first;
     const g = src.geometry, n = list.length, m = src.material.clone(), box = cube();
     g.computeBoundingSphere();
@@ -54,7 +54,7 @@ class Herd {
     this.was = new Uint8Array(n);
     this.now = new Uint8Array(n);
     this.data = [];
-    this.mat = propMaterial(m) as THREE.MeshStandardMaterial;
+    this.mat = propMaterial(m, coat) as THREE.MeshStandardMaterial;
     this.meshes = [g.index!, ...lighter].map((ix) => {
       const q = new THREE.BufferGeometry(), data = new THREE.InstancedInterleavedBuffer(new Float32Array(n * WIDTH), WIDTH);
       data.setUsage(THREE.DynamicDrawUsage);
@@ -197,7 +197,7 @@ export class Things {
     const D = this.level.data, props = D.props ?? [], doors = D.doors ?? [], names = [...new Set(props.map((p) => p.m))], kinds = [...new Set(doors.map((d) => d.kind))];
     const [a, b] = await Promise.all([Promise.all(names.map((n) => fetchModel('props/' + n))), Promise.all(kinds.map((k) => fetchModel('props/porta_' + k)))]);
     return () => {
-      names.forEach((n, i) => this.herds.push(Object.assign(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first), { name: n })));
+      names.forEach((n, i) => this.herds.push(Object.assign(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first, varnished(n)), { name: n })));
       const cuts = kinds.map((k, i) => { const g = meshOf(b[i]).geometry; return [g, ...lighter('props/porta_' + k).map((ix) => { const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(ix); return q; })]; });
       for (const d of doors) this.doors.push(new Door(d, b[kinds.indexOf(d.kind)], this.level, this.group, cuts[kinds.indexOf(d.kind)]));
       still(this.group);

@@ -128,12 +128,12 @@ export class Sound {
   }
 
   /** The player's own guns, an arm's length from the microphone. */
-  gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman' | 'ak') {
+  gun(kind: 'carbine' | 'pistol' | 'shotgun' | 'marksman' | 'ak' | 'classica' | 'revolver') {
     const a = this.ac;
     if (!a) return;
     const o = this.out(undefined, 1, 1.0), hot = new GainNode(a, { gain: 1.25 }), t = a.currentTime;
     hot.connect(this.crush);
-    const big = kind === 'shotgun' || kind === 'ak' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
+    const big = kind === 'revolver' ? 1.7 : kind === 'classica' ? 1.15 : kind === 'shotgun' || kind === 'ak' ? 1.5 : kind === 'marksman' ? 1.25 : kind === 'carbine' ? 0.95 : 0.7;
     // the first instant overloads the microphone
     this.hiss(hot, 0, 0.045, 1.5 * big, 'highpass', 700, 2200);
     this.hiss(hot, 0.001, 0.11 * big + 0.03, 1.6 * big, 'lowpass', 4600, 420);
@@ -144,7 +144,10 @@ export class Sound {
     this.tone(hot, 0.03, 0.20 + 0.14 * big, 0.45 * big, 74, 33);
     this.hiss(o, 0.012, 0.42 + 0.35 * big, 1.5 * big, 'bandpass', 1500, 210, 0.6);
     this.hiss(o, 0.05, 0.9 * big, 0.9 * big, 'lowpass', 900, 110);
-    if (kind === 'shotgun') { this.hiss(o, 0.42, 0.06, 0.7, 'bandpass', 1900, 1100, 3); this.tone(o, 0.42, 0.05, 0.4, 300, 160); this.hiss(o, 0.60, 0.07, 0.8, 'bandpass', 2500, 1300, 3); this.tone(o, 0.60, 0.05, 0.4, 340, 180); }
+    // each has a voice of its own: the heavy slide that slams home, and the long clap of the big one, with its cylinder clicking on
+    if (kind === 'classica') { this.tone(hot, 0.002, 0.09, 0.9, 320, 95, 'triangle'); this.hiss(o, 0.040, 0.035, 0.8, 'bandpass', 2600, 1700, 5); this.tone(o, 0.092, 0.05, 0.35, 1450, 900, 'triangle'); this.hiss(o, 0.092, 0.03, 0.7, 'bandpass', 3600, 2400, 4); }
+    if (kind === 'revolver') { this.tone(hot, 0, 0.26, 1.5, 120, 28); this.hiss(hot, 0.006, 0.20, 1.1, 'lowpass', 2600, 200); this.hiss(o, 0.16, 1.3, 0.8, 'lowpass', 700, 90); this.hiss(o, 0.15, 0.03, 0.4, 'bandpass', 2900, 2300, 6); this.hiss(o, 0.23, 0.03, 0.45, 'bandpass', 3700, 3000, 6); }
+    else if (kind === 'shotgun') { this.hiss(o, 0.42, 0.06, 0.7, 'bandpass', 1900, 1100, 3); this.tone(o, 0.42, 0.05, 0.4, 300, 160); this.hiss(o, 0.60, 0.07, 0.8, 'bandpass', 2500, 1300, 3); this.tone(o, 0.60, 0.05, 0.4, 340, 180); }
     else if (kind === 'marksman') { this.hiss(o, 0.10, 0.05, 0.5, 'bandpass', 3200, 1900, 4); this.hiss(o, 0.19, 0.05, 0.5, 'bandpass', 2400, 1500, 4); }
     else { this.hiss(o, 0.026, 0.03, 0.55, 'bandpass', 4300, 2900, 4); this.hiss(o, 0.058, 0.03, 0.45, 'bandpass', 3000, 2200, 4); }
     const d = this.duck.gain;
@@ -413,6 +416,8 @@ export class Sound {
   shell(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 1.6, 0.18); for (let i = 0; i < 3; i++) this.tone(o, i * 0.07, 0.08, 0.5 / (i + 1), 4600 + Math.random() * 900, 4300); } }
   dry_() { if (this.ac) this.hiss(this.out(undefined, 1, 0.5), 0, 0.03, 0.8, 'bandpass', 2800, 2000, 4); }
   click(at: number, f = 2200, g = 0.5) { if (this.ac) { const o = this.out(undefined, 1, g); this.hiss(o, at, 0.05, 0.9, 'bandpass', f, f * 0.6, 3); this.tone(o, at, 0.03, 0.4, 260, 120); } }
+  /** Open, six empty ones out, six new ones in, shut. */
+  drum(T: number) { this.click(0.08 * T, 2200, 0.8); this.click(0.20 * T, 1200, 0.6); for (let i = 0; i < 3; i++) this.click((0.29 + i * 0.03) * T, 3300 + i * 400, 0.35); this.click(0.62 * T, 1500, 0.7); this.click(0.66 * T, 2100, 0.6); this.click(0.90 * T, 1700, 0.95); this.click(0.94 * T, 2700, 0.6); }
   reload(k = 1) { this.click(0.35 * k, 1900); this.click(1.25 * k, 1500, 0.7); this.click(1.95 * k, 2600, 0.7); this.click(2.05 * k, 1700, 0.6); }
   breath(hold: boolean) { if (this.ac) this.hiss(this.out(undefined, 1, 0.35), 0, hold ? 0.45 : 0.7, 0.4, 'bandpass', hold ? 900 : 1500, hold ? 1900 : 600, 0.9); }
   /** One breath in or out. `k`: how hard it goes, `s`: how long until the next one, `hurt`: how much it hurts. */

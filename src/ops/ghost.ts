@@ -22,7 +22,7 @@ export class Ghost {
     s.vx = still ? 0 : p.vel.x * b - p.vel.z * a;
     s.crouch = p.low;
     s.aim = p.away ? 0 : p.ads;
-    s.hands = p.away || p.weapon.id === 'pistol' ? this.hands : undefined;
+    s.hands = p.away || p.weapon.dart ? this.hands : undefined;
     this.root.position.copy(p.pos);
     this.root.rotation.y = yaw;
     this.body.tick(s, dt);

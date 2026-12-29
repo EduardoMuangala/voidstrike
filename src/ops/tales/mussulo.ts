@@ -46,7 +46,7 @@ export const MUSSULO: MissionDef = {
   ],
   people: [
     ...suspects,
-    { id: 'pontao', role: 'guard', model: 'capanga', suit: 'seguranca', voice: 'g1', gun: 'pistola', stops: [f(-18.2, -29.4, { face: S, act: 'cross', wait: 40, say: 'Branco dos pés à cabeça, ou nada feito.' }), f(-23, -25, { face: W, wait: 10 })] },
+    { id: 'pontao', role: 'guard', model: 'capanga', suit: 'seguranca', voice: 'g1', gun: 'pistola', stops: [f(-19.2, -29.4, { face: S, act: 'cross', wait: 40, say: 'Branco dos pés à cabeça, ou nada feito.' }), f(-20.6, -24.6, { face: W, wait: 10 })] },
     { id: 'praia1', role: 'guard', model: 'capanga2', suit: 'seguranca', voice: 'g3', gun: 'pistola', stops: [f(8, -19.6, { face: S, act: 'back', wait: 18 }), f(24, -18, { face: S, act: 'phone', wait: 12 }), f(-6, -17.6, { face: S, wait: 9 })] },
     { id: 'praia2', role: 'guard', model: 'capanga', suit: 'seguranca', voice: 'g2', gun: 'pistola', size: 0.98, stops: [f(-36, -14, { face: E, act: 'cross', wait: 20 }), f(-42, 2, { face: E, act: 'phone', wait: 14 }), f(-24, -17, { face: S, wait: 8 })] },
     { id: 'pista', role: 'guard', model: 'capanga2', suit: 'seguranca', voice: 'g1', gun: 'pistola', size: 1.03, stops: [f(10.6, 5.8, { face: S, act: 'cross', wait: 34 }), f(-10.6, 5.4, { face: S, act: 'back', wait: 20 })] },

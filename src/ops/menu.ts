@@ -98,7 +98,7 @@ const KEYS: [string, [string, string][]][] = [
   ['Jogo', [['Y', 'ver-te por trás (terceira pessoa), ou voltar aos teus olhos'], ['Esc', 'pausa'], ['P', 'imagens por segundo']]],
   ['Agir', [['V', 'falar, usar, abrir, apanhar, agarrar por trás'], ['X', 'mudar de roupa, empurrar, largar'], ['1 a 9', 'responder numa conversa, escolher um plano'], ['I', 'o que levas contigo: cartões, chaves, roupa, rádio. Roda cada coisa e usa-a dali'], ['N', 'caderno com as pistas e o raciocínio'], ['M', 'mapa: os sítios, os trilhos e o que fazer a seguir; um clique marca um sítio teu'], ['O', 'os teus planos: escolher um caminho, ou mudar de ideias'], ['T', 'pedir uma dica e ver o que há à volta'], ['Tab', 'a missão de hoje, o que precisas e o que já sabes']]],
   ['Lutar', [['Botão esquerdo', 'murro; seguidos, um de cada lado'], ['Botão direito', 'defender'], ['V por trás', 'agarrar até adormecer (mantém a tecla até ao fim)'], ['V num homem tonto', 'agarrar de frente']]],
-  ['Só em apertos', [['Z', 'tirar ou guardar a pistola silenciosa (com ela na mão vês sempre pelos teus olhos)'], ['Botão esquerdo', 'com a pistola na mão: disparar'], ['Botão direito', 'com a pistola na mão: apontar'], ['R', 'carregar'], ['B', 'montar uma bomba no chão (segura até ao fim, e afasta-te)']]],
+  ['Só em apertos', [['Z', 'tirar ou guardar a pistola (com ela na mão vês sempre pelos teus olhos)'], ['1, 2, 3', 'pistola silenciosa, pistola clássica, revólver (ou a roda do rato). As duas últimas ouvem-se ao longe'], ['Botão esquerdo', 'com a pistola na mão: disparar'], ['Botão direito', 'com a pistola na mão: apontar'], ['R', 'carregar'], ['B', 'montar uma bomba no chão (segura até ao fim, e afasta-te)']]],
   ['Jipe', [['W S', 'acelerar, travar e recuar'], ['A D', 'virar'], ['Espaço', 'travão de mão'], ['H', 'buzina'], ['F', 'faróis'], ['V', 'entrar e sair, com o jipe parado']]],
 ];
 
@@ -386,7 +386,7 @@ export class Menu {
     wall.append(h(snap(`maps/${m.map}/photo.webp`, spot(m), 'spot')));
     for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) wall.append(h(snap(`people/${t.model}.webp`, t.name ?? 'Ninguém sabe quem é', 'face')), h(`<p class="about">${t.brief ?? ''}</p>`));
     side.append(wall);
-    side.append(this.pickLevel(), h('<p class="dim">Ganhas com informação e com um plano. Levas uma pistola silenciosa, de dardos de dormir, e bombas por montar: são para apertos, e tiram-te pontos.</p>'));
+    side.append(this.pickLevel(), h('<p class="dim">Ganhas com informação e com um plano. Levas três pistolas de dardos de dormir, uma delas silenciosa, e bombas por montar: são para apertos, e tiram-te pontos.</p>'));
     const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
     else row.append(this.button('Começar missão', 'go', () => this.open('abertura', { mission: m }), 'play'));

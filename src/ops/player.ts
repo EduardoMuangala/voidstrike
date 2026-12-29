@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isPistol, works, type Moving } from './pistols';
 import { ARSENAL, type GunId, type Weapon } from './arsenal';
 import { MOVING, SHADE, type Level } from './level';
 import { Digits, HOLDS, WAYS, type How, type Side } from './hands';
@@ -24,7 +25,7 @@ const GLASS = new THREE.ShaderMaterial({
 });
 
 export interface Keys { f: number; r: number; lean: number; run: boolean; crouch: boolean; ads: boolean; fire: boolean }
-export interface Gear { root: THREE.Object3D; mag: THREE.Object3D | null }
+export interface Gear { root: THREE.Object3D; mag: THREE.Object3D | null; /** Parts that move by themselves. */ moving?: Moving }
 /** How the player likes to aim. */
 export interface Taste { sens: number; aim: number; invert: boolean; fov: number }
 
@@ -125,6 +126,11 @@ export class Player {
   private run = 0;
   private dead = 0;
   private latch = false;
+  /** Shots so far, which is how far a cylinder has turned; and whether its empty cases have already dropped in this reload. */
+  private spent = 0;
+  private empty = 9;
+  /** The empty cases of a cylinder fall out. */
+  onDump: ((n: number) => void) | null = null;
   private tube = false;
   private drop = 0;
   private settled = false;
@@ -150,7 +156,7 @@ export class Player {
     this.gear = gear;
     for (const k in gear) {
       const g = gear[k as GunId]!, w = ARSENAL[k as GunId];
-      if (w.pane) { const glass = new THREE.Mesh(PANE, GLASS); glass.position.copy(w.pane.at); glass.scale.setScalar(w.pane.size); g.root.add(glass); }
+      if (w.pane) { const glass = new THREE.Mesh(PANE, GLASS); glass.position.copy(w.pane.at); glass.scale.setScalar(w.pane.size); (g.moving?.slide ?? g.root).add(glass); }
       this.stock[k] = { ammo: w.size, reserve: w.reserve };
       this.gun.add(g.root);
     }
@@ -327,9 +333,9 @@ export class Player {
 
   reload() {
     const w = this.weapon;
-    if (this.free || this.away || this.swapT > 0 || this.reloadT > 0 || this.ammo >= w.size + (w.single ? 0 : 1) || !this.reserve || this.hp <= 0) return;
+    if (this.free || this.away || this.swapT > 0 || this.reloadT > 0 || this.ammo >= w.size + (w.single || w.drum ? 0 : 1) || !this.reserve || this.hp <= 0) return;
     this.reloadT = w.reload;
-    if (w.single) this.snd.click(0.12, 1500, 0.7); else this.snd.reload(w.reload / 2.35);
+    if (w.single) this.snd.click(0.12, 1500, 0.7); else if (w.drum) { this.snd.drum(w.reload); this.empty = 0; } else this.snd.reload(w.reload / 2.35);
   }
 
   hurt(d: number, loud = true) {
@@ -405,7 +411,7 @@ export class Player {
     if (Math.floor(this.stride) !== s0 && v > 0.4 && !this.air) this.snd.step(undefined, run ? 1.6 : k.crouch ? 0.35 : 1);
     }
 
-    this.ads = damp(this.ads, aiming && this.run < 0.4 ? 1 : 0, w.scope ? 8.5 : w.id === 'pistol' ? 14 : 11, dt);
+    this.ads = damp(this.ads, aiming && this.run < 0.4 ? 1 : 0, w.scope ? 8.5 : w.dart ? (w.drum ? 11 : w.id === 'pistol' ? 14 : 12) : 11, dt);
     if (this.ads < 0.05 && !k.ads) this.zoom = 0;
     // Shift while aiming holds the breath, for as long as there is air
     const hold = k.run && this.ads > 0.7 && this.winded <= 0 && alive;
@@ -512,7 +518,7 @@ export class Player {
       this.reloadT -= dt;
       if (w.single && k.fire && this.ammo > 0) this.reloadT = 0;
       else if (this.reloadT <= 0) {
-        const need = w.single ? 1 : w.size + (this.ammo > 0 ? 1 : 0) - this.ammo, n = Math.min(need, this.reserve);
+        const need = w.single ? 1 : w.size + (this.ammo > 0 && !w.drum ? 1 : 0) - this.ammo, n = Math.min(need, this.reserve);
         this.ammo += n;
         this.reserve -= n;
         if (w.single && this.ammo < w.size && this.reserve) { this.reloadT = w.reload; this.snd.click(0.12, 1500, 0.7); }
@@ -567,6 +573,7 @@ export class Player {
     this.jar = Math.min(1.9, this.jar + w.shock);
     this.roll += (this.burst % 2 ? 1 : -1) * (0.006 + 0.008 * w.shock);
     this.burst++;
+    this.spent++;
     this.sinceShot = 0;
     const m = this.gun.localToWorld(w.muzzle.clone()), at = this.target(), aim = at.sub(m).normalize();
     const X = V(1, 0, 0).applyQuaternion(this.gunQ), Y = V(0, 1, 0).applyQuaternion(this.gunQ), wide = w.cone + w.hipCone * (1 - this.ads);
@@ -593,7 +600,7 @@ export class Player {
   }
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
-    const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.id === 'pistol' ? 0.35 : 1), 0));
+    const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.dart ? 0.35 : 1), 0));
     if (this.seat) bq.copy(this.seat.q);
     r.root.quaternion.copy(bq);
     // whoever carries something leans over it, or his arms would be too short
@@ -612,11 +619,18 @@ export class Player {
         off = w.feed.clone().add(V(0.05, -0.16, -0.02).multiplyScalar(k)).applyQuaternion(gq);
       } else {
         const t = ((w.reload - this.reloadT) / w.reload) * 2.35, toMag = S(t, 0.10, 0.42) * (1 - S(t, 1.78, 2.2)), down = S(t, 0.45, 0.85) * (1 - S(t, 0.95, 1.38));
-        off = w.feed.clone().multiplyScalar(toMag).add(V(0.10, -0.30, -0.06).multiplyScalar(down)).applyQuaternion(gq);
+        off = w.feed.clone().multiplyScalar(toMag).add((w.dart ? V(0.10 * down * down, -0.30, -0.062) : V(0.10, -0.30, -0.06)).multiplyScalar(down)).applyQuaternion(gq);
         drop = down;
       }
     }
-    if (mag) mag.position.set(0.10 * drop, -0.30 * drop, -0.06 * drop);
+    const moving = this.gear[w.id]?.moving;
+    // out of a grip it first slides straight down, and only then goes aside
+    if (mag) { if (moving) mag.position.set(0.10 * drop ** 3, -0.30 * drop, -0.092 * drop + 0.03 * drop ** 3); else mag.position.set(0.10 * drop, -0.30 * drop, -0.06 * drop); }
+    if (moving && isPistol(w.id)) {
+      const load = this.reloadT > 0 ? 1 - this.reloadT / w.reload : -1;
+      works(moving, w.id, this.sinceShot, this.ammo, this.spent, load);
+      if (w.drum && load > 0.28 && this.empty === 0) { this.empty = 1; this.onDump?.(w.size - this.ammo); }
+    }
     r.hand('L', gq, gp, off, 1, w.left);
     if (this.tossV > 0.02) {
       // back over the shoulder, then through

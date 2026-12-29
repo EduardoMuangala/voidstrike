@@ -222,7 +222,7 @@ export const MOUTH = `
   }`;
 
 /** People and weapons: lit by the baked probe grid instead of a lightmap. */
-export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean; /** Dressed in white, up to this height. */ white?: boolean; hem?: number; /** People with lids and lips that move, see FACE. */ face?: { now: { value: THREE.Vector4 }; lid: number[]; lip: number[] } }) {
+export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean; /** Varnish over the paint. */ coat?: boolean; /** Dressed in white, up to this height. */ white?: boolean; hem?: number; /** People with lids and lips that move, see FACE. */ face?: { now: { value: THREE.Vector4 }; lid: number[]; lip: number[] } }) {
   const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
   m.onBeforeCompile = (s) => {
     base(s, 0.30, `uniform vec3 uProbe[ 6 ];${o.tint ? ' uniform vec3 uTint[ 2 ];' : ''}${o.weave ? ' uniform sampler2D uWeave;' : ''}`);
@@ -250,12 +250,35 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     // cloth threads that the sculpt's texture is too coarse to hold
     if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
       'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
+    if (o.coat) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', VARNISH);
   };
-  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face, !!o.white, o.hem].join();
+  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face, !!o.white, o.hem, !!o.coat].join();
   return m;
 }
+/** What has been sprayed and varnished, by the name of its model. */
+export const varnished = (n: string) => /^(taxi|candongueiro|autocarro|jipe|lancha|camiao|bote)/.test(n);
+/**
+ * Clear varnish over paint: one more look at the sky, sharper than the paint under it and stronger at a slant, and the sun as a small hard spot.
+ * Only where the paint is, which its roughness tells: tyres, rubber and glass have none.
+ */
+const VARNISH = `
+  { float coat = smoothstep( .30, .37, orm.g ) * ( 1. - smoothstep( .60, .72, orm.g ) );
+    if ( coat > .01 ) {
+      vec3 gn = nonPerturbedNormal; float f = ( .045 + .955 * pow( 1. - saturate( dot( gn, geometryViewDir ) ), 5. ) ) * coat;
+      vec3 sky = vec3( 0. );
+      #ifdef USE_ENVMAP
+        sky = getIBLRadiance( geometryViewDir, gn, .07 ) * clamp( dot( irradiance, vec3( .3, .6, .1 ) ) / uAmbRef, .04, 1.6 );
+      #endif
+      #if NUM_DIR_LIGHTS > 0
+        // what light the paint gives back says whether the sun gets here at all
+        vec3 half_ = normalize( directionalLights[ 0 ].direction + geometryViewDir ); float lit = saturate( dot( reflectedLight.directDiffuse, vec3( .33 ) ) / ( dot( diffuseColor.rgb * directionalLights[ 0 ].color, vec3( .33 ) ) * .06 + 1e-4 ) );
+        sky += directionalLights[ 0 ].color * lit * pow( saturate( dot( gn, half_ ) ), 1400. ) * 26.;
+      #endif
+      outgoingLight = outgoingLight * ( 1. - f ) + sky * f;
+    } }
+  #include <opaque_fragment>`;
 /** Things that stand still: the light around each one travels with it, so all of a kind share one draw. */
-export function propMaterial(m: THREE.MeshStandardMaterial) {
+export function propMaterial(m: THREE.MeshStandardMaterial, coat = false) {
   const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
   m.onBeforeCompile = (s) => {
     base(s, 0.30, 'varying vec3 vUp_, vMid_, vLow_;');
@@ -265,8 +288,9 @@ export function propMaterial(m: THREE.MeshStandardMaterial) {
       .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment)).replace('#include <metalnessmap_fragment>', orm(CH.metalnessmap_fragment)).replace('#include <aomap_fragment>', orm(CH.aomap_fragment))
       .replace(RE_PROBE, `${RE_PROBE}
           { vec3 wn = inverseTransformDirection( normal, viewMatrix ); irradiance += 1.25 * ( wn.y > 0. ? mix( vMid_, vUp_, wn.y * wn.y ) : mix( vMid_, vLow_, wn.y * wn.y ) ); }`);
+    if (coat) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', VARNISH);
   };
-  m.customProgramCacheKey = () => 'prop';
+  m.customProgramCacheKey = () => 'prop' + coat;
   return m;
 }
 /** Passers-by: their bones come out of a picture, one line for every moment, and their clothes are dyed one by one. */
@@ -303,6 +327,45 @@ export function smallMaterial<T extends THREE.MeshStandardMaterial>(m: T, probe:
   return m;
 }
 const RE_PROBE = 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );';
+
+/**
+ * Metal, wood and grips without a single picture: colour, roughness and metal travel with the points, and wear, scratches and
+ * the cut of a grip are worked out on the spot. Without `probe` it stands under ordinary lamps, as on the table of the inventory.
+ */
+export function forgeMaterial(probe?: { value: THREE.Vector3[] }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    if (probe) { base(s, 0.3, 'uniform vec3 uProbe[ 6 ];'); s.uniforms.uProbe = probe; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aStuff; varying vec4 vStuff; varying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvStuff = aStuff; vAt = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vStuff; varying vec3 vAt;
+      float h3( vec3 p ) { p = fract( p * .3183099 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+      float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( h3( i ), h3( i + vec3( 1., 0., 0. ) ), f.x ), mix( h3( i + vec3( 0., 1., 0. ) ), h3( i + vec3( 1., 1., 0. ) ), f.x ), f.y ), mix( mix( h3( i + vec3( 0., 0., 1. ) ), h3( i + vec3( 1., 0., 1. ) ), f.x ), mix( h3( i + vec3( 0., 1., 1. ) ), h3( i + vec3( 1. ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <map_fragment>', `
+        float kind = floor( vStuff.z + .5 ), smear = n3( vAt * 90. ), fine = n3( vAt * vec3( 900., 900., 260. ) ), bare = vStuff.w * smoothstep( .30, .62, n3( vAt * 210. ) * .6 + smear * .4 ), high = 0.;
+        diffuseColor.rgb *= .94 + .11 * smear + .05 * ( fine - .5 );
+        if ( vStuff.y > .5 ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .52, .51, .49 ), bare * .75 ); else diffuseColor.rgb += .035 * bare;
+        // the hand never slips on this; fade keeps the cuts away from what is too far to show them
+        if ( kind > .5 ) {
+          float fade = 1. - smoothstep( .15, .5, length( fwidth( vAt ) ) * 420. );
+          if ( kind < 1.5 ) high = ( n3( vAt * 1050. ) - .5 ) * .00042 * smoothstep( -.010, -.022, vAt.y );
+          else {
+            float ring = sin( ( vAt.x * 5. + vAt.y * 1.1 + vAt.z * .9 + .010 * n3( vAt * vec3( 60., 22., 60. ) ) ) * 900. ) * .5 + .5; diffuseColor.rgb *= .66 + .55 * ring * ( .6 + .4 * fine );
+            vec2 q = vec2( vAt.y + vAt.z * .9, vAt.y - vAt.z * .9 ) * 430.; vec2 e = abs( fract( q ) - .5 ), w2_ = .5 - .5 * cos( 6.2831853 * q ); float cut = kind < 3.5 ? 1. : smoothstep( -.030, -.036, vAt.y ) * smoothstep( -.084, -.078, vAt.y );
+            high = w2_.x * w2_.y * .00030 * cut; diffuseColor.rgb *= 1. - .45 * cut * smoothstep( .30, .5, max( e.x, e.y ) ) * fade;
+          }
+          high *= fade;
+        }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( vStuff.x + ( smear - .5 ) * .07 + ( fine - .5 ) * .09 * vStuff.y - bare * .10, .08, 1. );')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max( vStuff.y, bare * step( .5, vStuff.y ) );')
+      .replace('#include <normal_fragment_maps>', `if ( kind > .5 ) { vec3 p = - vViewPosition, sx = dFdx( p ), sy = dFdy( p ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 ); vec2 dh = vec2( dFdx( high ), dFdy( high ) ); normal = normalize( abs( det ) * normal - sign( det ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
+    if (probe) s.fragmentShader = s.fragmentShader.replace(RE_PROBE, `${RE_PROBE}
+          { vec3 wn = inverseTransformDirection( normal, viewMatrix ), w2 = wn * wn;
+            irradiance += 1.7 * ( w2.x * ( wn.x > 0. ? uProbe[ 0 ] : uProbe[ 1 ] ) + w2.y * ( wn.y > 0. ? uProbe[ 2 ] : uProbe[ 3 ] ) + w2.z * ( wn.z > 0. ? uProbe[ 4 ] : uProbe[ 5 ] ) ); }`);
+  };
+  m.customProgramCacheKey = () => 'forge' + !!probe;
+  return m;
+}
 
 /** The same light sums for small things without a surface of their own. */
 export function plainMaterial<T extends THREE.MeshStandardMaterial>(m: T) {

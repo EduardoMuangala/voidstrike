@@ -3,7 +3,7 @@ import { PISTOL_L, type Clasp, type Hold } from './hands';
 import { GRIP } from './rig';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export type GunId = 'carbine' | 'shotgun' | 'marksman' | 'pistol' | 'ak';
+export type GunId = 'carbine' | 'shotgun' | 'marksman' | 'pistol' | 'classica' | 'revolver' | 'ak';
 export interface Weapon {
   id: GunId;
   name: string;
@@ -13,6 +13,10 @@ export interface Weapon {
   gap: number;
   reload: number;
   single?: boolean;
+  /** Fires darts that send to sleep. `push`: how hard they hit; `slow`: whoever is hit in the body stays on his feet for a moment. */
+  dart?: { push: number; slow: boolean };
+  /** Six chambers instead of a magazine: nothing jumps out until it is opened. */
+  drum?: boolean;
   size: number;
   reserve: number;
   head: number; body: number; limb: number;
@@ -58,14 +62,24 @@ export const ARSENAL: Record<GunId, Weapon> = {
     climb: 3.0, kick: 3.4, shock: 1.15, noise: 13, flash: 14, zoom: [3, 5, 8], scope: true, sight: V(0, 0.1165, -0.110), muzzle: V(0, 0.045, 0.75), port: V(-0.03, 0.05, 0.07), relief: 0.085, hip: V(0, -0.015, -0.02), left: { p: V(0, 0.038, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.004, -0.10, -0.17),
   },
   pistol: {
-    id: 'pistol', name: 'Pistola silenciosa', about: 'Atira dardos de dormir, e quase ninguém dá por ela. Só para quando não houver outro remédio: se te virem com ela na mão, disparam.', auto: false, gap: 0.34, reload: 1.7, size: 12, reserve: 120, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0014, hipCone: 0.010,
+    id: 'pistol', name: 'Pistola silenciosa', dart: { push: 3.4, slow: true }, about: 'Atira dardos de dormir, e quase ninguém dá por ela. Só para quando não houver outro remédio: se te virem com ela na mão, disparam.', auto: false, gap: 0.34, reload: 1.7, size: 12, reserve: 120, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0014, hipCone: 0.010,
     climb: 2.7, kick: 3.5, shock: 0.95, noise: 5, flash: 14, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.0, -0.09, -0.02),
+  },
+  classica: {
+    id: 'classica', name: 'Pistola clássica', dart: { push: 5.2, slow: true }, about: 'Toda em aço, pesada, com o cão à vista. Também atira dardos de dormir, mas dá coice, e ouve-se bem longe.', auto: false, gap: 0.30, reload: 1.9, size: 8, reserve: 64, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0018, hipCone: 0.013,
+    climb: 4.6, kick: 5.2, shock: 1.25, noise: 32, flash: 32, zoom: [1.2], scope: false, sight: V(0, 0.0472, -0.043), muzzle: V(0, 0.0305, 0.145), port: V(-0.01, 0.042, 0.04), relief: 0.40, hip: V(0.035, 0.022, 0.15), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.0, -0.09, -0.02),
+  },
+  revolver: {
+    id: 'revolver', name: 'Revólver', dart: { push: 7.0, slow: false }, about: 'Seis dardos grossos num tambor. Quem leva um cai logo, mas o estrondo acorda o bairro inteiro, e carregar demora.', auto: false, gap: 0.46, reload: 2.7, drum: true, size: 6, reserve: 36, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0010, hipCone: 0.015,
+    climb: 7.0, kick: 7.2, shock: 1.75, noise: 46, flash: 46, zoom: [1.2], scope: false, sight: V(0, 0.0542, -0.012), muzzle: V(0, 0.0346, 0.170), port: V(0.03, 0.01, 0.0), relief: 0.42, hip: V(0.035, 0.018, 0.14), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.030, 0.012, -0.03),
   },
   ak: {
     id: 'ak', name: 'Carabina curva', about: 'A arma dos seguranças. Bate forte, e ouve-se na outra ponta da banda.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,
     climb: 2.4, kick: 2.9, shock: 1.2, noise: 44, flash: 44, zoom: [1.25], scope: false, sight: V(0, 0.0925, 0.130), muzzle: V(0, 0.045, 0.61), port: V(-0.03, 0.045, 0.06), relief: 0.30, hip: V(0, 0.004, 0), left: { p: V(0, 0.030, 0.275), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.005, -0.150, -0.172),
   },
 };
+/** What he carries hidden in every mission. */
+export const SIDEARMS: GunId[] = ['pistol', 'classica', 'revolver'];
 export const PRIMARY: GunId[] = ['carbine', 'shotgun', 'marksman'];
 
 export type ThrowId = 'capsula' | 'fumo' | 'atordoar' | 'fragmentacao';

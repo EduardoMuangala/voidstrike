@@ -5,7 +5,7 @@ import './style.css';
 import './touch.css';
 import './bag.css';
 import './cinema.css';
-import { ARSENAL, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
+import { ARSENAL, SIDEARMS, THROWS, type GunId, type ThrowId, type Weapon } from './arsenal';
 import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from './detail';
 import type { Studio } from './cinema';
 import { Film } from './film';
@@ -57,7 +57,8 @@ import { Loose, bundle, sight } from './sight';
 import { Showcase } from './showcase';
 import { Signs } from './signs';
 import { Sound, type Cut } from './sound';
-import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, setAniso } from './surface';
+import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, forgeMaterial, setAniso, varnished } from './surface';
+import { isPistol, pistol } from './pistols';
 import { Things } from './things';
 import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
@@ -134,15 +135,15 @@ const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4; white?: boolean; hem?: number } = {}) {
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4; white?: boolean; hem?: number; coat?: boolean } = {}) {
   const own = src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh, m = (own.material as THREE.MeshStandardMaterial).clone(), { lid, lip } = own.userData as { lid?: number[]; lip?: number[] };
   // gun metal reads the third channel as real metalness, people as a tint mask
   m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, white: o.white, hem: o.hem, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, white: o.white, hem: o.hem, coat: o.coat, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
 }
 /** Materials outlive a round, so starting again builds nothing the graphics card has to wait for. */
-type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; tint: THREE.Color[] };
+type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; forge: THREE.MeshStandardMaterial; tint: THREE.Color[] };
 let hands: Kit, sharp: THREE.Texture[] = [];
 /** Everybody the chosen place needs. */
 interface Actor { who: Person; src: GLTF; probe: THREE.Vector3[]; face: THREE.Vector4; skin: THREE.Material; tint: THREE.Color[]; gun: { src: GLTF; mat: THREE.MeshStandardMaterial }[] }
@@ -320,7 +321,8 @@ function reset() {
   const arms = dress(clone(models.arms.scene), hands.skin), gun = dress(models.gun.scene.clone(), hands.gun), main = new THREE.Group(), clip = dress(models.mag.scene.clone(), hands.mag);
   main.add(gun, clip);
   const gear: Partial<Record<GunId, Gear>> = { carbine: { root: main, mag: clip } };
-  for (const k in rack) { const g = rack[k as GunId]!, root = new THREE.Group(); root.add(dress(g.src.scene.clone(), g.mat)); gear[k as GunId] = { root, mag: null }; }
+  for (const k of SIDEARMS) if (isPistol(k)) { const moving = pistol(k, hands.forge); gear[k] = { root: moving.root, mag: moving.mag, moving }; }
+  for (const k in rack) { if (isPistol(k)) continue; const g = rack[k as GunId]!, root = new THREE.Group(); root.add(dress(g.src.scene.clone(), g.mat)); gear[k as GunId] = { root, mag: null }; }
   player = new Player(arms, gear, level, snd);
   player.probe = hands.probe;
   fists = new Fists(player, snd, () => guards, world);
@@ -328,7 +330,8 @@ function reset() {
   fists.onPunch = (at) => { noise(at, 7, false); mission?.violence(); };
   player.onFire = playerFire;
   // his head, his hands and what lies around come first; the gun stays hidden until he asks for it
-  player.outfit(['pistol'], 1);
+  player.outfit([...SIDEARMS], 1);
+  player.onDump = (n) => { const q = player.gunQ.clone(); for (let i = 0; i < n; i++) fx.shell(player.gun.localToWorld(new THREE.Vector3(0.03 + Math.random() * 0.02, 0.0, -0.004)), new THREE.Vector3(0.25 + Math.random() * 0.5, -0.4, -0.35 - Math.random() * 0.4).applyQuaternion(q), q); };
   player.away = true;
   player.regen = diff.regen;
   taste();
@@ -343,7 +346,7 @@ function reset() {
   lens.blind = lens.shock = lens.scope = 0;
   sleeve(def ? def.suits[def.own].sleeve : [1, 1, 1]);
   // what is held is drawn twice in every picture, so its finest version is only for the finest pictures
-  { const held_ = [lods.attach(arms, 'bracos', [1]), lods.attach(gun, 'carbine', [1]), lods.attach(clip, 'mag', [1])]; for (const [k, n] of [['pistol', 'pistol'], ['shotgun', 'shotgun'], ['marksman', 'marksman'], ['ak', 'ak']]) if (gear[k as GunId]) held_.push(lods.attach(gear[k as GunId]!.root, n, [1])); grip = (fine) => { for (const f of held_) f(fine ? 0 : 2); }; grip(pacer.look > 2); }
+  { const held_ = [lods.attach(arms, 'bracos', [1]), lods.attach(gun, 'carbine', [1]), lods.attach(clip, 'mag', [1])]; for (const [k, n] of [['shotgun', 'shotgun'], ['marksman', 'marksman'], ['ak', 'ak']]) if (gear[k as GunId]) held_.push(lods.attach(gear[k as GunId]!.root, n, [1])); grip = (fine) => { for (const f of held_) f(fine ? 0 : 2); }; grip(pacer.look > 2); }
   caster(gun);
   // the torch keeps its shadow map from round to round
   if (lamp) { player.spot.shadow.map = lamp; player.spot.shadow.mapSize.set(lamp.width, lamp.height); } else { depthOnly(renderer, player.spot.shadow, 1024, 1024); lamp = player.spot.shadow.map; }
@@ -422,7 +425,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   barrel = 1.3;
   fx.smoke(m, dirs[0], a, loud ? 3 : 1);
   const gq = player.gunQ.clone(), eject = () => fx.shell(player.gun.localToWorld(w.port.clone()), new THREE.Vector3(-1.9 - Math.random() * 0.6, 1.4 + Math.random() * 0.5, -0.3).applyQuaternion(gq), gq);
-  if (w.single) setTimeout(eject, 430); else eject();
+  if (w.single) setTimeout(eject, 430); else if (!w.drum) eject();
   // a muzzle poking through cover must not shoot past it
   const eyeTo = m.clone().sub(player.eye), l = eyeTo.length();
   const o = level.raycast(player.eye, eyeTo.divideScalar(l), l) ? player.eye.clone() : m.clone();
@@ -449,7 +452,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     }
   }
   if (struck.size) mission?.struck(headed);
-  for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.id === 'pistol' ? 3.4 : w.body > 60 || w.pellets > 1 ? 7.5 : 4.2, w.id === 'pistol' && !k.head)) {
+  for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.dart?.push ?? (w.body > 60 || w.pellets > 1 ? 7.5 : 4.2), !!w.dart?.slow && !k.head)) {
     // whoever sees a colleague drop does not need to wonder
     for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
   }
@@ -639,6 +642,7 @@ const lost = (): Result => ride?.state === 'in' && !(mission && mission.hot > 0)
 function resize(mp = 0) {
   const w = innerWidth, h = innerHeight, q = LOOKS[pacer.look];
   RICH.value = pacer.look > 1 ? 1 : 0;
+  lens.mirror = pacer.look < 1 ? 0 : pacer.look < 2 ? 7 : 14;
   const r = Math.min(devicePixelRatio, Math.sqrt((q.out * 1e6) / (w * h)));
   pacer.win = (w * h * devicePixelRatio ** 2) / 1e6;
   const W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
@@ -849,7 +853,7 @@ function step(dt: number, real = dt) {
   world.squad.update(dt, player.eye);
   throws.update(dt);
   const at = level.reflects(player.pos.x, player.pos.z);
-  if (at !== zone) { zone = at; for (const m of [hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat)]) m.envMap = level.env[at]; snd.ambient({ rain: def?.rain ? (level.indoors(player.pos.x, player.pos.z) ? 0.045 : 0.15) : 0, open: level.big && !level.indoors(player.pos.x, player.pos.z) }); }
+  if (at !== zone) { zone = at; for (const m of [hands.gun, hands.mag, hands.forge, ...Object.values(rack).map((r) => r.mat)]) m.envMap = level.env[at]; snd.ambient({ rain: def?.rain ? (level.indoors(player.pos.x, player.pos.z) ? 0.045 : 0.15) : 0, open: level.big && !level.indoors(player.pos.x, player.pos.z) }); }
   world.eye.copy(player.eye);
   world.alive = player.hp > 0 && state === 'play';
   // dark corners hide people: about a hundredth of the light is too little to see by
@@ -943,7 +947,7 @@ function step(dt: number, real = dt) {
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
   hud.remains = mission?.left ?? null;
-  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? `${t.name.toUpperCase()} ×${bag[held]}\nPISTOLA  Z${mission?.bombs ? `\nBOMBA ×${mission.bombs}  B` : ''}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
+  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? `${t.name.toUpperCase()} ×${bag[held]}\n${player.weapon.name.toUpperCase()}  Z${mission?.bombs ? `\nBOMBA ×${mission.bombs}  B` : ''}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
@@ -1188,13 +1192,14 @@ async function visit(m: MissionDef | null) {
     snd.sources(level.data.sources ?? [], level.big && !!level.flora && map === 'maiombe');
     BEYOND.value = level.data.beyond ?? (level.big ? 0.22 : 1);
     lens.film(level.sun, level.look, level.fog, level.reach);
+    lens.sea = level.data.water ?? null;
   }
   if (!fx) {
     fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
     fx.onShell = (p, thrown) => { snd.shell(p); if (thrown) noise(p.clone(), 9, false); };
     scene.add(fx.group, ware.group);
-    { const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)]; hands = { probe, tint, skin: material(models.arms, probe, { tint, weave: true, lift: false }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }) }; }
-    (['pistol', 'shotgun', 'marksman'] as GunId[]).forEach((k, i) => { rack[k] = { src: arms_[i], mat: material(arms_[i], hands.probe, { metal: true }) }; });
+    { const probe = cube(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)]; hands = { probe, tint, skin: material(models.arms, probe, { tint, weave: true, lift: false }), gun: material(models.gun, probe, { metal: true }), mag: material(models.mag, probe, { metal: true }), forge: forgeMaterial({ value: probe }) }; }
+    (['shotgun', 'marksman'] as GunId[]).forEach((k, i) => { rack[k] = { src: arms_[i + 1], mat: material(arms_[i + 1], hands.probe, { metal: true }) }; });
     const probe = cube(), shells = (['fumo', 'atordoar', 'fragmentacao'] as ThrowId[]).map((k, i) => [k, dress(arms_[i + 3].scene.clone(), material(arms_[i + 3], probe, { metal: true }))] as const);
     throws = new Throws({ get level() { return level; }, fx, snd, light: lightAt, burst }, Object.fromEntries(shells));
     scene.add(throws.group);
@@ -1213,10 +1218,10 @@ async function visit(m: MissionDef | null) {
     const guns = who.role === 'civil' || who.role === 'target' ? [] : who.gun === 'ak' ? [ak!] : who.gun === 'pistola' ? [arms_[0]] : [models.gun, models.mag];
     return { who, src, probe, face, tint, skin: material(src, probe, old ? { tint, weave: true } : { weave: true, lift: false, face, white: who.white }), gun: guns.map((g) => ({ src: g, mat: material(g, probe, { metal: true }) })) };
   });
-  heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true }) }]; }));
+  heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true, coat: varnished(drops[i]) }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }
-  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true }), root = dress(stuff[i].scene.clone(), mat); if (m?.items[i - 1]?.ring) bunch(root); things_.add(root); props.set(n, { root, probe, mat }); });
-  const all = [hands.skin, hands.gun, hands.mag, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
+  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true, coat: varnished(n) }), root = dress(stuff[i].scene.clone(), mat); if (m?.items[i - 1]?.ring) bunch(root); things_.add(root); props.set(n, { root, probe, mat }); });
+  const all = [hands.skin, hands.gun, hands.mag, hands.forge, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
   for (const x of all) x.envMap = level.env[0];
   for (const n of ['cabine', 'volante']) if (heavy.has(n)) heavy.get(n)!.mat.envMapIntensity = 0.4;
   sharp = [...level.tiles, ...all.flatMap((x) => [x.map!, x.normalMap!])].filter((t, i, a) => t && a.indexOf(t) === i);
@@ -1687,6 +1692,7 @@ function press_(code: string) {
   if (code === 'KeyH' && wind < 0 && letgo < 0) { const i = THROWS.findIndex((t) => t.id === held); for (let k = 1; k <= THROWS.length; k++) { const t = THROWS[(i + k) % THROWS.length]; if (bag[t.id]) { held = t.id; break; } } snd.click(0, 2600, 0.3); }
   if (code === 'Digit1') player.draw(player.carry[0]);
   if (code === 'Digit2') player.draw(player.carry[1]);
+  if (code === 'Digit3') player.draw(player.carry[2]);
   if (code === 'KeyZ') player.hide();
   if (code === 'KeyT') mission?.scan();
   if (code === 'KeyL') ringer.press();

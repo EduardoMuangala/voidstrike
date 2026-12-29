@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { exhibit } from './pistols';
 import { shape } from './kit';
 import type { Secret } from './riddle';
 
@@ -84,7 +85,7 @@ const shells = () => { const brass = metal('#c9983a', 0.3), dark = metal('#4a371
 
 export const FORMS: Record<string, Form> = {
   // ---- what shoots, and what is thrown
-  carbine: { kind: 'arma', model: 'carbine', pose: [-62, 6] }, pistol: { kind: 'arma', model: 'guns/pistol', pose: [-62, 6] }, shotgun: { kind: 'arma', model: 'guns/shotgun', pose: [-62, 6] }, marksman: { kind: 'arma', model: 'guns/marksman', pose: [-62, 6] }, ak: { kind: 'arma', model: 'guns/ak', pose: [-62, 6] },
+  carbine: { kind: 'arma', model: 'carbine', pose: [-62, 6] }, pistol: { kind: 'arma', make: () => exhibit('pistol'), pose: [-62, 6] }, classica: { kind: 'arma', make: () => exhibit('classica'), pose: [-62, 6] }, revolver: { kind: 'arma', make: () => exhibit('revolver'), pose: [-62, 6] }, shotgun: { kind: 'arma', model: 'guns/shotgun', pose: [-62, 6] }, marksman: { kind: 'arma', model: 'guns/marksman', pose: [-62, 6] }, ak: { kind: 'arma', model: 'guns/ak', pose: [-62, 6] },
   bomba: { kind: 'arma', pose: [24, 26], make: () => { const o = new THREE.Mesh(shape('bomba'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); o.scale.setScalar(1000); return group(o); } },
   capsula: { kind: 'arma', make: shells, pose: [20, 12] }, fumo: { kind: 'arma', model: 'guns/smoke', pose: [20, 10] }, atordoar: { kind: 'arma', model: 'guns/flash', pose: [20, 10] }, fragmentacao: { kind: 'arma', model: 'guns/frag', pose: [20, 10] },
   // ---- what he always has on him
