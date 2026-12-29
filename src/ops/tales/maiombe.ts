@@ -1,6 +1,5 @@
 import { hunt, tail, type Hunt, type Tail } from './acao';
 import { nearest, f as at_, man } from './ajuda';
-import { CLAPS, ringed } from '../cases';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -39,6 +38,7 @@ const TELLS: Hunt = {
 export const MAIOMBE: Tale = {
   money: 2500,
   quiet: true,
+  goods: { cartao_cofre: { name: 'Cartão do cofre', look: 'Verde, riscado por bicos de papagaio. «Produção: B. Moreira.» É só passá-lo no cofre.' } },
   brief: [
     'O Baltazar Moreira anda há três anos a rodar um filme que ninguém viu. O filme é jajão: na oficina de cenários fazem-se as cópias da Taça da Palanca, que saem da mata dentro de troncos ocos.',
     'O estúdio fica do outro lado do rio, e só lá entra quem tem crachá da equipa, ou quem não tem medo de se molhar. O Moreira vai e vem pela água, e só aparece quando há cena grande para filmar.',
@@ -98,7 +98,7 @@ export const MAIOMBE: Tale = {
     d.checks![0].card = 'ficha';
     d.checks![0].warn = 'Na ponte pedem o crachá da equipa e revistam quem passa. Ou atravessa noutro sítio (M).';
     d.items.push({ id: 'pena', model: 'chave', at: [20.4, 5.2], turn: 0.4, label: 'Apanhar o que brilha no chão', name: 'Anilha de uma ave', look: 'Uma anilha de metal, com umas letras: «Papagaio 1, cena final». Quantos serão os outros?' });
-    d.items.push({ id: 'envelope', model: 'folder', inside: 'cofre', at: [8.62, 42.1], turn: -0.5, label: 'Levar o envelope dos ordenados', name: 'Envelope dos ordenados', look: 'Três meses de trabalho de vinte pessoas, em notas pequenas. Por fora, a lápis: «Para o fim do filme».' });
+    d.items.push({ id: 'envelope', model: 'folder', inside: 'cofre', at: [8.28, 42.3], y: 0.10, turn: 0.4, label: 'Levar o envelope dos ordenados', name: 'Envelope dos ordenados', look: 'Três meses de trabalho de vinte pessoas, em notas pequenas. Por fora, a lápis: «Para o fim do filme».' });
     d.signs!.push(
       nameBoard([31.0, 3.52, -65.32], 0, 3.4, ['CANTINA DA DONA BIA'], '#1d5a36', '#fff3d6', 'bar'),
       nameBoard([22.655, 3.52, -65.37], 14, 2.9, ['LOJA DO ARLINDO', 'compro · vendo · penhoro'], '#efe9da', '#a3241a', 'loja'),
@@ -147,7 +147,7 @@ export const MAIOMBE: Tale = {
         { id: 'sabe', text: 'Descobre o que é que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Bernardo está sozinho na clareira, ao pé da árvore grande. Pergunta-lhe o que é que traz o Moreira ao estúdio.'] },
       ] },
     { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
-      open: [{ who: 'Imbondeiro', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Imbondeiro', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Imbondeiro', text: 'O que queremos está no cofre do Moreira. Descobre como é que ele guarda o código.', s: 5 }],
+      open: [{ who: 'Imbondeiro', text: 'Há mais do que cenários naquele camião. Filma-o de perto.', s: 4.5 }, { who: 'Imbondeiro', text: 'E na casa dele há um rádio. Serve para falar, e serve para chamar.', s: 4.5 }, { who: 'Imbondeiro', text: 'O que queremos está no cofre do Moreira. Descobre quem é que anda com o cartão.', s: 5 }],
       plans: { must: true, ask: 'A casa do Moreira está em cima de estacas, com guardas à volta e tudo trancado. Como é que entras?', list: [
         { id: 'chave', name: 'Pela porta da cozinha', about: 'A Dona Lina leva-lhe o jantar pelas traseiras, e pendura a chave numa trave. Sacas a chave sem ela dar por isso, e sobes pela escada de trás.', cost: 'Mãos leves', known: (m) => m.done.has('sabe:chave') || m.has.has('chave') },
         { id: 'luz', name: 'Às escuras', about: 'O gerador está mesmo atrás da casa. Quando se cala, os guardas correm para lá, e tu entras pela frente enquanto eles procuram o botão.', cost: 'Tens meio minuto', known: (m) => m.done.has('sabe:gerador') },
@@ -157,13 +157,13 @@ export const MAIOMBE: Tale = {
         { id: 'queixa', text: 'Pergunta ao Mestre Rui pelos ordenados da equipa', at: 'capataz', done: (m) => m.done.has('sabe:ordenados') || m.done.has('cofre'), hints: ['Fala com o Mestre Rui, na oficina. Pergunta-lhe há quanto tempo a equipa não recebe.'] },
         { id: 'casa_como', text: 'Segue a Dona Lina, quando ela levar o jantar a casa do produtor', at: 'cozinheira', done: (m) => !!m.story.plan || inHouse(m) || m.done.has('seguiu:jantar'), hints: ['A Dona Lina sai da cantina com o jantar do produtor. Segue-a a uns dez passos: ela mostra-te a porta das traseiras e onde guarda a chave.'] },
         { id: 'prova', text: 'Filma o que levam dentro dos troncos', at: 'oco', done: (m) => m.done.has('oco'), hints: ['O camião dos troncos está ao pé da serração. Espreita para dentro de um tronco e filma o que lá está.'] },
-        { id: 'segredo', text: 'Descobre como é que o Moreira guarda o código do cofre', at: 'cozinheira', done: ringed, hints: ['Fala com a Dona Lina, na cantina: ela viu o Moreira a pintar números pelo estúdio.', 'O plano das filmagens, na parede da cantina, tem um recado do Moreira para ele próprio. Lê-o.'] },
-        { id: 'numeros', text: 'Vê os quatro números com círculo vermelho', at: 'quadro', lock: 'cofre', when: ringed, done: (m) => m.done.has('cofre') || CLAPS.every((c) => read(m, c.title)), hints: ['São quatro números, cada um dentro de um círculo vermelho: na oficina, na cantina, no pontão e nas jaulas dos papagaios. Vai a cada sítio, por esta ordem.', 'Se te faltar o do pontão, fala com o Paulino, da serra. Por bom preço, ele diz-te o que viu.'] },
+        { id: 'segredo', text: 'Descobre quem tem o cartão do cofre do Moreira', at: 'cozinheira', done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || ['A Dona Lina, sobre o cofre', 'Plano das filmagens', 'O Paulino, sobre o cartão'].some((t) => read(m, t)), hints: ['Fala com a Dona Lina, na cantina: ela sabe quem entra e sai de casa do Moreira.', 'O plano das filmagens, na parede da cantina, tem um recado do Moreira. Lê-o.'] },
+        { id: 'cartao', text: 'Arranja o cartão do cofre', at: 'ajudante', when: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || ['A Dona Lina, sobre o cofre', 'Plano das filmagens', 'O Paulino, sobre o cartão'].some((t) => read(m, t)), done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre'), hints: ['O ajudante traz o cartão no bolso de trás. Espera que ele pare a trabalhar, chega-te por trás devagar, e tira-lho quando nenhum guarda estiver a olhar.', 'O suplente está na jaula dos papagaios. Tira-lo num instante, mas eles gritam: sai logo dali.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['A Dona Lina pendura a chave numa trave da cantina, por cima do fogão. Tira-a quando ela estiver de costas.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m), hints: ['O gerador está atrás da casa do Moreira. Desliga-o, e entra pela frente enquanto os guardas o vão ver.'] },
         { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', at: (m) => nearest(m), done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['Entra pelas traseiras com a chave, pela frente às escuras, ou de farda pela varanda. Sobe até à sala do cofre.'] },
-        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre pede os quatro números dos círculos vermelhos, por esta ordem: oficina, cantina, pontão e papagaios. Estão no teu caderno.'] },
+        { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre está na sala, em casa do Moreira. Passa-lhe o cartão que tiraste ao ajudante, ou o da jaula dos papagaios.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m), hints: ['O envelope dos ordenados está dentro do cofre, ao lado do caderno das cópias. Leva os dois.'] },
         { id: 'cala', text: 'Apanha o ajudante, antes que ele dê o alarme', at: 'ajudante', when: (m) => m.has.has('envelope') && !friends(m), done: (m) => m.done.has('apanhou:ajudante'), hints: ['O ajudante corre para a torre, do outro lado do acampamento. Corta caminho pela oficina, e agarra-o antes que lá chegue.'] },
       ],
@@ -275,7 +275,7 @@ export const MAIOMBE: Tale = {
         anda: { text: 'Funje para um, peixe para outro. Se trocares, comem na mesma, mas falam mal de mim.' },
         depois: { text: 'Obrigada, que o produtor nunca agradece. Senta-te, homem.', ask: [{ text: 'É a mãe que lhe leva o jantar?', go: 'jantar', once: true }, { text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Este funje tava a cuiar bué.' }] },
         jantar: { shows: ['chave'], text: 'Todas as noites. Pela porta de trás, que a da frente é para as visitas. Penduro a chave ali na trave, para não me esquecer dela.', clue: 'A Dona Lina, sobre a casa do Moreira', run: (m) => m.flag('sabe:chave'), ask: [{ text: 'E o que é que ele guarda lá em cima, de tão especial?', go: 'cofre', once: true }, { text: 'Tá certo, mãe.' }] },
-        cofre: { text: 'Um cofre. E como se esquece do código, pintou os números pelo estúdio, cada um com um círculo vermelho. Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
+        cofre: { text: 'Um cofre, que só abre com um cartão. Quem anda com ele é o ajudante, no bolso de trás. O outro, escondeu-o na jaula dos papagaios, onde ninguém mete a mão. Homem rico é homem triste.', clue: 'A Dona Lina, sobre o cofre' },
       } },
     { who: 'lenhador', when: worker, start: (m) => (m.done.has('sabe:cunha') ? 'fim' : 'ola'),
       nodes: {
@@ -291,9 +291,8 @@ export const MAIOMBE: Tale = {
       } },
     { who: 'serrador', when: worker, start: 'ola',
       nodes: {
-        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'Viste aí números com um círculo vermelho?', go: 'numero', when: (m) => !read(m, 'Claquete do pontão') }, { text: 'Nada, nada, kota.' }] },
-        numero: { text: 'O do pontão, fui eu que preguei a placa. Dá-me três mil, e poupo-te o passeio.', ask: [{ text: 'Toma lá, mano.', pay: 3000, go: 'vendido', run: (m) => m.jot({ title: 'Claquete do pontão', text: `Um ${m.s.secret.cofre[2]}, com um círculo vermelho. É o terceiro número do cofre.` }) }, { text: 'Deixa, vou lá eu ver.' }] },
-        vendido: { text: 'Já to escrevi num papel. E não fui eu que te disse nada.' },
+        ola: { text: 'Fala alto, que a serra come-me os ouvidos há seis anos.', ask: [{ text: 'E de noite, faz-se aqui o quê?', go: 'noite', once: true }, { text: 'E o gerador, tá onde?', go: 'gerador', once: true }, { text: 'E o cartão do cofre do produtor, quem é que o tem?', go: 'cartao', once: true }, { text: 'Nada, nada, kota.' }] },
+        cartao: { text: 'O ajudante dele, mano. No bolso de trás. E aquele, quando pega no trabalho, nem ouve quem lhe chega às costas.', clue: 'O Paulino, sobre o cartão' },
         gerador: { shows: ['Gerador'], text: 'Atrás da casa do produtor. Quando aquilo se cala, os guardas correm para lá feitos galinhas. Têm medo de que ele acorde às escuras.', clue: 'O Paulino, sobre o gerador', run: (m) => m.flag('sabe:gerador') },
         noite: { text: 'De noite não se corta, enche-se. Há troncos que saem daqui ocos e chegam ao camião cheios. A mim dizem-me que é para a acústica.', clue: 'O Paulino, sobre os troncos ocos' },
       } },

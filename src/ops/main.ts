@@ -1151,7 +1151,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : l.model ? [l.model] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1321,15 +1321,19 @@ function stage(drawn?: Secret) {
   yard.add(signs.group, cams.group);
   for (const l of d.locks ?? []) {
     if (!l.model) continue;
-    const g = new THREE.Group(), y0 = l.y !== undefined && l.model === 'teclado' ? l.y : level.ground(...l.at);
+    const g = new THREE.Group(), y0 = l.y !== undefined && l.model === 'leitor' ? l.y : level.ground(...l.at);
     g.position.set(l.at[0], y0, l.at[1]);
     g.rotation.y = l.turn ?? 0;
-    g.add(single(l.model));
+    const eye = cardReader();
+    if (l.model === 'leitor') { eye.o.position.set(-0.015, 0.012, 0); g.add(eye.o); s.safes[l.id] = { k: 0, lamp: eye.lamp }; }
     if (l.model === 'cofre') {
+      g.add(single(l.model));
       const door = single('cofre_porta');
       door.position.set(-0.25, 0, 0.237);
+      eye.o.position.set(0.133, 0.342, 0.030); eye.o.scale.set(1.08, 1.28, 1);
+      door.add(eye.o);
       g.add(door);
-      s.safes[l.id] = { door, k: 0 };
+      s.safes[l.id] = { door, k: 0, lamp: eye.lamp };
       level.add({ x: l.at[0], y: y0 + 0.32, z: l.at[1], hx: 0.27, hy: 0.32, hz: 0.24, c: Math.cos(l.turn ?? 0), s: Math.sin(l.turn ?? 0), mat: 'metal', round: false, off: false, q: 0 });
       level.refit(new THREE.Vector3(l.at[0], 0, l.at[1]), 0.8);
     }
@@ -1341,6 +1345,14 @@ function stage(drawn?: Secret) {
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
   hud.base = t && { day: day ? day[0].toUpperCase() : '', s: Number(t[1]) * 3600 + Number(t[2]) * 60 };
+}
+/** What a card is held against: a dark box with a slot, and a lamp that is red until it opens. */
+function cardReader() {
+  const o = new THREE.Group(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); o.add(q); return q; };
+  const shell = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.45, metalness: 0.3 }), pale = new THREE.MeshStandardMaterial({ color: 0xb9bcbd, roughness: 0.5, metalness: 0.6 }), lamp = new THREE.MeshBasicMaterial({ color: 0xff2a1c });
+  box(0.125, 0.175, 0.055, 0, 0, -0.0085, shell); box(0.098, 0.010, 0.004, 0, -0.022, 0.0195, pale); box(0.090, 0.004, 0.005, 0, -0.022, 0.0195, new THREE.MeshBasicMaterial({ color: 0 }));
+  box(0.050, 0.032, 0.002, 0, -0.056, 0.0195, pale); box(0.036, 0.012, 0.004, 0, 0.052, 0.0195, lamp);
+  return { o, lamp };
 }
 /** A copy with light of its own. */
 /** Makes a bunch of keys out of one: three on a ring of wire. */

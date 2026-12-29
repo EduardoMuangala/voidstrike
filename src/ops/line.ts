@@ -26,7 +26,7 @@ export class Line {
 
   private kind(title: string, text: string): Kind {
     const d = this.m!.def, t = `${title} ${text}`.toLowerCase(), has = (n: string) => n.length > 3 && title.toLowerCase().includes(n.toLowerCase());
-    if (/\d{3,}|\d[ ,.-]+\d|código|senha|palavra do dia/.test(t)) return 'numero';
+    if (/\d{3,}|\d[ ,.-]+\d/.test(t)) return 'numero';
     if (d.people.some((p) => 'name' in p && typeof p.name === 'string' && p.name.split(' ').some(has))) return 'pessoa';
     if ((d.places ?? []).some((p) => has(p.name)) || d.zones.some((z) => has(z.name))) return 'sitio';
     return 'pista';

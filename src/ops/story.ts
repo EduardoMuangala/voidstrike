@@ -536,9 +536,9 @@ export class Story {
     const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
     for (const t of open) {
       if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: t.text }; }
-      // the places of the numbers, one after the other, and then the safe
+      // what is still to be found out, one thing after the other, and then the safe
       const l = t.lock ? m.def.locks?.find((q) => q.id === t.lock) : undefined, f = l?.case?.guide && m.level.trail ? this.open_(t.lock!).find((q) => q.at) : undefined;
-      if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.digit ? `${f.ask}. Procura o círculo vermelho` : f.where ?? f.ask }; }
+      if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.where ?? f.ask }; }
       const to = this.to(t);
       if (!to) continue;
       const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, t.text);

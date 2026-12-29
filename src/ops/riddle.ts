@@ -1,21 +1,15 @@
 import type { Reasoning } from './cases';
 import type { Sound } from './sound';
 
-/** What was drawn by lot for this round: codes, names, numbers on walls. */
+/** What was drawn by lot for this round: names, places, numbers on walls. */
 export type Secret = Record<string, string>;
-/** Three kinds of locks: digits to type, a word to say, and switches that each move several things at once. */
+/** What has to be answered: somebody who talks, a name to say, and switches that each move several things at once. */
 export type Puzzle =
-  | { kind: 'code'; /** What each digit is about, and what it is if he knows it already. */ slots?: { name: string; icon: string; got: string }[]; title: string; about?: string; keys: string[] }
   | { kind: 'talk'; /** A decision, not a conversation. */ plan?: boolean; title: string; about: string; purse: string; replies: { text: string; tag: string; off: boolean; /** What there is to say about it, below. */ note?: string }[] }
   | { kind: 'word'; title: string; about?: string; words: string[]; keys: string[]; /** Those that are out of the question, and why. */ out?: Record<string, string> }
   | { kind: 'board'; title: string; about?: string; lamps: string[]; start: number; goal: number; flips: number[]; /** Bit that sets off the bell when it stays on. */ alarm?: number };
 export interface Clue { title: string; text: string }
 
-/** What stands below the digits of a lock that says what each of them is about. */
-const PICS: Record<string, string> = {
-  trabalho: 'M3 8h5V4h8v4h5v12H3zM10 6v2h4V6zM10.5 12.500v2.500h3v-2.500z', bar: 'M5 4h14l-1.6 7.2A5.6 5.6 0 0 1 13 15.4V19h4v2H7v-2h4v-3.6a5.6 5.6 0 0 1-4.4-4.2z', barco: 'M3 14h18l-3 6H6zM11 4h2v9h-2zM13 5l6 7h-6z',
-  ave: 'M4 13c0-5 3.500-8 8-8 3 0 5 1.600 5.500 4l3 1.500-3 1.500c-.5 4-3.500 6.500-7 6.500L8 21H5.500l1.600-3.300C5 16.700 4 15 4 13zM14 8.200a1.100 1.100 0 1 0 .01 0z',
-};
 const el = (cls: string, to: HTMLElement, tag = 'div') => { const e = document.createElement(tag); e.className = cls; to.append(e); return e; };
 
 /** Writes what has been worked out so far, and whatever has been noted down, the latest first. */
@@ -44,7 +38,6 @@ export class Riddle {
   now: Puzzle | null = null;
   private lock: HTMLElement;
   private notes: HTMLElement;
-  private typed = '';
   private state = 0;
   private wrong = 0;
   private bell = 0;
@@ -79,7 +72,6 @@ export class Riddle {
     this.now = { ...p };
     this.done = done;
     this.ring = ring ?? null;
-    this.typed = '';
     this.wrong = this.bell = 0;
     this.state = p.kind === 'board' ? p.start : 0;
     this.list(clues, cases);
@@ -111,19 +103,7 @@ export class Riddle {
     L.className = 'lock ' + p.kind + (this.wrong > 0 ? ' wrong' : '');
     el('', L, 'h2').textContent = p.title;
     if (p.about) el('about' + (this.heard ? ' heard' : ''), L, 'p').textContent = p.about;
-    if (p.kind === 'code') {
-      const n = p.keys[0].length, box = el('digits', L);
-      const full = this.full(p);
-      if (p.slots) box.classList.add('named');
-      for (let i = 0; i < n; i++) {
-        const at = p.slots?.[i], to = at ? el('slot' + (at.got ? ' got' : ''), box, 'span') : box, d = el(i === this.typed.length && !full ? 'on' : '', to, 'i');
-        d.textContent = this.typed[i] ?? at?.got ?? '';
-        if (at) { to.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${PICS[at.icon] ?? ''}"/></svg>`); el('', to, 'small').textContent = at.name; }
-      }
-      if (full) { const b = el('go_', L, 'button'); b.textContent = 'Abrir o cofre'; b.dataset.code = 'KeyV'; if (!this.finger) el('', b, 'kbd').textContent = 'V'; }
-      if (this.finger) { const pad = el('keypad', L); for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0']) { const b = el('', pad, 'button'); b.textContent = k; b.dataset.code = k === '⌫' ? 'Backspace' : `Digit${k}`; if (k === '⌫') b.setAttribute('aria-label', 'Apagar'); } const x = el('out', pad, 'button'); x.textContent = 'Sair'; x.dataset.code = 'KeyX'; }
-      else this.foot(L, '<kbd>0</kbd>–<kbd>9</kbd> escrever <kbd>⌫</kbd> apagar <kbd>X</kbd> sair', 'Sair');
-    } else if (p.kind === 'word') {
+    if (p.kind === 'word') {
       const ol = el('words', L, 'ol');
       p.words.forEach((w, i) => { const why = p.out?.[w], li = el(why ? 'struck' : '', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); el('', t, 'b').textContent = w; if (why) el('', t, 'small').textContent = why; });
       this.foot(L, `<kbd>1</kbd>–<kbd>${p.words.length}</kbd> responder <kbd>X</kbd> ir embora`, 'Ir embora');
@@ -136,12 +116,9 @@ export class Riddle {
     }
   }
 
-  /** Does he know every digit of it already? */
-  private full(p: Puzzle) { return p.kind === 'code' && !!p.slots?.length && p.slots.every((q) => q.got) && !this.typed; }
   /** Returns true when the key belonged to the panel. */
   key(code: string): boolean {
     if (!this.now) return false;
-    if (['KeyV', 'Enter', 'Space'].includes(code) && this.full(this.now)) { this.answer(true); return true; }
     const p = this.now, d = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
     if (code === 'KeyX' || (code === 'KeyV' && p.kind !== 'talk')) { const f = this.done, s = this.state; this.close(); if (p.kind === 'board' || p.kind === 'talk') f?.(false, s); return true; }
     if (p.kind === 'talk') {
@@ -154,13 +131,8 @@ export class Riddle {
       f?.(true, i);
       return true;
     }
-    if (p.kind === 'code') {
-      if (code === 'Backspace') { this.typed = this.typed.slice(0, -1); this.snd.click(0, 1700, 0.25); }
-      else if (d !== undefined && this.typed.length < p.keys[0].length) { this.typed += d; this.snd.key(Number(d)); }
-      if (this.typed.length === p.keys[0].length) this.answer(p.keys.includes(this.typed), Math.max(...p.keys.map((k) => [...k].filter((c, i) => c === this.typed[i]).length)));
-      else this.draw();
-    } else if (d === undefined) return true;
-    else if (p.kind === 'word') { const w = p.words[Number(d) - 1]; if (w) this.answer(p.keys.includes(w)); }
+    if (d === undefined) return true;
+    if (p.kind === 'word') { const w = p.words[Number(d) - 1]; if (w) this.answer(p.keys.includes(w)); }
     else if (p.flips[Number(d) - 1] !== undefined) {
       this.state ^= p.flips[Number(d) - 1];
       this.snd.click(0, 900, 0.7);
@@ -168,14 +140,13 @@ export class Riddle {
     }
     return true;
   }
-  private answer(ok: boolean, hits = 0) {
+  private answer(ok: boolean) {
     const f = this.done, s = this.state;
     if (ok) { this.snd.unlock(); this.close(); f?.(true, s); return; }
     this.snd.refuse();
     this.wrong = 0.7;
     this.draw();
-    this.typed = '';
-    f?.(false, this.now?.kind === 'code' ? hits : s);
+    f?.(false, s);
   }
   update(dt: number) {
     if (!this.now) return;
@@ -204,8 +175,5 @@ export function solve(flips: number[], start: number, goal: number): number[] {
   return best ?? [];
 }
 const bits = (v: number) => { let n = 0; while (v) { n += v & 1; v >>= 1; } return n; };
-/** Two digits. */
-export const two = (n: number) => String(n).padStart(2, '0');
-export const pick = <T,>(r: () => number, l: readonly T[]) => l[Math.floor(r() * l.length)];
 /** The same list in another order. */
 export const mix = <T,>(r: () => number, l: readonly T[]) => l.map((v) => [r(), v] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);

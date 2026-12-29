@@ -98,5 +98,5 @@ export const BOARDS: Board[] = [
   { id: 'tempo', name: 'Menor tempo', what: 'A missão cumprida mais depressa, sem voltar atrás nos jogos guardados.', unit: '', icon: 'bolt' },
   { id: 'rasto', name: 'Sem rasto', what: 'Ninguém te topou, nem câmaras, ninguém encontrado a dormir, nem alarmes. Conta o melhor de cada missão.', unit: 'pontos', icon: 'step' },
   { id: 'visao', name: 'Visão', what: 'Pistas apontadas e câmaras evitadas. Conta o melhor de cada missão.', unit: 'pontos', icon: 'eye' },
-  { id: 'inteligencia', name: 'Inteligência', what: 'Códigos à primeira, sem pedir pistas e com tempo de sobra. Conta o melhor de cada missão.', unit: 'pontos', icon: 'mind' },
+  { id: 'inteligencia', name: 'Inteligência', what: 'Cofres e enigmas à primeira, sem pedir pistas e com tempo de sobra. Conta o melhor de cada missão.', unit: 'pontos', icon: 'mind' },
 ];

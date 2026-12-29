@@ -129,7 +129,7 @@ export const huila: Shot[] = [
     take: { from: [0.55, 1.62, 1.25], to: [0.26, 1.58, 0.82], at: [0, 1.50, 0], fov: 34, look: 'serao', key: 0.85, blur: 8, focus: [0, 1.5, 0.05] },
     set: (s) => {
       s.slab(4, 3.4, 0.06, 'parede', 0, 1.5, -0.12, 0, '#8d7f6e', 0.6);
-      const c = s.put('relogio', 0, 1.55, 0, 0, 1.0), [h, m] = (s.studio.secret.hora ?? '10:20').split(':').map(Number), H = hands(s, c, h, m), i = s.man('vip', 0.62, 0.62, 218);
+      const c = s.put('relogio', 0, 1.55, 0, 0, 1.0), [h, m] = '10:20'.split(':').map(Number), H = hands(s, c, h, m), i = s.man('vip', 0.62, 0.62, 218);
       s.light(-0.8, 2.2, 1.5, 4.5, 0xffd6a0, 0.02, 7);
       s.on(3.5, () => s.studio.snd.sources([], false));
       return (t) => {

@@ -56,6 +56,7 @@ export const LUANDA: Tale = {
   goods: {
     disco: { name: 'Disco do DJ Fernando', look: (s) => `Na capa, a lápis: «1. Areal. 2. Farol velho. 3. ${FAIXAS[Number(s.vez)]}, a dele».` },
     escutas: { name: 'Três escutas', look: 'Do tamanho de um botão. Coladas por baixo de uma mesa, ninguém as vê.' },
+    cartao_cofre: { name: 'Cartão do cofre', look: 'Preto, com uma onda dourada. «Clube Maré Alta. Escritório: cofre.» É só passá-lo.' },
     mala: { name: 'Mala do homem da lancha', look: 'Notas novas, e uma folha: «Moreira, Maiombe. Doze.» Doze quê, não diz.' },
   },
   misses: [{ tag: 'contas', item: 'telemovel', say: 'O cofre! Quem é que esteve aqui dentro?' }],
@@ -82,7 +83,7 @@ export const LUANDA: Tale = {
     Object.assign(p('dj'), { name: 'DJ Fernando' });
     Object.assign(p('servico'), { name: 'Januário' });
     d.items.push({ id: 'mala_chao', model: 'saco', at: [13.3, 59.9], y: 0.2, label: 'Levar a mala', name: 'Mala do homem da lancha', look: 'Notas novas, e uma folha: «Moreira, Maiombe. Doze.» Doze quê, não diz.', when: (m) => m.story.act === 3 && m.done.has('lancha:zangado') && !m.near('estafeta', 30) });
-    d.items.push({ id: 'isqueiro', model: 'cartao', at: [-11.1, 32.6], turn: 0.4, label: 'Apanhar a caixa de fósforos', name: 'Caixa de fósforos do clube', look: (s) => `Por dentro, a caneta: «D. F. · ${s.mesa}». Quem escreve o número da sua própria mesa?` });
+    d.items.push({ id: 'cartao_cofre', model: 'cartao', at: [21.2, 14.35], y: 1.245, turn: 0.9, label: 'Levar o cartão do cofre', got: 'Tens o suplente do cofre. Estava ao lado do copo dele, à vista de toda a gente.' });
     const act = (n: number) => (m: Mission) => m.story.act >= n && m.has.has('escutas');
     d.uses.push(
       { id: 'escuta1', at: [21.9, 13.9], y: 1.7, reach: 1.9, label: 'Colar uma escuta debaixo da mesa', hold: 1.4, plain: true, once: true, mark: 'Mesa do Dário', when: act(1), run: (m) => m.note('A mesa dele já tem ouvidos.', 3) },
@@ -126,7 +127,7 @@ export const LUANDA: Tale = {
         { id: 'escuta1', text: 'Cola uma escuta na mesa do Dário', at: 'escuta1', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta1'), hints: ['A mesa do Dário é a do canto, na zona VIP. De bandeja na mão deixam-te passar: cola a escuta por baixo da mesa.'] },
         { id: 'escuta2', text: 'Cola uma escuta no palco', at: 'escuta2', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta2'), hints: ['Vai ao palco, e cola a escuta atrás da coluna de som.'] },
         { id: 'escuta3', text: 'Cola uma escuta no balcão', at: 'escuta3', when: (m) => m.done.has('trabalho:gelo'), done: (m) => m.done.has('escuta3'), hints: ['Cola a escuta na ponta do balcão mais longe das bebidas. É lá que se contam os segredos.'] },
-        { id: 'escritorio', text: 'Descobre como é que se entra no escritório', at: 'quadro', done: (m) => m.done.has('quadro') || m.has.has('cartao'), hints: ['Lê o quadro que está na parede da cozinha: diz como o Dário se lembra do código.', 'O segurança que está à porta do escritório fala sozinho. Passa ao pé dele, e ouve onde está o cartão.'] },
+        { id: 'escritorio', text: 'Descobre como é que se entra no escritório', at: 'quadro', done: (m) => m.done.has('quadro') || m.has.has('cartao'), hints: ['Lê o quadro que está na parede da cozinha: diz onde está o cartão da porta, e quem anda com o cartão do cofre.', 'O segurança que está à porta do escritório fala sozinho. Passa ao pé dele, e ouve onde está o cartão.'] },
         { id: 'disco', text: 'O DJ anda à procura de um disco. Saca-lho', extra: true, at: 'dj', done: (m) => m.done.has('musica'), hints: ['O disco do Dário está com o Nelo, do candongueiro. Custa mil kwanzas, ou pede-lho em nome do DJ Fernando.'] },
       ] },
     { title: 'Antes de ele chegar', about: 'A casa está a encher. Abre o cofre, escolhe onde é que o Dário vai cair, e deixa tudo preparado.',
@@ -140,7 +141,7 @@ export const LUANDA: Tale = {
       hands: (m) => [pick(m, { who: 'escritorio', flag: 'bolso:cartao', label: 'Tirar-lhe o cartão do bolso', when: (m) => !m.has.has('cartao'), run: (m) => m.give('cartao', 'Tens o cartão do escritório. Ele ainda não deu por nada.') })],
       tasks: [
         { id: 'cartao', text: 'Arranja maneira de abrir o escritório', at: 'cartao', done: (m) => m.has.has('cartao') || m.zone.name === 'Escritório do Dário' || m.done.has('cofre'), hints: ['O cartão do escritório está pendurado no quadro da cozinha. Se preferires, tira o do bolso do segurança que está à porta.'] },
-        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O código tem quatro algarismos: os anos da casa, com os dois algarismos trocados, e o número da mesa do Dário, a dobrar.', 'Os anos da casa estão no cartaz da entrada. O número da mesa está marcado no bloco de pedidos, no balcão.'] },
+        { id: 'cofre', text: 'Abre o cofre do escritório', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre abre com um cartão, e quem anda com ele é a Dona Alda. Quando ela estiver a ler, chega-te por trás e tira-lho do bolso.', 'Há um cartão suplente na mesa do Dário, no VIP, ao lado do copo. De bandeja na mão, ninguém te pára.'] },
         { id: 'agenda', text: 'Lê a agenda do Dário', at: 'agenda', done: (m) => m.done.has('agenda'), hints: ['A agenda do Dário está no escritório, na secretária. Lê-a: tem a pergunta que o homem da lancha vai fazer.'] },
         { id: 'prepara', text: 'Descobre onde é que o Dário fica a jeito', at: 'barman', done: (m) => !!m.story.plan, hints: ['O Dário fica sozinho em quatro sítios: no VIP com o copo, no palco com o microfone, no pontão ao telefone, e no escritório a fazer contas. Abre os teus planos e escolhe um.'] },
         { id: 'p_copo', plan: 'copo', text: 'Saca as gotas para dormir, que estão no beco', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['As gotas para dormir estão no beco de serviço, ao pé das grades. Vai buscá-las.'] },
@@ -248,7 +249,7 @@ export const LUANDA: Tale = {
         copo: { text: 'Está sempre no VIP, à espera dele. Se alguém o lava com o detergente errado, há gritos. Não lhe toques.', clue: 'O Abílio, sobre o copo do Dário', run: (m) => m.flag('sabe:copo'), ask: [{ text: 'Passa pra cá a bandeja.', run: (m) => m.story.hire('sala') }, { text: 'Nem lhe chego perto.' }] },
         anda: { text: 'As bebidas estão nesta ponta do balcão. Vai, que a sala já está a olhar para nós.' },
         depois: { text: 'Bom trabalho. Se quiseres mais, há sempre copos para levar.', ask: [{ text: 'E o copo do boss, é qual?', go: 'copo', once: true }, { text: 'Dá-me mais uma volta, mano.', when: (m) => !m.story.job, run: (m) => m.story.hire('sala') }, { text: 'E no escritório, há o quê?', go: 'escritorio', once: true }, { text: 'Agora vou tchilar um bocado.' }] },
-        escritorio: { text: 'Papéis e um cofre. Mudou o código esta semana, e mandou escrever na cozinha uma coisa que só ele percebe. Ou ninguém.', clue: 'O Abílio, sobre o cofre' },
+        escritorio: { text: 'Papéis e um cofre. O cartão anda no bolso da Alda, e ela só o larga para dormir. E há outro na mesa dele, no VIP, que ninguém lhe mexe.', clue: 'O Abílio, sobre o cofre' },
       } },
     { who: 'dj', start: (m) => (m.has.has('disco') ? 'entrega' : m.done.has('musica') ? 'pronto' : 'ola'),
       nodes: {
@@ -281,7 +282,7 @@ export const LUANDA: Tale = {
         { who: 'quim', want: [['café', 1]], after: 3, text: 'Recado da Tia Guida: um café para o Mestre Joaquim, o alfaiate do lado. Aproveita enquanto as mesas bebem.', run: (m) => m.note('O Mestre Joaquim provou e sorriu. A camisa branca já te sai mais barata.', 5) },
         { who: 'zungueira', want: [['gasosa', 1]], after: 3, text: 'E uma gasosa para a Dona Fátima, que vende peixe ao fundo do passeio.', run: (m) => m.note('A Dona Fátima agradeceu. Uma gasosa também solta a língua.', 5) },
       ],
-      hear: [{ after: 3, who: 'Cliente', voice: 't1', text: 'A Alda despediu dois de uma vez. Um partiu um copo, e o outro riu-se.', clue: 'Conversa no quiosque, sobre a Dona Alda' }, { after: 5, who: 'Cliente', voice: 't2', text: 'Dizem que o cofre do Dário muda de número todas as semanas. Ele próprio já ficou à porta dele, a fazer contas nos dedos.', clue: 'Conversa no quiosque, sobre o cofre' }] },
+      hear: [{ after: 3, who: 'Cliente', voice: 't1', text: 'A Alda despediu dois de uma vez. Um partiu um copo, e o outro riu-se.', clue: 'Conversa no quiosque, sobre a Dona Alda' }, { after: 5, who: 'Cliente', voice: 't2', text: 'Dizem que o cofre do Dário só abre com um cartão. E quem anda com ele no bolso não é o Dário, é a Dona Alda.', clue: 'Conversa no quiosque, sobre o cofre' }] },
     { id: 'tecido', kind: 'haul', from: [-33.6, -44.7], to: [-39.4, -46.0], n: 4, pay: 0, what: 'rolos', model: 'rolo', arms: 4 },
     { id: 'gelo', kind: 'haul', from: [-29.2, -20.4], to: [-22.8, -23.3], n: 4, pay: 2000, what: 'caixas', model: 'geleira' },
     { id: 'sala', kind: 'serve', n: 8, pay: 6000, wait: 130, room: 12, cart: { at: [-13.6, 4.2, 1.9], has: [['cerveja', 30], ['sumo', 20], ['gin', 10]] }, reach: 1.75, drinks: [{ name: 'gin', at: [-17.9, 3.4] }, { name: 'sumo', at: [-16.9, 3.4] }, { name: 'cerveja', at: [-15.9, 3.4] }],

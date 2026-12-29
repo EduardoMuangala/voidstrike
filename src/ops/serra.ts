@@ -74,8 +74,6 @@ export class Serra implements Local {
   save() { return { s: this.car.s, d: this.car.d, covered: Number(this.car.covered), herd: this.herd?.lead ?? 0 }; }
   load(k: Record<string, number>) { this.car.move(k.s, k.d); this.car.covered = !!k.covered; if (k.herd > 9) this.herd?.move(k.herd); }
   get moving() { return this.car.state === 'in' && Math.abs(this.car.v) > 0.5; }
-  asks(g: Guard) { this.say(g, this.car.state === 'in' && !this.car.lights ? POST.dark : POST.ask); }
-  slow(g: Guard) { this.say(g, POST.slow); }
 
   actions(): Action[] {
     const { player, snd } = this.s, { car, m } = this, out: Action[] = [];
@@ -92,9 +90,6 @@ export class Serra implements Local {
     }
     return out;
   }
-
-  /** The answer given to the men at the barrier. */
-  answer(ok: boolean) { const g = this.post; if (g) this.say(g, ok ? POST.pass : POST.wrong); this.m.checks.answer(ok); }
 
   cover(g: Guard, dist: number): number | null {
     if (!this.calm) return null;

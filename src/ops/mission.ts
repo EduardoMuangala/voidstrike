@@ -17,6 +17,7 @@ import { Guide } from './guide';
 import type { Facts, Score } from './skills';
 import type { Verdict } from './cloud';
 import { Wits } from './wits';
+import { pick } from './tales/acao';
 
 /** What a mission needs from the game around it. */
 export interface Stage {
@@ -34,7 +35,7 @@ export interface Stage {
   secret: Secret;
   riddle: Riddle;
   /** The door of a safe, and what else moves when a lock gives way. */
-  safes: Record<string, { door: THREE.Object3D; k: number }>;
+  safes: Record<string, { door?: THREE.Object3D; k: number; /** The light on the reader. */ lamp: THREE.MeshBasicMaterial }>;
   /** The bomb he has put together: there it lies, or it is gone. */
   plant(at: THREE.Vector3 | null): void;
   /** The bag with the guns: lies there, or not. Grenades go with it. */
@@ -74,9 +75,6 @@ export interface Local {
   readonly moving?: boolean;
   /** How much water comes over the side, 0..1. */
   readonly spray?: number;
-  /** Asks for the word of the day; and has waited for it long enough. */
-  asks?(g: Guard): void;
-  slow?(g: Guard): void;
   /** Said to somebody whose business can be seen from afar, who is not searched. */
   waves?(d: CheckDef): string | null;
   /** What has to be remembered when the game is put aside, and put back afterwards. */
@@ -615,34 +613,32 @@ export class Mission {
       };
     });
   }
+  /** Opens it, for good. */
+  private undo(l: Lock) {
+    const { things } = this.s;
+    if (!this.done.has(l.id)) this.stats.codes++;
+    this.done.add(l.id);
+    if (l.opens) for (const d of things.doors) if (d.data.lock === l.opens) { d.locked = false; d.mine = true; if (!d.want) things.toggle(d); }
+    l.run?.(this, true);
+    this.goals(true);
+  }
   /** Works on a lock. */
   work(id: string) {
-    const l = this.def.locks!.find((q) => q.id === id)!, { riddle, things, snd, player } = this.s, p = l.puzzle(this.s.secret, this.time), marks = l.case?.facts.filter((f) => f.digit) ?? [];
-    if (p.kind === 'word' && l.case?.struck && this.level.trail) p.out = l.case.struck(this.s.secret, this);
-    if (p.kind === 'code' && marks.length) p.slots = marks.map((f) => ({ ...f.digit!, got: this.knows(f) ? this.s.secret.cofre[f.digit!.n] : '' }));
-    player.vel.set(0, 0, 0);
+    const l = this.def.locks!.find((q) => q.id === id)!, { riddle, snd, player } = this.s;
     if (l.case) this.done.add('caso:' + l.id);
+    if (l.card) {
+      if (this.has.has(l.card)) { snd.unlock(); this.undo(l); } else { snd.refuse(); this.note(l.shut ?? 'Só abre com um cartão, e tu não o tens.', 6); this.goals(); }
+      return;
+    }
+    const p = l.puzzle!(this.s.secret, this.time);
+    if (p.kind === 'word' && l.case?.struck && this.level.trail) p.out = l.case.struck(this.s.secret, this);
+    player.vel.set(0, 0, 0);
     const asks = 'about' in p && p.about ? snd.spoken(p.about) : null;
     if (asks) snd.line([asks.who], asks.text);
-    riddle.show(p, this.notes, (ok, hits) => {
-      if (ok) {
-        if (!this.done.has(l.id)) this.stats.codes++;
-        this.done.add(l.id);
-        if (l.opens) for (const d of things.doors) if (d.data.lock === l.opens) { d.locked = false; d.mine = true; if (!d.want) things.toggle(d); }
-        l.run?.(this, true);
-        this.goals(true);
-        return;
-      }
-      l.run?.(this, false);
-      this.stats.wrongs++;
-      if (p.kind !== 'code') return;
-      const n = this.slip(id);
-      // a good ear hears which wheels have fallen into place
-      if (n % 3) { const left = 3 - (n % 3); riddle.remark(`${this.level.id === 'dificil' ? 'Não abriu.' : hits ? `Não abriu. Mas ouviste ${hits === 1 ? 'um estalido' : `${['', '', 'dois', 'três'][hits]} estalidos`}: ${hits === 1 ? 'há um algarismo' : `há ${['', '', 'dois', 'três'][hits]} algarismos`} no sítio certo.` : 'Não abriu. Nem um estalido: não há um único algarismo no sítio.'} ${left === 1 ? 'Mais um erro, e toca o alarme.' : 'Ao terceiro erro toca o alarme.'}`); for (let i = 0; i < hits; i++) snd.click(0.25 + i * 0.22, 900, 0.8); }
-      // three guesses are as good as a shout
-      if (n % 3 === 0) { snd.siren(player.eye); this.s.noise(player.pos, 34, false); this.note('Três códigos ao calhas, e o alarme do cofre disparou.'); riddle.close(); }
-    }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme tocou tempo a mais. Vem aí alguém ver.'); l.ring?.(this); }, this.cases);
+    riddle.show(p, this.notes, (ok) => { if (ok) return this.undo(l); l.run?.(this, false); this.stats.wrongs++; }, () => { snd.siren(player.eye); this.s.noise(player.pos, 40, false); this.note('O alarme tocou tempo a mais. Vem aí alguém ver.'); l.ring?.(this); }, this.cases);
   }
+  /** The hand has it: whatever somebody carried on him. */
+  private rob(who: string) { for (const c of this.def.carriers ?? []) if (c.who === who && !this.has.has(c.item) && !(c.when && !c.when(this))) this.give(c.item, c.got); }
   /** A camera has the player in its picture. */
   filmed(at: THREE.Vector3) {
     const to = this.s.guards.filter((g) => (g.role === 'guard' || g.role === 'chief') && g.alive && g.calm && g.range < 40).sort((a, b) => flat(a.pos, at) - flat(b.pos, at)).slice(0, 2);
@@ -692,8 +688,8 @@ export class Mission {
       } else if (!this.sunk.has(g)) {
         const at = g.chest, suit = d.suits[g.suit];
         // whatever he carried stays where it fell: no gun and no knife ever comes into these hands
-        out.push({ key: 'V', label: 'Arrastar para um esconderijo', at, reach: 1.5, run: () => { this.carried = g; player.free = true; player.load = 1.8; snd.rustle(); } });
-        if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.burnt.delete(g.suit); this.wear(g.suit); } });
+        out.push({ key: 'V', label: 'Arrastar para um esconderijo', at, reach: 1.5, run: () => { this.carried = g; this.rob(g.id); player.free = true; player.load = 1.8; snd.rustle(); } });
+        if (suit && !g.stripped && this.suit !== g.suit) out.push({ key: 'X', label: `Vestir: ${suit.name.toLowerCase()}`, at, reach: 1.5, hold: 1.8, run: () => { g.stripped = true; this.rob(g.id); this.burnt.delete(g.suit); this.wear(g.suit); } });
       }
     }
     for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); this.from.set(i.id, this.zone.name); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
@@ -703,7 +699,13 @@ export class Mission {
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
     }
     for (const a of this.story.chapter?.hands?.(this) ?? []) if (a) out.push(a);
-    for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), plain: l.plain, run: () => this.work(l.id) });
+    for (const c of d.carriers ?? []) if (!this.has.has(c.item)) {
+      const g = guards.find((q) => q.id === c.who);
+      if (!g || g.away || g.hidden || (c.when && !c.when(this))) continue;
+      if (g.alive) { const a = pick(this, { who: c.who, flag: `bolso:${c.item}:${c.who}`, label: c.label, run: (m) => m.give(c.item, c.got) }); if (a) out.push(a); }
+      else if (!this.sunk.has(g) && Math.abs(g.pos.y - player.pos.y) < 1.6) { out.unshift({ key: 'X', label: c.label, at: g.chest, reach: 1.5, hold: 0.6, run: () => this.rob(g.id) }); }
+    }
+    for (const l of d.locks ?? []) if (!this.done.has(l.id) && !(l.when && !l.when(this)) && l.label) out.push({ key: 'V', seen: l.model === 'cofre', label: l.card && this.has.has(l.card) ? 'Passar o cartão' : l.label, at: V(l.at[0], l.y ?? y(...l.at) + (l.model === 'cofre' ? 0.5 : 0), l.at[1]), reach: l.reach ?? (l.model === 'cofre' ? 1.8 : 1.5), hold: l.card && this.has.has(l.card) ? 0.5 : undefined, plain: l.plain, run: () => this.work(l.id) });
     if (d.power.label) out.push({ key: 'V', label: `${level.powered ? d.power.off : d.power.on} ${d.power.label}`, at: V(d.power.at[0], d.power.y, d.power.at[1]), hold: 0.7, plain: true, run: () => this.power(!level.powered) });
     for (const o of things.doors) if (o.k === o.want && Math.abs(o.mid.y - player.pos.y) < 1.3 && flat(o.mid, player.pos) < 1.7) out.push(this.door(o));
     if (this.clear) for (const x of d.exits) if (!x.needs || this.has.has(x.needs)) out.push({ key: 'V', label: x.label, at: V(x.at[0], 0, x.at[1]), reach: 1.9, hold: 1, plain: true, run: () => (this.barred(x) ? this.note(x.watched!, 5) : this.leave()) });
@@ -711,9 +713,9 @@ export class Mission {
   }
   private door(o: Door): Action {
     const { things, snd } = this.s, key = o.data.lock && (this.has.has(o.data.lock) || this.def.items.some((q) => q.opens === o.data.lock && this.has.has(q.id)));
-    // where there are keys to press, nobody picks the lock
+    // where a card is wanted, nobody picks the lock
     const l = o.locked && this.def.locks?.find((q) => q.opens === o.data.lock);
-    if (l) return { key: 'V', label: l.label, at: o.mid, reach: l.reach ?? 1.6, plain: l.plain, run: () => this.work(l.id) };
+    if (l) return { key: 'V', label: l.card && this.has.has(l.card) ? 'Passar o cartão' : l.label, at: o.mid, reach: l.reach ?? 1.6, plain: l.plain, run: () => this.work(l.id) };
     if (o.locked) return key
       ? { key: 'V', label: 'Abrir com a chave', at: o.mid, reach: 1.6, hold: 0.6, plain: true, run: () => { o.locked = false; o.mine = true; things.toggle(o); } }
       : { key: 'V', label: this.has.has('gazua') ? 'Abrir com a gazua' : 'Forçar a fechadura', at: o.mid, reach: 1.6, hold: this.has.has('gazua') ? 1.3 : 5, run: () => { o.locked = false; o.mine = true; snd.locker(); things.toggle(o); } };
@@ -954,7 +956,7 @@ export class Mission {
     }
     // whoever has something to say says it when the player comes by, not only on arriving
     if ((this.earT -= dt) < 0) { this.earT = 0.5; if (!hud.speaking && !this.s.riddle.open) for (const g of guards) if (g.alive && g.calm && g.there && g.stop.say && flat(g.pos, player.pos) < (player.seat ? 9 : 6.5) && Math.abs(g.pos.y - player.pos.y) < 2.5) { this.arrive(g, g.stop); break; } }
-    for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
+    for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.lamp.color.setHex(0x35e06a); if (q.door) q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
     if (this.s.riddle.open && (player.hp <= 0 || guards.some((g) => g.mood === 'combat' && flat(g.pos, player.pos) < 40))) this.s.riddle.close();
     { const q = this.checks.prompt(); if (q) show.unshift(q); }
     { const q = this.bomb(dt, keys.B); if (q) show.push(q); }
@@ -1005,8 +1007,8 @@ export class Mission {
         if (player.speed > 0.3 && (this.scrapeT -= dt) < 0) { this.scrapeT = 0.62; snd.scrape(); }
       }
     }
-    // ---- bodies in the water sink
-    for (const g of guards) if (!g.alive && !g.hidden && (this.sunk.has(g) || g.chest.y < (level.data.water ?? (level.big ? -8 : -0.1)) - 0.15)) {
+    // ---- bodies in the water sink; and where there is none, whoever fell far below the place where he stood is gone
+    for (const g of guards) if (!g.alive && !g.hidden && (this.sunk.has(g) || g.chest.y < (level.data.water ?? (level.big ? g.pos.y - 6 : -0.1)) - 0.15)) {
       const t = (this.sunk.get(g) ?? 0) + dt;
       this.sunk.set(g, t);
       if (t > 3) g.hide();

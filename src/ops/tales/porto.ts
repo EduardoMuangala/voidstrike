@@ -50,6 +50,7 @@ export const PORTO: Tale = {
     { when: (m) => m.done.has('descansa'), text: 'Três semanas depois, houve concerto do outro lado do mar. O músico dedicou a primeira música a quem lhe deixou pão e peixe seco.' },
     { when: (m) => m.done.has('rosa:zangada'), text: 'Na avenida, a Dona Rosa ainda conta a história do homem que lhe levou o passe à força. Descreve-te muito bem.' },
   ],
+  goods: { cartao_cofre: { name: 'Cartão do cofre', look: 'Cinzento, com um carimbo a meio: «D. Pimenta, Transportes». É só passá-lo no cofre.' } },
   sway: { box: [-32, 34.5, 41.6, 56], y: 2.4 },
   cellars: [[-19, 8.45, 43.2, 53.6, -2.6, 0.6], [8.4, 19.55, 44.2, 52.6, -2.6, 0.6]],
   climbs: [{ at: [-2.05, 51.72], top: [-2.05, 3.0, 52.75], foot: [-2.05, -2.6, 50.9], down: 'Descer ao porão', up: 'Subir ao convés' }],
@@ -176,7 +177,7 @@ export const PORTO: Tale = {
       ] },
       tasks: [
         { id: 'chega', text: 'Espera que o Pimenta chegue', at: (m) => (plan(m, 'grua') ? [-16.4, 27.9] : plan(m, 'linha') ? [52.6, 23.2] : plan(m, 'porao') ? 'Escada do navio' : plan(m, 'cafe') ? [-29.7, 8.0] : 'Despachos'), done: (m) => m.done.has('chegou'), hints: ['O Pimenta vem de carro com o Valadas. Vai já para o sítio que escolheste, e espera por ele.'] },
-        { id: 'codigo', text: 'Descobre o número do cofre', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O número do cofre é o do contentor que nunca sai do pátio. Vê no quadro do armazém os que saem hoje: é o que lá falta.', 'Na secretária à entrada dos Despachos há um bilhete que explica o código. E o contentor certo tem erva por baixo.'] },
+        { id: 'codigo', text: 'Arranja o cartão do cofre, e abre-o', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre abre com um cartão, e quem anda com ele é o escriturário, nos Despachos. Não recebe há quatro meses: por cinco mil, dá-to.', 'Sem dinheiro, tira-lho do bolso, por trás, quando ele se levantar. O Pimenta também anda com um.'] },
       ] },
   ],
   talks: [
@@ -241,10 +242,10 @@ export const PORTO: Tale = {
     { who: 'escriturario', start: (m) => (m.done.has('sabe:parar') ? 'fim' : 'ola'),
       nodes: {
         ola: { text: 'O doutor não está. E não me pergunte quando vem, que eu só carimbo.', ask: [{ text: 'Tenho aqui cinco paus que perguntam por mim.', pay: 5000, go: 'compra' }, { text: 'Kota, há maka com a carga.', go: 'carga' }, { text: 'Deves facturar bué, pra guardar tanto segredo.', go: 'queixa' }, { text: 'Foi mal, enganei-me na porta.' }] },
-        carga: { text: 'Problemas com a carga? Se os guinchos pararem, telefono ao doutor e ele está cá em cinco minutos. Enquanto andarem, não me incomode.', clue: 'O escriturário, sobre o Pimenta', run: (m) => m.flag('sabe:parar'), ask: [{ text: 'Então tá tudo a andar. Bom salo, kota.' }] },
-        queixa: { text: 'Bem? Há quatro meses que não vejo salário. Ele diz que é do banco. O banco diz que é dele.', ask: [{ text: 'E o que é que tira o homem da cidade?', go: 'carga' }, { text: 'Toma lá três paus, pra ajudar no cubico.', pay: 3000, go: 'compra' }] },
-        compra: { text: 'O senhor é um homem sério. Se os guinchos do navio pararem, ele vem a correr. É a única coisa que o tira da cidade. E o cofre leva o número do contentor que nunca sai do pátio.', clue: 'O que o escriturário vendeu', run: (m) => m.flag('sabe:parar'), ask: [{ text: 'Eu nunca cá pus os pés.' }] },
-        fim: { text: 'Já falámos. Se perguntarem, estávamos a tratar de um selo.' },
+        carga: { text: 'Problemas com a carga? Se os guinchos pararem, telefono ao doutor e ele está cá em cinco minutos. Enquanto andarem, não me incomode.', clue: 'O escriturário, sobre o Pimenta', run: (m) => m.flag('sabe:parar'), ask: [{ text: 'Deves facturar bué, pra guardar tanto segredo.', go: 'queixa', when: (m) => !m.has.has('cartao_cofre') }, { text: 'Então tá tudo a andar. Bom salo, kota.' }] },
+        queixa: { text: 'Bem? Há quatro meses que não vejo salário. Ele diz que é do banco. O banco diz que é dele.', ask: [{ text: 'E o que é que tira o homem da cidade?', go: 'carga', when: (m) => !m.done.has('sabe:parar') }, { text: 'Toma lá três paus, pra ajudar no cubico.', pay: 3000, go: 'compra' }] },
+        compra: { text: 'O senhor é um homem sério. Se os guinchos do navio pararem, ele vem a correr. É a única coisa que o tira da cidade. E leve o cartão do cofre, que eu digo que o perdi.', clue: 'O que o escriturário vendeu', run: (m) => { m.flag('sabe:parar'); if (!m.has.has('cartao_cofre')) m.give('cartao_cofre', 'Tens o cartão do cofre do Pimenta.'); }, ask: [{ text: 'Eu nunca cá pus os pés.' }] },
+        fim: { text: 'Já falámos. Se perguntarem, estávamos a tratar de um selo.', ask: [{ text: 'E o cartão do cofre? Tenho aqui cinco paus.', pay: 5000, go: 'compra', when: (m) => !m.has.has('cartao_cofre') && !m.done.has('cofre') }, { text: 'Bom salo, kota.' }] },
       } },
     { who: 'conferente', start: (m) => (m.story.job?.d.id === 'estiva' ? 'anda' : m.has.has('estiva') ? 'fim' : m.done.has('trabalho:estiva') ? 'cartao' : 'ola'),
       nodes: {

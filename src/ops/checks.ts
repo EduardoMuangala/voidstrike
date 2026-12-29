@@ -1,6 +1,7 @@
 import type { Guard } from './guard';
 import type { Prompt } from './hud';
 import type { Action, Mission, Stage } from './mission';
+import { POST } from './post';
 
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -23,8 +24,8 @@ export interface CheckDef {
   card?: string;
   /** Something to show that does as well as the right clothes. */
   pass?: string;
-  /** The lock with the word of the day, and clothes that need not know it. */
-  word?: string;
+  /** The card that is asked for here, and clothes that need not show it. */
+  asks?: string;
   friends?: string[];
   /** Things nobody gets through with, unless he wears one of these. */
   bans?: Record<string, string[]>;
@@ -70,18 +71,14 @@ export class Checks {
 
   actions(): Action[] {
     const p = this.active;
-    return p?.state === 'ask' ? [{ key: 'X', label: 'Dizer a senha', at: this.s.player.pos, reach: 9, plain: true, run: () => this.m.work(p.d.word!) }] : [];
+    return p?.state === 'ask' ? [{ key: 'X', label: 'Dizer que te esqueceste do cartão, e voltar para trás', at: this.s.player.pos, reach: 9, plain: true, run: () => this.turn(p) }] : [];
   }
   /** How far the search has got, for the bottom of the screen. */
   prompt(): Prompt | null { const p = this.active; return p?.state === 'search' ? { key: '•••', label: 'Estão a revistar-te. Não te mexas', k: Math.min(1, p.t / this.long) } : null; }
   private get long() { return this.s.player.seat ? 4.2 : 2.8; }
 
-  /** The answer to the question for the word. */
-  answer(ok: boolean) {
-    const p = this.active, g = p && this.man(p);
-    if (!p || !g) return;
-    if (ok) this.search(p, g); else this.caught(p, g, null);
-  }
+  /** Nobody minds a man who turns round and goes to fetch what he has forgotten. */
+  private turn(p: Post) { p.state = 'idle'; p.rest = 12; const g = this.man(p); if (g) g.stare = null; this.m.note('Está bem, vai lá buscá-lo. Afasta-te da barreira, e volta com um cartão ou uma guia.', 5); }
   private say(g: Guard, text: string) { this.m.aloud(g, text, true, true); }
   private search(p: Post, g: Guard) { p.state = 'search'; p.t = 0; p.patience = 9; this.say(g, SEARCH.search); }
   private caught(p: Post, g: Guard, line: string | null) { p.state = 'idle'; p.rest = 1e9; if (line) this.say(g, line); this.m.boom(this.s.player.pos); g.alert(this.s.world); }
@@ -114,11 +111,12 @@ export class Checks {
         if (d.need && !d.need.includes(m.suit) && !shows) { p.patience = 1; continue; }
         if (d.card && !m.has.has(d.card)) { p.patience = 1; p.rest = 7; this.say(g, SEARCH.card); continue; }
         if (shows && !d.need?.includes(m.suit)) this.say(g, SEARCH.pass);
-        if (d.word && !shows && !m.done.has(d.word) && !d.friends?.includes(m.suit)) { p.state = 'ask'; p.patience = 20; m.local?.asks?.(g); } else this.search(p, g);
+        if (d.asks && !shows && !d.friends?.includes(m.suit)) { if (m.has.has(d.asks)) { this.say(g, POST.pass); this.search(p, g); } else { p.state = 'ask'; p.patience = 20; this.say(g, SEARCH.card); m.note('Pedem um cartão, ou uma guia de entrega. Sem isso não passas.', 5); } } else this.search(p, g);
         continue;
       }
+      if (p.state === 'ask' && off > d.r + 1 && side > 0) { p.state = 'idle'; p.rest = 4; g.stare = null; continue; }
       if (off > d.r + 5 || side < -1.4) { p.state = 'idle'; p.rest = 5; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); continue; }
-      if (p.state === 'ask') { if (!this.s.riddle.open && (p.patience -= dt) < 0) { m.local?.slow?.(g); this.caught(p, g, null); } continue; }
+      if (p.state === 'ask') { if ((p.patience -= dt) < 0) { p.state = 'idle'; p.rest = 10; this.say(g, SEARCH.card); g.warn(player.pos, this.s.world); } continue; }
       // ---- hands up, and nobody moves
       if (still) p.t += dt; else if ((p.patience -= dt * 2.2) < 5.5 && p.patience > 0 && p.t > 0) { p.t = 0; this.say(g, SEARCH.still); } else if (p.patience <= 0) { this.caught(p, g, SEARCH.back); continue; }
       if (p.t < this.long) continue;

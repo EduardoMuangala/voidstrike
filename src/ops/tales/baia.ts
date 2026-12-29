@@ -3,7 +3,8 @@ import type { Mission } from '../mission';
 import type { MissionDef } from '../missions';
 import { nameBoard } from '../signs';
 import { hunt, pick, tail, type Hunt, type Tail } from './acao';
-import { f, lot, man, noted, out, plan } from './ajuda';
+import type { Guard } from '../guard';
+import { f, lot, man, noted, out, plan, sees } from './ajuda';
 
 /**
  * The bay of Luanda, between the Mussulo and the Ilha. Four gentlemen with the same case walk along the promenade in the middle of a rehearsal for
@@ -105,35 +106,41 @@ export const BAIA: MissionDef = {
   ],
   goods: {
     mala: { name: 'A mala pesada', look: 'Castanha, igual às outras três. Só o braço é que sabe a diferença.' },
-    retrato: { name: 'Fotografia do homem da mala', look: (s) => `De fato, a olhar para o relógio. A etiqueta da mala apanhou sol e lê-se bem: ${s.selo}.` },
+    cartao_mala: { name: 'Cartão da mala', look: 'Pequeno, castanho como a mala. Não diz nada, e já diz muito.' },
+    retrato: { name: 'Fotografia do homem da mala', look: 'De fato, a olhar para o relógio, com a mala bem agarrada.' },
     maquina: { name: 'Máquina do Senhor Tavares', look: 'Mais velha do que tu, e ainda não falhou uma. Quem a leva ao ombro entra em casamentos, batizados e comícios sem ninguém lhe perguntar o nome.' },
     foto_taca: { name: 'Fotografia da taça do chifre partido', look: 'Dourada, com a marca do Mestre Firmino, e um chifre mais curto do que o outro. No papel, ao lado: «D. Fontes, clube Maré Alta. Sexta-feira, em mão.»' },
   },
   uses: [
     ...MEN.map((name, i) => ({ id: 'olha' + i, at: P(POSTS[i][0], POSTS[i][1]) as P2, y: 1.2, reach: 7.5, label: 'Olhar com atenção para ' + name.replace(/^O /, 'o '), hold: 0.8, plain: true, once: true, when: (m: Mission) => m.story.act === 0 && m.story.spoke('tavares'), run: (m: Mission) => m.read(name, cases.MALAS.look(i)) })),
-    ...[-3.2, -1.2, 0.8, 2.6].map((u, i) => ({ id: 'pesa' + i, at: room(u, -0.45) as P2, y: 0.4, reach: 1.7, label: `Levantar a ${['primeira', 'segunda', 'terceira', 'quarta'][i]} mala`, hold: 0.7, plain: true, once: true, when: (m: Mission) => m.story.act === 1 && inside(m) && !m.done.has('achou:pesada'), run: (m: Mission) => { if (Number(m.s.secret.sitio) === i) { m.flag('achou:pesada'); m.note('Quase não a levantas do chão. É esta. Tem um cadeado de três algarismos.', 5); } else m.note('Leve como uma pena. Lá dentro só há jornais velhos.', 3.5); } })),
+    ...[-3.2, -1.2, 0.8, 2.6].map((u, i) => ({ id: 'pesa' + i, at: room(u, -0.45) as P2, y: 0.4, reach: 1.7, label: `Levantar a ${['primeira', 'segunda', 'terceira', 'quarta'][i]} mala`, hold: 0.7, plain: true, once: true, when: (m: Mission) => m.story.act === 1 && inside(m) && !m.done.has('achou:pesada'), run: (m: Mission) => { if (Number(m.s.secret.sitio) === i) { m.flag('achou:pesada'); m.note('Quase não a levantas do chão. É esta. Tem um fecho que só abre com um cartão.', 5); } else m.note('Leve como uma pena. Lá dentro só há jornais velhos.', 3.5); } })),
+    { id: 'cartao_mesa', at: [P(8.2, 162.2)[0], P(8.2, 162.2)[1]], y: 0.8, reach: 1.9, label: 'Levar o cartão que está em cima da mesa', hold: 0.8, once: true, mark: 'Mesa do Faria', when: (m) => m.story.act === 1 && !m.has.has('cartao_mala') && !m.done.has('viu:taca'), run: (m) => {
+      const g = man(m, 'faria'), p = m.s.player;
+      if (g && g.pos.distanceTo(p.pos) < 5 && sees(m, g, { pos: p.pos, head: p.eye } as unknown as Guard, 5)) { m.done.delete('cartao_mesa'); m.note('O Faria está a olhar para a mesa. Espera que ele se levante, ou que vire as costas.', 5); return; }
+      m.give('cartao_mala', 'Tens o cartão do Faria. Ele ainda está ao telefone.');
+    } },
     { id: 'pose', at: P(-33.2, 163.4), y: 1.4, reach: 6, label: 'Chamar os dois homens para a fotografia do grupo', hold: 0.8, plain: true, once: true, mark: 'Homem da porta', needs: 'maquina', when: (m) => plan(m, 'foto') && m.story.act === 1 && !inside(m), run: (m) => {
       m.flag('pose'); m.note('«Para o jornal? Com o grupo?» Os dois ajeitam a gola e vão a correr para a Marginal. A Casa do Grupo ficou sozinha.', 6);
       m.moves('porta', [at(-27, 143.5, 0, 0, 0, { act: 'cross', wait: 9999 })]); m.moves('sala', [at(-27, 143.5, 1.3, 0.2, 0, { act: 'cross', wait: 9999 })]);
     } },
     { id: 'devolve', at: P(-46.5, 157.6, 0, 1.9), y: 1.2, reach: 3.2, label: 'Pôr a mala no camião do grupo, com as outras', hold: 1.2, plain: true, once: true, mark: 'Camião do grupo', when: (m) => m.story.act === 2 && hasCase(m), run: (m) => { m.has.delete('mala'); m.has.delete('mala_chao'); m.flag('devolveu'); m.note('Fica entre dois tambores, igual às outras três. Amanhã alguém a vai receber na Ilha, e tu também vais lá estar.', 6); } },
   ],
-  secrets: (r) => { const n = [1 + Math.floor(r() * 4), Math.floor(r() * 10), 5 + Math.floor(r() * 5)].join(''); return { vez: String(Math.floor(r() * 4)), sitio: String(Math.floor(r() * 4)), selo: n, cadeado: cases.mirror(n) }; },
+  secrets: (r) => ({ vez: String(Math.floor(r() * 4)), sitio: String(Math.floor(r() * 4)) }),
+  carriers: [{ who: 'sala', item: 'cartao_mala', label: 'Tirar-lhe o cartão da mala do bolso', got: 'Tens o cartão da mala. Ele continua a sacudir plumas da camisa.' }],
   locks: [
     { id: 'quem', at: P(12.5, 139, 0.95, -2.5), y: 1.1, reach: 2.8, plain: true, label: 'Dizer ao Senhor Tavares qual deles leva a taça', mark: 'Senhor Tavares', case: cases.baia, when: (m) => m.story.act === 0 && steps(m) >= 2 && MEN.filter((n) => noted(m, n)).length >= 2,
       puzzle: (s) => ({ kind: 'word', title: 'Qual deles leva a taça?', about: 'O Senhor Tavares põe quatro fotografias em cima da mesa. «Fotografei os quatro. Diz-me qual é, e eu dou-te a dele.»', words: MEN, keys: [MEN[Number(s.vez)]] }),
       run: (m, ok) => {
-        if (ok) { m.flag('sabe:homem'); m.give('retrato', 'Tens a fotografia do homem da mala.'); m.read('Fotografia do homem da mala', `De fato, a olhar para o relógio. Com a lupa lê-se a etiqueta da mala: ${m.s.secret.selo}.`); return m.tellAs('tavares', 'Também me parecia. Toma a fotografia, e vê-a à lupa: até se lê o número da etiqueta. Agora vai atrás dele, que já está a olhar para o relógio.'); }
+        if (ok) { m.flag('sabe:homem'); m.give('retrato', 'Tens a fotografia do homem da mala.'); m.read('Fotografia do homem da mala', 'De fato, a olhar para o relógio, com a mala bem agarrada. No verso, à lupa: «Casa do Grupo, seis horas».'); return m.tellAs('tavares', 'Também me parecia. Toma a fotografia, e agora vai atrás dele, que já está a olhar para o relógio.'); }
         m.tellAs('tavares', 'Não bate certo. Vê outra vez a mão, os sapatos, e como é que ele pousa a mala. Têm de bater as três coisas.'); if (m.slip('quem') >= 2) { m.time += 180; m.note('Perdeste três minutos a seguir o homem errado com os olhos.', 4); }
       } },
-    { id: 'cadeado', at: room(-0.3, -0.45), y: 0.6, reach: 3.6, label: 'Abrir o cadeado da mala pesada', mark: 'Mala pesada', when: (m) => m.story.act === 1 && inside(m) && m.done.has('achou:pesada'),
-      puzzle: (s) => ({ kind: 'code', title: 'Cadeado da mala', about: 'Três algarismos.', keys: [s.cadeado] }),
-      run: (m, ok) => { if (!ok) { if (m.slip('cadeado') >= 3) { m.time += 120; m.note('Os dedos já escorregam. Perdeste dois minutos.', 4); } return; } m.flag('viu:taca'); m.give('foto_taca', 'Fotografaste a taça do chifre partido, e o papel que a acompanha.'); m.read('Dentro da mala', 'A taça, embrulhada num pano azul. Um chifre é mais curto do que o outro, e no fundo está a marca do Mestre Firmino. Ao lado, um cartão: «D. Fontes, clube Maré Alta, Ilha. Sexta-feira, em mão.» Já sabes para quem vai.'); m.later(2.5, () => m.flag('roubo')); } },
+    { id: 'cadeado', at: room(-0.3, -0.45), y: 0.6, reach: 3.6, label: 'Abrir a mala pesada', mark: 'Mala pesada', case: cases.mala, card: 'cartao_mala', shut: 'A mala só abre com um cartão. Quem a guarda há de ter um.', when: (m) => m.story.act === 1 && inside(m) && m.done.has('achou:pesada'),
+      run: (m) => { m.flag('viu:taca'); m.give('foto_taca', 'Fotografaste a taça do chifre partido, e o papel que a acompanha.'); m.read('Dentro da mala', 'A taça, embrulhada num pano azul. Um chifre é mais curto do que o outro, e no fundo está a marca do Mestre Firmino. Ao lado, um cartão: «D. Fontes, clube Maré Alta, Ilha. Sexta-feira, em mão.» Já sabes para quem vai.'); m.later(2.5, () => m.flag('roubo')); } },
   ],
   builds: [-3.2, -1.2, 0.8, 2.6].map((u) => ({ model: 'mala', at: room(u, -0.72), turn: turn(CA) + 0.06 * u, solid: [] })),
   signs: [
     { ...nameBoard([0, 0, 0], 0, 3.0, ['CASA DO GRUPO'], '#7a1f16', '#ffe9b0', 'casa'), at: [...((p) => [p[0], 2.78, p[1]])(room(0, 5.14))] as [number, number, number], turn: turn(CA) },
-    { at: ((p) => [p[0], 1.62, p[1]])(room(0.42, -1.1 + 0.05 + 0.16)) as [number, number, number], turn: turn(CA), size: [0.52, 0.40], look: 'papel', text: ['MALAS', 'O número da etiqueta', 'abre o cadeado,', 'mas ao espelho.', 'F.'], note: { title: 'Papel do Faria, na Casa do Grupo', text: '«O número da etiqueta abre o cadeado, mas ao espelho. F.» Ao espelho quer dizer de trás para a frente: 123 passa a 321.' } },
+    { at: ((p) => [p[0], 1.62, p[1]])(room(0.42, -1.1 + 0.05 + 0.16)) as [number, number, number], turn: turn(CA), size: [0.52, 0.40], look: 'papel', text: ['MALAS', 'Abrem com cartão.', 'Um está com quem', 'guarda a sala.', 'O outro, comigo.  F.'], note: { title: 'Papel do Faria, na Casa do Grupo', text: '«As malas abrem com cartão. Um está com quem guarda a sala. O outro fica comigo, na esplanada. F.»' } },
     { at: ((p) => [p[0], 1.55, p[1]])(P(12.5, 139, -2.4, -2.0)) as [number, number, number], turn: turn(12.5), size: [0.7, 0.5], look: 'papel', text: ['FOTOGRAFIA', 'à la minute', 'com o céu incluído'], note: { title: 'Letreiro do fotógrafo', text: 'Fotografia à la minute, com o céu incluído. O Senhor Tavares está aqui há quarenta anos, e guarda uma prova de cada cara.' } },
   ],
   places: [
@@ -168,9 +175,9 @@ export const BAIA: MissionDef = {
         { id: 'k_chave', plan: 'calada', text: 'Tira a chave do bolso ao homem do beco', at: 'beco', done: (m) => m.done.has('chave:tras') || out(m, 'beco') || inside(m), hints: ['O homem anda no beco, atrás da Casa do Grupo. Quando ele parar ao telefone, chega-te por trás, devagar, e tira-lhe a chave.'] },
         { id: 'entra', text: 'Entra na Casa do Grupo', at: 'Casa do Grupo', done: (m) => inside(m) || m.done.has('achou:pesada'), hints: ['De fato ou de máquina, entra pela porta da frente. Com a chave, entra pela porta das traseiras.'] },
         { id: 'pesada', text: 'Levanta as malas, e descobre qual é a pesada', at: room(-0.3, -0.45), when: inside, done: (m) => m.done.has('achou:pesada'), hints: ['As quatro malas estão no chão, encostadas à parede do meio. Levanta-as uma a uma: só uma pesa.'] },
-        { id: 'cadeado', text: 'Abre o cadeado da mala', at: 'cadeado', lock: 'cadeado', when: (m) => m.done.has('achou:pesada'), done: (m) => m.done.has('viu:taca'), hints: ['O número da etiqueta está na fotografia que o Senhor Tavares te deu. Abre o inventário e vê-a.', 'O papel na parede diz que o cadeado leva o número da etiqueta, mas ao espelho. Escreve-o de trás para a frente.'] },
+        { id: 'cadeado', text: 'Arranja o cartão, e abre a mala', at: 'cadeado', lock: 'cadeado', when: (m) => m.done.has('achou:pesada'), done: (m) => m.done.has('viu:taca'), hints: ['O homem que guarda a sala tem o cartão no bolso. Quando ele estiver de costas, chega-te por trás e tira-lho.', 'O Faria deixa o outro em cima da mesa, na esplanada, do outro lado da avenida. Espera que ele se levante.'] },
       ] },
-    { title: 'Agarra, que é ladrão!', about: 'Alguém ouviu o cadeado a abrir. Se a mala desaparecer, quem a espera desaparece com ela. Apanha-a, e põe-na no camião com as outras.',
+    { title: 'Agarra, que é ladrão!', about: 'Alguém ouviu a mala a abrir. Se a mala desaparecer, quem a espera desaparece com ela. Apanha-a, e põe-na no camião com as outras.',
       open: [{ who: 'Imbondeiro', text: 'Atrás de ti, Palanca! Se essa mala se perde, perdemos o cliente!', s: 4 }],
       set: (m, again) => { if (!m.done.has('apanhou:rato')) man(m, 'rato')?.place(m.s.level, [inRoom(2.9, -6.4, 180)]); for (const d of m.s.things.doors) if (d.data.lock === 'grupo') { d.locked = false; if (!d.want) m.s.things.toggle(d); } if (again && m.done.has('apanhou:rato') && !m.done.has('mala:caiu')) m.has.add('mala'); },
       tick: (m) => hunt(m, THIEF),
