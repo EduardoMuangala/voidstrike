@@ -370,8 +370,8 @@ export class Flora {
             });
             return { batches, buf, data: buf.array as Float32Array, n: 0 };
           })));
-          // the sun sees everything once, in its middle version
-          if (l === 1) geos.forEach((g, part) => {
+          // the sun sees everything once, in its middle version (small machines: scans in their lightest)
+          if (l === (whole && !press.fine ? 2 : 1)) geos.forEach((g, part) => {
             if (!g) return;
             const q = share(g), all = new THREE.InstancedInterleavedBuffer(at, 8, 1);
             crop.all.push(all);
