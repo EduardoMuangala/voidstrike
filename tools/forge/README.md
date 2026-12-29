@@ -107,3 +107,12 @@ A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esqu
 - Os materiais `vela`, `forja` e `propria` continuam acesos quando falta a luz.
 - Depois de modelos novos: `slim.mjs` em cada um, e depois `lod.mjs`, que escreve um ficheiro pequeno por modelo em `public/ops/lod`.
 - Quem enche cada lugar está em `src/ops/crowds.ts`, e é `src/ops/crowd.ts` que desenha essa gente. A travessia de barco, as boias e as avarias estão em `src/ops/sea.ts`.
+
+## Plantas de verdade (`plantas/`)
+
+Árvores, arbustos, feto e flores feitos a partir de digitalizações de plantas reais do [Poly Haven](https://polyhaven.com), em domínio público (CC0):
+`tree_small_02`, `jacaranda_tree`, `searsia_lucida`, `fern_02`, `anthurium_botany_01`, `periwinkle_plant`, `flower_gazania`, `flower_ursinia`.
+
+1. `python plantas/prep.py <digitalizações> <pasta>` — separa a madeira grossa e junta a folhagem em molhos;
+2. `node plantas/bake.mjs <pasta> <nome>` — fotografa cada molho e escreve três versões, da mais fina à mais leve;
+3. `python plantas/pack.py <pasta> public/ops/flora` — imagens em webp.

@@ -57,6 +57,7 @@ import { Loose, bundle, sight } from './sight';
 import { Showcase } from './showcase';
 import { Signs } from './signs';
 import { Sound, type Cut } from './sound';
+import { planta } from './planta';
 import { Barraca } from './barraca';
 import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, forgeMaterial, setAniso, varnished } from './surface';
 import { isPistol, pistol } from './pistols';
@@ -134,7 +135,7 @@ function sow() {
   if (mato || sowing || pacer.look < 2 || !level.flora) return;
   const here = level, where = place;
   sowing = true;
-  void import('./mato').then(({ Mato }) => { if (level === here && !mato) { level.chart(renderer); mato = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined); level.group.add(mato.group); } }).finally(() => { sowing = false; });
+  void import('./mato').then(async ({ Mato, FLOWERS }) => { const flowers = (await Promise.all(['arbusto', ...(FLOWERS[where] ?? []).map((q) => q[0])].map((n) => planta(n).catch(() => null)))).filter((p) => !!p); if (level === here && !mato) { level.chart(renderer); mato = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined, flowers); level.group.add(mato.group); } }).finally(() => { sowing = false; });
 }
 const pacer = new Pacer(), lods = new Lods();
 lods.first = press.fine ? 0 : 1;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BOUNDS, Limits } from './bounds';
-import { Flora, type FloraData } from './flora';
+import { Flora, scans, type FloraData } from './flora';
 import { forget, type Press } from './press';
 import { Parts, lean, still, type Piece } from './sight';
 import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
@@ -173,7 +173,8 @@ export class Level {
     const data = await fetch(dir + 'level.json').then((q) => q.json() as Promise<LevelData>);
     const T = data.tiles;
     const G = data.ground;
-    const [g, on, off, land, leaves, ...tiles] = await Promise.all([
+    const [real, g, on, off, land, leaves, ...tiles] = await Promise.all([
+      data.flora ? scans(data.flora.kinds, data.flora.data, data.flora.n) : new Map(),
       gltf.loadAsync(dir + 'level.glb'), picture(tl, dir + 'light.webp'), picture(tl, dir + 'dark.webp'),
       G ? Promise.all(['ground', ...(G.night ? ['groundoff'] : []), 'splat'].map((n) => picture(tl, `${dir}${n}.webp`))) : [],
       data.flora ? Promise.all(['c', 'a', 'n'].map((n) => picture(tl, `${base}tex/flora_${n}.webp`))) : [],
@@ -254,7 +255,7 @@ export class Level {
     this.movers.shadow.camera.layers.enable(GHOST);
     this.follow(this.sun.target.position);
     if (BOUNDS[name]) { this.limits = new Limits(BOUNDS[name], (data.road ?? []).map((q) => [q[0], q[2]]), trails); this.limits.build(this, data.flora?.kinds ?? []); this.group.add(this.limits.group); }
-    if (data.flora) this.flora = new Flora(data.flora, leaves, r, press, this, this.maps, this.probes[0], this.limits?.hedge);
+    if (data.flora) this.flora = new Flora(data.flora, leaves, r, press, this, this.maps, this.probes[0], real, this.limits?.hedge);
     press.finish();
     if (this.flora) this.group.add(this.flora.group);
     // where someone standing would touch the sun; out in the open that is nearly everywhere
