@@ -119,13 +119,15 @@ export class Fx {
   }
 
   /** A bullet hits something. `k` is how hard. */
-  impact(p: THREE.Vector3, n: THREE.Vector3, mat: string, amb: THREE.Color, k = 1) {
+  impact(p: THREE.Vector3, n: THREE.Vector3, mat: string, amb: THREE.Color, k = 1, mark = true) {
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.random() * 6.3));
     const s = (mat === 'metal' ? 0.55 : mat === 'fabric' || mat === 'card' ? 0.5 : 0.8 + Math.random() * 0.5) * (0.7 + 0.35 * k);
+    if (mark) {
     this.holes.setMatrixAt(this.hi, new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.002), q, new THREE.Vector3(s, s, s)));
     this.holes.instanceMatrix.needsUpdate = true;
     this.holes.count = Math.max(this.holes.count, this.hi + 1);
     this.hi = (this.hi + 1) % HOLES;
+    }
     const tint: Record<string, [number, number, number]> = { wood: [0.35, 0.22, 0.13], card: [0.5, 0.36, 0.2], fabric: [0.3, 0.3, 0.32], metal: [0.35, 0.35, 0.35], leaves: [0.10, 0.16, 0.05] };
     const c = amb.clone().multiply(new THREE.Color(...(tint[mat] ?? [0.75, 0.72, 0.66])));
     // a jet of dust straight out, then a cloud that hangs

@@ -107,6 +107,11 @@ export class Player {
   private sinceShot = 1;
   private kick = 0;
   private kickV = 0;
+  /** The gun twists in the hand with every shot, and hangs back when he starts, stops or steps aside. */
+  private twist = 0;
+  private twistV = 0;
+  private drag = new THREE.Vector2();
+  private went = new THREE.Vector2();
   private roll = 0;
   /** On something that floats, 0..1. */
   sea = 0;
@@ -448,6 +453,15 @@ export class Player {
     if (this.sinceShot > 0.32) this.burst = 0;
     this.kickV += (-this.kick * 420 - this.kickV * 26) * dt;
     this.kick += this.kickV * dt;
+    this.twistV += (-this.twist * 330 - this.twistV * 17) * dt;
+    this.twist += this.twistV * dt;
+    {
+      // in the frame of the eyes: how hard he is being pushed along
+      const a = Math.sin(this.yaw), b = Math.cos(this.yaw), f = this.vel.x * a + this.vel.z * b, s = this.vel.x * b - this.vel.z * a, d = Math.max(dt, 1e-3), cap = (n: number) => Math.max(-1, Math.min(1, n / 22));
+      this.drag.x = damp(this.drag.x, cap((s - this.went.x) / d), 9, dt);
+      this.drag.y = damp(this.drag.y, cap((f - this.went.y) / d), 9, dt);
+      this.went.set(s, f);
+    }
     this.sway.multiplyScalar(Math.exp(-dt * 11));
     if (this.swapT > 0) {
       const b = this.swapT;
@@ -468,11 +482,13 @@ export class Player {
     this.gunQ.setFromEuler(E(
       this.pitch + sy * hip * 0.8 - this.kick * (0.8 - this.ads * 0.42) + jit(1.4, 2) * drift + Math.abs(Math.sin(ph)) * 0.010 * mv * hip - up * 1.05 + rn * 0.55 - rl * 0.32 + fall * 0.6 + low * 0.95 - rn * 0.33,
       this.yaw - sx * hip * 0.8 + jit(1.05, 7) * drift + Math.cos(ph) * 0.010 * mv * (hip + (w.scope ? 0.25 : 0)) + rn * 0.45 + up * 0.15 + rl * 0.10,
-      cr * 0.6 + this.ads * cr * 0.4 - sx * hip + rl * -0.42 - rn * 0.25 - hip * 0.05 + this.tossV * 0.35));
+      cr * 0.6 + this.ads * cr * 0.4 - sx * hip + rl * -0.42 - rn * 0.25 - hip * 0.05 + this.tossV * 0.35 + this.twist + this.drag.x * 0.16 * (0.35 + 0.65 * hip)));
     const g = this.gun;
     g.quaternion.copy(this.gunQ);
     const off = V(-0.105, -0.185, 0.215).add(w.hip).add(V(Math.cos(ph) * 0.010 * mv + sx * 0.10, -Math.abs(Math.sin(ph)) * 0.014 * mv + sy * 0.05 + br * 0.0025, 0)).add(V(0.05, -0.02, -0.06).multiplyScalar(rn)).add(V(0.03, -0.05, -0.12).multiplyScalar(up)).add(V(0.02, 0.055, 0.0).multiplyScalar(rl)).add(V(0.03, -0.36, -0.10).multiplyScalar(low)).add(V(-0.02, -0.03, -0.05).multiplyScalar(this.tossV));
-    off.z -= this.kick * 0.60;
+    off.z -= this.kick * 0.60 + this.drag.y * 0.030;
+    off.x -= this.drag.x * 0.026;
+    off.y -= Math.abs(this.drag.y) * 0.010;
     off.applyQuaternion(new THREE.Quaternion().setFromEuler(E(this.pitch * 0.85, this.yaw, cr))).add(this.eye);
     const line = V(0, 0, 1).applyQuaternion(this.gunQ).multiplyScalar(w.relief - this.kick * 0.45).add(this.eye).sub(w.sight.clone().applyQuaternion(this.gunQ));
     g.position.copy(off).lerp(line, this.ads * this.ads * (3 - 2 * this.ads) * (1 - up));
@@ -547,6 +563,7 @@ export class Player {
     this.push.x += ry * 0.001 * c;
     this.push.y += rp * 0.001 * c;
     this.kickV += w.kick;
+    this.twistV += (Math.random() < 0.7 ? 1 : -1) * (1.1 + Math.random() * 1.1) * Math.min(1.4, w.kick / 3);
     this.jar = Math.min(1.9, this.jar + w.shock);
     this.roll += (this.burst % 2 ? 1 : -1) * (0.006 + 0.008 * w.shock);
     this.burst++;

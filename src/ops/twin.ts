@@ -29,7 +29,7 @@ export class Twin {
   dress(name: string, man: THREE.Object3D, detail: (d: number) => void, phone: THREE.Object3D) {
     this.man?.removeFromParent();
     const rig = new Rig(man);
-    this.man = rig.root; this.body = new Body(rig); this.body.close = true; this.body.kit.phone = phone; rig.root.add(phone); this.worn = name; this.detail = detail;
+    this.man = rig.root; this.body = new Body(rig); this.body.close = true; this.body.heavy = true; this.body.kit.phone = phone; rig.root.add(phone); this.worn = name; this.detail = detail;
     this.root.add(rig.root);
   }
   strip() { this.man?.removeFromParent(); this.man = this.body = null; this.worn = ''; }

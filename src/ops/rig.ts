@@ -138,6 +138,8 @@ export interface Stance {
   draw?: number;
   /** A blow with the fist or the butt of a rifle, 0..1. */
   jab?: number;
+  /** Thrown off balance by a hit: how far to the side and forward the upper body has been driven, in radians. */
+  hx?: number; hz?: number;
   /** Barely on his feet. */
   daze?: number;
   /** The head alone, turned to the side and lifted, in radians. */
@@ -165,6 +167,9 @@ export class Body {
   private own = Math.random();
   private v = new THREE.Vector2();
   private dir = new THREE.Vector2();
+  /** Has weight: leans into a start and against a stop. */
+  heavy = false;
+  private pull = new THREE.Vector2();
   rig: Rig;
   /** Fingers, for those who have them, and what this person owns to hold in them. */
   digits: Digits;
@@ -179,8 +184,14 @@ export class Body {
   tick(s: Stance, dt: number) {
     this.t += dt;
     const k = Math.min(1, dt * 9);
+    const ox = this.v.x, oy = this.v.y;
     this.v.x += (s.vx - this.v.x) * k;
     this.v.y += (s.vz - this.v.y) * k;
+    if (this.heavy && dt > 0) {
+      const q = Math.min(1, dt * 9), cap = (n: number) => Math.max(-0.17, Math.min(0.17, n * 0.034));
+      this.pull.x += (cap((this.v.x - ox) / dt) - this.pull.x) * q;
+      this.pull.y += (cap((this.v.y - oy) / dt) - this.pull.y) * q;
+    }
     const sp = this.v.length(), stride = 0.55 + sp * 0.30; // ground covered by one stance phase, times two
     const before = this.phase;
     this.phase = (this.phase + (sp * dt) / (stride * 2)) % 1;
@@ -207,26 +218,27 @@ export class Body {
     if (sit > 0.01) hq.multiply(R().setFromAxisAngle(X, -0.16 * sit));
     const reel = s.daze ?? 0;
     const lean = Math.sin(this.t * 3.1) * 0.16 * reel + 0.05 * s.aim + s.crouch * 0.22 + run * 0.065 + s.flinch * 0.25 - s.held * 0.22 + (h ? h.throat * 0.30 + h.up * 0.12 : 0);
+    const hx = (s.hx ?? 0) + this.pull.x, hz = (s.hz ?? 0) + this.pull.y;
     r.place('spine');
-    r.rot.spine.setFromEuler(E(0.05 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv - sway * 0.06, 'YXZ'));
+    r.rot.spine.setFromEuler(E(0.05 + hz * 0.6 + lean * 0.6 + br * 0.006 + s.pitch * 0.35, -turn * 0.8 + s.yaw * 0.5 - Math.sin(ph) * 0.05 * mv, Math.sin(ph) * 0.02 * mv - sway * 0.06 - hx * 0.6, 'YXZ'));
     r.place('chest');
-    r.rot.chest.setFromEuler(E(0.05 + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.03, -turn + s.yaw - Math.sin(ph) * 0.09 * mv - Math.sin(bt * 0.5) * 0.16 * dn, s.flinch * 0.12 - sway * 0.07, 'YXZ'));
+    r.rot.chest.setFromEuler(E(0.05 + hz + lean + br * 0.012 + s.pitch * 0.7 - s.kick * 0.075, -turn + s.yaw + (s.hx ?? 0) * 0.8 - s.kick * 0.04 - Math.sin(ph) * 0.09 * mv - Math.sin(bt * 0.5) * 0.16 * dn, s.flinch * 0.12 - sway * 0.07 - hx, 'YXZ'));
     r.place('neck');
     const look = s.look ?? 0, nod = s.nod ?? 0;
-    r.rot.neck.setFromEuler(E(0.12 * s.aim + s.pitch * 0.8 - nod * 0.4, s.yaw - turn * 0.3 + look * 0.45, -0.06 * s.aim, 'YXZ'));
+    r.rot.neck.setFromEuler(E(0.12 * s.aim + s.pitch * 0.8 - nod * 0.4 - hz * 0.7, s.yaw - turn * 0.3 + look * 0.45, -0.06 * s.aim, 'YXZ'));
     r.place('head');
     r.rot.head.setFromEuler(E(0.10 * s.aim + s.pitch - nod - 0.02 + s.reload * 0.3 - s.held * 0.35 + dip * 0.10 + (h ? h.read * 0.42 + h.throat * 0.2 + h.phone * 0.06 + h.work * 0.34 + h.talk * 0.05 * Math.sin(this.t * 2.3) : 0), s.yaw + look + Math.sin(this.t * 0.37) * 0.10 * (1 - s.aim), -0.13 * s.aim, 'YXZ'));
 
     // weapon: low ready -> shouldered
     const c = r.at.chest, cq = R().setFromEuler(E(0, s.yaw, 0));
     const a = THREE.MathUtils.smoothstep(s.aim, 0, 1);
-    const pLow = H0 ? T(-0.03, -0.12, 0.34) : T(-0.10, -0.03, 0.235), pAim = H0 ? T(-0.03, 0.235, 0.455 - s.kick * 0.03) : T(-0.085, 0.205, 0.225 - s.kick * 0.02);
+    const pLow = H0 ? T(-0.03, -0.12, 0.34) : T(-0.10, -0.03, 0.235), pAim = H0 ? T(-0.03, 0.235, 0.455 - s.kick * 0.05) : T(-0.085, 0.205, 0.225 - s.kick * 0.045);
     const bob = T(Math.sin(ph) * 0.012, Math.cos(ph * 2) * 0.012, 0).multiplyScalar(mv * (1 - a * 0.6));
     const p = pLow.lerp(pAim, a).add(bob);
     const jab = s.jab ?? 0;
     if (jab > 0 && !h) p.add(T(0.06, 0.10, 0.30).multiplyScalar(jab));
     p.applyQuaternion(cq).add(T(c.x, c.y, c.z));
-    const wq = R().setFromEuler(E(s.pitch * a + (1 - a) * 0.62 - s.kick * 0.03 + s.reload * -0.25, s.yaw + (1 - a) * 0.55 + Math.sin(ph) * 0.02 * mv, (1 - a) * -0.25 + s.reload * -0.35, 'YXZ'));
+    const wq = R().setFromEuler(E(s.pitch * a + (1 - a) * 0.62 - s.kick * 0.07 + s.reload * -0.25, s.yaw + (1 - a) * 0.55 + Math.sin(ph) * 0.02 * mv, (1 - a) * -0.25 + s.reload * -0.35, 'YXZ'));
     if (!h) {
       this.weapon.position.copy(p);
       this.weapon.quaternion.copy(wq);

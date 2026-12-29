@@ -235,6 +235,7 @@ export class Guard {
     this.role = role;
     this.rig = new Rig(scene);
     this.body = new Body(this.rig);
+    this.body.heavy = true;
     this.small = o.gun === 'pistol';
     this.id = o.id ?? '';
     this.suit = o.suit ?? '';
@@ -452,9 +453,28 @@ export class Guard {
     return { speed: want ? 2.3 : 0, face, aim: this.small ? 0 : 0.35, hold: true };
   }
 
-  hurt(dmg: number, from: THREE.Vector3, at: THREE.Vector3, dir: THREE.Vector3, w: GuardWorld, push = 4.2) {
+  /** Seconds until the dart has done its work, and which way it drove him. */
+  private doze = -1;
+  private drove = V();
+  private hitV = { x: 0, z: 0 };
+  /** The upper body gives way in the direction of the blow, and swings back. */
+  private thrown(dir: THREE.Vector3, k: number) {
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw);
+    this.hitV.x += (dir.x * c - dir.z * n) * k;
+    this.hitV.z += (dir.x * n + dir.z * c) * k;
+  }
+  /** `slow`: a dart that is not in the head takes a moment. */
+  hurt(dmg: number, from: THREE.Vector3, at: THREE.Vector3, dir: THREE.Vector3, w: GuardWorld, push = 4.2, slow = false) {
     this.hp -= dmg;
     this.st.flinch = 1;
+    this.thrown(dir, 5.5);
+    if (this.hp <= 0 && slow && this.doze < 0 && this.mood !== 'held' && this.seat < 0.1) {
+      this.doze = 0.75 + Math.random() * 0.5;
+      this.drove.copy(dir).setY(0).normalize();
+      this.chat = null; this.errand = null;
+      this.path = [];
+      return true;
+    }
     if (this.hp > 0) { this.last.copy(from); this.seenT = 0; this.alert(w, 0.25); return false; }
     // nobody dies: whoever is hit sleeps it off
     this.fall('ko', at, dir.clone().multiplyScalar(push), w);
@@ -486,10 +506,10 @@ export class Guard {
   hide() { this.hidden = true; this.rig.root.visible = false; if (this.gun) this.gun.visible = false; if (this.rag) this.rag.hold = null; }
 
   /** An arm closes around the neck. */
-  seize() { this.mood = 'held'; this.path = []; this.vel.set(0, 0, 0); this.notice = 0; }
+  seize() { this.doze = -1; this.mood = 'held'; this.path = []; this.vel.set(0, 0, 0); this.notice = 0; }
 
   alert(w: GuardWorld, delay = 0.45) {
-    if (this.mood === 'dead' || this.mood === 'held') return;
+    if (this.mood === 'dead' || this.mood === 'held' || this.doze >= 0) return;
     this.notice = 1;
     this.wary = true;
     if (this.role === 'civil') { this.fright(w.eye, w); return; }
@@ -868,7 +888,8 @@ export class Guard {
     this.dry -= dt;
     this.saying -= dt;
     this.clock += dt;
-    if (this.chat !== null && this.mood === 'patrol') {
+    if (this.doze >= 0) m = this.reel(dt, w);
+    else if (this.chat !== null && this.mood === 'patrol') {
       const h = s.hands;
       if (h) for (const k in h) { const a = k as keyof Hands; h[a] += ((a === 'talk' && this.saying > 0 ? 1 : a === 'sit' ? h.sit && this.stop.act === 'sit' ? 1 : 0 : 0) - h[a]) * Math.min(1, dt * 5); }
       m = { speed: 0, face: this.chat };
@@ -889,6 +910,16 @@ export class Guard {
     if (this.small) { const want = this.mood === 'combat' ? 1 : 0; s.draw = Math.max(0, Math.min(1, s.draw! + (want ? dt * 3 : -dt * 1.5))); this.gun!.visible = s.draw > 0.5; if (want && s.draw < 1) this.react = Math.max(this.react, 0.12); }
   }
 
+  /** Staggers back, reaches for where it stings, and his legs give way. */
+  private reel(dt: number, w: GuardWorld): Move {
+    this.doze -= dt;
+    const k = 1 - Math.max(0, Math.min(1, this.doze / 1.0)), h = this.st.hands;
+    this.st.daze = Math.min(1, (this.st.daze ?? 0) + dt * 2.5);
+    if (h) for (const a in h) h[a as keyof Hands] += ((a === 'throat' ? 0.7 : 0) - h[a as keyof Hands]) * Math.min(1, dt * 7);
+    if (this.doze <= 0) { this.fall('ko', this.head, this.drove.clone().multiplyScalar(1.7).setY(-0.2), w); return { speed: 0, face: this.yaw }; }
+    this.path = [this.pos.clone().addScaledVector(this.drove, 1)];
+    return { speed: 1.5 * (1 - k * 0.7), face: this.yaw, crouch: 0.15 + 0.55 * k, hold: true };
+  }
   private dying(dt: number, w: GuardWorld): Move {
     const h = this.st.hands!;
     this.sick += dt;
@@ -943,6 +974,12 @@ export class Guard {
     s.crouch += (((m.crouch ?? 0) + held * 0.45) - s.crouch) * k * (held ? 0.35 : 1);
     s.yaw += ((aim > 0.9 ? Math.max(-0.7, Math.min(0.7, turn(this.yaw, face))) : 0) - s.yaw) * k;
     s.flinch *= Math.exp(-dt * 7);
+    if (s.hx || s.hz || this.hitV.x || this.hitV.z) for (let i = 0; i < 2; i++) {
+      const q = dt / 2, v = this.hitV;
+      v.x += (-(s.hx ?? 0) * 190 - v.x * 13) * q; v.z += (-(s.hz ?? 0) * 190 - v.z * 13) * q;
+      s.hx = (s.hx ?? 0) + v.x * q; s.hz = (s.hz ?? 0) + v.z * q;
+      if (Math.abs(s.hx) + Math.abs(s.hz) + Math.abs(v.x) + Math.abs(v.z) < 1e-3) { s.hx = s.hz = v.x = v.z = 0; }
+    }
     if (this.dizzy <= 0) { if (s.daze) s.daze = Math.max(0, s.daze - dt * 2); if (this.wind < 100) this.wind = Math.min(100, this.wind + dt * 3); }
     s.kick *= Math.exp(-dt * 16);
     this.rig.root.position.copy(this.pos);

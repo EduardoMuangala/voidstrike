@@ -59,7 +59,7 @@ export const ARSENAL: Record<GunId, Weapon> = {
   },
   pistol: {
     id: 'pistol', name: 'Pistola silenciosa', about: 'Atira dardos de dormir, e quase ninguém dá por ela. Só para quando não houver outro remédio: se te virem com ela na mão, disparam.', auto: false, gap: 0.34, reload: 1.7, size: 12, reserve: 120, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0014, hipCone: 0.010,
-    climb: 1.9, kick: 2.3, shock: 0.55, noise: 5, flash: 6, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.0, -0.09, -0.02),
+    climb: 2.7, kick: 3.5, shock: 0.95, noise: 5, flash: 14, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.0, -0.09, -0.02),
   },
   ak: {
     id: 'ak', name: 'Carabina curva', about: 'A arma dos seguranças. Bate forte, e ouve-se na outra ponta da banda.', auto: true, gap: 0.10, reload: 2.7, size: 30, reserve: 30, head: 300, body: 58, limb: 34, pellets: 1, cone: 0.0022, hipCone: 0.012,

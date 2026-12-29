@@ -407,18 +407,26 @@ function noise(p: THREE.Vector3, r: number, loud: boolean) {
 }
 
 const facing = (g: Guard, p: THREE.Vector3) => { const a = Math.atan2(p.x - g.pos.x, p.z - g.pos.z) - g.yaw; return Math.cos(a) > 0.3 || g.pos.distanceTo(p) < 2; };
+/** Seconds for which the barrel still smokes after a shot. */
+let barrel = 0;
+function smoulder(dt: number) {
+  const was = barrel;
+  if ((barrel -= dt) <= 0 || player.away || player.scoped || Math.floor(was / 0.07) === Math.floor(barrel / 0.07)) return;
+  fx.puff(player.gun.localToWorld(player.weapon.muzzle.clone()), new THREE.Vector3((Math.random() - 0.5) * 0.06, 0.16 + Math.random() * 0.10, (Math.random() - 0.5) * 0.06), 0.9, 0.006, 0.055, amb(player.probe).multiplyScalar(0.75), 0.17 * Math.min(1, barrel), -0.1);
+}
 function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
   mission?.shot();
   snd.gun(w.id);
   const a = amb(player.probe), loud = w.flash > 30;
-  fx.flash(m, cam.position, loud ? 0.38 : 0.14, w.flash);
+  fx.flash(m, cam.position, loud ? 0.38 : 0.20, w.flash);
+  barrel = 1.3;
   fx.smoke(m, dirs[0], a, loud ? 3 : 1);
   const gq = player.gunQ.clone(), eject = () => fx.shell(player.gun.localToWorld(w.port.clone()), new THREE.Vector3(-1.9 - Math.random() * 0.6, 1.4 + Math.random() * 0.5, -0.3).applyQuaternion(gq), gq);
   if (w.single) setTimeout(eject, 430); else eject();
   // a muzzle poking through cover must not shoot past it
   const eyeTo = m.clone().sub(player.eye), l = eyeTo.length();
   const o = level.raycast(player.eye, eyeTo.divideScalar(l), l) ? player.eye.clone() : m.clone();
-  const struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3 }>();
+  const struck = new Map<Guard, { dmg: number; p: THREE.Vector3; d: THREE.Vector3; head: boolean }>();
   let heard = 0, headed = false, last: THREE.Vector3 | null = null;
   for (const d of dirs) {
     const wall = level.raycast(o, d, 90);
@@ -433,7 +441,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     else if (hit) {
       const dmg = hit.part === 'head' ? w.head : hit.part === 'body' ? w.body : w.limb, k = struck.get(hit.g);
       if (hit.part === 'head') headed = true;
-      if (!k) { snd.flesh(p); struck.set(hit.g, { dmg, p, d }); } else k.dmg += dmg;
+      if (!k) { snd.flesh(p); struck.set(hit.g, { dmg, p, d, head: hit.part === 'head' }); fx.impact(p, d.clone().negate(), 'fabric', a, 0.5, false); } else k.dmg += dmg;
     } else if (wall) {
       fx.impact(p, wall.n, wall.mat, a, w.pellets > 1 ? 0.55 : w.body > 60 ? 1.7 : 1);
       if (heard++ < 3) snd.impact(p, wall.mat === 'metal');
@@ -441,7 +449,7 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     }
   }
   if (struck.size) mission?.struck(headed);
-  for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.body > 60 || w.pellets > 1 ? 7.5 : 4.2)) {
+  for (const [g, k] of struck) if (g.hurt(k.dmg, player.eye, k.p, k.d, world, w.id === 'pistol' ? 3.4 : w.body > 60 || w.pellets > 1 ? 7.5 : 4.2, w.id === 'pistol' && !k.head)) {
     // whoever sees a colleague drop does not need to wonder
     for (const o of guards) if (o !== g && o.alive && level.clear(o.head, k.p) && facing(o, k.p)) o.alert(world, 0.6);
   }
@@ -525,6 +533,7 @@ const world: GuardWorld = {
     snd.shot(o, !level.clear(o, player.eye));
     fx.flash(o, cam.position, 0.46, 110);
     fx.smoke(o, d, amb(g.probe));
+    fx.shell(o.clone().addScaledVector(d, -0.42), new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(1.6 + Math.random()).setY(1.5 + Math.random() * 0.6), cam.quaternion.clone());
     const end = o.clone().addScaledVector(d, Math.min(wall?.t ?? 60, 60));
     if (Math.random() < 0.4) fx.tracer(o, end);
     panes?.pierce(o, end);
@@ -898,6 +907,7 @@ function step(dt: number, real = dt) {
   if (play) ringer.update(dt);
   player.held = ringer.held;
   mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play', B: down.has('KeyB') && state === 'play' }, cam);
+  smoulder(dt);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
   { const w = Math.max(0, (player.soaked - 62) / 18, mission?.local?.spray ?? 0); lens.wet += (w - lens.wet) * Math.min(1, dt * (w > lens.wet ? 9 : 1.4)); hands.tint[0].copy(cloth).multiplyScalar(1 - 0.42 * Math.min(1, player.soaked / 24)); }
