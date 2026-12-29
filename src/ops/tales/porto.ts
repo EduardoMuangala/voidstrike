@@ -53,7 +53,6 @@ export const PORTO: Tale = {
   goods: { cartao_cofre: { name: 'Cartão do cofre', look: 'Cinzento, com um carimbo a meio: «D. Pimenta, Transportes». É só passá-lo no cofre.' } },
   sway: { box: [-32, 34.5, 41.6, 56], y: 2.4 },
   cellars: [[-19, 8.45, 43.2, 53.6, -2.6, 0.6], [8.4, 19.55, 44.2, 52.6, -2.6, 0.6]],
-  climbs: [{ at: [-2.05, 51.72], top: [-2.05, 3.0, 52.75], foot: [-2.05, -2.6, 50.9], down: 'Descer ao porão', up: 'Subir ao convés' }],
   life: {
     lanes: [
       { model: 'candongueiro', path: [[186, -48.2], [-186, -48.2]], speed: 9.5, n: 2, halts: {} }, { model: 'jipe', path: [[186, -48.2], [-186, -48.2]], speed: 11, n: 1 },
@@ -295,6 +294,6 @@ export const PORTO: Tale = {
   ],
   places: [
     { name: 'Dona Rosa', at: [-17.3, -37.4], icon: 'pessoa' }, { name: 'Bar O Cais', at: [-3.6, -56], icon: 'bar' }, { name: 'Loja do Amílcar', at: [5.4, -56], icon: 'loja' }, { name: 'Oficina do Abel', at: [-13.4, -56], icon: 'oficina' }, { name: 'Camião', at: [12.6, -43], icon: 'camiao' },
-    { name: 'Buraco no muro', at: [-54.9, -36], icon: 'escada', after: 'buraco' }, { name: 'Despachos', at: [-32, -1], icon: 'casa' }, { name: 'Refeitório', at: [-12.6, 1.2], icon: 'bar' }, { name: 'Armazém 3', at: [25, 0], icon: 'trabalho' }, { name: 'Escada do navio', at: [-9.6, 38], icon: 'barco' }, { name: 'Escada do porão', at: [-2, 51.7], icon: 'escada', after: 'estiva' }, { name: 'Cabine do comandante', at: [26, 46], icon: 'casa', after: 'sabe:cabine' }, { name: 'Casa das máquinas', at: [14, 48.4], icon: 'luz', after: 'estiva' },
+    { name: 'Buraco no muro', at: [-54.9, -36], icon: 'escada', after: 'buraco' }, { name: 'Despachos', at: [-32, -1], icon: 'casa' }, { name: 'Refeitório', at: [-12.6, 1.2], icon: 'bar' }, { name: 'Armazém 3', at: [25, 0], icon: 'trabalho' }, { name: 'Escada do navio', at: [-9.6, 38], icon: 'barco' }, { name: 'Escada do porão', at: [-3.1, 51.1], icon: 'escada', after: 'estiva' }, { name: 'Cabine do comandante', at: [26, 46], icon: 'casa', after: 'sabe:cabine' }, { name: 'Casa das máquinas', at: [14, 48.4], icon: 'luz', after: 'estiva' },
   ],
 };

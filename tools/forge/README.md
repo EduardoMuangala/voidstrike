@@ -102,6 +102,8 @@ A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esqu
 
 - `bairro.py` tem as peças de uma cidade: casas, prédios, postes, fios e passeios. Com elas fazem-se `maianga.py`, `saopaulo.py`, `rangel.py`, `mussulo.py` e `baia.py`. O Mussulo tem duas margens, com água no meio. Na Baía tudo está em anéis à volta de um centro: um sítio diz-se pelo ângulo e pela distância ao meio (`P` em `src/ops/tales/baia.ts`).
 - O contorno de Luanda no menu vem do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL).
+- Em `folk.py`, `hair` pode ser também `liso` e `comprido`, e `iris` dá a cor dos olhos. Quem é de pele clara está em `FAIR` (`src/ops/crowd.ts`), e `mix` em `crowds.ts` diz quem deles anda em cada lugar.
+- O molde `toro` está deitado ao longo do seu x; para empilhar troncos há `pile` em `porto.py`.
 - `talhe.py` aperta mangas e ombros de cada pessoa depois de `folk.py`.
 - `bolsos.py` faz o que se vê de perto, como a taça (`taca`), o molde (`molde`) e a bola (`bola`). `props.py` faz o barco (`bote`) e o motor (`motor`).
 - Os materiais `vela`, `forja` e `propria` continuam acesos quando falta a luz.

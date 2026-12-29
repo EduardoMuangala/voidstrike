@@ -545,6 +545,16 @@ export class Level {
     }
     return y > -Infinity ? y : this.land(x, z);
   }
+  /** The highest slope or floor here that is not above `top`. */
+  private stair(x: number, z: number, top: number) {
+    const f = this.floors[Math.floor((z - this.bz) / BUCKET) * this.bw + Math.floor((x - this.bx) / BUCKET)];
+    let y = -Infinity;
+    if (f) for (const d of f) {
+      const px = x - d.x, pz = z - d.z, u = d.c * px - d.s * pz, w = d.s * px + d.c * pz;
+      if (Math.abs(u) <= d.hx && Math.abs(w) <= d.hz) { const h = d.y0 + ((d.y1 - d.y0) * (u + d.hx)) / (2 * d.hx); if (h <= top) y = Math.max(y, h); }
+    }
+    return y;
+  }
   /** Depth of the water over the ground here, 0 on dry land. */
   wet(x: number, z: number) { return this.data.water === undefined ? 0 : Math.max(0, this.data.water - this.ground(x, z)); }
 
@@ -802,15 +812,16 @@ export class Level {
   }
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
   tread(p: THREE.Vector3, ax: number, az: number, y: number, dry = false) {
+    if (this.cellars.length && this.under(ax, az, y)) {
+      const c = this.under(p.x, p.z, y) ?? this.under(p.x, az, y) ?? this.under(ax, p.z, y) ?? this.under(ax, az, y)!;
+      if (!this.under(p.x, p.z, y)) { if (this.under(p.x, az, y)) p.z = az; else { p.x = ax; if (!this.under(ax, p.z, y)) p.z = az; } }
+      // a stair that comes down into it is walked like any other
+      return Math.max(c[4], this.stair(p.x, p.z, y + 0.42));
+    }
     // whoever cannot swim stops where the water would close over him, and does not walk off a pier
     if (dry && this.data.water !== undefined) {
       const w = this.data.water - 1.05, deep = (x: number, z: number) => this.ground(x, z) < w;
       if (deep(p.x, p.z) && !deep(ax, az)) { if (!deep(p.x, az)) p.z = az; else if (!deep(ax, p.z)) p.x = ax; else { p.x = ax; p.z = az; } }
-    }
-    if (this.cellars.length && this.under(ax, az, y)) {
-      const c = this.under(p.x, p.z, y) ?? this.under(p.x, az, y) ?? this.under(ax, p.z, y) ?? this.under(ax, az, y)!;
-      if (!this.under(p.x, p.z, y)) { if (this.under(p.x, az, y)) p.z = az; else { p.x = ax; if (!this.under(ax, p.z, y)) p.z = az; } }
-      return c[4];
     }
     let g = this.ground(p.x, p.z);
     // on a mountain nobody walks straight up a cliff, or over the edge of one: feet follow the slope instead

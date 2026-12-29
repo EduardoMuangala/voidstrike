@@ -402,7 +402,8 @@ export class Player {
     else if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
     this.settled = true;
-    this.wading = this.level.wet(this.pos.x, this.pos.z);
+    // inside a hull it is dry, though the sea stands higher outside
+    this.wading = this.level.under(this.pos.x, this.pos.z, this.pos.y) ? 0 : this.level.wet(this.pos.x, this.pos.z);
     if (this.wading > 0.75) this.soaked = 80; else if (this.soaked > 0) this.soaked = Math.max(0, this.soaked - dt);
     // both arms are needed in deep water, and the gun stays on his back
     if (this.wading > 0.85 && !this.away && !this.bare) this.hide(true);

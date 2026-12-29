@@ -234,8 +234,7 @@ def quay():
         for j in range(3):
             for i in range(4): box('timber', (x - .85 + i * .56, .20 + j * .32, z), (.25, .13, 1.3), R.uniform(-1, 1), solid=False)
         solid(x, .55, z, 1.2, .55, 1.35, 'wood')
-    for x in (10.4, 12.9): prop('toro', x, .47, 35.0, 0, 1.); solid(x, .45, 35.0, .46, .45, 3.3, 'wood')
-    prop('toro', 11.65, .47, 35.2, 180, 1.); prop('toro', 11.0, 1.26, 35.1, 1, .95); solid(11.65, .8, 35.0, .8, .8, 3.3, 'wood'); container(39.4, 30.6, 90, 'cblue'); container(42.6, 30.6, 90, 'cred'); container(42.6, 30.6, 90, 'cgreen', y=2.6); container(49.6, 32.8, 0, 'crust'); container(-47.6, 31.4, 0, 'cgrey'); container(-47.6, 34.4, 0, 'cred'); container(-47.6, 31.4, 0, 'cyellow', y=2.6)
+    pile(11.65, 35.0, 0); container(39.4, 30.6, 90, 'cblue'); container(42.6, 30.6, 90, 'cred'); container(42.6, 30.6, 90, 'cgreen', y=2.6); container(49.6, 32.8, 0, 'crust'); container(-47.6, 31.4, 0, 'cgrey'); container(-47.6, 34.4, 0, 'cred'); container(-47.6, 31.4, 0, 'cyellow', y=2.6)
     crate(17.6, 0, 33.2, (.6, .5, .6), 12, 'planks'); crate(18.9, 0, 33.6, (.5, .45, .5), -7, 'planks'); [prop('tambor', x, 0, z) for x, z in ((33.6, 27.0), (34.2, 27.5), (33.4, 27.8))]; [rod(x, .44, z, .29, .44, 'metal') for x, z in ((33.6, 27.0), (34.2, 27.5), (33.4, 27.8))]
     # the crane's switch box, at the foot of its leg
     box('metal', (-16.4, 1.35, 28.28), (.24, .34, .10)); box('red', (-16.4, 1.42, 28.165), (.04, .04, .02), solid=False); box('sign', (-16.48, 1.56, 28.17), (.02, .02, .012), solid=False)
@@ -247,17 +246,33 @@ K_tilt = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a
 
 DECK = 3.0
 HOLD = -2.6
+def pile(x, z, r, k=1.):
+    """Five logs stacked the way they are loaded: three below, two in the hollows, wedges against rolling."""
+    with at(x, 0, z, r):
+        d = 1.0 * k; [prop('toro', (i - 1) * d, .47 * k, .12 * (i % 2), 90 + 180 * (i % 2), k) for i in range(3)]; [prop('toro', (i - .5) * d, .47 * k + d * .84, .06 - .1 * i, 91 + 180 * i, k) for i in range(2)]
+        for s in (-1, 1): [box('timber', (s * (1.27 * k + .10), .09, q), (.13, .09, .16), solid=False) for q in (-1.9 * k, 1.9 * k)]
+        solid(0, .47 * k, 0, 1.5 * k, .47 * k, 3.2 * k, 'wood'); solid(0, 1.2 * k, 0, 1.0 * k, .56 * k, 3.2 * k, 'wood')
 def below(zc, hx0, hx1):
     """The hold under both hatches, and behind it the engine room."""
     X0, X1 = -19., 8.45
     with at(0, HOLD, zc, 0):
-        box('dark', ((X0 + X1) / 2, -.05, 0), ((X1 - X0) / 2, .05, 5.2), skip='d', solid=False); [box('crust', ((X0 + X1) / 2, 2.75, s * 5.25), ((X1 - X0) / 2, 2.8, .05)) for s in (-1, 1)]; box('crust', (X0 - .05, 2.75, 0), (.05, 2.8, 5.2)); wall('z', X1, -5.2, 5.2, [(1.7, 2.8, 0, 2.05)], m='crust', h=5.55, t=.05, foot=None); frame('z', X1, 1.7, 2.8, 2.03, 'yellow')
+        box('oldwood', ((X0 + X1) / 2, -.05, 0), ((X1 - X0) / 2, .05, 5.2), skip='d', solid=False); [box('crust', ((X0 + X1) / 2, 2.75, s * 5.25), ((X1 - X0) / 2, 2.8, .05)) for s in (-1, 1)]; box('crust', (X0 - .05, 2.75, 0), (.05, 2.8, 5.2)); wall('z', X1, -5.2, 5.2, [(1.7, 2.8, 0, 2.05)], m='crust', h=5.55, t=.05, foot=None); frame('z', X1, 1.7, 2.8, 2.03, 'yellow')
         for x in np.arange(X0 + 1.4, X1, 2.7): [box('hullred', (x, 2.7, s * 5.12), (.06, 2.75, .10), solid=False) for s in (-1, 1)]; (x < hx0 or x > hx1) and box('hullred', (x, 5.45, 0), (.06, .10, 5.1), solid=False)
-        # the way down, in the corner of the open hatch
-        for s in (-.22, .22): tube('steel', (LADDER[0] + s, 0, 3.32), (LADDER[0] + s, 6.55, 3.32), .024, 6)
-        for y in np.arange(.3, 6.5, .31): tube('steel', (LADDER[0] - .22, y, 3.32), (LADDER[0] + .22, y, 3.32), .014, 5)
+        # the way down: a real stair along the side of the open hatch, with treads, rails and room to walk under its high end
+        sx, sz, sw, n = STAIR[0], STAIR[2], .5, 22; run, rise = STAIR[1] - sx, DECK - HOLD; at_y = lambda x: rise * (1 - (x - sx) / run)
+        deck((STAIR[0] + STAIR[1]) / 2, sz, run / 2, sw, rise, 0); deck(sx - .12, sz, .13, sw + .1, rise); box('steel', (sx - .1, rise - .04, sz), (.12, .03, sw + .08), solid=False)
+        for i in range(n): x = sx + (i + .5) * run / n; box('metal', (x, at_y(x) - .02, sz), (run / n * .56, .02, sw - .03), solid=False)
+        for s in (-1, 1):
+            tube('dark', (sx, rise - .10, sz + s * sw), (STAIR[1], -.02, sz + s * sw), .085, 6); tube('yellow', (sx, rise + .95, sz + s * sw), (STAIR[1], .95, sz + s * sw), .028, 7); tube('steel', (sx, rise + .5, sz + s * sw), (STAIR[1], .5, sz + s * sw), .016, 5)
+            for x in np.linspace(sx, STAIR[1], 8): tube('yellow', (x, at_y(x) - .08, sz + s * sw), (x, at_y(x) + .95, sz + s * sw), .022, 6)
+            [tube('dark', (x, 0, sz + s * sw), (x, at_y(x) - .1, sz + s * sw), .05, 7) for x in (sx + .25, sx + run * .45)]
+        for i in range(12):
+            a, b = sx + i * run / 12, sx + (i + 1) * run / 12; lo = at_y(b)
+            if lo > .5: solid((a + b) / 2, lo - .28, sz, run / 24, .24, sw)
+            else: solid((a + b) / 2, lo / 2, sz, run / 24, max(.01, lo / 2 - .01), sw)
+            for s in (-1, 1): solid((a + b) / 2, (at_y(a) + lo) / 2 + .35, sz + s * (sw + .05), run / 24, .75, .04)
         # cargo: timber under the open hatch, crates and sacks further in
-        solid(2.9, .75, -.2, 4.4, .75, 1.5, 'wood')
+        pile(4.5, -.65, 90, .85)
         for x, z, a, b, c, r in ((-6.2, -3.6, .8, .6, .7, 4), (-7.9, -3.7, .7, .55, .65, -6), (-6.9, -3.5, .6, .45, .55, 9), (-10.4, -3.8, .85, .6, .7, 0), (-5.4, 3.9, .8, .6, .7, 3), (-8.4, 3.8, .75, .65, .7, -4), (-11.6, 3.7, .8, .6, .75, 6)): crate(x, 1.2 if (x, z) == (-6.9, -3.5) else 0, z, (a, b, c), r, 'planks')
         crate(*COPIAS[:1], 0, COPIAS[1], (.85, .5, .62), 0, 'planks'); box('sand', (COPIAS[0], 1.005, COPIAS[1]), (.78, .012, .55), solid=False); [prop('taca', COPIAS[0] - .3 + i * .24, 1.03, COPIAS[1] - .15 + .12 * (i % 2), 70 + i * 22, .8) for i in range(3)]; box('planks', (COPIAS[0] + 1.25, .5, COPIAS[1] + .5), (.85, .02, .62), 90, solid=False, tilt=np.array([[1, 0, 0], [0, .34, -.94], [0, .94, .34]]))
         for i in range(14): x, z = -14.2 + (i % 5) * .62, -3.7 + .5 * (i // 5 % 2); box('canvas', (x, .14 + .26 * (i // 5), z), (.33, .14, .24), R.uniform(-8, 8), solid=False)
@@ -279,7 +294,7 @@ def below(zc, hx0, hx1):
     # nobody sees through the deck
     solid(-10.8, DECK - .10, zc, 8.2, .05, 5.2, 'metal'); solid(14.05, DECK - .10, zc, 5.65, .05, 5.2, 'metal'); [solid((hx0 + hx1) / 2, DECK - .10, zc + s * 4.3, 5.5, .05, .85, 'metal') for s in (-1, 1)]
 # the ladder of the hold, the crates with the masks and the switchboard, as the missions know them
-LADDER = (-2.05, 51.7); COPIAS = (-15.2, 1.2); PANEL = (16.4, 3.98)
+STAIR = (-2.45, 4.15, 2.72); COPIAS = (-15.2, 1.2); PANEL = (16.4, 3.98)
 def ship():
     """MV Estrela do Sul, seventy metres, tied up with her bow to the east."""
     zc = QUAY + 8.4; half = 6.6; x0, x1 = -38., 34.  # bow, stern
@@ -300,10 +315,9 @@ def ship():
     hx0, hx1, hz0, hz1 = -2.6, 8.4, zc - 3.4, zc + 3.4
     for a, b, c, d in ((-31, hx0, zc - 6.4, zc + 6.4), (hx1, 33.8, zc - 6.4, zc + 6.4), (hx0, hx1, zc - 6.4, hz0), (hx0, hx1, hz1, zc + 6.4)): box('deckgreen', ((a + b) / 2, DECK - .04, (c + d) / 2), ((b - a) / 2, .04, (d - c) / 2), skip='nbpf', solid=False)
     for a, b, c, d in ((-31, hx0, zc - 6.4, zc + 6.4), (hx1, 33.8, zc - 6.4, zc + 6.4), (hx0, hx1, zc - 6.4, hz0), (hx0, hx1, hz1, zc + 6.4)): deck((a + b) / 2, (c + d) / 2, (b - a) / 2 + .01, (d - c) / 2 + .01, DECK)
-    for c, h in (((-.4, DECK + .40, hz0), (2.3, .42, .10)), ((6.15, DECK + .40, hz0), (2.35, .42, .10)), (((hx0 + hx1) / 2, DECK + .40, hz1), ((hx1 - hx0) / 2 + .1, .42, .10)), ((hx0, DECK + .40, zc), (.10, .42, 3.4)), ((hx1, DECK + .40, zc), (.10, .42, 3.4))): box('crust', c, h, solid=False)
-    solid((hx0 + hx1) / 2, DECK + .3, zc, (hx1 - hx0) / 2, .55, 3.35, 'edge')
+    for c, h in (((-.4, DECK + .40, hz0), (2.3, .42, .10)), ((6.15, DECK + .40, hz0), (2.35, .42, .10)), (((hx0 + hx1) / 2, DECK + .40, hz1), ((hx1 - hx0) / 2 + .1, .42, .10)), ((hx0, DECK + .40, zc - .62), (.10, .42, 2.78)), ((hx1, DECK + .40, zc), (.10, .42, 3.4))): box('crust', c, h, solid=False)
+    e = zc + STAIR[2] - .56; solid((hx0 + hx1) / 2, DECK + .3, (hz0 + e) / 2, (hx1 - hx0) / 2, .55, (e - hz0) / 2, 'edge'); solid((STAIR[1] + .3 + hx1) / 2, DECK + .3, (e + hz1) / 2, (hx1 - STAIR[1] - .3) / 2, .55, (hz1 - e) / 2, 'edge'); solid((hx0 + hx1) / 2, DECK + .3, hz1 + .05, (hx1 - hx0) / 2, .55, .08, 'edge')
     below(zc, hx0, hx1)
-    for i in range(6): prop('toro', .2 + (i % 3) * 2.7, -2.1 + .8 * (i // 3), zc - 1.2 + (i % 2) * 2.0, 90 + R.uniform(-4, 4), .9)
     # second hatch, closed; containers on deck; winches
     box('crust', (-13.6, DECK + .42, zc), (5.6, .42, 3.4)); [box('cgreen', (-13.6 + i * 2.2, DECK + .90, zc), (1.05, .07, 3.5), solid=False) for i in range(-2, 3)]; container(-25.4, zc - 1.4, 90, 'cblue', y=DECK); container(-22.6, zc - 1.4, 90, 'cgrey', y=DECK); container(-22.6, zc - 1.3, 90, 'crust', y=DECK + 2.6)
     for x in (-28.4,): box('dark', (x, DECK + .35, zc), (.5, .35, 1.4)); tube('dark', (x, DECK + .6, zc - 1.6), (x, DECK + .6, zc + 1.6), .34, 14, True)
