@@ -328,7 +328,7 @@ function reset() {
   fists.onPunch = (at) => { noise(at, 7, false); mission?.violence(); };
   player.onFire = playerFire;
   // his head, his hands and what lies around come first; the gun stays hidden until he asks for it
-  player.outfit(['pistol'], diff.n > 1 ? 0 : 1);
+  player.outfit(['pistol'], 1);
   player.away = true;
   player.regen = diff.regen;
   taste();

@@ -274,8 +274,8 @@ export class Mission {
       this.steps = k.steps ?? 0;
       this.rewinds = k.rewinds ?? 0;
       s.dress(def.suits[k.suit].sleeve);
-      // what he had left of his kit; games from before he had one begin with a full one
-      if (k.kit) { s.player.stock.pistol = { ammo: k.kit[0], reserve: k.kit[1] }; this.bombs = k.kit[2]; }
+      // what he had left of his kit; games from before he had this one begin with a full one
+      if (k.kit?.length === 4) { s.player.stock.pistol = { ammo: k.kit[0], reserve: k.kit[1] }; this.bombs = k.kit[2]; }
       // nobody gets up again because somebody looked away
       for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
       // and nobody has to begin again with a clock that has all but run out
@@ -774,7 +774,7 @@ export class Mission {
   }
   // ---- the bomb, for when nothing else helps
   /** How many he can still put together; how far he has got with this one; and the one that is ticking. */
-  bombs = 1;
+  bombs = 10;
   private build = 0;
   private fuse: { at: THREE.Vector3; t: number } | null = null;
   /** A door that is shut, that no riddle belongs to, and that a bomb would open. */

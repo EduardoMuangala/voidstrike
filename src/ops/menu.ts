@@ -386,7 +386,7 @@ export class Menu {
     wall.append(h(snap(`maps/${m.map}/photo.webp`, spot(m), 'spot')));
     for (const t of m.incognito ? [{ ...m.incognito, model: 'incognito' }] : T) wall.append(h(snap(`people/${t.model}.webp`, t.name ?? 'Ninguém sabe quem é', 'face')), h(`<p class="about">${t.brief ?? ''}</p>`));
     side.append(wall);
-    side.append(this.pickLevel(), h('<p class="dim">Ganhas com informação e com um plano. Levas uma pistola silenciosa, de dardos de dormir, e uma bomba por montar: são para apertos, e tiram-te pontos.</p>'));
+    side.append(this.pickLevel(), h('<p class="dim">Ganhas com informação e com um plano. Levas uma pistola silenciosa, de dardos de dormir, e bombas por montar: são para apertos, e tiram-te pontos.</p>'));
     const row = h('<div class="row dock"></div>'), own = this.save.slots.filter((q) => q.keep.id === m.id)[0];
     if (own) row.append(this.button(`Continuar: ${m.acts![own.keep.act].title}`, 'go', () => this.resume(own), 'play'), this.button('Começar do zero', 'ghost', () => this.open('abertura', { mission: m }), 'again'));
     else row.append(this.button('Começar missão', 'go', () => this.open('abertura', { mission: m }), 'play'));
