@@ -38,9 +38,9 @@ _ha = np.linspace(0, np.pi, 400); _hh = PchipInterpolator(HA, HH)(_ha)
 g1 = lambda x, c, w: np.exp(-((x - c) / w) ** 2)
 
 class Folk:
-    def __init__(self, skin=(.105, .052, .029), sex='m', fat=0., age=0., top='tee', topc=(.35, .33, .30), under=(.42, .41, .39), bottom='jeans', bottomc=(.045, .060, .095), shoe='bota', shoec=(.050, .032, .020), hair='curto', hairc=(.010, .009, .008), beard=0, moustache=0, hat=None, hatc=(.05, .06, .03), vest=None, vestc=(.60, .20, .02), apron=None, tie=None, glasses=False, chain=False, radio=False, earpiece=False, rig=False, camo=None, print_=None, hem=.92, sleeve=.17, grip=False, nose=1., lips=1., jaw=1., rough=.92, belt=True, watch=False, sleevesup=False, badge=False, mag=2., open_=1., eye=1., slant=0., brow=0., thick=1., bone=1., bridge=0., mouth=1., smile=0., chin=1., face=1., frown=0., fade=True, tuft=.0075):
+    def __init__(self, skin=(.105, .052, .029), sex='m', fat=0., age=0., top='tee', topc=(.35, .33, .30), under=(.42, .41, .39), bottom='jeans', bottomc=(.045, .060, .095), shoe='bota', shoec=(.050, .032, .020), hair='curto', hairc=(.010, .009, .008), beard=0, moustache=0, hat=None, hatc=(.05, .06, .03), vest=None, vestc=(.60, .20, .02), apron=None, tie=None, glasses=False, chain=False, radio=False, earpiece=False, rig=False, camo=None, print_=None, hem=.92, sleeve=.17, grip=False, nose=1., lips=1., jaw=1., rough=.92, belt=True, watch=False, sleevesup=False, badge=False, mag=2., open_=1., eye=1., slant=0., brow=0., thick=1., bone=1., bridge=0., mouth=1., smile=0., chin=1., face=1., frown=0., fade=True, tuft=.0075, iris=(.040, .018, .008), long=1.50):
         self.__dict__.update({k: v_ for k, v_ in locals().items() if k != 'self'}); self.fem = sex == 'f'
-        self.skin = np.array(skin, F); self.hairc = np.array(hairc, F)
+        self.skin = np.array(skin, F); self.hairc = np.array(hairc, F); self.pale = float(np.clip((self.skin[0] - .16) / .34, 0, 1))  # 0 for dark skin, 1 for fair
         # how open, wide and slanted the eyes are; brows, cheekbones, bridge of the nose; how the mouth is held; width of the face
         f = self.fem
         y = np.array(HY); zf, xs, zc, zb = (np.array(a) for a in (ZF, XS, ZC, ZB)); low = sm(1.690, 1.600, y); fat = self.fat / .026
@@ -147,15 +147,25 @@ class Folk:
         h = h + .00020 * noise(p * 150) + .00010 * noise(p * 330); out = np.full(len(P), 9., F); out[near] = h; self._h = h; add(out, SKIN)
         # hair
         if self.hair and self.hair not in ('careca', 'rapado'):
-            th = np.arctan2(X, Z + .012); line = np.interp(th, _ha, _hh) + (.0012 * noise(p * 95) + .0006 * noise(p * 260)); high = sm(0, .045, Y - line); q = ell(p, (0, 1.7475, -.0125), (.0745 if not f else .0732, .0753, .0950)); q = np.minimum(q, np.where(Y > 1.60, face, 9.)); T = {'curto': self.tuft, 'afro': .034, 'trancas': .0062, 'carrapito': .0060}[self.hair]
+            th = np.arctan2(X, Z + .012); line = np.interp(th, _ha, _hh) + (self.hair in ('liso', 'comprido')) * (.0050 * g1(X, .040, .012) * (not self.fem) + .0060 * g1(X, .004, .018) * self.fem) * (Z > 0) + (.0012 * noise(p * 95) + .0006 * noise(p * 260)); high = sm(0, .045, Y - line); q = ell(p, (0, 1.7475, -.0125), (.0745 if not f else .0732, .0753, .0950)); q = np.minimum(q, np.where(Y > 1.60, face, 9.)); T = {'curto': self.tuft, 'afro': .034, 'trancas': .0062, 'carrapito': .0060, 'liso': self.tuft + .003, 'comprido': .0100}[self.hair]
             grow = T * (.18 + .82 * high) if self.fade and self.hair == 'curto' and not f else T * (.35 + .65 * sm(0, .012, Y - line)); d = q - grow
             if self.hair in ('curto', 'carrapito'): d = d - .0010 * noise(p * 310) - .0006 * noise(p * 540)
+            if self.hair in ('liso', 'comprido'):  # combed: thin where it begins, in strands that run back, or down to both sides of a parting
+                lg_ = self.hair == 'comprido'; up_ = sm(.0, .030, Y - line); d = q - T * (.10 + .90 * up_) * (1 + (0 if lg_ else .35 * g1(Y, 1.80, .03) * sm(-.02, .06, Z))); w1, w2, w3 = (v(26, 40, 210), v(50, 70, 520), v(12, 16, 90)) if lg_ else (v(210, 40, 30), v(520, 70, 60), v(85, 16, 12)); bend = P[near] * 0 + .004 * noise(p * 30)[:, None]
+                d = d - (.0011 * noise((p + bend) * w1) + .0006 * noise((p + bend) * w2) + .0016 * noise((p + bend) * w3)) * (.3 + .7 * up_) + .0038 * g1(p[:, 0], .010 if lg_ else .030, .0030) * sm(-.05, -.01, Z) * sm(1.755, 1.775, Y)
             if self.hair == 'trancas': al = np.arctan2(p[:, 0], Y - 1.700); d = d + .0036 * (1 - np.abs(np.sin(al * 9.5)) ** .55) + .0009 * np.sin(Z * 470 + 9 * np.abs(al)) - .001
             if self.hair == 'afro':  # a cloud round the skull that leaves the face and the ears free
                 d = ell(p, (0, 1.7640, -.0250), (.1060, .0960, .1060)) - .0036 * noise(p * 105) - .0018 * noise(p * 260); d = smax(d, -ell(m, (0, 1.6880, .0820), (.0670, .0835, .0760)), .010); d = smax(d, 1.6720 - .010 * sm(.0, -.06, Z) - Y, .012); d = smax(d, -ell(e, (.012, -.010, .004), (.030, .032, .024)), .008)
             else: d = smax(d, (line - Y) * .85, .0025); d = smax(d, -ell(e, (.004, 0, .001), (.020, .036, .023)), .003)
             if self.hair == 'carrapito': d = smin(d, ell(p, (0, 1.8300, -.0550), (.036, .031, .036)) - .0016 * noise(p * 200) - .0008 * noise(p * 420), .010)
             o = np.full(len(P), 9., F); o[near] = d; add(o, HAIR)
+            if self.hair == 'comprido':  # falls behind the ears down to the shoulders, a little longer at the back
+                t_ = np.full(len(P), 9., F); bk = (z < .06) & (y > 1.30) & (y < 1.80) & (M[:, 0] < .16)
+                if bk.any():
+                    q = P[bk]; dn = sm(1.70, self.long, q[:, 1]); a_, b_ = .0815 + .010 * dn, .0930 - .004 * dn; zc = -.0200 - .012 * dn; e2 = (np.hypot(q[:, 0] / a_, (q[:, 2] - zc) / b_) - 1) * .085
+                    e2 = smax(e2, q[:, 2] - .012 + .022 * dn, .010); e2 = smax(e2, q[:, 1] - 1.742, .020); e2 = smax(e2, self.long - .05 * sm(-.03, -.08, q[:, 2]) - q[:, 1] + .004 * noise(q * v(160, 5, 160)), .010)
+                    t_[bk] = e2 - .0030 * noise(q * v(95, 6, 95)) - .0016 * noise(q * v(260, 10, 260)) - .0007 * noise(q * v(560, 16, 560))
+                add(t_, HAIR)
             if self.hair == 'trancas':
                 t_ = np.full(len(P), 9., F); bk = (z < .02) & (y > 1.24) & (y < 1.74)
                 if bk.any():
@@ -351,7 +361,7 @@ class Folk:
             p, q = M[s], col[s]; pp = P[s]; q *= (1 + .10 * f[s] + .09 * g[s])[:, None]; face = p[:, 1] > 1.56
             warm = .25 * np.clip(1 - np.linalg.norm(p - WR - FORE * .11, axis=1) / .05, 0, 1); q *= 1 + warm[:, None] * v(.22, .02, -.06)
             # palms and soles are lighter
-            hand_ = sm(.135, .080, np.linalg.norm(p - WR - FORE * .07, axis=1)); pal = np.clip(-(np.stack([np.sign(pp[:, 0]) * n[s][:, 0], n[s][:, 1], n[s][:, 2]], 1) @ (np.asarray(HANDM)[:, 2])) * 1.4, 0, 1) * hand_; q = q + (np.minimum(self.skin * 2.3 + v(.05, .03, .02), .6) - q) * (.62 * pal)[:, None]; nails = 0
+            hand_ = sm(.135, .080, np.linalg.norm(p - WR - FORE * .07, axis=1)); pal = np.clip(-(np.stack([np.sign(pp[:, 0]) * n[s][:, 0], n[s][:, 1], n[s][:, 2]], 1) @ (np.asarray(HANDM)[:, 2])) * 1.4, 0, 1) * hand_; q = q + (np.minimum(self.skin * (2.3 - 1.22 * self.pale) + v(.05, .03, .02), .7) - q) * (.62 * pal)[:, None]; nails = 0
             q *= (.44 + .60 * np.clip(ao[s] * 1.2, 0, 1))[:, None]; col[s] = q; rough[s] = np.clip(.65 + .10 * g[s], .2, 1)
         self.face_(P, n, part, ao, col, rough)
         if self.badge: b = part == BAND; k = ((x[b] - .044) / .0136).astype(int) % 5; col[b] = np.array([(.30, .02, .02), (.03, .06, .22), (.36, .26, .05), (.05, .16, .06), (.40, .40, .38)], F)[k]
@@ -368,18 +378,19 @@ class Folk:
             if hd.any():
                 p, m, X, Y, Z = p[hd], m[hd], X[hd], Y[hd], Z[hd]; f = self.fem; q = np.tile(self.skin, (len(p), 1)); a = ao[s][hd]; nn = n[s][hd]; fr = sm(.02, .05, Z)
                 blot = fbm(p * 26 + 3, 4); fine = fbm(p * 150 + 9, 3); q = q * (1 + .16 * blot + .13 * fine)[:, None]
-                warm = .55 * gate(m, v(.044, 1.674, .070), .022) + .60 * gate(m, v(0, 1.664, .110), .017) + .55 * gate(m, v(.080, 1.692, -.012), .026) + .25 * gate(m, v(0, 1.606, .083), .016); q = q * (1 + warm[:, None] * v(.30, .04, -.04))
+                warm = .55 * gate(m, v(.044, 1.674, .070), .022) + .60 * gate(m, v(0, 1.664, .110), .017) + .55 * gate(m, v(.080, 1.692, -.012), .026) + .25 * gate(m, v(0, 1.606, .083), .016); q = q * (1 + warm[:, None] * (v(.30, .04, -.04) + (v(.10, -.24, -.24) - v(.30, .04, -.04)) * self.pale))
                 lite = .22 * gate(m, v(0, 1.750, .085), .030) + .20 * gate(m, v(.040, 1.684, .070), .016) + .16 * gate(m, v(0, 1.690, .098), .014); q = q * (1 + lite)[:, None]
                 u, l, t = self.lids(X, Y); near = g1(X, .0312, .0210) * g1(Y, 1.7015, .0125) * fr; q = q * (1 - .34 * near)[:, None] * (1 + near[:, None] * v(.05, -.02, -.05)); q = q * (1 - .20 * sm(.030, .060, X) * sm(1.660, 1.610, Y))[:, None] * (1 - .14 * sm(1.63, 1.59, Y))[:, None]
                 # lash line and lashes
                 edge = np.abs(t) < 1.03; lash = (np.exp(-((Y - u - .0002) / .00085) ** 2) * (1 if f else .85) + .35 * np.exp(-((Y - l + .0002) / .0006) ** 2)) * edge * (Z > .066); q = q * (1 - .88 * np.clip(lash, 0, 1))[:, None]; pink = np.exp(-((X - .0170) / .0018) ** 2 - ((Y - 1.6992) / .0018) ** 2) * (Z > .06); q = q + (v(.22, .075, .055) - q) * (.7 * pink)[:, None]
                 # lips: darker at the rim, rosy within, with fine lines across
-                ym, yu, yl, tm = self.lipline(X); inside = np.minimum(yu - Y, Y - yl); on = sm(-.0007, .0009, inside + .0005 * noise(p * 210)) * (tm < 1.0) * (Z > .068); lines = .10 * np.sin(p[:, 0] * 2600 + 3 * noise(p * 120)) * noise(p * v(500, 60, 60)); base = self.skin * v(.92, .80, .90) + v(.006, .001, .003); core = self.skin * (v(1.35, 1.02, 1.10) if f else v(1.25, 1.00, 1.05)) + (v(.028, .008, .011) if f else v(.020, .007, .009)); k = sm(.0005, .0060, inside) * (.55 + .45 * (Y < ym)); lipc = base + (core - base) * k[:, None] + (v(.050, .002, .007) if f else 0); q = q + (lipc * (1 + lines)[:, None] - q) * on[:, None]; q = q * (1 - .72 * np.exp(-((Y - ym) / .00075) ** 2) * (tm < 1.03) * (Z > .068))[:, None]; q = q * (1 - .5 * gate(m, v(.0080 * self.nose, 1.6560, .0985), .0048))[:, None]
+                ym, yu, yl, tm = self.lipline(X); inside = np.minimum(yu - Y, Y - yl); on = sm(-.0007, .0009, inside + .0005 * noise(p * 210)) * (tm < 1.0) * (Z > .068); lines = .10 * np.sin(p[:, 0] * 2600 + 3 * noise(p * 120)) * noise(p * v(500, 60, 60)); base = self.skin * v(.92, .80, .90) + v(.006, .001, .003); core = self.skin * (v(1.35, 1.02, 1.10) if f else v(1.25, 1.00, 1.05)) + (v(.028, .008, .011) if f else v(.020, .007, .009)); k = sm(.0005, .0060, inside) * (.55 + .45 * (Y < ym)); rose = self.skin * (v(.80, .46, .47) if f else v(.84, .60, .58)); base = base + (rose * .92 - base) * self.pale; core = core + (rose - core) * self.pale; lipc = base + (core - base) * k[:, None] + (v(.050, .002, .007) if f else 0); q = q + (lipc * (1 + lines)[:, None] - q) * on[:, None]; q = q * (1 - .72 * np.exp(-((Y - ym) / .00075) ** 2) * (tm < 1.03) * (Z > .068))[:, None]; q = q * (1 - .5 * gate(m, v(.0080 * self.nose, 1.6560, .0985), .0048))[:, None]
                 # brows, hair by hair
                 bx = np.clip((X - .0085) / .0400, 0, 1); by = (1.7168 if not f else 1.7190) + .0018 * self.brow + .0062 * np.sin(np.pi * np.clip(bx * .80, 0, 1)) * (1 if not f else 1.15) - .0030 * self.frown * (1 - bx) ** 2 - .0012 * bx; wd = (.0043 if not f else .0030) * self.thick * (1 - .55 * bx ** 1.6) * (.65 + .35 * sm(0, .15, bx)); off = (Y - by) / wd; phi = 1.25 - 1.15 * bx; al, ac = np.cos(phi) * (X - .0085) + np.sin(phi) * (Y - by), -np.sin(phi) * (X - .0085) + np.cos(phi) * (Y - by); dirs = 1.5 * noise(np.stack([al * 170, ac * 1250, 0 * al + 3.], 1)) + .8 * noise(np.stack([al * 260, ac * 2300, 0 * al + 9.], 1)); br = np.clip(1.15 - np.abs(off), 0, 1) ** .6 * sm(-.05, .04, (X - .0085) / .0400) * sm(1.05, .93, (X - .0085) / .0400) * fr; br = np.clip(br * (.74 + .62 * dirs), 0, 1) * .93; q = q * (1 - br)[:, None] + self.hairc * br[:, None] * .9
                 dots = np.clip(.78 + .55 * noise(p * 760) + .22 * noise(p * 330), 0, 1); r_ = np.zeros(len(p))
                 th = np.arctan2(X, Z + .012); line = np.interp(th, _ha, _hh); ear = np.linalg.norm((m - v(.0735, 1.692, -.0105)) / v(.016, .036, .023), axis=1) > 1
                 if self.hair in ('careca', 'rapado'): k = sm(-.004, .010, Y - line) * ear * (.92 if self.hair == 'rapado' else .30 * sm(1.80, 1.73, Y)); q = q * (1 - k * dots)[:, None] + self.hairc * (k * dots * .85)[:, None]; r_ += .25 * k
+                elif self.hair in ('liso', 'comprido'): line = line + (.0050 * g1(X, .040, .012) * (not f) + .0060 * g1(X, .004, .018) * f) * (Z > 0); k = sm(.0005, .0060, Y - line + .0010 * noise(p * v(500, 60, 60))) * ear; dots = np.ones(len(p)); q = q * (1 - k)[:, None] + self.hairc * (k * .75)[:, None]; k = 0 * k
                 elif self.hair: k = sm(-.0050, .0015, Y - line) * ear * .85; q = q * (1 - k * dots)[:, None] + self.hairc * (k * dots * .85)[:, None]; r_ += .2 * k
                 if self.beard: b = -self.cheek(X, Y); k = sm(-.003, .012, b) * sm(1.572, 1.596, Y) * sm(-.012, .012, Z) * (1 - on) * min(1., .55 + .5 * self.beard); q = q * (1 - k * dots)[:, None] + self.hairc * (k * dots * .85)[:, None]; r_ += .2 * k
                 if self.moustache:  # the skin shows through at the edge of it
@@ -389,10 +400,10 @@ class Folk:
                 C_ = col[s]; C_[hd] = q; col[s] = np.clip(C_, 0, 1); R_ = rough[s]; R_[hd] = np.clip(.60 + .12 * fine - oil - (.16 if f else .10) * on + .22 * br + r_ - .10 * near, .22, 1); rough[s] = R_
         e = part == EYE
         if e.any():
-            c, r = self.eyes(); m = np.stack([np.abs(x[e]), y[e], z[e]], 1); q = m - c; rr = np.hypot(q[:, 0] + .0006, q[:, 1] + .0004); u, l, t = self.lids(m[:, 0], m[:, 1]); an = np.arctan2(q[:, 1], q[:, 0]); ir = v(.040, .018, .008) * (.45 + .75 * sm(.0018, .0052, rr) + .25 * np.sin(an * 23 + 4 * noise(m * 700)) * sm(.0015, .003, rr))[:, None]; wh = v(.40, .355, .315) * (1 - .30 * sm(.0070, .0125, rr))[:, None] * (1 + .06 * noise(m * 420))[:, None]; wh = wh + (v(.34, .165, .125) - wh) * (.55 * sm(.0105, .0150, np.abs(q[:, 0]) + .3 * np.abs(q[:, 1])))[:, None]
+            c, r = self.eyes(); m = np.stack([np.abs(x[e]), y[e], z[e]], 1); q = m - c; rr = np.hypot(q[:, 0] + .0006, q[:, 1] + .0004); u, l, t = self.lids(m[:, 0], m[:, 1]); an = np.arctan2(q[:, 1], q[:, 0]); ir = np.array(self.iris, F) * (.45 + .75 * sm(.0018, .0052, rr) + .25 * np.sin(an * 23 + 4 * noise(m * 700)) * sm(.0015, .003, rr))[:, None]; wh = v(.40, .355, .315) * (1 - .30 * sm(.0070, .0125, rr))[:, None] * (1 + .06 * noise(m * 420))[:, None]; wh = wh + (v(.34, .165, .125) - wh) * (.55 * sm(.0105, .0150, np.abs(q[:, 0]) + .3 * np.abs(q[:, 1])))[:, None]
             k = sm(.0060, .0053, rr)[:, None]; cc = wh * (1 - k) + ir * k; cc *= (1 - .75 * np.exp(-((rr - .0057) / .0007) ** 2))[:, None]; cc = np.where((rr < .0023)[:, None], .0025, cc); cc *= (.38 + .62 * sm(-.0004, .0042, u - m[:, 1]))[:, None]; col[e] = cc; rough[e] = .07
         h = part == HAIR
-        if h.any(): q = P[h]; col[h] = self.hairc * (.55 + .9 * np.clip(noise(q * 300) * .8 + .5, 0, 1.3) * (.45 + .65 * ao[h]))[:, None]; rough[h] = .82
+        if h.any(): q = P[h] * (v(.5, .2, 1.9) if self.hair == 'comprido' else v(1.9, .4, .3) if self.hair == 'liso' else 1.); col[h] = self.hairc * (.55 + .9 * np.clip(noise(q * 300) * .8 + .5, 0, 1.3) * (.45 + .65 * ao[h]))[:, None]; rough[h] = .76 if self.hair in ('liso', 'comprido') else .82
 
     def weights(self, P):
         part = np.concatenate([self.sdf(c)[1] for c in np.array_split(P, 8)]); x, y, z = P.T; M = P.copy(); M[:, 0] = np.abs(x); mx = M[:, 0]; W = np.zeros((len(P), len(ORDER)), F); ix = {b: i for i, b in enumerate(ORDER)}
@@ -473,8 +484,16 @@ CAST = dict(
     mala2=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.010, .009, .009), hair='careca', beard=.9, hairc=(.030, .028, .027), glasses=True, fat=.010, skin=(.078, .037, .021), jaw=1.05),
     mala3=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.120, .060, .028), hair='rapado', beard=.25, skin=(.128, .067, .039), nose=.95, lips=1.1),
     mala4=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.010, .009, .009), hair='curto', hairc=(.24, .235, .23), age=.8, skin=(.088, .042, .024), jaw=.96),
-    faria=dict(top='fato', topc=(.42, .36, .26), under=(.030, .040, .065), bottom='fino', bottomc=(.42, .36, .26), shoe='fino', shoec=(.10, .048, .022), hair='rapado', moustache=1, watch=True, fat=.018, age=.4, skin=(.120, .062, .036), nose=1.06),
+    faria=dict(top='fato', topc=(.42, .36, .26), under=(.030, .040, .065), bottom='fino', bottomc=(.42, .36, .26), shoe='fino', shoec=(.10, .048, .022), hair='liso', hairc=(.075, .058, .044), moustache=1, watch=True, fat=.018, age=.7, skin=(.49, .260, .170), iris=(.045, .050, .035)),
     tavares=dict(top='camisa', topc=(.44, .46, .46), bottom='calcas', bottomc=(.090, .075, .055), shoe='fino', shoec=(.060, .032, .018), vest='cacador', vestc=(.170, .140, .085), hat='palha', hatc=(.40, .31, .18), hairc=(.42, .41, .39), beard=.8, moustache=1, glasses=True, age=1, skin=(.085, .041, .024)),
+    # Angola is of every colour: white and mixed people, who live and work there like everybody else
+    henrique=dict(top='camisa', topc=(.30, .42, .52), bottom='calcas', bottomc=(.150, .120, .080), shoe='fino', shoec=(.075, .036, .016), hair='liso', hairc=(.120, .100, .080), beard=.35, moustache=0, watch=True, fat=.014, age=.8, belt=2, hem=1.0, skin=(.50, .275, .185), iris=(.060, .075, .070)),
+    bruno=dict(top='tee', topc=(.10, .16, .13), bottom='jeans', shoe='tenis', shoec=(.50, .49, .46), hair='liso', hairc=(.055, .030, .014), beard=.9, moustache=1, watch=True, skin=(.46, .245, .155), iris=(.070, .040, .015)),
+    lourenco=dict(top='manga', topc=(.40, .42, .40), sleevesup=True, bottom='carga', bottomc=(.075, .070, .058), shoe='bota', hat='capacete', hatc=(.60, .58, .52), vest='refletor', vestc=(.62, .17, .01), hair='curto', hairc=(.26, .165, .075), beard=.5, radio=True, belt=2, hem=1.0, age=.4, skin=(.53, .28, .195), iris=(.055, .100, .150)),
+    teresa=dict(sex='f', top='vestido', topc=(.08, .22, .30), print_=('circulos', (.08, .22, .30), (.50, .46, .36), (.40, .12, .08)), bottom='nada', shoe='salto', shoec=(.30, .22, .14), hair='comprido', hairc=(.070, .036, .016), hem=.50, chain=True, watch=True, skin=(.52, .285, .190), iris=(.060, .060, .025), lips=.92),
+    ines=dict(sex='f', top='tee', topc=(.50, .47, .40), bottom='jeans', shoe='tenis', shoec=(.40, .10, .08), hair='comprido', hairc=(.250, .150, .060), long=1.46, watch=True, skin=(.55, .305, .210), iris=(.055, .110, .140), lips=.88),
+    sandra=dict(sex='f', top='tee', topc=(.42, .10, .08), bottom='jeans', shoe='tenis', shoec=(.50, .49, .46), hair='afro', hairc=(.050, .027, .013), chain=True, skin=(.270, .140, .080), iris=(.075, .040, .014), lips=1.08),
+    mauro=dict(top='polo', topc=(.055, .11, .20), bottom='calcas', bottomc=(.110, .095, .068), shoe='tenis', shoec=(.05, .05, .055), hair='curto', hairc=(.016, .011, .008), beard=.45, watch=True, hem=1.0, belt=2, skin=(.245, .125, .071), iris=(.060, .032, .012)),
     varela=dict(top='fato', topc=(.016, .019, .032), under=(.55, .54, .52), tie=(.17, .015, .020), bottom='fino', bottomc=(.016, .019, .032), shoe='fino', shoec=(.010, .009, .008), hair='curto', glasses=True, skin=(.150, .083, .050), nose=.95),
 )
 
@@ -535,6 +554,15 @@ who('capitao', face=1.05, jaw=1.12, open_=.82, slant=-.3, nose=1.2, lips=.98, th
 who('porteiro', face=.98, open_=.92, slant=-.3, nose=1.1, lips=1.0, thick=1.05, brow=.5, bone=1.1, age=.7, smile=.35, tuft=.009)
 who('limpeza', face=1.0, open_=.98, nose=1.08, lips=1.1, brow=.6, age=.5, bone=1.2, smile=.35)
 who('mordomo', face=.94, jaw=.98, open_=.88, nose=1.02, bridge=1.3, lips=.9, thick=1.0, brow=.3, bone=1.2, age=.9, smile=0, chin=1.05, tuft=.008)
+
+who('henrique', face=1.02, fat=.014, open_=.86, slant=-.4, nose=.92, bridge=2.2, lips=.62, thick=1.05, brow=.2, bone=.95, age=.8, smile=.3, chin=1.05, tuft=.009)
+who('bruno', face=.98, jaw=1.04, open_=.94, slant=.1, nose=.84, bridge=2.0, lips=.70, thick=1.15, brow=0, bone=1.05, smile=.35, chin=1.1, tuft=.015)
+who('lourenco', face=1.0, jaw=1.08, open_=.88, slant=-.2, nose=.86, bridge=1.8, lips=.62, thick=.9, brow=-.1, frown=.3, bone=1.05, age=.4, smile=.2, chin=1.15)
+who('teresa', face=.95, open_=1.04, eye=1.04, slant=.7, nose=.86, bridge=1.6, lips=.84, brow=.8, thick=.8, bone=1.15, smile=.5, chin=.92)
+who('ines', face=.94, open_=1.06, eye=1.05, slant=.4, nose=.82, bridge=1.4, lips=.80, brow=.9, thick=.7, bone=1.1, smile=.6, chin=.88)
+who('sandra', face=.96, open_=1.06, eye=1.05, slant=.9, nose=.94, bridge=.8, lips=1.08, brow=.9, thick=.9, bone=1.2, smile=.6, chin=.90)
+who('faria', face=1.04, fat=.018, open_=.86, slant=-.1, nose=.96, bridge=2.4, lips=.66, thick=1.25, brow=-.2, frown=.4, bone=.95, age=.7, smile=.1, chin=1.05, tuft=.007)
+who('mauro', face=.99, jaw=1.05, open_=.94, slant=.4, nose=.98, bridge=1.1, lips=.92, thick=1.05, brow=.2, bone=1.15, smile=.3, chin=1.05, tuft=.009)
 
 # whoever the player looks at for long
 STARS = ('dario', 'baltazar', 'duarte', 'vip', 'varela')

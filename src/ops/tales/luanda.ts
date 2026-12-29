@@ -6,8 +6,8 @@ import { nameBoard } from '../signs';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
 const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
-const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], o: Partial<Person> = {}): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, safe, size: model.startsWith('convidada') ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })], ...o });
-const passer = (id: string, model: string, voice: string, z: number, a: number, b: number): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, size: model.startsWith('convidada') ? 0.94 : 1, safe: [a, z], stops: [f(a, z, { wait: 3 }), f((a + b) / 2, z, { wait: 0.1 }), f(b, z, { wait: 6, act: 'phone' }), f((a + b) / 2 + 3, z, { wait: 0.1 })] });
+const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], o: Partial<Person> = {}): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, safe, size: /convidada|teresa|ines|sandra/.test(model) ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })], ...o });
+const passer = (id: string, model: string, voice: string, z: number, a: number, b: number): Person => ({ id, role: 'civil', model, suit: 'cliente', voice, size: /convidada|teresa|ines|sandra/.test(model) ? 0.94 : 1, safe: [a, z], stops: [f(a, z, { wait: 3 }), f((a + b) / 2, z, { wait: 0.1 }), f(b, z, { wait: 6, act: 'phone' }), f((a + b) / 2 + 3, z, { wait: 0.1 })] });
 const staff = (m: Mission) => m.suit === 'empregado';
 /** Asked twice and wrong twice: the man from the launch smells a rat, and runs with the case under his arm. */
 const RUNS: Hunt = {
@@ -65,13 +65,13 @@ export const LUANDA: Tale = {
     { id: 'quim', role: 'civil', model: 'jardineiro', suit: 'loja', voice: 't1', name: 'Mestre Joaquim', safe: [-40.4, -47.6], stops: [f(-38.1, -47.45, { face: W, act: 'sit', also: 'work', wait: 70 })] },
     { id: 'adao', role: 'civil', model: 'convidado', suit: 'loja', voice: 't2', name: 'Adão', safe: [34.4, -47.4], stops: [f(33.6, -45.7, { face: N, act: 'cross', wait: 30 }), f(32.6, -46.6, { face: S, act: 'work', wait: 9 })] },
     { id: 'alda', role: 'civil', model: 'conferente', suit: 'gerente', voice: 'f2', name: 'Dona Alda', size: 0.97, safe: [-12.0, -17.0], stops: [f(-29.0, -28.4, { face: S, act: 'phone', wait: 40 }), f(-26.4, -28.8, { face: 2.6, act: 'back', wait: 14 })] },
-    seat('quiosque1', 'convidado', 't1', -16.40, -45.36, -16.9, -45.7, [-30, -46]), seat('quiosque2', 'operario2', 't2', -15.01, -46.12, -14.5, -45.8, [-30, -46]), seat('quiosque3', 'convidada2', 'f1', -23.80, -45.36, -24.3, -45.7, [-30, -46]), seat('quiosque4', 'convidada', 'f1', -17.41, -46.03, -16.9, -45.7, [-30, -46]), seat('quiosque5', 'convidado', 't1', -24.81, -46.03, -24.3, -45.7, [-30, -46]),
-    seat('sala1', 'convidado', 't2', 14.09, -19.48, 13.4, -19.0, [24, -22]), seat('sala2', 'convidada', 'f1', 12.92, -19.69, 13.4, -19.0, [24, -22]), seat('sala3', 'convidada2', 'f1', 9.03, -19.75, 8.2, -19.6, [24, -22]), seat('sala4', 'convidado', 't1', 19.02, -20.13, 18.6, -19.4, [24, -22]),
+    seat('quiosque1', 'henrique', 't1', -16.40, -45.36, -16.9, -45.7, [-30, -46]), seat('quiosque2', 'operario2', 't2', -15.01, -46.12, -14.5, -45.8, [-30, -46]), seat('quiosque3', 'convidada2', 'f1', -23.80, -45.36, -24.3, -45.7, [-30, -46]), seat('quiosque4', 'convidada', 'f1', -17.41, -46.03, -16.9, -45.7, [-30, -46]), seat('quiosque5', 'convidado', 't1', -24.81, -46.03, -24.3, -45.7, [-30, -46]),
+    seat('sala1', 'convidado', 't2', 14.09, -19.48, 13.4, -19.0, [24, -22]), seat('sala2', 'teresa', 'f1', 12.92, -19.69, 13.4, -19.0, [24, -22]), seat('sala3', 'convidada2', 'f1', 9.03, -19.75, 8.2, -19.6, [24, -22]), seat('sala4', 'convidado', 't1', 19.02, -20.13, 18.6, -19.4, [24, -22]),
     { id: 'pe1', role: 'civil', model: 'convidado', suit: 'cliente', voice: 't1', safe: [2.4, -21], stops: [f(2.5, -7.0, { face: -2.2, act: 'drink', wait: 60 }), f(4.2, -10.6, { face: S, act: 'phone', wait: 16 })] },
     { id: 'pe2', role: 'civil', model: 'convidada', suit: 'cliente', voice: 'f1', size: 0.94, safe: [2.4, -22], stops: [f(-10.6, -6.6, { face: 2.2, act: 'drink', wait: 999 })] },
     { id: 'chega1', role: 'civil', model: 'convidada2', suit: 'cliente', voice: 'f1', size: 0.94, safe: [6, -31], stops: [f(7.4, -31.4, { face: E, act: 'phone', wait: 12 }), f(1.1, -20.2, { face: N, act: 'back', wait: 6 }), f(2.2, -11.2, { face: N, act: 'talk', wait: 26 }), f(0.6, -21.4, { wait: 0.2 })] },
     { id: 'estafeta', role: 'civil', model: 'operario2', suit: 'pescador', voice: 't2', name: 'Homem da lancha', from: 3, until: 3, safe: [14, 60], stops: [f(14.0, 59.0, { face: S, act: 'back', wait: 999 })] },
-    passer('rua1', 'convidada', 'f1', -31.4, 40, -22), passer('rua2', 'convidado', 't1', -30.4, -20, 38), passer('rua3', 'operario', 't2', -44.7, 28, -12),
+    passer('rua1', 'teresa', 'f1', -31.4, 40, -22), passer('rua2', 'bruno', 't1', -30.4, -20, 38), passer('rua3', 'operario', 't2', -44.7, 28, -12),
   ],
   edit(d) {
     const p = (id: string) => d.people.find((q) => q.id === id)!;

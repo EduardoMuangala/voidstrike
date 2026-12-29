@@ -37,7 +37,7 @@ import { Press } from './press';
 import { Sail } from './sea';
 import { Serra } from './serra';
 import { Fists } from './fight';
-import { Crowd } from './crowd';
+import { Crowd, mingle } from './crowd';
 import { Hero } from './hero';
 import { Panes } from './panes';
 import { Trail } from './trail';
@@ -220,12 +220,13 @@ function outfit() {
 const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
 const pedals = (): Pedals => { const a = (x: string, y: string) => (down.has(x) ? 1 : 0) - (down.has(y) ? 1 : 0); return riddle.open ? { gas: 0, wheel: 0, hand: false, horn: false } : { gas: a('KeyW', 'KeyS'), wheel: a('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') }; };
 /** The passers-by of a mission, made out of its own townsfolk. A small computer gets two thirds of them. */
+const sources = new Map<string, GLTF>(), mixed = (map: string) => (memory <= 4 ? [] : CROWDS[map]?.mix ?? []);
 function gather(d: MissionDef) {
   crowd?.dispose();
   crowd = null;
   const c = CROWDS[d.map];
   if (!c) return;
-  const names = [...new Set(d.people.filter((p) => p.role === 'civil').map((p) => p.model))].filter((n) => !/avo|menino|candengue|tomas/.test(n) && (!c.models || c.models.includes(n))).slice(0, 7), src = names.map((n) => ({ gltf: cast.find((a) => a.who.model === n)!.src, lists: lods.of(n) }));
+  const names = mingle([...new Set(d.people.filter((p) => p.role === 'civil').map((p) => p.model))].filter((n) => !/avo|menino|candengue|tomas/.test(n) && (!c.models || c.models.includes(n))), mixed(d.map)), src = names.map((n) => ({ gltf: cast.find((a) => a.who.model === n)?.src ?? sources.get(n)!, lists: lods.of(n) }));
   const shy = [...d.people.flatMap((p) => p.stops), ...d.uses.map((u) => ({ x: u.at[0], z: u.at[1] })), ...d.exits.map((u) => ({ x: u.at[0], z: u.at[1] })), { x: d.start[0], z: d.start[1] }];
   crowd = new Crowd(c, src, level, shy, memory <= 4 ? 0.65 : 1, Street.need(street?.def, 12));
   crowd.shops = (d.places ?? []).filter((q) => q.icon === 'loja' || q.icon === 'bar').map((q) => q.at);
@@ -1165,7 +1166,7 @@ async function visit(m: MissionDef | null) {
   always ??= new Set(asked);
   asked = new Set(always);
   const next = place === map ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set(folk.map((p) => p.model))], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path)).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1242,6 +1243,7 @@ async function visit(m: MissionDef | null) {
   if (ak) always.add('guns/ak');
   if (ak && !rack.ak) rack.ak = { src: ak, mat: material(ak, hands.probe, { metal: true }) };
   for (const a of cast) for (const x of [a.skin, ...a.gun.map((g) => g.mat)]) x.dispose();
+  sources.clear(); kinds.forEach((k, i) => sources.set(k, people[i]));
   cast = folk.map((who) => {
     const src = people[kinds.indexOf(who.model)], probe = cube(), face = new THREE.Vector4(), tint = [new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1)], old = who.model === 'guard';
     const guns = who.role === 'civil' || who.role === 'target' ? [] : who.gun === 'ak' ? [ak!] : who.gun === 'pistola' ? [arms_[0]] : [models.gun, models.mag];

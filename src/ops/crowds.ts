@@ -18,6 +18,7 @@ export const CROWDS: Record<string, CrowdDef> = {
   },
   // the bay is round: rings about its middle, at (0, 130)
   baia: {
+    mix: ['ines', 'henrique', 'mauro'],
     walk: [{ n: 30, at: [...[46, 36, 27, 17, 8, -4, -22, -30, -40, -48].map((a) => round(a, 137.6)), ...[-46, -36, -26, 6, 20, 32, 44].map((a) => round(a, 141.6))] }, { n: 12, at: [-44, -34, -22, -8, 4, 16, 28, 42].map((a) => round(a, 162.6)) }, { n: 6, at: [-42, -26, -8, 8, 24, 40].map((a) => round(a, 182)) }],
     spots: [...[-10.4, -14, -17.6].map((a) => ({ n: 9, box: about(a, 137, 2.6), act: 'dance' as const, face: round(-14, 142.4) })), ...[42, 33, 22, 17, 3, -5, -23, -36, -42].map((a) => ({ n: 5, box: about(a, 138.6, 3), act: 'talk' as const })), ...[36, 10, -7.6, -20.4, -28].map((a) => ({ n: 4, box: about(a, 141.6, 2.4), act: 'wait' as const, face: round(-14, 139) })), ...[34, 13, -5, -24, -40].map((a) => ({ n: 3, box: about(a, 162.4, 1.6), act: 'phone' as const }))],
   },
@@ -38,7 +39,7 @@ export const CROWDS: Record<string, CrowdDef> = {
     spots: [{ n: 11, box: [276, 311, 33.4, 50], act: 'talk' }, { n: 7, box: [274, 308, -6, 14], act: 'talk' }, { n: 5, box: [276, 311, 34, 50], act: 'wait' }],
   },
   mussulo: {
-    white: true,
+    white: true, mix: ['bruno', 'sandra'],
     walk: [{ n: 16, at: [[-20, -24], [-16, -14], [12, -12], [24, -13], [26, 8], [12, 11], [-12, 11], [-26, 3], [-28, -12]] }, { n: 7, at: [[-34, -207], [-14, -206.4], [8, -206], [32, -206.6]] }],
     spots: [{ n: 40, box: [-8.6, 8.6, -9.6, 4.6], act: 'dance', face: [0, 8] }, { n: 34, box: [-36, 28, -15, 12], act: 'talk' }, { n: 10, box: [-34, 26, -22, -12], act: 'wait' }, { n: 14, box: [-36, 36, -215, -205.4], act: 'talk' }, { n: 6, box: [-36, 28, -15, 12], act: 'phone' }],
   },

@@ -20,7 +20,13 @@ export interface CrowdDef {
   white?: boolean;
   /** Of these people of the mission; otherwise of all its townsfolk. */
   models?: string[];
+  /** People who are in the crowd and nowhere else. */
+  mix?: string[];
 }
+/** White and mixed people. */
+export const FAIR = ['teresa', 'bruno', 'sandra', 'henrique', 'ines', 'mauro', 'lourenco'];
+/** Seven kinds of passers-by at most, up to three of them white or mixed, as the country is. */
+export const mingle = (own: string[], mix: string[] = []) => { const all = [...new Set([...own, ...mix])], some = all.filter((n) => FAIR.includes(n)).slice(0, 3), rest = all.filter((n) => !FAIR.includes(n)); return [...rest.slice(0, 7 - some.length), ...some]; };
 const FRAMES = 24, CLIPS = ['walk', 'talk', 'dance', 'wait', 'phone', 'run', 'cower', 'stand'] as const, WIDTH = 32;
 type Clip = (typeof CLIPS)[number];
 const LONG: Record<Clip, number> = { walk: 1, talk: 4, dance: 2.41, wait: 5, phone: 5, run: 1, cower: 3, stand: 5 };

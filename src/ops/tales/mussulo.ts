@@ -55,7 +55,7 @@ export const MUSSULO: MissionDef = {
     { id: 'extra', role: 'guard', model: 'capanga', suit: 'seguranca', voice: 'g1', gun: 'pistola', hard: true, stops: [f(42, 14, { face: S, act: 'back', wait: 20 }), f(36, 14, { face: S, act: 'cross', wait: 20 })] },
     { id: 'adao', role: 'civil', model: 'pescador', suit: 'barqueiro', voice: 't1', name: 'Mestre Adão', safe: [-4, -208], stops: [f(2.6, -205.6, { face: S, act: 'cross', wait: 70 })] },
     { id: 'nanda', role: 'civil', model: 'cozinheira', suit: 'bar', voice: 'f1', name: 'Dona Nanda', size: 0.95, safe: [12, -211], stops: [f(11, -210.4, { face: N, act: 'work', wait: 70 })] },
-    { id: 'lisete', role: 'civil', model: 'convidada2', suit: 'bilheteira', voice: 'f1', name: 'Lisete', size: 0.94, safe: [-9, -210], stops: [f(-9, -209.7, { face: N, act: 'read', wait: 70 })] },
+    { id: 'lisete', role: 'civil', model: 'teresa', suit: 'bilheteira', voice: 'f1', name: 'Lisete', size: 0.94, safe: [-9, -210], stops: [f(-9, -209.7, { face: N, act: 'read', wait: 70 })] },
     { id: 'quim', role: 'civil', model: 'carregador', suit: 'carregador', voice: 't2', name: 'Quim do Gelo', safe: [20, -208], stops: [f(21.6, -208.4, { face: N, act: 'phone', wait: 60 })] },
     { id: 'barman', role: 'civil', model: 'empregado', suit: 'empregado', voice: 't2', name: 'Edmar, do bar', safe: [-21, 1], stops: [f(-20.3, 1.2, { face: E + Math.PI, act: 'work', wait: 60 }), f(-20.3, 3.6, { face: W, act: 'work', wait: 20 })] },
     { id: 'zita', role: 'civil', model: 'peixeira', suit: 'cozinha', voice: 'f1', name: 'Dona Zita', size: 0.95, safe: [22, -4], stops: [f(21.4, -7, { face: E, act: 'work', wait: 80, say: 'Mufete, minha gente! Com feijão e banana!' })] },

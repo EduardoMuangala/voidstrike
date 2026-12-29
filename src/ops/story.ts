@@ -545,6 +545,14 @@ export class Story {
   /** Is a lock being worked on in this part of the story? */
   about(lock: string) { return !!this.chapter?.tasks.some((t) => t.lock === lock && this.mine(t) && !t.done(this.m)); }
   /** What a task is called by now. */
+  /** What to do, and with whom: nobody is sent to look for somebody he has not been told of. */
+  private whole(t: Task, at: string | [number, number], text = this.word(t)) {
+    if (typeof at !== 'string') return text;
+    const g = this.guard(at), name = g ? (g.role === 'civil' ? this.m.called(g) : '') : this.m.def.places?.find((p) => p.name === at)?.name ?? '';
+    const bare = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), said = bare(text);
+    if (!name || bare(name).split(/[^a-z0-9]+/).some((w) => w.length > 2 && !['dona', 'mestre', 'senhor', 'velho', 'casa', 'loja', 'kota', 'dos', 'das', 'bar', 'tia', 'tio', 'mae'].includes(w) && said.includes(w))) return text;
+    return `${text}. ${g ? 'Vai ter com' : 'Vai a'}: ${name}`;
+  }
   private word(t: Task) { return t.then && this.m.done.has(t.then[0]) ? t.then[1] : t.text; }
   /** What is still to be found out about a lock, one question after the other. */
   private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case && (!l.case.when || l.case.when(this.m)) ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
@@ -585,9 +593,9 @@ export class Story {
       if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.where ?? f.ask }; }
       const to = this.to(t);
       if (!to) continue;
-      const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, this.word(t));
+      const one = several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, q = mark(one, this.word(t));
       if (q && t.mark) q.text = t.mark;
-      if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || this.word(t) };
+      if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || this.whole(t, one) };
     }
     return { mark: null, text: open[0] ? this.word(open[0]) : wait };
   }

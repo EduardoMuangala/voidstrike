@@ -6,7 +6,7 @@ import { nameBoard } from '../signs';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
 const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
-const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], suit = 'cliente'): Person => ({ id, role: 'civil', model, suit, voice, safe, size: /convidada|cozinheira|empregada/.test(model) ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })] });
+const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], suit = 'cliente'): Person => ({ id, role: 'civil', model, suit, voice, safe, size: /convidada|cozinheira|empregada|teresa|ines|sandra/.test(model) ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })] });
 /** On his land? */
 const farm = (m: Mission) => m.where.x > -42 && m.where.x < 60 && m.where.z > -43.6 && m.where.z < 50;
 const past = (m: Mission) => m.where.x < 86;
@@ -66,15 +66,15 @@ export const HUILA: Tale = {
     { id: 'lucas', role: 'civil', model: 'jardineiro', suit: 'bar', voice: 't1', name: 'Velho Lucas', safe: [286.2, 40.6], stops: [f(284.09, 40.27, { face: 2.871, act: 'work', wait: 30 }), f(285.6, 40.7, { face: 2.871, act: 'work', wait: 12 })] },
     { id: 'marta', role: 'civil', model: 'empregada', suit: 'loja', voice: 'f2', name: 'Dona Marta', size: 0.95, safe: [294.2, 42.0], stops: [f(294.61, 41.94, { face: 2.871, act: 'work', wait: 40 }), f(296.2, 37.6, { face: 2.6, act: 'back', wait: 14 })] },
     { id: 'zeca', role: 'civil', model: 'operario2', suit: 'oficina', voice: 't2', name: 'Mestre Zeca', safe: [296.4, 11.0], stops: [f(295.55, 11.3, { face: 2.871, act: 'work', wait: 26 }), f(295.3, 15.1, { face: -0.27, act: 'back', wait: 18 })] },
-    seat('bar_a', 'operario', 't2', 286.87, 37.11, 287.35, 37.49, [282, 39]), seat('bar_b', 'convidado', 't1', 285.53, 36.19, 284.95, 36.41, [282, 39]), seat('bar_c', 'operario2', 't2', 281.47, 35.61, 281.95, 35.99, [282, 39]), seat('bar_d', 'operario2', 't1', 287.93, 37.27, 287.35, 37.49, [282, 39]), seat('bar_e', 'convidada', 'f1', 282.53, 35.77, 281.95, 35.99, [282, 39]),
+    seat('bar_a', 'operario', 't2', 286.87, 37.11, 287.35, 37.49, [282, 39]), seat('bar_b', 'mauro', 't1', 285.53, 36.19, 284.95, 36.41, [282, 39]), seat('bar_c', 'operario2', 't2', 281.47, 35.61, 281.95, 35.99, [282, 39]), seat('bar_d', 'operario2', 't1', 287.93, 37.27, 287.35, 37.49, [282, 39]), seat('bar_e', 'convidada', 'f1', 282.53, 35.77, 281.95, 35.99, [282, 39]),
     { id: 'viz1', role: 'civil', model: 'cozinheira', suit: 'mercado', voice: 'f1', size: 0.93, safe: [304, 14], stops: [f(292.6, 35.6, { face: E, act: 'work', wait: 26, say: 'A água do poço é boa. A da casa do VIP vem numa camioneta, com segurança e tudo.' }), f(303.7, 17.6, { face: N, act: 'back', wait: 16 })] },
     { id: 'viz2', role: 'civil', model: 'convidada2', suit: 'mercado', voice: 'f3', size: 0.94, safe: [306, 41], stops: [f(306.4, 39.4, { face: S, act: 'cross', wait: 30 }), f(299.0, 37.0, { face: 2.8, act: 'talk', wait: 14 })] },
     { id: 'viz3', role: 'civil', model: 'jardineiro', suit: 'pastor', voice: 't1', name: 'Senhor Martinho', safe: [312, 37], stops: [f(311.6, 36.8, { face: W, act: 'back', wait: 40, say: 'Os meus bois conhecem esta estrada melhor do que os condutores.' }), f(301.6, 33.6, { face: S, act: 'cross', wait: 14 })] },
     { id: 'inacio', role: 'civil', model: 'operario', suit: 'oficina', voice: 't2', name: 'Mestre Inácio', safe: [212, -124], stops: [f(214.5, -127.2, { face: E, act: 'cross', wait: 40 }), f(214.2, -124.6, { face: 0.4, act: 'work', wait: 16 })] },
     // the house, early in the morning
-    { id: 'chefe', role: 'civil', model: 'convidado', suit: 'cliente', voice: 't1', name: 'O hóspede', from: 2, safe: [9.6, 25.2], stops: [f(9.4, 27.35, { face: N, act: 'sit', also: 'talk', wait: 999 })] },
-    { id: 'senhora', role: 'civil', model: 'convidada', suit: 'cliente', voice: 'f3', size: 0.95, from: 2, safe: [-6, 25.0], stops: [f(11.55, 29.3, { face: E, act: 'sit', wait: 999 })] },
-    { id: 'secretario', role: 'civil', model: 'convidado', suit: 'escritorio', voice: 't2', from: 2, safe: [-10, 9], stops: [f(-3.8, 12.4, { face: E, act: 'sit', also: 'read', wait: 999 })] },
+    { id: 'chefe', role: 'civil', model: 'henrique', suit: 'cliente', voice: 't1', name: 'O hóspede', from: 2, safe: [9.6, 25.2], stops: [f(9.4, 27.35, { face: N, act: 'sit', also: 'talk', wait: 999 })] },
+    { id: 'senhora', role: 'civil', model: 'teresa', suit: 'cliente', voice: 'f3', size: 0.95, from: 2, safe: [-6, 25.0], stops: [f(11.55, 29.3, { face: E, act: 'sit', wait: 999 })] },
+    { id: 'secretario', role: 'civil', model: 'mauro', suit: 'escritorio', voice: 't2', from: 2, safe: [-10, 9], stops: [f(-3.8, 12.4, { face: E, act: 'sit', also: 'read', wait: 999 })] },
   ],
   edit(d) {
     const p = (id: string) => d.people.find((q) => q.id === id)!;

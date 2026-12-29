@@ -7,7 +7,7 @@ import { nameBoard } from '../signs';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
 const W = Math.PI / 2, E = -Math.PI / 2, S = Math.PI, N = 0;
-const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], suit = 'cliente'): Person => ({ id, role: 'civil', model, suit, voice, safe, size: model.startsWith('convidada') || model === 'cozinheira' ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })] });
+const seat = (id: string, model: string, voice: string, x: number, z: number, tx: number, tz: number, safe: [number, number], suit = 'cliente'): Person => ({ id, role: 'civil', model, suit, voice, safe, size: /convidada|teresa|ines|sandra/.test(model) || model === 'cozinheira' ? 0.94 : 1, stops: [f(x, z, { face: Math.atan2(tx - x, tz - z), act: 'sit', also: 'talk', wait: 999 })] });
 /** The middle of the river, from west to east. */
 const RIVER = [[-90, 3], [-62, -5], [-36, -16], [-12, -13], [12, -7], [34, -12], [56, -24], [92, -31]];
 /** On the bank where the studio is? */
@@ -91,18 +91,18 @@ export const MAIOMBE: Tale = {
   misses: [{ tag: 'vinho', item: 'livro', say: 'O cofre está aberto! Quem é que subiu a minha escada?' }],
   people: [
     { id: 'bia', role: 'civil', model: 'empregada', suit: 'bar', voice: 'f2', name: 'Dona Bia', size: 0.95, safe: [33.6, -72.4], stops: [f(30.2, -72.75, { face: N, act: 'work', wait: 26 }), f(28.6, -72.7, { face: N, act: 'work', wait: 12 })] },
-    { id: 'arlindo', role: 'civil', model: 'convidado', suit: 'loja', voice: 't2', name: 'Senhor Arlindo', safe: [20.6, -71.4], stops: [f(21.63, -71.15, { face: 0.244, act: 'cross', wait: 40 })] },
+    { id: 'arlindo', role: 'civil', model: 'henrique', suit: 'loja', voice: 't2', name: 'Senhor Arlindo', safe: [20.6, -71.4], stops: [f(21.63, -71.15, { face: 0.244, act: 'cross', wait: 40 })] },
     { id: 'zefa', role: 'civil', model: 'cozinheira', suit: 'mercado', voice: 'f1', name: 'Mãe Zefa', size: 0.93, safe: [43.2, -66.2], stops: [f(41.1, -63.6, { face: -0.9, act: 'work', wait: 34 }), f(39.2, -64.8, { face: -1.4, act: 'work', wait: 16 })] },
     { id: 'simao', role: 'civil', model: 'jardineiro', suit: 'pescador', voice: 't1', name: 'Velho Simão', safe: [41, -56.4], stops: [f(38.7, -57.9, { face: -2.06, act: 'back', wait: 40 }), f(37.4, -56.0, { face: -1.2, act: 'work', wait: 18 })] },
     { id: 'joana', role: 'civil', model: 'convidada2', suit: 'mercado', voice: 'f3', name: 'Joana', size: 0.94, safe: [33.4, -52.6], stops: [f(33.0, -56.1, { face: S, act: 'cross', wait: 30 }), f(27.6, -65.4, { face: 2.8, act: 'work', wait: 20 })] },
     { ...seat('firmino', 'operario', 't2', 28.37, -68.96, 27.8, -69.2, [27, -70], 'capataz'), name: 'Firmino' },
-    seat('cantina1', 'operario2', 't1', 29.90, -68.43, 30.4, -68.8, [33, -71]), seat('cantina2', 'jardineiro', 't2', 33.97, -68.96, 33.4, -69.2, [33, -71]), seat('cantina3', 'operario2', 't1', 27.30, -68.83, 27.8, -69.2, [27, -71]), seat('cantina4', 'operario', 't2', 32.90, -68.83, 33.4, -69.2, [33, -71]),
+    seat('cantina1', 'mauro', 't1', 29.90, -68.43, 30.4, -68.8, [33, -71]), seat('cantina2', 'jardineiro', 't2', 33.97, -68.96, 33.4, -69.2, [33, -71]), seat('cantina3', 'operario2', 't1', 27.30, -68.83, 27.8, -69.2, [27, -71]), seat('cantina4', 'operario', 't2', 32.90, -68.83, 33.4, -69.2, [33, -71]),
     { id: 'fruteira', role: 'civil', model: 'empregada', suit: 'mercado', voice: 'f3', size: 0.92, safe: [24, -62], stops: [f(23.8, -59.9, { face: 0.17, act: 'work', wait: 70, say: 'Os papagaios já não acordam a aldeia. Foram todos para o filme, do outro lado do rio.' })] },
     { id: 'fogo1', role: 'civil', model: 'jardineiro', suit: 'cliente', voice: 't1', safe: [36, -62], stops: [f(35.4, -58.7, { face: -2.2, act: 'sit', also: 'talk', wait: 999 })] },
     { id: 'aldeia1', role: 'civil', model: 'cozinheira', suit: 'cliente', voice: 'f1', size: 0.93, safe: [20, -64], stops: [f(18.6, -63.6, { wait: 4 }), f(30.0, -62.4, { face: N, act: 'back', wait: 12 }), f(38.6, -61.8, { face: W, act: 'talk', wait: 14 }), f(25.6, -64.6, { wait: 3 })] },
     { id: 'come1', role: 'civil', model: 'operario', suit: 'trabalhador', voice: 't1', safe: [18.4, 11.0], stops: [f(1.9, 14.6, { face: W, act: 'sit', wait: 999 })] },
-    { id: 'come2', role: 'civil', model: 'operario2', suit: 'trabalhador', voice: 't2', safe: [18.4, 12.0], stops: [f(7.1, 14.4, { face: E, act: 'sit', also: 'talk', wait: 999 })] },
-    { id: 'carrega1', role: 'civil', model: 'operario', suit: 'trabalhador', voice: 't2', safe: [20.6, 11.4], stops: [f(-12.4, 11.4, { face: S, act: 'carry', wait: 6 }), f(-24.6, 31.2, { face: 0.6, act: 'work', wait: 16 }), f(-9.0, 23.8, { face: 2.8, act: 'back', wait: 6 })] },
+    { id: 'come2', role: 'civil', model: 'mauro', suit: 'trabalhador', voice: 't2', safe: [18.4, 12.0], stops: [f(7.1, 14.4, { face: E, act: 'sit', also: 'talk', wait: 999 })] },
+    { id: 'carrega1', role: 'civil', model: 'lourenco', suit: 'trabalhador', voice: 't2', safe: [20.6, 11.4], stops: [f(-12.4, 11.4, { face: S, act: 'carry', wait: 6 }), f(-24.6, 31.2, { face: 0.6, act: 'work', wait: 16 }), f(-9.0, 23.8, { face: 2.8, act: 'back', wait: 6 })] },
   ],
   edit(d) {
     const p = (id: string) => d.people.find((q) => q.id === id)!;
