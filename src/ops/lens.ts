@@ -156,8 +156,9 @@ export class Lens {
         if ( ! hit ) return s;
         for ( int i = 0; i < 4; i++ ) { float k = ( was + far_ ) * .5; highp vec4 h = fwd * vec4( p + r * k, 1. ); u = h.xy / h.w * .5 + .5; float zs = linear( textureLod( d, at( u, n ), 0. ).r ); if ( h.w > zs + .02 && eye.y + ( p.y + r.y * k - eye.y ) * zs / h.w > sea + .05 + zs * .003 ) far_ = k; else was = k; }
         vec2 g = smoothstep( vec2( .5 ), vec2( .38 ), abs( u - .5 ) );
-        vec3 o = vec3( 0. ); float k = 0.; vec2 up = vec2( 0., 2.5 / res.y );
-        for ( int i = -1; i < 2; i++ ) { vec2 a = u + up * ( float( i ) + j - .5 ); if ( linear( textureLod( d, at( a, n ), 0. ).r ) < lz * .7 ) continue; o += min( textureLod( t, at( a, n ), 0. ).rgb, 12. ); k += 1.; }
+        vec3 o = vec3( 0. ); float k = 0., top = mix( .3 / max( ex, .05 ), 12., smoothstep( .2, .6, f ) ); vec2 up = vec2( 0., 2.5 / res.y );
+        // sky between leaves is left out, and what is looked at from above is kept dim: torn into bits it reads as white specks
+        for ( int i = -1; i < 2; i++ ) { vec2 a = u + up * ( float( i ) + j - .5 ); float za = textureLod( d, at( a, n ), 0. ).r; if ( za > .99999 || linear( za ) < lz * .7 ) continue; vec3 x = textureLod( t, at( a, n ), 0. ).rgb; o += x * min( 1., top / max( max( x.r, x.g ), max( x.b, .001 ) ) ); k += 1.; }
         return k > 0. ? mix( s, o / k * .92, f * g.x * g.y ) : s;
       }
       void main(){
