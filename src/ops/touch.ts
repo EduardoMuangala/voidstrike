@@ -18,6 +18,7 @@ const PEN: Record<string, string> = {
   trocar: 'M4 8.500h14.500L15 5M20 15.500H5.500L9 19',
   lanterna: 'M7 3h10v3.500L14.800 10v10a1 1 0 0 1-1 1h-3.600a1 1 0 0 1-1-1V10L7 6.500zM12 13v2.500',
   oculos: 'M3 9.500h18v4.500a3 3 0 0 1-3 3h-2.500L13.500 14h-3l-2 3H6a3 3 0 0 1-3-3zM5.500 9.500V7h3v2.500M15.500 9.500V7h3v2.500',
+  comando: 'M8 9.500h8V21H8zM12 9.500V3M12 14.500a1.800 1.800 0 1 0 .01 0zM7 5.500a6 6 0 0 1 2-3M17 5.500a6 6 0 0 0-2-3',
   bomba: 'M4 10.500h16V20H4zM4 14h16M12 10.500a3.200 3.200 0 1 0-.01 0zM12 5.500v2h1.500M15 6.500c2.500-3 5-1.500 4 4',
   arma: 'M3 6.500h18V11h-8.500l-.8 2.500H9L7.500 19.500H4L5.500 11H3zM11.700 13.500V11',
   vista: 'M12 4a3 3 0 1 0 .01 0M6.500 20v-3a5.500 5.500 0 0 1 11 0v3M3 9V5h4M21 9V5h-4', pausa: 'M9 5.500v13M15 5.500v13', mapa: 'M9 4 3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20', caderno: 'M7 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M12 8h4M12 12h4',
@@ -42,7 +43,7 @@ export interface Now {
   /** What would be thrown, how many of them, and whether there is a choice. */
   toss: string; tosses: number; kinds: boolean;
   /** Has he a bomb to put together, a plan to make? */
-  bomb: boolean; plans: boolean;
+  bomb: boolean; /** Does one lie there and wait for his button? */ armed: boolean; plans: boolean;
 }
 /** What the fingers are connected to. */
 export interface Wires {
@@ -87,6 +88,7 @@ const BUTTONS: Button[] = [
   { id: 'recarregar', pic: 'recarregar', name: 'Carregar', at: [116, 180, 50], key: 'KeyR', mode: 'pe', on: (n) => n.gun && n.dry },
   { id: 'arma', pic: 'arma', name: 'Arma', at: [230, 38, 48], key: 'KeyZ', mode: 'pe', on: (n) => n.gun || n.away },
   { id: 'bomba', pic: 'bomba', name: 'Bomba', at: [314, 38, 46], key: 'KeyB', mode: 'pe', on: (n) => n.bomb },
+  { id: 'rebentar', pic: 'comando', name: 'Rebentar', at: [314, 96, 50], key: 'KeyK', mode: 'pe', on: (n) => n.armed },
   { id: 'trocar', pic: 'trocar', name: '', at: [244, 98, 44], mode: 'pe', on: (n) => n.gun && n.two && !n.scoped },
   { id: 'ampliar', pic: 'ampliar', name: '', at: [310, 38, 44], mode: 'pe', on: (n) => n.scoped },
   { id: 'folego', pic: 'folego', name: 'Fôlego', at: [150, 236, 48], key: 'ShiftLeft', left: true, mode: 'pe', on: (n) => n.scoped },
@@ -211,7 +213,7 @@ export class Touch {
     if (this.root.hidden !== off) { this.root.hidden = off; if (off) this.drop(); }
     if (off) return;
     if (this.mode !== n.mode) { this.mode = n.mode; this.root.dataset.mode = n.mode; this.drop(); }
-    const sig = [n.gun, n.away, n.fists, n.arm, n.left, n.dry, n.two, n.aiming, n.scoped, n.low, n.torch, n.goggles, n.toss, n.tosses, n.kinds, n.bomb, n.plans, n.mode].join();
+    const sig = [n.gun, n.away, n.fists, n.arm, n.left, n.dry, n.two, n.aiming, n.scoped, n.low, n.torch, n.goggles, n.toss, n.tosses, n.kinds, n.bomb, n.armed, n.plans, n.mode].join();
     if (this.sig === sig) return;
     this.sig = sig;
     // without a trigger, what can be done here moves down to where the thumb is

@@ -26,7 +26,7 @@ import { GHOST, Level, MOVING } from './level';
 import * as cloud from './cloud';
 import { BADGES, count, score, tier } from './skills';
 import { Menu, load, record, store } from './menu';
-import { Mission, type Result, type Stage } from './mission';
+import { Mission, type Armed, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, MISSIONS, NIGHTS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
 import { Tableware } from './service';
@@ -360,7 +360,7 @@ function reset() {
   world.skill = diff.skill;
   world.squad.reset();
   throws.clear();
-  plant_(null);
+  clear_();
   for (const t of THROWS) bag[t.id] = t.id === 'capsula' || t.id === 'fumo' ? t.count : 0;
   held = 'capsula';
   wind = letgo = -1;
@@ -816,7 +816,7 @@ function now_(): Now {
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, goggles: goggles.on, run: keys.run,
-    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bomb: !!mission && mission.bombs > 0 && !p.free && !mission.story.job, plans: !!mission?.story.chapter?.plans,
+    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bomb: !!mission && mission.bombs > 0 && !p.free && !mission.story.job, armed: !!mission?.charges.length, plans: !!mission?.story.chapter?.plans,
   };
 }
 /** The keys that stay on the screen of a computer, with what they do at this moment. */
@@ -827,7 +827,7 @@ function shelf_() {
   list.push({ key: 'T', pic: 'dica', name: 'Pedir dica' });
   if (n.mode === 'pe') list.push({ key: 'U', pic: 'oculos', name: 'Visão noturna', on: n.goggles, call: night && !goggled });
   list.push({ key: 'F', pic: n.mode === 'carro' ? 'farois' : 'lanterna', name: n.mode === 'carro' ? 'Faróis' : 'Lanterna', on: n.torch });
-  if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.gun) list.push({ key: '1 a 4', pic: 'trocar', name: 'Trocar de arma' }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
+  if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.gun) list.push({ key: '1 a 4', pic: 'trocar', name: 'Trocar de arma' }); if (n.bomb) list.push({ key: 'B', pic: 'bomba', name: 'Montar bomba' }); if (n.armed) list.push({ key: 'K', pic: 'comando', name: 'Rebentar bomba', call: true }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
   list.push({ key: 'Y', pic: 'vista', name: save.third ? 'Ver pelos olhos' : 'Ver por trás' }, { key: 'Esc', pic: 'pausa', name: 'Pausa' });
   return list;
 }
@@ -967,7 +967,7 @@ function step(dt: number, real = dt) {
   riddle.update(dt);
   if (play) ringer.update(dt);
   player.held = ringer.held;
-  mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play', B: down.has('KeyB') && state === 'play' }, cam);
+  mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play', B: down.has('KeyB') && state === 'play', K: down.has('KeyK') && state === 'play' }, cam);
   smoulder(dt);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
@@ -1333,7 +1333,7 @@ function stage(drawn?: Secret) {
   for (const w of d.people) if (typeof w.mala === 'function') { const g = guards.find((q) => q.id === w.id); if (g) g.side = w.mala(secret); }
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { goggles: () => goggles.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { goggles: () => goggles.on, touch: () => touch.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1443,20 +1443,23 @@ function plan_() {
 }
 let secret: Secret = {};
 
-/** The bomb that stands there ticking. */
-let bomb_: THREE.Object3D | null = null;
-function plant_(at: THREE.Vector3 | null) {
-  if (bomb_) yard.remove(bomb_);
-  bomb_ = null;
-  if (!at) return;
+/** The bombs that lie there and wait. */
+const bombs_ = new Set<THREE.Object3D>();
+function plant_(at: THREE.Vector3): Armed {
   const probe = cube();
   level.probe(at.clone().setY(at.y + 0.3), probe);
-  bomb_ = kit('bomba', probe);
-  bomb_.visible = true;
-  bomb_.position.copy(at);
-  bomb_.rotation.y = player.yaw;
-  yard.add(bomb_);
+  const o = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: 0x300604 }), lamp = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), glow), b = kit('bomba', probe);
+  b.visible = true;
+  const top = new THREE.Box3().setFromObject(b).max.y;
+  lamp.position.y = top + 0.006;
+  o.add(b, lamp);
+  o.position.copy(at);
+  o.rotation.y = player.yaw;
+  yard.add(o);
+  bombs_.add(o);
+  return { blink: (on) => { glow.color.setRGB(on ? 14 : 0.12, on ? 0.6 : 0.01, on ? 0.3 : 0.01); }, gone: () => { yard.remove(o); bombs_.delete(o); lamp.geometry.dispose(); glow.dispose(); } };
 }
+function clear_() { for (const o of bombs_) yard.remove(o); bombs_.clear(); }
 /** The bag with the guns, and the grenades that are in it. */
 const packed = { bag: null as Record<string, number> | null, o: null as THREE.Object3D | null };
 function sack_(at: THREE.Vector3 | null, lost = false) {

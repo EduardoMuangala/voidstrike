@@ -16,6 +16,8 @@ export interface Belonging {
   facts?: [string, string][];
   /** What can be done with it here and now. An act may say why it cannot. */
   acts?: { text: string; run(): string | void }[];
+  /** The bag closes once it is done. */
+  leaves?: boolean;
 }
 /** What only the game itself can do. */
 export interface Reach { bag: Record<ThrowId, number>; held(): ThrowId; hold(id: ThrowId): void; torch(): void; /** Are the goggles on? */ green(): boolean; see(): void }
@@ -25,13 +27,20 @@ const THROWN: Record<ThrowId, string> = {
   atordoar: 'Um clarão e um estoiro. Quem estiver a olhar fica um bom bocado sem ver nada.', fragmentacao: 'Faz um estrago dos grandes, e a banda inteira fica a saber.',
 };
 const loud = (n: number) => (n <= 0 ? 'nenhum' : n < 7 ? 'quase nenhum' : n < 15 ? 'pouco' : 'ouve-se ao longe');
+/** Bombs that stand too near, and about which he has been warned. */
+const dared = new WeakSet<object>();
 /** Everything he carries, wears or has hidden. */
 export function belongings(m: Mission, x: Reach): Belonging[] {
   const p = m.s.player, out: Belonging[] = [], gun = (id: GunId, s: { ammo: number; reserve: number }, o: Partial<Belonging>): Belonging => { const w = ARSENAL[id]; return { id, form: id, kind: 'arma', name: w.name, look: w.about.replace(' A roda do rato aproxima e afasta.', ''), facts: [['No carregador', `${s.ammo} de ${w.size}`], ['De reserva', String(s.reserve)], ['Barulho', loud(w.noise)]], ...o }; };
   for (const id of p.carry) { const hand = !p.away && !p.free && p.weapon.id === id; out.push(gun(id, p.stock[id], { tag: `${p.stock[id].ammo + p.stock[id].reserve} dardos`, lit: hand, acts: [hand ? { text: 'Guardar a arma', run: () => p.hide(true) } : { text: 'Tirar esta arma', run: () => p.draw(id) }] })); }
   if (m.sack) for (const id of m.sack.was.carry) out.push(gun(id, m.sack.was.stock[id], { id: 'saco:' + id, tag: 'No saco escondido', away: true }));
   for (const t of THROWS) if (x.bag[t.id] > 0) { const on = x.held() === t.id; out.push({ id: t.id, form: t.id, kind: 'arma', name: t.id === 'capsula' ? 'Cápsulas' : t.name, look: THROWN[t.id], tag: `${x.bag[t.id]}`, lit: on, acts: on ? undefined : [{ text: 'Passar a atirar isto', run: () => x.hold(t.id) }] }); }
-  if (m.bombs > 0) out.push({ id: 'bomba', form: 'bomba', kind: 'arma', name: m.bombs > 1 ? 'Bombas por montar' : 'Bomba por montar', look: 'Uma caixa, um relógio e dois fios. Pára onde a queres e segura B até ficar montada. Abre portas trancadas, põe a dormir quem estiver ao pé, e chama os guardas todos para lá.', tag: `${m.bombs}`, facts: [['Para montar', '3 segundos'], ['Rebenta ao fim de', '8 segundos'], ['Barulho', 'ouve-se ao longe']] });
+  if (m.bombs > 0) out.push({ id: 'bomba', form: 'bomba', kind: 'arma', name: m.bombs > 1 ? 'Bombas por montar' : 'Bomba por montar', look: 'Uma caixa, dois fios e um comando. Pára onde a queres e segura B até ficar montada: depois só rebenta quando tu mandares. Abre cofres e portas trancadas, põe a dormir quem estiver ao pé, e chama os guardas todos para lá.', tag: `${m.bombs}`, facts: [['Para montar', '3 segundos'], ['Rebenta', 'quando carregas no botão'], ['Barulho', 'ouve-se ao longe']] });
+  // ---- those that lie somewhere and wait, each with its button
+  m.charges.forEach((q, i) => {
+    const d = q.at.distanceTo(p.pos), sure = (one?: number) => () => { const near = one === undefined ? m.gap : d; if (near < 10 && !dared.has(q)) { dared.add(q); return `Estás a ${Math.round(near)} metros, e levas com ela. Afasta-te, ou carrega outra vez se tens a certeza.`; } m.detonate(one); };
+    out.push({ id: 'armada:' + i, form: 'bomba', kind: 'arma', name: 'Bomba armada', look: 'Está montada e à tua espera. Carrega no botão quando quiseres que rebente.', tag: `a ${Math.round(d)} m`, lit: true, leaves: true, facts: [['Onde está', q.by], ['Distância', `${Math.round(d)} m${d < 10 ? ', perto demais' : ', estás a salvo'}`]], acts: [{ text: 'Rebentar agora', run: sure(i) }, ...(m.charges.length > 1 ? [{ text: `Rebentar as ${m.charges.length}`, run: sure() }] : [])] });
+  });
   // ---- what belongs to him in every mission
   out.push({ id: 'radio', form: 'radio', kind: 'equipamento', name: 'Rádio do Imbondeiro', look: 'Canal 3. É por aqui que ele te fala ao ouvido, e nunca lhe viste a cara.', tag: 'Ligado', acts: m.level.scan ? [{ text: 'Pedir uma dica', run: () => m.scan() }] : undefined });
   out.push({ id: 'lanterna', form: 'lanterna', kind: 'equipamento', name: 'Lanterna', look: 'Com ela vês, e com ela te veem. De lado, mostra o que os dedos deixaram nas coisas.', tag: p.torch ? 'Acesa' : 'Apagada', lit: p.torch, acts: [{ text: p.torch ? 'Apagar' : 'Acender', run: () => x.torch() }] });
@@ -209,7 +218,7 @@ export class Bag {
     box.querySelector('dl')!.replaceChildren(...(b.facts ?? []).flatMap(([a, v]) => { const d = document.createElement('dt'), t = document.createElement('dd'); d.textContent = a; t.textContent = v; return [d, t]; }));
     const no = box.querySelector<HTMLElement>('.no')!;
     no.textContent = '';
-    box.querySelector('.acts')!.replaceChildren(...(b.acts ?? []).map((a) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = a.text; e.onclick = () => { const why = a.run(); if (why) { no.textContent = why; this.snd.refuse(); return; } this.snd.rustle(); if (b.id === 'radio') this.close(); else this.fill(); }; return e; }));
+    box.querySelector('.acts')!.replaceChildren(...(b.acts ?? []).map((a) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = a.text; e.onclick = () => { const why = a.run(); if (why) { no.textContent = why; this.snd.refuse(); return; } this.snd.rustle(); if (b.id === 'radio' || b.leaves) this.close(); else this.fill(); }; return e; }));
     this.root.querySelector('.flip')!.classList.toggle('worth', !!FORMS[b.form]?.back);
     if (same && this.shown === this.key(b)) return;
     void this.make(b).then((e) => { if (this.open && this.at === id && this.round === turn) { this.shown = this.key(b); this.show.put(e, this.pose(b)); } }, () => undefined);

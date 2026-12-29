@@ -83,6 +83,8 @@ export interface Lock extends Spot {
   /** Opens with this card and nothing else; and what he sees when he has not got it. */
   card?: string;
   shut?: string;
+  /** What is behind it would not live through a bomb. */
+  frail?: boolean;
   puzzle?: (s: Secret, time: number) => Puzzle;
   /** Doors with a lock of this name open with it. */
   opens?: string;

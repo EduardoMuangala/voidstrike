@@ -21,6 +21,8 @@ import { Wits } from './wits';
 import { pick } from './tales/acao';
 
 /** What a mission needs from the game around it. */
+/** A bomb that lies there: its lamp, and what takes it away. */
+export interface Armed { blink(on: boolean): void; gone(): void }
 export interface Stage {
   level: Level; player: Player; guards: Guard[]; targets: Guard[]; world: GuardWorld; snd: Sound; hud: Hud; things: Things;
   props: Record<string, THREE.Object3D>;
@@ -38,7 +40,9 @@ export interface Stage {
   /** The door of a safe, and what else moves when a lock gives way. */
   safes: Record<string, { door?: THREE.Object3D; k: number; /** The light on the reader. */ lamp: THREE.MeshBasicMaterial }>;
   /** The bomb he has put together: there it lies, or it is gone. */
-  plant(at: THREE.Vector3 | null): void;
+  plant(at: THREE.Vector3): Armed;
+  /** Fingers on glass, and no keys. */
+  touch?(): boolean;
   /** The bag with the guns: lies there, or not. Grenades go with it. */
   sack(at: THREE.Vector3 | null, lost?: boolean): void;
   /** Has the player been here before? */
@@ -115,7 +119,6 @@ export const GOODS: Record<string, Goods> = {
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Seconds from the last wire to the bang. */
-const FUSE = 8;
 const HOW: Partial<Record<Fate, string>> = { poison: 'Adormeceu, e acorda no hospital', crushed: 'Magoado, mas vivo', drowned: 'Pescado da água, encharcado e vivo', fell: 'Partiu uma perna, e está vivo', burnt: 'Apanhou um choque, e está vivo', ko: 'Adormecido pelas tuas mãos' };
 
 
@@ -649,7 +652,7 @@ export class Mission {
     const l = this.def.locks!.find((q) => q.id === id)!, { riddle, snd, player } = this.s;
     if (l.case) this.done.add('caso:' + l.id);
     if (l.card) {
-      if (this.has.has(l.card)) { snd.unlock(); this.undo(l); } else { snd.refuse(); this.note(l.shut ?? 'Só abre com um cartão, e tu não o tens.', 6); this.goals(); }
+      if (this.has.has(l.card)) { snd.unlock(); this.undo(l); } else { snd.refuse(); this.note((l.shut ?? 'Só abre com um cartão, e tu não o tens.') + (this.bombs > 0 && !l.frail ? ' Em último caso, rebenta isto com uma bomba.' : ''), 7); this.goals(); }
       return;
     }
     const p = l.puzzle!(this.s.secret, this.time);
@@ -718,6 +721,7 @@ export class Mission {
     }
     for (const i of d.items) if (!this.has.has(i.id) && (!i.inside || this.done.has(i.inside)) && !(i.when && !i.when(this))) out.push({ key: 'V', seen: true, label: i.label, at: V(i.at[0], i.y ?? y(...i.at) + (i.inside ? 0.5 : 0.1), i.at[1]), reach: i.inside ? 1.8 : 1.6, hold: 0.15, plain: !i.need, run: () => { this.has.add(i.id); this.from.set(i.id, this.zone.name); if (i.id === 'veneno') this.poison = true; props[i.id].visible = false; snd.paper(); if (i.say) hud.say('Leste', i.say, 7); if (i.got) this.note(i.got); const look = typeof i.look === 'function' ? i.look(this.s.secret) : i.look; if (look) this.note(look, 3 + look.length * 0.05); this.goals(true); } });
     if (this.poison) out.push({ key: 'V', label: `Pôr as gotas em: ${d.cup.label}`, at: V(...d.cup.at), reach: 1.7, hold: 1.1, run: () => { this.poison = false; this.dosed = true; snd.click(0, 3000, 0.3); this.note('Já está. Agora é tchilar e esperar que ele beba.'); } });
+    for (const q of this.charges) if (q.t < 0) out.push({ key: 'X', label: 'Desarmar e guardar a bomba', at: q.at, reach: 1.5, hold: 0.8, plain: true, run: () => { this.charges.splice(this.charges.indexOf(q), 1); q.o.gone(); this.bombs++; snd.rustle(); } });
     for (const u of d.uses) {
       if (u.once && this.done.has(u.id) || u.when && !u.when(this) || u.needs && !this.has.has(u.needs)) continue;
       out.push({ key: u.key ?? 'V', label: u.label, at: V(u.at[0], u.y ?? y(...u.at), u.at[1]), reach: u.reach, hold: u.hold, plain: u.plain, run: () => { this.done.add(u.id); u.run(this); this.goals(); } });
@@ -819,46 +823,74 @@ export class Mission {
   /** How many he can still put together; how far he has got with this one; and the one that is ticking. */
   bombs = 10;
   private build = 0;
-  private fuse: { at: THREE.Vector3; t: number } | null = null;
+  /** Those that lie there and wait for his button, and those that are about to go off. */
+  charges: { at: THREE.Vector3; o: Armed; /** What it stands beside. */ by: string; t: number }[] = [];
+  /** How long he has held the button down. */
+  private thumb = 0;
   /** A door that is shut, that no riddle belongs to, and that a bomb would open. */
   private barred_(at: THREE.Vector3, r: number) { return this.s.things.doors.filter((o) => o.locked && !this.def.locks?.some((l) => l.opens && l.opens === o.data.lock) && Math.abs(o.mid.y - at.y - 1) < 2 && flat(o.mid, at) < r); }
+  /** Safes and other locks that want a card, and that a bomb opens just as well. */
+  private strong_(at: THREE.Vector3, r: number) { return (this.def.locks ?? []).filter((l) => l.card && !l.frail && !this.done.has(l.id) && !(l.when && !l.when(this)) && Math.hypot(l.at[0] - at.x, l.at[1] - at.z) < r && Math.abs((l.y ?? this.s.level.ground(...l.at)) - at.y) < 2.4); }
+  /** How far the nearest of them is from him. */
+  get gap() { return Math.min(Infinity, ...this.charges.map((q) => q.at.distanceTo(this.s.player.pos))); }
+  /** Sends one of them up, or all. */
+  detonate(one?: number) {
+    let n = 0;
+    this.charges.forEach((q, i) => { if ((one === undefined || one === i) && q.t < 0) q.t = 0.5 + 0.45 * n++; });
+    if (n) this.s.snd.tick();
+  }
+  /** One goes off: what is shut beside it stands open, and everybody has heard it. */
+  private burst(at: THREE.Vector3) {
+    const doors = this.barred_(at, 4.5), locks = this.strong_(at, 2.8);
+    this.blast(at.clone().setY(at.y + 0.3), 16, [], true);
+    for (const o of doors) { o.locked = false; o.mine = true; if (!o.want) this.s.things.toggle(o); }
+    for (const l of locks) { this.done.add(l.id); this.done.add('rebentado:' + l.id); this.stats.alarms++; this.undo(l); }
+    const safe = locks.find((l) => l.model === 'cofre');
+    this.note(safe ? 'O cofre rebentou e está aberto. Leva o que tem lá dentro, depressa: toda a gente ouviu.' : locks.length ? 'A fechadura foi-se, e está aberto. Despacha-te: toda a gente ouviu.' : doors.length ? 'A porta foi-se. Mas toda a gente ouviu: despacha-te.' : 'Toda a gente ouviu. Vêm todos ver, e o resto fica sem ninguém.', 6);
+    this.goals(true);
+  }
   /** Holding the key puts it together piece by piece, standing still. Returns what has to be said about it on the screen. */
   private bomb(dt: number, held: boolean): Prompt | null {
-    const { player: p, snd, hud, level, things } = this.s, f = this.fuse;
-    if (f) {
-      const was = Math.ceil(f.t);
-      f.t -= dt;
-      if (Math.ceil(f.t) !== was) snd.tick();
-      hud.gauge(`Afasta-te! Rebenta em ${Math.max(0, Math.ceil(f.t))} s`, Math.max(0, f.t / FUSE), flat(p.pos, f.at) < 10 ? 'bad' : 'ok');
-      if (f.t > 0) return null;
-      this.fuse = null;
-      hud.gauge(null);
-      this.s.plant(null);
-      const open = this.barred_(f.at, 4.5);
-      this.blast(f.at.clone().setY(f.at.y + 0.3), 16, [], true);
-      for (const o of open) { o.locked = false; o.mine = true; if (!o.want) things.toggle(o); }
-      this.note(open.length ? 'A porta foi-se. Mas toda a gente ouviu: despacha-te.' : 'Toda a gente ouviu. Vêm todos ver, e o resto fica sem ninguém.', 5);
-      this.goals(true);
-      return null;
-    }
+    const { player: p, snd, level } = this.s;
+    for (const q of [...this.charges]) if (q.t >= 0) {
+      const was = Math.floor(q.t / 0.13);
+      if ((q.t -= dt) > 0) { if (Math.floor(q.t / 0.13) !== was) snd.tick(); continue; }
+      this.charges.splice(this.charges.indexOf(q), 1);
+      q.o.gone();
+      this.burst(q.at);
+    } else q.o.blink(this.time % 1.2 < 0.15);
     const can = this.bombs > 0 && !this.over && !p.seat && !p.free && !p.climbing && !p.load && !p.aloft && p.hp > 0 && !this.grab && !this.carried && !this.story.job && !this.story.talking && !this.s.riddle.open;
     if (!can || !held || p.speed > 0.6) {
       this.build = 0;
-      return can && (this.hot > 0 || this.barred_(p.pos, 2.2).length) ? { key: 'B', label: 'Montar a bomba (segura)', k: 0 } : null;
+      if (!can || this.gap < 3.2) return null;
+      const safe = this.strong_(p.pos, 2.4)[0];
+      return safe ? { key: 'B', label: safe.model === 'cofre' ? 'Pôr uma bomba no cofre (segura)' : 'Pôr uma bomba na fechadura (segura)', k: 0 } : this.hot > 0 || this.barred_(p.pos, 2.2).length ? { key: 'B', label: 'Montar a bomba (segura)', k: 0 } : null;
     }
+    if (this.build < 0) return null;
     const step = Math.floor(this.build);
     this.build += dt;
     this.crimeT = Math.max(this.crimeT, 0.3);
     if (Math.floor(this.build) !== step || this.build === dt) { snd.rustle(); snd.click(0.1, 2400, 0.3); }
-    if (this.build < 3) return { key: 'B', label: ['Pôr a caixa no chão', 'Acertar o relógio', 'Ligar os fios'][Math.floor(this.build)] + ` (${Math.floor(this.build) + 1} de 3)`, k: this.build % 1 };
-    this.build = 0;
+    if (this.build < 3) return { key: 'B', label: ['Pôr a caixa no chão', 'Ligar os fios', 'Acertar o comando'][Math.floor(this.build)] + ` (${Math.floor(this.build) + 1} de 3)`, k: this.build % 1 };
+    // a finger that stays down does not begin with the next one
+    this.build = -1e9;
     this.bombs--;
     const at = p.pos.clone().add(V(Math.sin(p.yaw) * 0.55, 0, Math.cos(p.yaw) * 0.55));
     if (level.blocked(at.x, at.z, 0.12)) at.copy(p.pos);
     at.y = p.pos.y;
-    this.fuse = { at, t: FUSE };
-    this.s.plant(at);
+    const lock = this.strong_(at, 2.8)[0], door = this.barred_(at, 4.5)[0];
+    this.charges.push({ at, o: this.s.plant(at), by: lock ? lock.mark ?? 'Fechadura' : door ? 'Porta trancada' : this.zone.name, t: -1 });
+    snd.beep();
+    this.note('Bomba armada. Não rebenta sozinha: afasta-te uns 12 metros e rebenta-a quando quiseres, com o botão do inventário' + (this.s.touch?.() ? ' ou com «Rebentar».' : ' ou segurando K.'), 8);
     return null;
+  }
+  /** The button in his hand: held for a moment, so that nobody leans on it by chance. */
+  private button(dt: number, held: boolean): Prompt | null {
+    if (!this.charges.some((q) => q.t < 0) || this.over || this.s.riddle.open || this.story.talking || this.s.player.hp <= 0) { this.thumb = 0; return null; }
+    this.thumb = held ? this.thumb + dt : 0;
+    if (this.thumb >= 0.7) { this.thumb = -1e9; this.detonate(); return null; }
+    const d = this.gap;
+    return { key: 'K', label: `Rebentar ${this.charges.length > 1 ? `as ${this.charges.length} bombas` : 'a bomba'} (segura)${d < 10 ? `. Estás perto demais: ${Math.round(d)} m` : ''}`, k: Math.max(0, this.thumb) / 0.7 };
   }
   /** An explosion cannot be explained away. */
   boom(p: THREE.Vector3) { this.alarm(p); }
@@ -930,7 +962,7 @@ export class Mission {
     for (const k of [1.4, 2.8]) if (was <= k && this.haste > k) for (const g of near.sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos)).slice(0, k > 2 ? 3 : 1)) if (g.calm || g.mood === 'suspect') g.hear(p.pos, false, world);
   }
   /** Keys held down this frame. */
-  update(dt: number, keys: { V: boolean; X: boolean; B: boolean }, cam: THREE.PerspectiveCamera) {
+  update(dt: number, keys: { V: boolean; X: boolean; B: boolean; K: boolean }, cam: THREE.PerspectiveCamera) {
     const { player, guards, targets, level, props, hud, snd, world } = this.s, d = this.def;
     if (!this.over) this.time += dt;
     this.clock(dt);
@@ -997,10 +1029,10 @@ export class Mission {
     }
     // whoever has something to say says it when the player comes by, not only on arriving
     if ((this.earT -= dt) < 0) { this.earT = 0.5; if (!hud.speaking && !this.s.riddle.open) for (const g of guards) if (g.alive && g.calm && g.there && g.stop.say && flat(g.pos, player.pos) < (player.seat ? 9 : 6.5) && Math.abs(g.pos.y - player.pos.y) < 2.5) { this.arrive(g, g.stop); break; } }
-    for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.lamp.color.setHex(0x35e06a); if (q.door) q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
+    for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { const torn = this.done.has('rebentado:' + id); q.k = Math.min(1, q.k + dt * (torn ? 7 : 0.9)); q.lamp.color.setHex(torn ? 0x140504 : 0x35e06a); if (q.door) { q.door.rotation.y = (torn ? -2.35 : -1.9) * q.k * q.k * (3 - 2 * q.k); if (torn) { q.door.rotation.z = -0.13 * q.k; q.door.position.y = 0.012 * q.k; } } } }
     if (this.s.riddle.open && (player.hp <= 0 || guards.some((g) => g.mood === 'combat' && flat(g.pos, player.pos) < 40))) this.s.riddle.close();
     { const q = this.checks.prompt(); if (q) show.unshift(q); }
-    { const q = this.bomb(dt, keys.B); if (q) show.push(q); }
+    for (const q of [this.bomb(dt, keys.B), this.button(dt, keys.K)]) if (q) show.push(q);
     if (this.grab?.key) show.unshift({ key: this.grab.key, label: 'Aguenta, não largues', k: Math.min(1, this.grab.t / this.grab.len) });
     if (this.bag) show.push({ key: 'B', label: 'Apanhar as armas', k: 0 });
     { const a = this.s.ahead(); if (a.over && !player.seat && !this.s.riddle.open && !this.story.talking) show.push({ key: 'Espaço', label: a.glass ? 'Atirar-te pela janela' : 'Saltar por cima', k: 0 }); }
