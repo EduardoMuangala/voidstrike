@@ -12,6 +12,8 @@ export interface Reply {
   text: string;
   /** Kwanzas that change hands. Without them the answer cannot be given. */
   pay?: number;
+  /** Nothing to bargain about. */
+  fixed?: boolean;
   /** Where the talk goes on; it ends when left out. */
   go?: string | ((m: Mission) => string);
   when?: (m: Mission) => boolean;
@@ -39,6 +41,10 @@ export interface Task {
   when?: (m: Mission) => boolean;
   /** Said by Imbondeiro when the player gets nowhere, one after the other. */
   hints?: string[];
+  /** Not needed, but he said he would do it: marked before everything else until it is done. */
+  first?: boolean;
+  /** Written beside the mark, instead of the name of the person or place. */
+  mark?: string;
   /** Worth doing, not needed. */
   extra?: boolean;
   /** Only for whoever has settled on one of these plans, separated by spaces. */
@@ -51,6 +57,8 @@ export interface Task {
  * costs and what can go wrong depend on it. He may think better of it later.
  */
 export interface Plan { id: string; name: string; /** What speaks for it and against it. */ about: string; /** Money or time, in two or three words. */ cost: string; known: (m: Mission) => boolean; run?: (m: Mission) => void; /** Which of the ways to the target it is. */ way?: number }
+/** Something that is left to the player, and has nothing to do with how he goes about the rest. He may put it off, and until `over` he may think better of it. */
+export interface Choice { id: string; title: string; about: string; when: (m: Mission) => boolean; over: (m: Mission) => boolean; list: { id: string; name: string; about: string; cost: string; run?: (m: Mission) => void }[] }
 export interface Act {
   title: string;
   /** What it is about, for those who come back to it. */
@@ -61,6 +69,8 @@ export interface Act {
   any?: boolean;
   /** Ways to choose from, and the question that is asked. */
   plans?: { ask: string; list: Plan[]; /** Nothing goes on until he has settled on one. */ must?: boolean };
+  /** A matter of conscience: asked once, and with O whenever he likes. */
+  choice?: Choice;
   /** He has got past all this without asking anybody. */
   skip?: (m: Mission) => boolean;
   /** Looked at four times a second while this part lasts. */
@@ -128,8 +138,31 @@ export class Story {
   private get ways() { return (this.chapter?.plans?.list ?? []).filter((p) => p.known(this.m)); }
   /** Is there something to choose, and has he not chosen yet? */
   get torn() { return !this.plan && this.ways.length > 0; }
+  /** The matter that is still open here, if there is one. */
+  get open_choice() { const c = this.chapter?.choice; return c && c.when(this.m) && !c.over(this.m) ? c : null; }
+  chosen(c: Choice) { return c.list.find((q) => this.m.done.has(`escolha:${c.id}:${q.id}`)) ?? null; }
+  /** Asks it. Whoever puts it off is taken to his plans, when `on`. */
+  decide(on = false) {
+    const c = this.open_choice, { m, s } = this;
+    if (!c || this.now || s.riddle.open || m.hot > 0 || this.laden) return false;
+    const was = this.chosen(c);
+    m.done.add('perguntou:' + c.id);
+    s.riddle.show({ kind: 'talk', plan: true, title: c.title, about: c.about, purse: this.money ? kz(this.money) : '', replies: [...c.list.map((q) => ({ text: `${q === was ? '✓ ' : ''}${q.name}`, note: q.about, tag: q.cost, off: false })), { text: was ? 'Fica como está.' : 'Decido depois.', note: '', tag: '', off: false }] }, [], (ok, i) => {
+      const q = ok ? c.list[i] : undefined;
+      if (!q || q === was) { if (ok && on) m.later(0.3, () => this.choose(true)); return; }
+      if (was) m.done.delete(`escolha:${c.id}:${was.id}`);
+      m.flag(`escolha:${c.id}:${q.id}`);
+      q.run?.(m);
+      s.snd.pencil();
+      m.jot({ title: c.title, text: `${q.name}. ${q.about}` }, true);
+      s.hud.stamp(q.name);
+      m.goals(true);
+    });
+    return true;
+  }
   /** The question of how to go on. What he does not know about he is not told, only that there is more. */
-  choose() {
+  choose(plans = false) {
+    if (!plans && this.open_choice) return this.decide(true);
     const a = this.chapter, { m, s } = this;
     if (!a?.plans || this.now || s.riddle.open || m.hot > 0 || this.laden) return false;
     const list = this.ways, more = a.plans.list.length - list.length;
@@ -231,7 +264,7 @@ export class Story {
   /** With every price comes the chance to talk it down, once. */
   private haggles(list: Asked[], who: string, name: string): Asked[] {
     return list.flatMap((r) => {
-      if (!open(r.pay, r.text)) return [r];
+      if (r.fixed || !open(r.pay, r.text)) return [r];
       const key = `${who}/${r.text}`, now = this.bargain.get(key);
       if (now !== undefined) return [now < r.pay! ? { ...r, of: r, pay: now, text: DEAL[0] } : r];
       const h = haggle(name, r.pay!), luck = [...`${key}${this.s.secret.vez ?? ''}${this.m.trail}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;
@@ -438,9 +471,11 @@ export class Story {
     let fresh = false;
     for (const t of open) if (!this.ticked.has(t.id) && done(t)) { this.ticked.set(t.id, m.time); fresh = true; m.later(9, () => m.goals()); }
     if (fresh) { s.snd.pencil(); this.stuck = this.hint = 0; m.goals(true); if (m.hot <= 0) s.keep(this.keep()); }
+    // ---- what is left to him is asked as soon as he has a quiet moment
+    { const c = this.open_choice; if (c && !m.done.has('perguntou:' + c.id) && !s.hud.wide && !j && !s.hud.heard && this.decide()) return; }
     // ---- as soon as there is a second way to go about it, somebody has to make up his mind
     if (a.plans && !s.hud.wide && (this.act > 0 || this.met.size > 0 || m.time > 150) && !this.plan && this.ways.length > this.asked && this.ways.length >= Math.min(2, a.plans.list.length) && !this.now && !s.riddle.open && m.hot <= 0 && !j) {
-      if (this.ripe < 0) this.ripe = 2.2; else if ((this.ripe -= 0.25) <= 0 && !s.hud.heard) { this.ripe = -1; this.choose(); return; }
+      if (this.ripe < 0) this.ripe = 2.2; else if ((this.ripe -= 0.25) <= 0 && !s.hud.heard) { this.ripe = -1; this.choose(true); return; }
     }
     const must = open.filter((t) => !t.extra);
     if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
@@ -501,6 +536,7 @@ export class Story {
     if (!a) return out;
     if (j) out.push(...(j.porter?.goals() ?? j.service?.goals() ?? [{ text: `Procura ${(j.d as Gather).what}: ${j.n} de ${j.d.n}`, done: false }]));
     if (this.torn && (this.act > 0 || this.met.size > 0)) { const more = a.plans!.list.length - this.ways.length; out.push({ text: `Escolhe o teu plano (tecla O)${more ? `. ${more > 1 ? `Há mais ${more} maneiras` : 'Há mais uma maneira'} por descobrir` : ''}`, done: false }); }
+    { const c = this.open_choice; if (c && !this.chosen(c)) out.push({ text: `${c.title} (tecla O)`, done: false, extra: true }); }
     // what is done stays on the list for a moment, and then makes room
     for (const t of a.tasks) if (this.mine(t)) { const done = t.done(this.m); if (done && this.m.time - (this.ticked.get(t.id) ?? -99) > 8) continue; out.push({ text: a.any && !t.extra ? `Ou: ${this.word(t)}` : this.word(t), done, extra: t.extra }); if (t.lock && !done) out.push(...this.open_(t.lock).slice(0, 3).map((f) => ({ text: f.ask, done: false, sub: true }))); }
     if (a.any && out.length) { const i = out.findIndex((g) => g.text.startsWith('Ou: ')); if (i >= 0) out[i].text = out[i].text.slice(4); }
@@ -529,7 +565,7 @@ export class Story {
       const to = this.to(t);
       if (to) for (const id of several(to) ? to.filter((q) => !m.done.has('visto:' + q)) : [to]) {
         const q = this.where(id);
-        if (q && (!known || q.known) && (!several(to) || free(q.p))) out.push({ p: q.p, text: q.text || this.word(t), kind: 'task', icon: q.icon });
+        if (q && (!known || q.known) && (!several(to) || free(q.p))) out.push({ p: q.p, text: t.mark ?? (q.text || this.word(t)), kind: 'task', icon: q.icon });
       }
     }
     // whoever has asked for help sees where to look
@@ -540,7 +576,7 @@ export class Story {
   }
   /** The one place or person he has to go to now, and why. Never more than one. */
   get next(): { mark: Mark | null; text: string } {
-    const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan) ? 'Escolhe o teu plano (tecla O)' : '', open = (this.chapter?.tasks ?? []).filter((t) => !t.extra && this.mine(t) && !t.done(m));
+    const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan) ? 'Escolhe o teu plano (tecla O)' : '', open = (this.chapter?.tasks ?? []).filter((t) => (!t.extra || t.first) && this.mine(t) && !t.done(m));
     const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
     for (const t of open) {
       if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: this.word(t) }; }
@@ -550,6 +586,7 @@ export class Story {
       const to = this.to(t);
       if (!to) continue;
       const q = mark(several(to) ? to.find((id) => !m.done.has('visto:' + id)) ?? to[0] : to, this.word(t));
+      if (q && t.mark) q.text = t.mark;
       if (q) return { mark: q, text: (l?.case?.ready && l.case.facts.every((g) => g.side || m.knows(g)) && l.case.ready) || this.word(t) };
     }
     return { mark: null, text: open[0] ? this.word(open[0]) : wait };

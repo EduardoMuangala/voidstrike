@@ -254,7 +254,7 @@ export class Mission {
   /** The nearest way out that is open. */
   private out(): Mark | null {
     const p = this.s.player.pos, x = this.def.exits.filter((e) => !e.needs || this.has.has(e.needs)).sort((a, b) => Number(this.barred(a)) - Number(this.barred(b)) || Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0];
-    return x ? { p: V(x.at[0], this.s.level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : 'Saída', kind: 'exit' } : null;
+    return x ? { p: V(x.at[0], this.s.level.ground(...x.at) + 1.4, x.at[1]), text: this.barred(x) ? 'Saída fechada' : this.def.loot?.(this) ? 'Foge com o dinheiro' : 'Saída', kind: 'exit' } : null;
   }
   private flick = 0;
 
@@ -499,7 +499,7 @@ export class Mission {
     const s = this.stats, x = r.extra ?? [];
     return { won: r.won, seconds: Math.round(this.time), limit: (this.def.limit?.min[this.level.n] ?? 60) * 60, seen: s.seen, alarms: s.alarms, filmed: s.filmed, found: s.found, shots: s.shots, hits: s.hits, heads: s.heads, ko: s.ko, kills: s.kills, civil: s.civil,
       fell: this.settled, accident: r.won && this.clean, clues: this.notes.filter((n) => !n.title.startsWith('O meu plano') && !n.title.startsWith('Mudei de plano')).length, codes: s.codes, wrongs: s.wrongs, hints: s.hints,
-      plans: [...this.done].filter((d) => d.startsWith('plano:')).map((d) => d.slice(6)), suits: [...this.worn], jobs: s.jobs, money: Math.max(0, Math.round(this.story.money)), extras: x.filter((e) => e.ok).length, extrasOf: x.length, rewinds: this.rewinds };
+      plans: [...this.done].filter((d) => d.startsWith('plano:')).map((d) => d.slice(6)), suits: [...this.worn], jobs: s.jobs, money: Math.max(0, Math.round(this.story.money - (this.def.loot?.(this) ?? 0))), extras: x.filter((e) => e.ok).length, extrasOf: x.length, rewinds: this.rewinds };
   }
 
   call(g: Guard, kind: Bark) {

@@ -50,11 +50,12 @@ export const benguela: Shot[] = [
     id: 'HB-03', at: [-34, -50.7, 90], tunes: { calma: 0.4 }, hear: [{ kind: 'gente', at: [0, 1, 6], r: 16 }],
     take: { from: [0.95, 0.20, 3.7], to: [1.05, 0.34, 3.9], at: [0.05, 0.44, 0.6], at2: [0.0, 0.76, 2.4], fov: 40, look: 'antigo', blur: 10, focus: 2.6, focus2: 1.7, hand: 0.004 },
     set: (s) => {
-      const boy = s.man('candengue', 0, -1.4, 0, { child: true, speed: 0.62 }), sack = s.put('saca', 0, 1, 0, 0, 1.0);
+      const boy = s.man('candengue', 0, -2.9, 0, { child: true, speed: 0.50 }), sack = s.put('saca', 0, 1, 0, 0, 1.0);
       return (t) => {
-        boy.st.pitch = 0.30; boy.speed = 0.62 + 0.16 * Math.sin(t * 3.3); boy.yaw = s.turn + 0.10 * Math.sin(t * 1.7);
-        const c = boy.joint('chest', [0, 0.06, -0.40]); sack.position.copy(c).y -= 0.36; sack.rotation.set(0.16, boy.yaw, 0.08 * Math.sin(t * 3.3), 'YXZ');
-        for (const sd of ['L', 'R'] as const) boy.touch(sd, boy.joint('arm' + sd, [sd === 'L' ? 0.03 : -0.03, 0.16, 0.02]), 1, { pole: [sd === 'L' ? 0.8 : -0.8, -0.7, 0.3] });
+        boy.st.pitch = 0.30; boy.speed = 0.50 + 0.12 * Math.sin(t * 3.3); boy.yaw = s.turn + 0.10 * Math.sin(t * 1.7);
+        const c = boy.joint('chest', [-0.10, 0.06, -0.44]); sack.position.copy(c).y -= 0.36; sack.rotation.set(0.22, boy.yaw, 0.08 * Math.sin(t * 3.3), 'YXZ');
+        // one hand holds the sack over the shoulder, far enough from it that the arm can bend; the other swings as he walks
+        boy.touch('R', boy.joint('chest', [-0.20, 0.17, 0.24]), 1, { pole: [-0.5, -1, 0.2] });
         boy.eyes = s.w(0, 0.4, 9);
       };
     },
@@ -68,7 +69,7 @@ export const benguela: Shot[] = [
         const give = ramp(t, 0.8, 2.2), eats = t > 2.2, p = eats ? boy.palm('R') : s.w(-0.02, 1.10, mix(-0.55, 0.42, give));
         b.position.copy(p); b.rotation.set(0.3, s.turn + 1.2, 1.1, 'YXZ');
         r.touch('R', eats ? null : p.clone().add(V(0, 0.02, 0)), 1, { pole: [-0.7, -0.8, -0.2] }); if (eats) r.act({ cross: 0, talk: 0.4 });
-        boy.touch('R', t < 1.4 ? null : t < 3.2 ? p : t < 4.6 ? boy.joint('head', [-0.03, 0.035, 0.13]) : s.w(-0.22, 0.90, 0.72), 1, { pole: [-0.8, -0.9, -0.1] });
+        boy.touch('R', t < 1.4 ? null : t < 3.2 ? p : t < 4.6 ? boy.joint('head', [-0.03, 0.035, 0.13]) : null, 1, { pole: [-0.8, -0.9, -0.1] });
         // he points at the harbour behind her
         boy.touch('L', t > 4.4 ? s.w(0.42, 1.22, 0.42) : null, 1, { pole: [0.8, -0.5, 0] }); boy.talks = t > 4.6 ? 1 : 0;
         boy.eyes = t < 4.4 ? s.w(0.05, 1.5, -1.2) : t < 6.4 ? s.w(3.5, 2.2, -5) : s.w(0.05, 1.5, -1.2); r.eyes = s.w(-0.12, 0.95, 1.0);

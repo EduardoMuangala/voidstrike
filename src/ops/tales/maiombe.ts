@@ -20,6 +20,12 @@ const read = (m: Mission, title: string) => m.notes.some((n) => n.title === titl
 /** Does he know the place he has settled on well enough? */
 const ready = (m: Mission) => (plan(m, 'vinho') ? m.has.has('veneno') || m.dosed : plan(m, 'arvore') ? m.done.has('visto:cunha') : plan(m, 'troncos') ? m.done.has('visto:calcos') : plan(m, 'pontao') ? m.done.has('visto:pontao') : false);
 const inHouse = (m: Mission) => m.zone.name === 'Casa do produtor' || m.done.has('cofre');
+/** Three months for twenty people. */
+const WAGES = 1800000;
+const keeps = (m: Mission) => m.done.has('escolha:dinheiro:fica') && !friends(m);
+const gives = (m: Mission) => m.done.has('escolha:dinheiro:devolve') && !friends(m);
+/** The money is handed over, out of the envelope or out of his own pocket. */
+const paid = (m: Mission) => { m.has.delete('envelope'); m.flag('equipa:contigo'); m.note('Entregaste o dinheiro. A equipa está contigo.', 5); };
 /** The wages are back with those who earned them. */
 const friends = (m: Mission) => m.done.has('equipa:contigo');
 
@@ -66,9 +72,11 @@ export const MAIOMBE: Tale = {
     lead: 'Estás à entrada da aldeia, antes do rio. A Dona Bia tem a cantina e sabe a vida de toda a gente. Senta-te lá e puxa conversa com ela.',
   },
   limit: { min: [90, 75, 58], by: 'O camião das cópias está quase a sair', why: 'Quando o camião arrancar, o Moreira vai com ele, e o rasto das taças perde-se na estrada.', late: 'O camião arrancou com as cópias todas, e o Moreira foi sentado ao lado do condutor. Na aldeia ninguém recebeu nada.' },
+  loot: (m) => (keeps(m) ? WAGES : 0),
   epilogue: [
     { when: friends, text: 'A equipa recebeu os três meses em atraso. O Mestre Rui jura a pés juntos que nunca te viu, e nessa noite houve boda na aldeia.' },
-    { when: (m) => m.has.has('envelope'), text: 'O envelope dos ordenados foi contigo. Na aldeia ninguém sabe quem o levou, mas toda a gente sabe que faltou.' },
+    { when: keeps, text: 'Fugiste com o dinheiro da equipa: um milhão e oitocentos mil. Na aldeia ninguém sabe quem o levou, mas vinte famílias ficaram três meses sem nada.' },
+    { when: (m) => m.has.has('envelope') && !friends(m) && !keeps(m), text: 'O envelope dos ordenados foi contigo. Na aldeia ninguém sabe quem o levou, mas toda a gente sabe que faltou.' },
     { when: (m) => m.done.has('pneus'), text: 'O camião das cópias ficou na clareira, com os pneus no chão. Ainda lá deve estar.' },
     { when: (m) => !m.done.has('pneus'), text: 'O camião das cópias arrancou à hora marcada. São mais doze à solta.' },
   ],
@@ -186,7 +194,11 @@ export const MAIOMBE: Tale = {
         if (!m.done.has('viu:papeis')) { m.flag('viu:papeis'); m.later(3, () => { man(m, 'ajudante')?.place(m.s.level, [at_(2.4, 36.4)]); m.flag('corre:ajudante'); }); }
         if (m.done.has('corre:ajudante')) hunt(m, TELLS);
       } },
-    { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso. Se o devolveres, ganhas amigos. Se ficares com ele, pagas tu cada favor. Depois prepara a queda do Moreira, e chama-o pelo rádio.',
+    { title: 'Por conta da equipa', about: 'Tens o kumbu da equipa no bolso, e és tu quem decide: ou o entregas ao Mestre Rui, ou foges com ele. Depois prepara a queda do Moreira, e chama-o pelo rádio.',
+      choice: { id: 'dinheiro', title: 'O dinheiro da equipa', about: 'Tens contigo os ordenados de vinte pessoas: três meses de trabalho. O que é que fazes?', when: (m) => m.has.has('envelope'), over: friends, list: [
+        { id: 'devolve', name: 'Entregar ao Mestre Rui', about: 'Ele está na oficina, e fica marcado no mapa. A equipa passa a proteger-te, e o Bernardo ajuda-te de graça.', cost: 'Opcional' },
+        { id: 'fica', name: 'Fugir com o dinheiro', about: 'Fica tudo para ti. Mas ninguém da equipa te ajuda, cada favor é pago, e ainda tens de tratar do Moreira antes de saíres.', cost: '+ 1 800 000 Kz', run: (m) => { m.has.delete('envelope'); m.story.earn(WAGES); } },
+      ] },
       plans: { must: true, ask: 'O Moreira dá sempre a mesma volta: varanda, aves, árvore, troncos, pontão. Onde é que o apanhas?', list: [
         { id: 'vinho', way: 0, name: 'No vinho de palma', about: 'Bebe sozinho, na varanda, sempre do mesmo copo. As gotas para dormir, do médico das filmagens, estão ao pé do gerador.', cost: 'Subir à varanda dele', known: (m) => m.done.has('sabe:vinho') || m.has.has('veneno') },
         { id: 'arvore', way: 1, name: 'Na cena grande', about: 'Põe-se mesmo à frente da árvore, para a fotografia. São duas toneladas presas por uma cunha. Tiras tu a cunha, ou pedes ao Bernardo.', cost: 'De graça se a equipa for contigo, senão 10 000 Kz', known: (m) => m.done.has('sabe:cunha') },
@@ -194,7 +206,7 @@ export const MAIOMBE: Tale = {
         { id: 'pontao', way: 3, name: 'Na ponta do pontão', about: 'Telefona sozinho, virado para o rio, e nem o Rocha pode ouvir. E tu já sabes por onde se sai da água.', cost: 'Sangue-frio', known: (m) => m.done.has('sabe:pontao') },
       ] },
       tasks: [
-        { id: 'devolve', text: 'Devolve os ordenados ao Mestre Rui, ou fica com eles', extra: true, at: 'capataz', when: (m) => m.has.has('envelope') || friends(m), done: friends },
+        { id: 'devolve', text: 'Entrega o dinheiro ao Mestre Rui, na oficina (opcional)', extra: true, first: true, mark: 'Mestre Rui: entrega o dinheiro', at: 'capataz', when: (m) => gives(m) || friends(m), done: friends },
         { id: 'camiao', text: 'Esvazia os pneus do camião, para as cópias não saírem', extra: true, at: 'pneus', done: (m) => m.done.has('pneus') },
         { id: 'plano', text: 'Descobre um sítio onde o Moreira fique a jeito', at: 'lenhador', done: (m) => !!m.story.plan, hints: ['O Bernardo sabe onde o Moreira pára sempre: na árvore grande, nos troncos e no pontão. Fala com ele, e escolhe um plano.'] },
         { id: 'p_vinho', plan: 'vinho', text: 'Saca as gotas para dormir, ao pé do gerador', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['As gotas para dormir estão ao pé do gerador. Mete-as no copo que o Moreira deixa na varanda.'] },
@@ -269,16 +281,20 @@ export const MAIOMBE: Tale = {
         leva: { text: 'Fica ao cimo do pontão, atrás do mato. E eu, se alguém perguntar, fui aos peixes.', run: (m) => m.flag('saco:enviado') },
         fim: { text: 'Está feito. Quando ouvires os papagaios calarem-se, baixa-te.' },
       } },
-    { who: 'capataz', when: worker, start: (m) => (m.story.job?.d.id === 'latas' ? 'anda' : m.done.has('trabalho:latas') ? 'depois' : 'ola'),
+    { who: 'capataz', when: (m) => worker(m) || m.has.has('envelope'), start: (m) => (m.story.job?.d.id === 'latas' ? 'anda' : m.has.has('envelope') || keeps(m) ? 'dinheiro' : m.done.has('trabalho:latas') ? 'depois' : 'ola'),
       nodes: {
         ola: { text: 'Número?', ask: [{ text: 'Vinte e sete, chefe.', go: 'morto' }, { text: 'Epá, varreu-se-me.', go: 'esquece' }] },
         esquece: { text: 'Esqueceste-te. Lindo. Aqui todos se esquecem do número, menos no dia do pagamento.', ask: [{ text: 'E então, qual é o salo?', go: 'trabalho' }] },
         morto: { text: 'Vinte e sete? Esse não se tinha ido embora zangado? Bom. Mãos são mãos.', ask: [{ text: 'E então, qual é o salo?', go: 'trabalho' }] },
         trabalho: { shows: ['Troncos soltos'], text: 'As latas de tinta dourada, do contentor azul para a oficina de cenários. Cinco. E passa longe daqueles troncos lá de cima. Os calços estão podres, e o seguro não cobre.', clue: 'O Mestre Rui, sobre os troncos', run: (m) => m.flag('sabe:calcos'), ask: [{ text: 'Cinco latas? É já, chefe.', run: (m) => m.story.hire('latas') }] },
         anda: { text: 'As latas estão ao lado do contentor azul. Deixa-as aqui, à entrada da oficina.' },
-        depois: { shows: ['Cozinha'], text: 'Trabalhas melhor do que falas. Vai comer. A Lina precisa sempre de quem leve os pratos.', ask: [{ text: 'Trouxe-vos um mambo que andava guardado.', go: 'envelope', when: (m) => m.has.has('envelope') }, { text: 'E o kumbu, tem caído?', go: 'ordenados', once: true, when: (m) => !friends(m) }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }, { text: 'Tou a ir, chefe.' }] },
+        depois: { shows: ['Cozinha'], text: 'Trabalhas melhor do que falas. Vai comer. A Lina precisa sempre de quem leve os pratos.', ask: [{ text: 'E o kumbu, tem caído?', go: 'ordenados', once: true, when: (m) => !friends(m) }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }, { text: 'Tou a ir, chefe.' }] },
+        dinheiro: { text: 'Diz lá. Mas depressa, que eu tenho vinte pessoas à espera de ordenado.', ask: [
+          { text: 'Mestre, trouxe os ordenados da equipa. Estavam no cofre.', go: 'envelope', when: (m) => m.has.has('envelope') },
+          { text: 'Mestre, fiquei com os ordenados da equipa. Estão aqui.', pay: WAGES, fixed: true, go: 'envelope', when: keeps },
+          { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }, { text: 'Nada, chefe.' }] },
         ordenados: { text: 'Que kumbu? Há três meses que ninguém aqui cheira um kwanza. O produtor diz que está tudo num envelope, no cofre dele, à espera do fim do filme. E este filme não tem fim.', clue: 'O Mestre Rui, sobre os ordenados', run: (m) => m.flag('sabe:ordenados'), ask: [{ text: 'Isso não se faz à malta.' }] },
-        envelope: { shows: ['Árvore grande'], text: 'Espera lá. Isto é... Isto são os nossos três meses! Olha, eu não sei quem tu és, nem quero saber. A partir de agora, ninguém desta equipa te viu. E se precisares de mãos, fala com o Bernardo, que ele não te leva nada.', clue: 'O Mestre Rui, sobre a equipa', run: (m) => { m.has.delete('envelope'); m.flag('equipa:contigo'); m.note('Devolveste os ordenados. A equipa está contigo.', 5); }, ask: [{ text: 'Tamos juntos, mestre.' }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }] },
+        envelope: { shows: ['Árvore grande'], text: 'Espera lá. Isto é... Isto são os nossos três meses! Olha, eu não sei quem tu és, nem quero saber. A partir de agora, ninguém desta equipa te viu. E se precisares de mãos, fala com o Bernardo, que ele não te leva nada.', clue: 'O Mestre Rui, sobre a equipa', run: paid, ask: [{ text: 'Tamos juntos, mestre.' }, { text: 'E o produtor, aparece quando?', go: 'patrao', once: true }] },
         patrao: { text: 'Quando lhe apetece. Ou quando há espetáculo.', ask: [{ text: 'Espetáculo? Tou a ver.' }] },
       } },
     { who: 'cozinheira', when: worker, start: (m) => (m.story.job?.d.id === 'almoco' ? 'anda' : m.done.has('trabalho:almoco') ? 'depois' : m.done.has('trabalho:latas') ? 'ola' : 'cedo'),

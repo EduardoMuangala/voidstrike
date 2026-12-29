@@ -187,6 +187,8 @@ export interface MissionDef {
   won: string[];
   /** What became of the others, by what was done on the way. */
   epilogue?: { when: (m: Mission) => boolean; text: string }[];
+  /** Money in his pocket that was never his to earn: it counts for nothing afterwards. */
+  loot?: (m: Mission) => number;
   /** Lines said by nobody in particular, so that they get recorded too. */
   lines?: { voice: string; text: string; mood?: string }[];
 }
@@ -194,7 +196,7 @@ export interface Intro { story: string[]; you: string; goal: string; lead: strin
 export interface Limit { min: [number, number, number]; by: string; why: string; late: string }
 /** What turns a contract into a longer story. */
 export interface Tale {
-  intro?: Intro; limit?: Limit; epilogue?: MissionDef['epilogue'];
+  intro?: Intro; limit?: Limit; epilogue?: MissionDef['epilogue']; loot?: MissionDef['loot'];
   money: number; quiet?: boolean; brief?: string[]; acts: Act[]; talks: Talk[]; jobs: Job[]; places: Place[]; people: Person[];
   herd?: HerdDef; builds?: MissionDef['builds'];
   cellars?: MissionDef['cellars']; sway?: MissionDef['sway']; climbs?: MissionDef['climbs']; life?: LifeDef; misses?: Miss[]; goods?: MissionDef['goods']; ties?: MissionDef['ties'];
