@@ -134,12 +134,12 @@ const beams = new Beams();
 const actors = new THREE.Group(), things_ = new THREE.Group(), yard = new THREE.Group();
 
 const cube = () => Array.from({ length: 6 }, () => new THREE.Vector3());
-function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4; white?: boolean } = {}) {
+function material(src: GLTF, probe: THREE.Vector3[], o: { tint?: THREE.Color[]; weave?: boolean; metal?: boolean; lift?: boolean; face?: THREE.Vector4; white?: boolean; hem?: number } = {}) {
   const own = src.scene.getObjectByProperty('isMesh', true) as THREE.Mesh, m = (own.material as THREE.MeshStandardMaterial).clone(), { lid, lip } = own.userData as { lid?: number[]; lip?: number[] };
   // gun metal reads the third channel as real metalness, people as a tint mask
   m.metalness = o.metal ? 1 : 0;
   m.envMap = level.env[0];
-  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, white: o.white, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
+  return actorMaterial(m, { probe: { value: probe }, tint: o.tint && { value: o.tint }, weave: o.weave ? level.weave : undefined, lift: o.lift, white: o.white, hem: o.hem, face: o.face && lid && lip ? { now: { value: o.face }, lid, lip } : undefined });
 }
 /** Materials outlive a round, so starting again builds nothing the graphics card has to wait for. */
 type Kit = { probe: THREE.Vector3[]; skin: THREE.Material; gun: THREE.MeshStandardMaterial; mag: THREE.MeshStandardMaterial; tint: THREE.Color[] };
@@ -201,7 +201,8 @@ function outfit() {
   const n = (def && mission && WORN[`${def.id}.${mission.suit}`]) || 'palanca';
   if (!twin.on || twin.worn === n || dressing === n) return;
   dressing = n;
-  void fetchModel('people/' + n).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe)); twin.dress(n, man, lods.attach(man, n, [2.6, 6, 12]), kit('telemovel', twin.probe)); }, () => { dressing = ''; });
+  const [who, white] = n.split(':');
+  void fetchModel('people/' + who).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe, { white: !!white, hem: 1.52 })); twin.dress(n, man, lods.attach(man, who, [2.6, 6, 12]), kit('telemovel', twin.probe)); }, () => { dressing = ''; });
 }
 /** At a wheel or a tiller. */
 const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
@@ -326,15 +327,16 @@ function reset() {
   fists.onMiss = () => { elbow(); };
   fists.onPunch = (at) => { noise(at, 7, false); mission?.violence(); };
   player.onFire = playerFire;
-  // he goes without a weapon, always: his head, his hands, and what lies around
-  player.outfit(['pistol'], diff.ammo);
-  player.disarm();
+  // his head, his hands and what lies around come first; the gun stays hidden until he asks for it
+  player.outfit(['pistol'], diff.n > 1 ? 0 : 1);
+  player.away = true;
   player.regen = diff.regen;
   taste();
   world.acuity = def ? diff.acuity : 1;
   world.skill = diff.skill;
   world.squad.reset();
   throws.clear();
+  plant_(null);
   for (const t of THROWS) bag[t.id] = t.id === 'capsula' || t.id === 'fumo' ? t.count : 0;
   held = 'capsula';
   wind = letgo = -1;
@@ -424,12 +426,14 @@ function playerFire(w: Weapon, m: THREE.Vector3, dirs: THREE.Vector3[]) {
     const lens_ = cams.shot(o, d, wall?.t ?? 90);
     if (lens_) { fx.impact(lens_.root.position, new THREE.Vector3(0, 1, 0), 'metal', a, 1); snd.impact(lens_.root.position, true); }
     let max = wall?.t ?? 90, hit: { g: Guard; t: number; part: string } | null = null;
-    for (const g of guards) { if (g.hidden) continue; const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
+    for (const g of guards) { if (g.hidden || !g.alive) continue; const h = g.trace(o, d, max); if (h) { max = h.t; hit = { g, ...h }; } }
     const p = o.clone().addScaledVector(d, max);
-    if (hit) {
+    // those who only live and work there get a fright, and no more
+    if (hit && hit.g.role === 'civil') { snd.flesh(p); hit.g.fright(player.eye.clone(), world); }
+    else if (hit) {
       const dmg = hit.part === 'head' ? w.head : hit.part === 'body' ? w.body : w.limb, k = struck.get(hit.g);
       if (hit.part === 'head') headed = true;
-      if (!k) { fx.blood(p, d, amb(hit.g.probe)); snd.flesh(p); struck.set(hit.g, { dmg, p, d }); } else k.dmg += dmg;
+      if (!k) { snd.flesh(p); struck.set(hit.g, { dmg, p, d }); } else k.dmg += dmg;
     } else if (wall) {
       fx.impact(p, wall.n, wall.mat, a, w.pellets > 1 ? 0.55 : w.body > 60 ? 1.7 : 1);
       if (heard++ < 3) snd.impact(p, wall.mat === 'metal');
@@ -454,7 +458,7 @@ function charge(p: THREE.Vector3) {
   throws.clouds.push({ p: p.clone().setY(floor + 1.3), r: 0.6, t: 0 });
   player.rock(Math.max(0.2, 1 - d / 50));
   if (state === 'play' && d < 10) player.hurt(190 * Math.pow(1 - d / 10, 1.1));
-  for (const g of guards) if (g.alive && !g.hidden && g.chest.distanceTo(p) < 5.5) g.hurt(260, p, g.chest, g.chest.clone().sub(p).setY(0.9).normalize(), world, 9);
+  for (const g of guards) if (g.alive && !g.hidden && g.role !== 'civil' && g.mood !== 'held' && g.chest.distanceTo(p) < 5.5) g.hurt(260, p, g.chest, g.chest.clone().sub(p).setY(0.9).normalize(), world, 9);
 }
 
 /** Something thrown goes off. */
@@ -513,8 +517,6 @@ const world: GuardWorld = {
   arrive: (g, s) => mission?.arrive(g, s),
   fell(g, fate) {
     if (mission) mission.fell(g, fate); else { const b = g.pos.clone(); setTimeout(() => snd.thud(b), 480); }
-    const o = fate === 'shot' && guards.find((x) => x !== g && x.alive && x.mood === 'combat' && x.pos.distanceTo(g.pos) < 14);
-    if (o) setTimeout(() => { if (o.alive) bark(o, 'down'); }, 700);
   },
   shoot(g, o, d) {
     const wall = level.raycast(o, d, 60);
@@ -776,7 +778,7 @@ function now_(): Now {
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, run: keys.run,
-    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bag: false, plans: !!mission?.story.chapter?.plans,
+    toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bomb: !!mission && mission.bombs > 0 && !p.free && !mission.story.job, plans: !!mission?.story.chapter?.plans,
   };
 }
 /** `real`: how long it was in truth, when the computer could not keep up. A story goes by that, or its voice would run ahead of it. */
@@ -827,7 +829,7 @@ function step(dt: number, real = dt) {
   pant(dt);
   player.update(keys, cam, dt);
   outfit();
-  { const j = mission?.story.job, on = state === 'play' && !sits && !player.scoped && player.hp > 0;
+  { const j = mission?.story.job, on = state === 'play' && !sits && (player.bare || player.away) && player.hp > 0;
     const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking, phone: ringer.held });
     if (third) player.rig.root.visible = player.phone!.visible = false;
     player.gun.visible = !third; }
@@ -895,7 +897,7 @@ function step(dt: number, real = dt) {
   riddle.update(dt);
   if (play) ringer.update(dt);
   player.held = ringer.held;
-  mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play' }, cam);
+  mission?.update(dt, { V: down.has('KeyV') && state === 'play', X: down.has('KeyX') && state === 'play', B: down.has('KeyB') && state === 'play' }, cam);
   fx.update(dt, cam.position);
   if ((ambT -= dt) < 0) { ambT = 0.2; lightThings(); }
   { const w = Math.max(0, (player.soaked - 62) / 18, mission?.local?.spray ?? 0); lens.wet += (w - lens.wet) * Math.min(1, dt * (w > lens.wet ? 9 : 1.4)); hands.tint[0].copy(cloth).multiplyScalar(1 - 0.42 * Math.min(1, player.soaked / 24)); }
@@ -931,7 +933,7 @@ function step(dt: number, real = dt) {
   hud.alert(bomb ? player.yaw - Math.atan2(bomb.p.x - player.pos.x, bomb.p.z - player.pos.z) : null);
   const w = player.weapon, t = THROWS.find((x) => x.id === held)!;
   hud.remains = mission?.left ?? null;
-  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? 'ARMA GUARDADA  Z\n' + `${t.name.toUpperCase()} ×${bag[held]}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
+  hud.tick(dt, time, sits ? ride?.panel ?? mission?.local?.panel ?? '' : player.bare ? `${t.name.toUpperCase()} ×${bag[held]}` : player.away ? `${t.name.toUpperCase()} ×${bag[held]}\nPISTOLA  Z${mission?.bombs ? `\nBOMBA ×${mission.bombs}  B` : ''}` : `${w.name.toUpperCase()}${player.scoped ? ` ${player.magnification}x` : ''}  ${player.ammo} / ${player.reserve}\n${t.name.toUpperCase()} ×${bag[held]}`, lux, player.steady ? player.breath / 4.5 : -1);
 }
 
 const spot_ = new THREE.Vector3();
@@ -1247,7 +1249,7 @@ function stage(drawn?: Secret) {
   for (const w of d.people) if (typeof w.mala === 'function') { const g = guards.find((q) => q.id === w.id); if (g) g.side = w.mala(secret); }
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1343,6 +1345,20 @@ function plan_() {
 }
 let secret: Secret = {};
 
+/** The bomb that stands there ticking. */
+let bomb_: THREE.Object3D | null = null;
+function plant_(at: THREE.Vector3 | null) {
+  if (bomb_) yard.remove(bomb_);
+  bomb_ = null;
+  if (!at) return;
+  const probe = cube();
+  level.probe(at.clone().setY(at.y + 0.3), probe);
+  bomb_ = kit('bomba', probe);
+  bomb_.visible = true;
+  bomb_.position.copy(at);
+  bomb_.rotation.y = player.yaw;
+  yard.add(bomb_);
+}
 /** The bag with the guns, and the grenades that are in it. */
 const packed = { bag: null as Record<string, number> | null, o: null as THREE.Object3D | null };
 function sack_(at: THREE.Vector3 | null, lost = false) {
@@ -1618,11 +1634,11 @@ addEventListener('mousemove', (e) => {
 function trigger(on: boolean) {
   if (!on) { keys.fire = false; return; }
   if (riddle.open || ride?.state === 'in') return;
-  if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (player.away && playing()) player.hide(false); else keys.fire = true;
+  if (wind >= 0) release_(); else if (playing() && fists.wanted) fists.hit(); else if (!player.away) keys.fire = true;
 }
 addEventListener('mousedown', (e) => { if (menu.visible || touch.on) return; if (chart.open && mission && playing()) { chart.click(mission, e.button === 2); snd.tick(); return; } if (drag && playing() && performance.now() - tried > 1000) capture(true, false); if (riddle.open || ride?.state === 'in') return; if (e.button === 0) trigger(true); if (e.button === 2) keys.ads = save.toggle ? !keys.ads : true; });
 addEventListener('mouseup', (e) => { if (touch.on) return; if (e.button === 0) keys.fire = false; if (e.button === 2 && !save.toggle) keys.ads = false; });
-addEventListener('wheel', (e) => { if (playing() && riddle.reading) return riddle.scroll(e.deltaY); if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); player.wheel(e.deltaY < 0); } }, { passive: true });
+addEventListener('wheel', (e) => { if (playing() && riddle.reading) return riddle.scroll(e.deltaY); if (playing() && ride?.state !== 'in' && Math.abs(e.deltaY) > 3 && performance.now() - turned > 130) { turned = performance.now(); if (!player.away) player.wheel(e.deltaY < 0); } }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('blur', () => { down.clear(); keys.fire = keys.ads = false; if (film) film.halt(true); else if (drag || touch.on) pause(); });
 // telephones do not say that the window has lost the focus, only that nobody sees it any more

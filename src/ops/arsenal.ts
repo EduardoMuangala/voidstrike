@@ -58,7 +58,7 @@ export const ARSENAL: Record<GunId, Weapon> = {
     climb: 3.0, kick: 3.4, shock: 1.15, noise: 13, flash: 14, zoom: [3, 5, 8], scope: true, sight: V(0, 0.1165, -0.110), muzzle: V(0, 0.045, 0.75), port: V(-0.03, 0.05, 0.07), relief: 0.085, hip: V(0, -0.015, -0.02), left: { p: V(0, 0.038, 0.300), f: GRIP.L.f, t: GRIP.L.t }, feed: V(0.004, -0.10, -0.17),
   },
   pistol: {
-    id: 'pistol', name: 'Pistola', about: 'Silenciada. Quase ninguém dá por ela.', auto: false, gap: 0.13, reload: 1.7, size: 15, reserve: 45, head: 200, body: 36, limb: 20, pellets: 1, cone: 0.0014, hipCone: 0.010,
+    id: 'pistol', name: 'Pistola silenciosa', about: 'Atira dardos de dormir, e quase ninguém dá por ela. Só para quando não houver outro remédio: se te virem com ela na mão, disparam.', auto: false, gap: 0.34, reload: 1.7, size: 6, reserve: 6, head: 200, body: 200, limb: 200, pellets: 1, cone: 0.0014, hipCone: 0.010,
     climb: 1.9, kick: 2.3, shock: 0.55, noise: 5, flash: 6, zoom: [1.25, 1.9], scope: false, pane: { at: V(0, 0.0615, -0.013), size: 0.62 }, sight: V(0, 0.0615, -0.013), muzzle: V(0, 0.030, 0.30), port: V(-0.01, 0.045, 0.04), relief: 0.43, hip: V(0.035, 0.02, 0.17), left: PISTOL_L, holdL: PISTOL_L.hold, feed: V(0.0, -0.09, -0.02),
   },
   ak: {

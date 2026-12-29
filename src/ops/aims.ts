@@ -49,7 +49,7 @@ export const AIMS: Record<string, Aim> = {
     short: 'Trazer o Mestre Firmino',
     today: 'O Mestre Firmino está preso do outro lado da baía. Vai buscá-lo, sem a festa dar por nada.',
     needs: [
-      [n('Um barco, e saber lidar com ele', 'adao conselho'), n('Gasolina para o motor', 'bidao encher'), n('Uma maneira de entrar na festa', '*')],
+      [n('Um barco emprestado', 'adao'), n('Gasolina para o motor', 'bidao encher'), n('Uma maneira de entrar na festa', '*')],
       [n('Chegar ao Mussulo', 'embarca boias')],
       [n('Saber qual deles é o Capitão', 'barman djs pes quem'), n('Saber o que a música esconde', 'martelo')],
       [n('A chave, que o Capitão traz ao pescoço', 'apanha'), n('Soltar o Mestre', 'livra fala'), n('Um caminho livre até ao pontão', 'parabens limpa limpa2 vai')],

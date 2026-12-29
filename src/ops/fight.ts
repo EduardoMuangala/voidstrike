@@ -43,8 +43,8 @@ export class Fists {
     }
     return best;
   }
-  /** Is a click meant as a blow, not as a wish for the gun? */
-  get wanted() { return this.free && (this.p.bare || this.hot > 0 || !!this.near(2.2)); }
+  /** Is a click a blow? With nothing in his hands it always is; the gun only comes out when it is asked for. */
+  get wanted() { return this.free; }
   /** Is there a fight, or somebody near enough to start one with? */
   get due() { return this.free && (this.hot > 0 || !!this.near(1.9, 0.8)); }
   /** How far out the fist is, 0..1. */

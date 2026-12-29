@@ -11,7 +11,7 @@ const flat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) 
 const still = (): Stance => ({ vx: 0, vz: 0, aim: 0, yaw: 0, pitch: 0, crouch: 0, flinch: 0, reload: 0, kick: 0, held: 0, hands: rest(), look: 0, nod: 0 });
 
 /** Whoever wore it does not matter: his skin turns to bronze, and he closes his eyes. */
-function bronze(m: THREE.MeshStandardMaterial, lid?: number[]) {
+function bronze(m: THREE.MeshStandardMaterial, lid?: number[], white = false) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uLid = { value: new THREE.Vector4(...(lid ?? [0, 0, 0, 1e-4])) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
@@ -20,11 +20,11 @@ function bronze(m: THREE.MeshStandardMaterial, lid?: number[]) {
         { vec3 c = pow( diffuseColor.rgb, vec3( 1. / 2.2 ) ); float hi = max( c.r, max( c.g, c.b ) ), lo = min( c.r, min( c.g, c.b ) ), sat = ( hi - lo ) / max( hi, 1e-3 );
           float brown = step( c.b, c.g + .02 ) * step( c.g, c.r ) * smoothstep( .16, .26, sat ) * ( 1. - smoothstep( .60, .72, hi ) ), at = max( step( 1.375, vBind.y ), smoothstep( .20, .24, abs( vBind.x ) ) );
           float face = step( 1.47, vBind.y ) * step( abs( vBind.x ), .11 ) * step( vBind.y, 1.70 ) * step( .02, vBind.z );
-          dummy = max( brown, face * step( sat, .30 ) * step( vBind.y, 1.67 ) ) * at; diffuseColor.rgb = mix( pow( diffuseColor.rgb, vec3( .9 ) ) * 1.25, vec3( .30, .185, .085 ), dummy ); }`)
+          dummy = max( brown, face * step( sat, .30 ) * step( vBind.y, 1.67 ) ) * at; diffuseColor.rgb = mix( pow( diffuseColor.rgb, vec3( .9 ) ) * 1.25, vec3( .30, .185, .085 ), dummy );${white ? ' diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .78, .73 ) * ( .72 + .5 * sqrt( dot( diffuseColor.rgb, vec3( .30, .59, .11 ) ) ) ), ( 1. - dummy ) * ( 1. - smoothstep( 1.44, 1.50, vBind.y ) ) );' : ''} }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, .36, dummy );')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dummy * .85;');
   };
-  m.customProgramCacheKey = () => 'bronze';
+  m.customProgramCacheKey = () => 'bronze' + white;
   return m;
 }
 
@@ -88,9 +88,9 @@ export class Showcase {
     return { root, dispose: () => { for (const q of made) q.dispose(); if (own) o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; q.map?.dispose(); q.dispose(); }); } };
   }
   /** Clothes, on somebody of bronze. */
-  suit(man: THREE.Object3D): Exhibit {
+  suit(man: THREE.Object3D, white = false): Exhibit {
     const made: THREE.Material[] = [];
-    man.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.frustumCulled = false; const q = (m.material as THREE.MeshStandardMaterial).clone(); q.metalnessMap = null; made.push(bronze(q)); m.material = q; });
+    man.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.frustumCulled = false; const q = (m.material as THREE.MeshStandardMaterial).clone(); q.metalnessMap = null; made.push(bronze(q, undefined, white)); m.material = q; });
     const rig = new Rig(man), body = new Body(rig), st = still();
     body.close = true;
     body.tick(st, 0.02); body.pose(st);

@@ -222,7 +222,7 @@ export const MOUTH = `
   }`;
 
 /** People and weapons: lit by the baked probe grid instead of a lightmap. */
-export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean; /** Dressed in white. */ white?: boolean; /** People with lids and lips that move, see FACE. */ face?: { now: { value: THREE.Vector4 }; lid: number[]; lip: number[] } }) {
+export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value: THREE.Vector3[] }; tint?: { value: THREE.Color[] }; weave?: THREE.Texture; /** Off for people whose own colours are already right. */ lift?: boolean; /** Dressed in white, up to this height. */ white?: boolean; hem?: number; /** People with lids and lips that move, see FACE. */ face?: { now: { value: THREE.Vector4 }; lid: number[]; lip: number[] } }) {
   const orm = (t: string) => t.replace(/texture2D\( (roughness|metalness|ao)Map, v\w+Uv \)/g, 'orm');
   m.onBeforeCompile = (s) => {
     base(s, 0.30, `uniform vec3 uProbe[ 6 ];${o.tint ? ' uniform vec3 uTint[ 2 ];' : ''}${o.weave ? ' uniform sampler2D uWeave;' : ''}`);
@@ -238,7 +238,7 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     s.fragmentShader = s.fragmentShader
       // the sensor lifts dark kit out of the murk
       .replace('#include <map_fragment>', `vec4 orm = texture2D( roughnessMap, vRoughnessMapUv );\n#include <map_fragment>\n${o.tint ? 'diffuseColor.rgb *= orm.b > .75 ? uTint[ 0 ] : orm.b > .25 ? uTint[ 1 ] : vec3( 1. );' : ''}
-        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}${o.white ? 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .78, .73 ) * ( .72 + .5 * sqrt( dot( diffuseColor.rgb, vec3( .30, .59, .11 ) ) ) ), smoothstep( .6, .85, orm.g ) * ( 1. - smoothstep( 1.44, 1.50, vTall ) ) );' : ''}${o.face ? WARM + MOUTH : ''}`)
+        ${o.lift === false ? 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .95 ) ) * 1.12;' : 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( .84 ) ) * 1.45;'}${o.white ? 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .78, .73 ) * ( .72 + .5 * sqrt( dot( diffuseColor.rgb, vec3( .30, .59, .11 ) ) ) ), smoothstep( .6, .85, orm.g ) * ( 1. - smoothstep( ' + (o.hem ?? 1.44).toFixed(2) + ', ' + ((o.hem ?? 1.44) + .06).toFixed(2) + ', vTall ) ) );' : ''}${o.face ? WARM + MOUTH : ''}`)
       .replace('#include <roughnessmap_fragment>', orm(CH.roughnessmap_fragment))
       // cloth uses the metal channel to say which parts take the uniform's colour
       .replace('#include <metalnessmap_fragment>', o.tint ? 'float metalnessFactor = metalness;' : orm(CH.metalnessmap_fragment))
@@ -251,7 +251,7 @@ export function actorMaterial(m: THREE.MeshStandardMaterial, o: { probe: { value
     if (o.weave) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', CH.normal_fragment_maps.replace('mapN.xy *= normalScale;',
       'mapN.xy *= normalScale; mapN.xy += ( texture2D( uWeave, vNormalMapUv * 6. ).xy * 2. - 1. ) * .55 * smoothstep( .6, .85, orm.g );'));
   };
-  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face, !!o.white].join();
+  m.customProgramCacheKey = () => ['actor', !!o.tint, !!o.weave, o.lift !== false, !!o.face, !!o.white, o.hem].join();
   return m;
 }
 /** Things that stand still: the light around each one travels with it, so all of a kind share one draw. */

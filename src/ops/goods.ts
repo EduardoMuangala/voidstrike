@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shape } from './kit';
 import type { Secret } from './riddle';
 
 /**
@@ -84,6 +85,7 @@ const shells = () => { const brass = metal('#c9983a', 0.3), dark = metal('#4a371
 export const FORMS: Record<string, Form> = {
   // ---- what shoots, and what is thrown
   carbine: { kind: 'arma', model: 'carbine', pose: [-62, 6] }, pistol: { kind: 'arma', model: 'guns/pistol', pose: [-62, 6] }, shotgun: { kind: 'arma', model: 'guns/shotgun', pose: [-62, 6] }, marksman: { kind: 'arma', model: 'guns/marksman', pose: [-62, 6] }, ak: { kind: 'arma', model: 'guns/ak', pose: [-62, 6] },
+  bomba: { kind: 'arma', pose: [24, 26], make: () => { const o = new THREE.Mesh(shape('bomba'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); o.scale.setScalar(1000); return group(o); } },
   capsula: { kind: 'arma', make: shells, pose: [20, 12] }, fumo: { kind: 'arma', model: 'guns/smoke', pose: [20, 10] }, atordoar: { kind: 'arma', model: 'guns/flash', pose: [20, 10] }, fragmentacao: { kind: 'arma', model: 'guns/frag', pose: [20, 10] },
   // ---- what he always has on him
   radio: { kind: 'equipamento', model: 'props/radinho', pose: [24, 8] }, lanterna: { kind: 'equipamento', model: 'props/lanterna', pose: [-28, 14] }, camara: { kind: 'equipamento', model: 'props/camara_peito', pose: [20, 6] }, saco: { kind: 'equipamento', model: 'props/saco', pose: [30, 18] },
@@ -108,6 +110,11 @@ export const FORMS: Record<string, Form> = {
 /** Who wears the same: the clothes are shown on a dummy that has his figure. */
 export const WORN: Record<string, string> = {
   'baia.grupo': 'tecnico', 'baia.fotografo': 'capitao',
+  // `:branco` is the same body, dressed in white from the neck down
+  'mussulo.convidado': 'palanca:branco', 'mussulo.empregado': 'empregado',
+  'maianga.mecanico': 'eletricista', 'maianga.comparsa': 'capanga',
+  'saopaulo.carregador': 'carregador', 'saopaulo.candimba': 'capanga',
+  'rangel.eletricista': 'eletricista', 'rangel.padeiro': 'palanca:branco', 'rangel.fundicao': 'operario',
   'luanda.festa': 'convidado', 'luanda.empregado': 'empregado', 'luanda.seguranca': 'seguranca',
   'benguela.rua': 'palanca', 'benguela.estivador': 'estivador', 'benguela.portuario': 'portuario', 'benguela.marinheiro': 'marinheiro',
   'huila.campo': 'palanca', 'huila.pessoal': 'operario2', 'huila.guarda': 'guarda1', 'huila.cantoneiro': 'estivador2',

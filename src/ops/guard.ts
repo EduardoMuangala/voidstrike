@@ -456,7 +456,8 @@ export class Guard {
     this.hp -= dmg;
     this.st.flinch = 1;
     if (this.hp > 0) { this.last.copy(from); this.seenT = 0; this.alert(w, 0.25); return false; }
-    this.fall('shot', at, dir.clone().multiplyScalar(push), w);
+    // nobody dies: whoever is hit sleeps it off
+    this.fall('ko', at, dir.clone().multiplyScalar(push), w);
     return true;
   }
 

@@ -31,6 +31,7 @@ export function belongings(m: Mission, x: Reach): Belonging[] {
   for (const id of p.carry) { const hand = !p.away && !p.free && p.weapon.id === id; out.push(gun(id, p.stock[id], { tag: hand ? 'Na mão' : 'Guardada', lit: hand, acts: [hand ? { text: 'Guardar a arma', run: () => p.hide(true) } : { text: 'Tirar esta arma', run: () => p.draw(id) }] })); }
   if (m.sack) for (const id of m.sack.was.carry) out.push(gun(id, m.sack.was.stock[id], { id: 'saco:' + id, tag: 'No saco escondido', away: true }));
   for (const t of THROWS) if (x.bag[t.id] > 0) { const on = x.held() === t.id; out.push({ id: t.id, form: t.id, kind: 'arma', name: t.id === 'capsula' ? 'Cápsulas' : t.name, look: THROWN[t.id], tag: `${x.bag[t.id]}`, lit: on, acts: on ? undefined : [{ text: 'Passar a atirar isto', run: () => x.hold(t.id) }] }); }
+  if (m.bombs > 0) out.push({ id: 'bomba', form: 'bomba', kind: 'arma', name: 'Bomba por montar', look: 'Uma caixa, um relógio e dois fios. Pára onde a queres e segura B até ficar montada. Abre portas trancadas, põe a dormir quem estiver ao pé, e chama os guardas todos para lá.', tag: `${m.bombs}`, facts: [['Para montar', '3 segundos'], ['Rebenta ao fim de', '8 segundos'], ['Barulho', 'ouve-se ao longe']] });
   // ---- what belongs to him in every mission
   out.push({ id: 'radio', form: 'radio', kind: 'equipamento', name: 'Rádio do Imbondeiro', look: 'Canal 3. É por aqui que ele te fala ao ouvido, e nunca lhe viste a cara.', tag: 'Ligado', acts: m.level.scan ? [{ text: 'Pedir uma dica', run: () => m.scan() }] : undefined });
   out.push({ id: 'lanterna', form: 'lanterna', kind: 'equipamento', name: 'Lanterna', look: 'Com ela vês, e com ela te veem. De lado, mostra o que os dedos deixaram nas coisas.', tag: p.torch ? 'Acesa' : 'Apagada', lit: p.torch, acts: [{ text: p.torch ? 'Apagar' : 'Acender', run: () => x.torch() }] });
@@ -188,7 +189,7 @@ export class Bag {
     const k = this.key(b);
     let p = this.kept.get(k);
     if (!p) this.kept.set(k, (p = (async () => {
-      if (b.form.startsWith('roupa:')) return this.show.suit(await this.load('people/' + b.form.slice(6), true));
+      if (b.form.startsWith('roupa:')) { const [who, white] = b.form.slice(6).split(':'); return this.show.suit(await this.load('people/' + who, true), !!white); }
       const f = FORMS[b.form] ?? { kind: 'coisa', model: 'props/mala' };
       if (f.make) return this.show.thing(f.make(this.m!.s.secret), true);
       const o = await this.load(f.model!);

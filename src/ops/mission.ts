@@ -35,6 +35,8 @@ export interface Stage {
   riddle: Riddle;
   /** The door of a safe, and what else moves when a lock gives way. */
   safes: Record<string, { door: THREE.Object3D; k: number }>;
+  /** The bomb he has put together: there it lies, or it is gone. */
+  plant(at: THREE.Vector3 | null): void;
   /** The bag with the guns: lies there, or not. Grenades go with it. */
   sack(at: THREE.Vector3 | null, lost?: boolean): void;
   /** Has the player been here before? */
@@ -109,6 +111,8 @@ export const GOODS: Record<string, Goods> = {
 };
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Seconds from the last wire to the bang. */
+const FUSE = 8;
 const HOW: Partial<Record<Fate, string>> = { poison: 'Adormeceu, e acorda no hospital', crushed: 'Magoado, mas vivo', drowned: 'Pescado da água, encharcado e vivo', fell: 'Partiu uma perna, e está vivo', burnt: 'Apanhou um choque, e está vivo', ko: 'Adormecido pelas tuas mãos' };
 
 
@@ -270,7 +274,8 @@ export class Mission {
       this.steps = k.steps ?? 0;
       this.rewinds = k.rewinds ?? 0;
       s.dress(def.suits[k.suit].sleeve);
-      s.player.disarm();
+      // what he had left of his kit; games from before he had one begin with a full one
+      if (k.kit) { s.player.stock.pistol = { ammo: k.kit[0], reserve: k.kit[1] }; this.bombs = k.kit[2]; }
       // nobody gets up again because somebody looked away
       for (const id of k.down ?? []) { const g = s.guards.find((q) => q.id === id); if (g) { g.enter(false, s.level); g.pos.set(9999, -500, 9999); } }
       // and nobody has to begin again with a clock that has all but run out
@@ -423,8 +428,8 @@ export class Mission {
   get showing() { return this.gun; }
   /** Does someone dressed like this belong here? */
   get welcome() { return !this.zone.suits || this.zone.suits.includes(this.suit) || this.free.has(this.zone.name); }
-  /** Would a search find anything? */
-  get armed() { return !this.s.player.bare; }
+  /** Would a search find anything? What he has on him is hidden too well for that. */
+  get armed() { return false; }
   /** Where the arrows on the ground lead: to the first thing marked for the task at hand. Whoever plays the hard way finds it himself. */
   get lead(): THREE.Vector3 | null { if (!this.level.trail || this.over || this.story.talking || (this.scanT <= 0 && this.story.led > 22)) return null; return this.marks[0]?.p ?? null; }
   /** Is the bag with the guns hidden somewhere? */
@@ -749,15 +754,15 @@ export class Mission {
    * A charge goes off. Nearly everybody who is not looking for the player runs there and stays for a while: that is what it is for.
    * Those in `keep` stay where they are. Returns how many went.
    */
-  blast(at: THREE.Vector3, stay: number, keep: string[] = []) {
+  blast(at: THREE.Vector3, stay: number, keep: string[] = [], lure = false) {
     const { guards, level, targets } = this.s;
     this.s.blast(at);
-    this.scene = { at: at.clone(), t: 26 };
+    this.scene = { at: at.clone(), t: lure ? 9 : 26 };
     this.dazed = 100;
     this.local?.loud?.(at);
     // people who only happened to stand there run for the nearest guard
     for (const g of guards) if (g.role === 'civil' && g.alive && g.calm && flat(g.pos, at) < 20 && Math.abs(g.pos.y - at.y) < 4) this.later(0.6, () => g.fright(at, this.s.world));
-    if (!targets[0].away && targets[0].alive) { this.alarm(at); return 0; }
+    if (!lure && !targets[0].away && targets[0].alive) { this.alarm(at); return 0; }
     const men = guards.filter((g) => (g.role === 'guard' || g.role === 'chief') && g.alive && g.calm && g.range < 40 && flat(g.pos, at) < 95 && !keep.includes(g.id));
     men.forEach((g, i) => this.later(0.5 + i * 0.22, () => {
       if (!g.calm) return;
@@ -766,6 +771,51 @@ export class Mission {
       g.rush(level.blocked(p.x, p.z, 0.35) ? at : p, stay + (i % 4) * 3, level);
     }));
     return men.length;
+  }
+  // ---- the bomb, for when nothing else helps
+  /** How many he can still put together; how far he has got with this one; and the one that is ticking. */
+  bombs = 1;
+  private build = 0;
+  private fuse: { at: THREE.Vector3; t: number } | null = null;
+  /** A door that is shut, that no riddle belongs to, and that a bomb would open. */
+  private barred_(at: THREE.Vector3, r: number) { return this.s.things.doors.filter((o) => o.locked && !this.def.locks?.some((l) => l.opens && l.opens === o.data.lock) && Math.abs(o.mid.y - at.y - 1) < 2 && flat(o.mid, at) < r); }
+  /** Holding the key puts it together piece by piece, standing still. Returns what has to be said about it on the screen. */
+  private bomb(dt: number, held: boolean): Prompt | null {
+    const { player: p, snd, hud, level, things } = this.s, f = this.fuse;
+    if (f) {
+      const was = Math.ceil(f.t);
+      f.t -= dt;
+      if (Math.ceil(f.t) !== was) snd.tick();
+      hud.gauge(`Afasta-te! Rebenta em ${Math.max(0, Math.ceil(f.t))} s`, Math.max(0, f.t / FUSE), flat(p.pos, f.at) < 10 ? 'bad' : 'ok');
+      if (f.t > 0) return null;
+      this.fuse = null;
+      hud.gauge(null);
+      this.s.plant(null);
+      const open = this.barred_(f.at, 4.5);
+      this.blast(f.at.clone().setY(f.at.y + 0.3), 16, [], true);
+      for (const o of open) { o.locked = false; o.mine = true; if (!o.want) things.toggle(o); }
+      this.note(open.length ? 'A porta foi-se. Mas toda a gente ouviu: despacha-te.' : 'Toda a gente ouviu. Vêm todos ver, e o resto fica sem ninguém.', 5);
+      this.goals(true);
+      return null;
+    }
+    const can = this.bombs > 0 && !this.over && !p.seat && !p.free && !p.climbing && !p.load && !p.aloft && p.hp > 0 && !this.grab && !this.carried && !this.story.job && !this.story.talking && !this.s.riddle.open;
+    if (!can || !held || p.speed > 0.6) {
+      this.build = 0;
+      return can && (this.hot > 0 || this.barred_(p.pos, 2.2).length) ? { key: 'B', label: 'Montar a bomba (segura)', k: 0 } : null;
+    }
+    const step = Math.floor(this.build);
+    this.build += dt;
+    this.crimeT = Math.max(this.crimeT, 0.3);
+    if (Math.floor(this.build) !== step || this.build === dt) { snd.rustle(); snd.click(0.1, 2400, 0.3); }
+    if (this.build < 3) return { key: 'B', label: ['Pôr a caixa no chão', 'Acertar o relógio', 'Ligar os fios'][Math.floor(this.build)] + ` (${Math.floor(this.build) + 1} de 3)`, k: this.build % 1 };
+    this.build = 0;
+    this.bombs--;
+    const at = p.pos.clone().add(V(Math.sin(p.yaw) * 0.55, 0, Math.cos(p.yaw) * 0.55));
+    if (level.blocked(at.x, at.z, 0.12)) at.copy(p.pos);
+    at.y = p.pos.y;
+    this.fuse = { at, t: FUSE };
+    this.s.plant(at);
+    return null;
   }
   /** An explosion cannot be explained away. */
   boom(p: THREE.Vector3) { this.alarm(p); }
@@ -837,7 +887,7 @@ export class Mission {
     for (const k of [1.4, 2.8]) if (was <= k && this.haste > k) for (const g of near.sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos)).slice(0, k > 2 ? 3 : 1)) if (g.calm || g.mood === 'suspect') g.hear(p.pos, false, world);
   }
   /** Keys held down this frame. */
-  update(dt: number, keys: { V: boolean; X: boolean }, cam: THREE.PerspectiveCamera) {
+  update(dt: number, keys: { V: boolean; X: boolean; B: boolean }, cam: THREE.PerspectiveCamera) {
     const { player, guards, targets, level, props, hud, snd, world } = this.s, d = this.def;
     if (!this.over) this.time += dt;
     this.clock(dt);
@@ -906,9 +956,9 @@ export class Mission {
     for (const id in this.s.safes) { const q = this.s.safes[id]; if (this.done.has(id) && q.k < 1) { q.k = Math.min(1, q.k + dt * 0.9); q.door.rotation.y = -1.9 * q.k * q.k * (3 - 2 * q.k); } }
     if (this.s.riddle.open && (player.hp <= 0 || guards.some((g) => g.mood === 'combat' && flat(g.pos, player.pos) < 40))) this.s.riddle.close();
     { const q = this.checks.prompt(); if (q) show.unshift(q); }
+    { const q = this.bomb(dt, keys.B); if (q) show.push(q); }
     if (this.grab?.key) show.unshift({ key: this.grab.key, label: 'Aguenta, não largues', k: Math.min(1, this.grab.t / this.grab.len) });
     if (this.bag) show.push({ key: 'B', label: 'Apanhar as armas', k: 0 });
-    else if (this.armed && !player.seat && !player.free && this.checks.ahead) show.push({ key: 'B', label: 'Esconder as armas aqui', k: 0 });
     { const a = this.s.ahead(); if (a.over && !player.seat && !this.s.riddle.open && !this.story.talking) show.push({ key: 'Espaço', label: a.glass ? 'Atirar-te pela janela' : 'Saltar por cima', k: 0 }); }
     hud.prompts(show);
 
