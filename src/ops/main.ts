@@ -1328,7 +1328,8 @@ async function visit(m: MissionDef | null) {
     requestAnimationFrame(loop);
   }
   kept = new Set(asked);
-  if (next) tidy(asked);
+  // his clothes go with the old place: what he has on would lose its colours. He is dressed again when he plays
+  if (next) { twin.strip(); dressing = ''; tidy(asked); }
   // who has not heard the story yet will hear it now
   if (m && SHOTS[m.id] && !save.films.includes(m.id)) await cutting(m.id);
   press.rest();
@@ -1585,7 +1586,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
     if (!left && !save.films.includes(id)) { save.films.push(id); store(save); }
     extras.delete(id);
     for (const path of NEEDS[id] ?? []) roll.delete(path);
-    tidy(new Set([...cache.keys()].filter((k) => !(NEEDS[id] ?? []).includes(k) || kept.has(k))));
+    tidy(new Set([...cache.keys()].filter((k) => !(NEEDS[id] ?? []).includes(k) || kept.has(k) || [twin.worn, dressing].some((n) => n && k === 'people/' + n.split(':')[0]))));
     lens.cut();
     told = { ...secret };
     then(left);
