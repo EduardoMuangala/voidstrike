@@ -354,10 +354,10 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 .feat .seal { width: 3em; height: 3em; border-radius: 50%; display: grid; place-items: center; background: #3f7a55; box-shadow: 0 0 0 3px #ffd98a; }
 .feat .seal svg { width: 62%; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .feat b { font: 700 1.5em/1.15 Barlow, 'Avenir Next', 'Segoe UI', system-ui, sans-serif; color: #ffd98a; } .feat span { font-size: 1.15em; font-weight: 600; color: #fff; } .feat p { margin: .15em 0 0; color: #d9e2da; }
-.feat.f0 { grid-template-columns: auto auto; column-gap: .55em; align-items: center; padding: .5em 1.6em; } .feat.f0 .seal { width: 1.5em; height: 1.5em; box-shadow: none; } .feat.f0 b { font-size: 1.05em; } .feat.f0 span { grid-column: 1 / -1; font-size: 1em; font-weight: 500; }
+.feat.f0 { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15em .55em; padding: .5em 1.6em; } .feat.f0 .seal { width: 1.5em; height: 1.5em; box-shadow: none; } .feat.f0 b { font-size: 1.05em; } .feat.f0 span { flex-basis: 100%; font-size: 1em; font-weight: 500; }
 .feat.on.f1 .seal, .feat.on.f2 .seal { animation: seal .55s cubic-bezier(.2, 1.4, .4, 1); } @keyframes seal { from { transform: scale(.2); } }
 .planning .feat, .routing > .feat, .hud:has(.riddle:not([hidden])) > .feat { visibility: hidden; }
-@media (max-height: 480px) { .feat { top: 11%; gap: .15em; padding: .6em 1.8em; } .feat .seal { width: 2em; height: 2em; } .feat b { font-size: 1.25em; } }
+@media (max-height: 480px) { .feat.f0 { max-width: 38vw; text-wrap: balance; } .feat { top: 11%; gap: .15em; padding: .6em 1.8em; } .feat .seal { width: 2em; height: 2em; } .feat b { font-size: 1.25em; } }
 @media (prefers-reduced-motion: reduce) { .feat, .feat .seal { transition: none; animation: none !important; } }
 
 /* the keys along the side, for whoever has a keyboard */

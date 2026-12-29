@@ -827,7 +827,7 @@ function shelf_() {
   list.push({ key: 'T', pic: 'dica', name: 'Pedir dica' });
   if (n.mode === 'pe') list.push({ key: 'U', pic: 'oculos', name: 'Visão noturna', on: n.goggles, call: night && !goggled });
   list.push({ key: 'F', pic: n.mode === 'carro' ? 'farois' : 'lanterna', name: n.mode === 'carro' ? 'Faróis' : 'Lanterna', on: n.torch });
-  if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
+  if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.gun) list.push({ key: '1 a 4', pic: 'trocar', name: 'Trocar de arma' }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
   list.push({ key: 'Y', pic: 'vista', name: save.third ? 'Ver pelos olhos' : 'Ver por trás' }, { key: 'Esc', pic: 'pausa', name: 'Pausa' });
   return list;
 }
