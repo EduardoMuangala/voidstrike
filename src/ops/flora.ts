@@ -359,6 +359,8 @@ export class Flora {
       }
     });
   }
+  /** The light of the place, for other things that want to stand in it. */
+  get light() { return this.u; }
   power(on: boolean) { this.u.uAmb.value = on ? this.amb.on : this.amb.off; }
   /** Light of a shot for a moment. */
   flash(p: THREE.Vector3, k: number) { (this.u.uFlash.value as THREE.Vector4).set(p.x, p.y, p.z, k); }
@@ -478,6 +480,8 @@ export class Flora {
     this.group.add(group);
     return (m: THREE.Matrix3) => { turn.value.copy(m); };
   }
+  /** Takes the small plants away where `gone` says so. */
+  clear(gone: (x: number, z: number) => boolean) { for (const c of this.crops) if (!c.kind.wood) { for (let i = 0; i < c.n; i++) if (gone(c.at[i * 8], c.at[i * 8 + 2])) c.at[i * 8 + 3] = 0; this.fresh(c); } this.level.sun.shadow.needsUpdate = true; }
   private again() { for (const s of this.seen) s.p.set(1e9, 0, 0); }
   private fresh(c: Crop) { for (const b of c.all) b.needsUpdate = true; this.again(); }
   /** Puts the tree back, for a new round. */
