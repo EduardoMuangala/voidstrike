@@ -95,12 +95,12 @@ export class Pocket {
   constructor(snd: Sound, hud: Hud) {
     this.snd = snd; this.hud = hud;
     this.root.className = 'pocket'; this.root.hidden = true; this.root.setAttribute('role', 'status');
-    this.root.innerHTML = `<button type="button"><i>${icon}</i><span><b>Imbondeiro</b><small></small></span><kbd>L</kbd></button>`;
+    this.root.innerHTML = `<button type="button" data-b="ligar"><i>${icon}</i><span><b>Imbondeiro</b><small></small></span><kbd>L</kbd><em></em></button>`;
     this.root.querySelector('button')!.onclick = () => this.press();
     hud.root.append(this.root);
   }
   private one(k: Again) { const l = AGAIN[k], n = this.turn[k] ?? 0; this.turn[k] = n + 1; return l[n % l.length][0]; }
-  private show(text: string, key: boolean) { this.root.hidden = false; this.root.className = 'pocket ' + this.state; this.root.querySelector('small')!.textContent = text; this.root.querySelector('kbd')!.hidden = !key; }
+  private show(text: string, key: boolean) { this.root.hidden = false; this.root.className = 'pocket ' + this.state; this.root.querySelector('small')!.textContent = text; this.root.querySelector('kbd')!.hidden = !key; this.root.querySelector('em')!.textContent = this.state === 'rings' ? 'Atender' : 'Desligar'; }
   /** He calls the player. */
   ring(kind: Again = 'parado') { if (this.state) return false; this.state = 'rings'; this.kind = kind; this.t = this.bell = 0; this.show('está a ligar para ti', true); return true; }
   private own: { lines: string[]; then?: () => void } | null = null;

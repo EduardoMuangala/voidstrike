@@ -116,3 +116,7 @@
   .menu .set label { grid-template-columns: minmax(0, 1fr) minmax(150px, 50%); gap: 10px; } .menu .set .panel { padding: 16px 18px 18px; } .menu .set select { padding-left: 15px; font-size: 14px; } .menu .rankbar .seg span { padding-inline: 14px; } .menu .boards { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding: 3px 16px 6px 1px; } .menu .tab_ { flex: none; } .menu .col { width: 100%; justify-items: stretch; }
   .menu .rows li { grid-template-columns: 30px minmax(0, 1fr) minmax(70px, max-content); gap: 10px; padding-right: 16px; } .menu .rows .coins { display: none; } .menu .poster { aspect-ratio: 16 / 9; } .menu .brief figure img, .menu .brief figure:only-of-type img { width: 104px; height: 128px; } .menu .rank { flex-wrap: wrap; gap: 6px 14px; } .menu .map svg { max-height: 40vh; }
 }
+
+/* the drawer has to fit on the smallest telephone lying on its side: it cannot be scrolled */
+.pad .drawer:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(520px, 74vw); max-width: none; } .pad .drawer .d { margin: 0; min-width: 0; min-height: 46px; } .pad .drawer .d[hidden] { display: none; } .pad .drawer .d span { white-space: normal; line-height: 1.15; }
+.hud.pulled .toast { visibility: hidden; }
