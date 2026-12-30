@@ -363,16 +363,16 @@ html, body { height: 100%; background: #000; overflow: hidden; color: var(--pape
 /* the keys along the side, for whoever has a keyboard */
 .hud:has(.feat.on) > .toast { opacity: 0; }
 @media (max-height: 480px) { .hud:has(.feat.on:not(.f0)) > .goals { visibility: hidden; } }
-.dock { position: absolute; right: 1.4%; top: 50%; transform: translateY(-50%); display: grid; gap: .28em; font-size: .92em; }
-.dock div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .55em; padding: .26em .34em .26em .8em; border-radius: 99px; background: linear-gradient(90deg, #07100d00, #07100db8 38%); color: #e6ebe6; text-shadow: 0 1px 2px #000; }
-.dock span { order: 0; text-align: right; font-weight: 600; } .dock svg { order: 1; width: 1.45em; height: 1.45em; fill: none; stroke: #ffd98a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.dock kbd { order: 2; min-width: 1.9em; height: 1.75em; padding: 0 .4em; display: grid; place-items: center; border-radius: 6px; background: #f2ead6; color: #14100a; font: 800 .95em/1 Barlow, 'Avenir Next', 'Segoe UI', system-ui, sans-serif; text-shadow: none; }
-.dock .on { color: #9ff0b6; } .dock .on svg { stroke: #9ff0b6; } .dock .on kbd { background: #9ff0b6; }
-.dock .nudge { background: #7a4a00d9; box-shadow: 0 0 0 2px var(--sun); animation: call 1.6s ease-in-out infinite; } @keyframes call { 50% { box-shadow: 0 0 0 5px #ffb02e55; } }
-.planning .dock, .routing > .dock, .touch .dock { display: none; }
-@media (max-height: 760px) { .dock { font-size: .78em; gap: .16em; top: 53%; } } @media (prefers-reduced-motion: reduce) { .dock .nudge { animation: none; } }
+.keybar { position: absolute; right: 1.4%; top: 50%; transform: translateY(-50%); display: grid; gap: .28em; font-size: .92em; }
+.keybar div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .55em; padding: .26em .34em .26em .8em; border-radius: 99px; background: linear-gradient(90deg, #07100d00, #07100db8 38%); color: #e6ebe6; text-shadow: 0 1px 2px #000; }
+.keybar span { order: 0; text-align: right; font-weight: 600; } .keybar svg { order: 1; width: 1.45em; height: 1.45em; fill: none; stroke: #ffd98a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.keybar kbd { order: 2; min-width: 1.9em; height: 1.75em; padding: 0 .4em; display: grid; place-items: center; border-radius: 6px; background: #f2ead6; color: #14100a; font: 800 .95em/1 Barlow, 'Avenir Next', 'Segoe UI', system-ui, sans-serif; text-shadow: none; }
+.keybar .on { color: #9ff0b6; } .keybar .on svg { stroke: #9ff0b6; } .keybar .on kbd { background: #9ff0b6; }
+.keybar .nudge { background: #7a4a00d9; box-shadow: 0 0 0 2px var(--sun); animation: call 1.6s ease-in-out infinite; } @keyframes call { 50% { box-shadow: 0 0 0 5px #ffb02e55; } }
+.planning .keybar, .routing > .keybar, .touch .keybar { display: none; }
+@media (max-height: 760px) { .keybar { font-size: .78em; gap: .16em; top: 53%; } } @media (prefers-reduced-motion: reduce) { .keybar .nudge { animation: none; } }
 
 /* what the telescope reads off */
 .optic { position: absolute; inset: 0; font: 700 1.05em/1 ui-monospace, Consolas, monospace; color: #ff6a3c; text-shadow: 0 0 6px #ff3c0066, 0 1px 2px #000; }
 .optic b { position: absolute; left: 50%; top: 50%; white-space: nowrap; } .optic .far { transform: translate(14vh, 5vh); font-size: 1.35em; } .optic .zoom { transform: translate(14vh, 9vh); opacity: .85; } .optic .who { transform: translate(-50%, -12vh); color: #dfe8e2; } .optic.foe .who { color: #ff5a3c; } .optic.still .far { color: #9ff0b6; }
-.hud:has(.optic:not([hidden])) > :is(.dock, .goals, .feat, .toast) { visibility: hidden; }
+.hud:has(.optic:not([hidden])) > :is(.keybar, .goals, .feat, .toast) { visibility: hidden; }

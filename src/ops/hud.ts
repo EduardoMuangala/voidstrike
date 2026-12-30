@@ -55,7 +55,7 @@ export class Hud {
   private air = el('air', this.root);
   private stamp_ = el('stamp', this.root);
   private feat_ = el('feat', this.root);
-  private dock_ = el('dock', this.root);
+  private dock_ = el('keybar', this.root);
   private dockSig = '';
   private tip_ = el('tip', this.root);
   private badge_ = el('badge', this.root);

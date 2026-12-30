@@ -253,7 +253,8 @@ export class Menu {
     this.main.replaceChildren(...draw[page]());
     this.main.scrollTop = 0;
     // what leads on from here stays in sight, under whatever there is to read
-    if (LOW.matches || NARROW.matches) for (const r of this.main.querySelectorAll('.opening + .row, .pair + .row')) r.classList.add('dock');
+    // the button that begins a mission is in sight on every screen, however much there is to read
+    for (const r of this.main.querySelectorAll(LOW.matches || NARROW.matches ? '.opening + .row, .pair + .row' : '.opening + .row')) r.classList.add('dock');
     this.root.querySelector('.bar')!.replaceChildren(...this.main.querySelectorAll('.dock'));
     this.settle();
   }
