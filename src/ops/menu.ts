@@ -491,7 +491,7 @@ export class Menu {
 
   private settings() {
     const s = this.save, f = h(`<form class="set">
-      <div><section class="panel"><h3>Imagem</h3><label><span>Qualidade</span><select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para aparelhos fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>
+      <div><section class="panel"><h3>Imagem</h3><label><span>Qualidade</span><select name="q"><option value="auto">Automática</option><option value="0">Levíssima, para aparelhos fracos</option><option value="1">Baixa</option><option value="2">Média</option><option value="3">Alta</option><option value="4">Máxima</option></select></label>${this.thumbs ? '<p class="note">Alta e Máxima trazem também imagens mais finas, a partir da próxima vez que abrires o jogo. Gastam mais bateria.</p>' : ''}
       <label class="check"><input name="fast" type="checkbox"><span>Mais de 60 imagens por segundo<small>Só faz diferença em ecrãs de 120 Hz ou mais. Aquece mais o aparelho.</small></span></label>
       <output></output></section>
       <section class="panel"><h3>Som e vozes</h3><label><span>Volume do jogo</span><span class="num"><input name="vol" type="range" min="0" max="1" step="0.05"><b></b></span></label>
@@ -531,7 +531,7 @@ export class Menu {
     f.querySelector('output')!.textContent = this.info;
     f.onsubmit = (e) => e.preventDefault();
     f.oninput = () => {
-      s.q = q<HTMLSelectElement>('q').value;
+      { const v = q<HTMLSelectElement>('q').value; if (v !== s.q) try { if (localStorage.getItem('mukixi-fino') === 'nao') localStorage.removeItem('mukixi-fino'); } catch { /* it stays as it is */ } s.q = v; }
       s.tongue = q<HTMLSelectElement>('tongue').value;
       for (const n of ranges) { s[n] = Number(q<HTMLInputElement>(n).value); label(n); }
       for (const n of checks) s[n] = q<HTMLInputElement>(n).checked;

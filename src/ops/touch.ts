@@ -165,6 +165,7 @@ export class Touch {
     // no magnifier, no second click made up by the browser
     hud.addEventListener('touchstart', (e) => { if (this.on && !(e.target as HTMLElement).closest('.riddle, .plan')) e.preventDefault(); }, { passive: false });
     this.lay();
+    addEventListener('resize', () => this.lay());
   }
   /** Said the first time only: which thumb does what. Each goes as soon as its thumb has done it. */
   private lessons = new Map<'stick' | 'look', { e: HTMLElement; left: number }>();
@@ -188,17 +189,23 @@ export class Touch {
   }
 
   // ---- where everything is
+  /** A tablet is held further up, with hands that have more room. */
+  private get tablet() { return Math.min(innerWidth, innerHeight) >= 600; }
+  private get size() { return this.feel.btn * (this.tablet ? 1.22 : 1); }
+  private get up() { return this.tablet ? Math.round(Math.min(innerHeight, innerWidth) * 0.07) : 0; }
   /** Puts every button in its place. */
   lay() {
-    const { btn, see, lefty, names, pad } = this.feel, r = this.root;
+    const { see, lefty, names, pad } = this.feel, btn = this.size, up = this.up, r = this.root;
     r.style.setProperty('--k', String(btn));
     r.style.setProperty('--see', String(see));
     this.home[0].style.setProperty('--k_', String(btn));
+    this.home[0].style.setProperty('--up', `${up}px`);
+    document.documentElement.classList.toggle('tablet', this.tablet);
     r.classList.toggle('lefty', lefty);
     r.classList.toggle('bare', !names);
     document.documentElement.classList.toggle('lefty', lefty);
     for (const b of BUTTONS) {
-      const e = this.at.get(b.id)!, [x, y, s] = pad[b.id] ?? [b.at[0], b.at[1], 1], k = pad[b.id] ? 1 : btn, d = b.at[2] * btn * s;
+      const e = this.at.get(b.id)!, [x, y, s] = pad[b.id] ?? [b.at[0], b.at[1] + up / btn, 1], k = pad[b.id] ? 1 : btn, d = b.at[2] * btn * s;
       e.style.setProperty('--s', `${d.toFixed(1)}px`);
       const side = (b.left ?? false) !== lefty ? 'left' : 'right';
       e.style.left = e.style.right = 'auto';
@@ -302,7 +309,7 @@ export class Touch {
   // ---- the stick
   private place(x: number, y: number) { this.stick.style.translate = `${x}px ${y}px`; }
   private push(f: Finger) {
-    const R = REACH * this.feel.btn, car = this.mode === 'carro';
+    const R = REACH * this.size, car = this.mode === 'carro';
     let dx = f.x - f.x0, dy = f.y - f.y0, d = Math.hypot(dx, dy);
     // the stick comes along when the thumb wanders off
     if (d > R * 1.9) { const k = (d - R * 1.9) / d; f.x0 += dx * k; f.y0 += dy * k; dx = f.x - f.x0; dy = f.y - f.y0; d = Math.hypot(dx, dy); this.place(f.x0, f.y0); }
@@ -328,7 +335,7 @@ export class Touch {
     this.sig = '';
     for (const b of BUTTONS) this.at.get(b.id)!.hidden = b.mode !== 'pe' || b.id === 'ampliar';
     r.append(bar);
-    size.oninput = () => { const b = this.chosen; if (!b) return; const p = this.feel.pad[b.id] ??= [b.at[0] * this.feel.btn, b.at[1] * this.feel.btn, 1]; p[2] = Number(size.value); this.lay(); };
+    size.oninput = () => { const b = this.chosen; if (!b) return; const p = this.feel.pad[b.id] ??= [b.at[0] * this.size, b.at[1] * this.size + this.up, 1]; p[2] = Number(size.value); this.lay(); };
     bar.querySelector<HTMLElement>('.again')!.onclick = () => { this.feel.pad = {}; this.lay(); };
     const start = (e: PointerEvent) => this.grab(e), [hud, before] = this.home;
     r.addEventListener('pointerdown', start);
@@ -342,7 +349,7 @@ export class Touch {
     for (const q of this.root.querySelectorAll('.pick')) q.classList.remove('pick');
     el.classList.add('pick');
     this.chosen = b;
-    const p = this.feel.pad[b.id] ??= [b.at[0] * this.feel.btn, b.at[1] * this.feel.btn, 1], size = this.root.querySelector<HTMLInputElement>('.arrange input')!;
+    const p = this.feel.pad[b.id] ??= [b.at[0] * this.size, b.at[1] * this.size + this.up, 1], size = this.root.querySelector<HTMLInputElement>('.arrange input')!;
     size.disabled = false;
     size.value = String(p[2]);
     this.held = { id: e.pointerId, b, x: e.clientX, y: e.clientY, dx: p[0], dy: p[1] };
@@ -350,7 +357,7 @@ export class Touch {
   private carry(e: PointerEvent) {
     const q = this.held!;
     if (e.pointerId !== q.id) return;
-    const side = (q.b.left ?? false) !== this.feel.lefty ? 1 : -1, r = (q.b.at[2] * this.feel.btn * this.feel.pad[q.b.id][2]) / 2;
+    const side = (q.b.left ?? false) !== this.feel.lefty ? 1 : -1, r = (q.b.at[2] * this.size * this.feel.pad[q.b.id][2]) / 2;
     this.feel.pad[q.b.id][0] = Math.max(r, Math.min(innerWidth - r, q.dx + (e.clientX - q.x) * side));
     this.feel.pad[q.b.id][1] = Math.max(r, Math.min(innerHeight - r, q.dy - (e.clientY - q.y)));
     this.lay();

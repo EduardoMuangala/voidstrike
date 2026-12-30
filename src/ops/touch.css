@@ -120,3 +120,15 @@
 /* the drawer has to fit on the smallest telephone lying on its side: it cannot be scrolled */
 .pad .drawer:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(520px, 74vw); max-width: none; } .pad .drawer .d { margin: 0; min-width: 0; min-height: 46px; } .pad .drawer .d[hidden] { display: none; } .pad .drawer .d span { white-space: normal; line-height: 1.15; }
 .hud.pulled .toast { visibility: hidden; }
+
+/* ---- a tablet: larger buttons, further up where the hands are, and a letter for a larger screen */
+.touch .call kbd { display: none; }
+.touch.tablet .hud { font-size: clamp(15px, 1.36vw, 18px); }
+.tablet .pad { font-size: 11.5px; } .tablet .pad [data-b=fogo] span, .tablet .pad :is([data-b=gas], [data-b=travar]) span, .tablet .pad [data-b=arma] span { font-size: 13px; }
+.tablet .pad .stick:not(.held) { translate: calc(env(safe-area-inset-left, 0px) + 126px) calc(100dvh - 112px - var(--up, 0px)); } .tablet .pad.lefty .stick:not(.held) { translate: calc(100vw - env(safe-area-inset-right, 0px) - 126px) calc(100dvh - 112px - var(--up, 0px)); }
+.tablet .pad .lesson { font-size: 16px; } .tablet .pad .lesson[data-l=stick] { left: calc(env(safe-area-inset-left, 0px) + 150px); bottom: calc(200px + var(--up, 0px)); }
+.tablet .pad .tops .b { --s: 52px; } .tablet .pad .drawer { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 62px); } .tablet .pad .d { font-size: 17px; min-height: 54px; }
+.touch.tablet .goals { max-width: min(38vw, 420px); top: 58px; } .touch.tablet .badge { top: 32px; }
+.touch.tablet .toast { top: 66px; } .touch.tablet .pocket { top: 140px; } .touch.tablet .kept { top: 72px; }
+.touch.tablet .keys { bottom: calc(216px * var(--k_, 1) + var(--up, 0px)); } .touch.tablet .hud.calm .keys { bottom: calc(154px * var(--k_, 1) + var(--up, 0px)); } .touch.tablet .keys div { font-size: 17px; min-height: 56px; max-width: 360px; }
+.touch.tablet .msg, .touch.tablet .hud:is(.calm, .full) .msg { left: 250px; right: 250px; bottom: 14px; max-width: 620px; }

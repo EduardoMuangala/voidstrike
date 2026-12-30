@@ -101,9 +101,21 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(86, 1, NEAR, FAR);
 const snd = new Sound();
 /** Half of all computers have no memory to spare, and what the graphics take is missing everywhere else. */
-const pocket = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+// an iPad says that it is a Mac, and with a pencil or a keyboard even that it has a mouse
+const pocket = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 const memory = pocket ? 4 : (navigator as { deviceMemory?: number }).deviceMemory ?? 8, press = new Press(renderer);
-press.fine = memory > 4;
+/** A telephone or a tablet that has the memory for it, as far as one can know. */
+const strong = pocket && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) > 4 && press.ok;
+press.fine = memory > 4 || strong && Number(save.q) > 2 && brave();
+/** Fine pictures in the pocket, unless the last game with them ended by itself: then the memory was not enough, and they stay away until the quality is chosen anew. */
+function brave() {
+  try {
+    if (localStorage.getItem('mukixi-fino')) { localStorage.setItem('mukixi-fino', 'nao'); return false; }
+    const mark = () => { if (document.visibilityState === 'visible') localStorage.setItem('mukixi-fino', 'aberto'); else localStorage.removeItem('mukixi-fino'); };
+    mark(); document.addEventListener('visibilitychange', mark); addEventListener('pagehide', () => localStorage.removeItem('mukixi-fino'));
+    return true;
+  } catch { return false; }
+}
 // drawing without a card takes long to pack them, and most checks do not look at that
 if (import.meta.env.DEV && location.search.includes('cru')) press.ok = false;
 const gltf = new GLTFLoader();
@@ -703,7 +715,7 @@ function choose() {
   // sixty pictures a second are enough for most, and keep a laptop cool
   const least = save.fast ? 1 : Math.max(1, Math.floor(17.5 / ms));
   best = plan(...sample, pacer.period, pacer.win, least);
-  if (!press.fine) best.look = Math.min(best.look, 2);
+  if (!press.fine) best.look = Math.min(best.look, strong ? 3 : 2);
   planned = pacer.win;
   pacer.auto = !LOOKS[l] || save.q === 'auto';
   if (pacer.auto) pacer.set(best.look, best.scale, best.every);
@@ -1232,6 +1244,7 @@ async function visit(m: MissionDef | null) {
   if (first) {
     renderer.setPixelRatio(1);
     lens = new Lens(renderer, scene);
+    lens.clean = pocket;
     watch = new Stopwatch(context!);
     scene.add(actors, things_, yard, beams.group);
     things_.add(cable);
