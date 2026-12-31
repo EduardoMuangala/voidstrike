@@ -1374,7 +1374,7 @@ function stage(drawn?: Secret) {
     // the street shouts, but never over whoever has something to say to him
     street.voice = (who, text, p) => { const l = p.distanceTo(player.eye); if (l > 26 || clock - cried < 2.6 || hud.speaking || phone.open || riddle.open || mission?.story.talking || state !== 'play') return false; cried = clock; snd.line([who], text, { p, aside: true, wall: !level.clear(player.eye, p) }); return true; };
   }
-  life = d.life ? new Life(d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
+  life = d.life ? new Life(memory <= 4 && d.life.lanes ? { ...d.life, lanes: d.life.lanes.filter((l) => l.model !== 'turismo').map((l) => (l.model === 'mota_gente' ? { ...l, n: 1 } : l)) } : d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
   if (d.map !== 'maiombe') { ceu = new Ceu(d.map, level, snd, level.data.sunE[0] < 2); scene.add(ceu.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
