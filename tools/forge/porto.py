@@ -3,7 +3,7 @@
 +z is the bay, -z the avenue with the gate, +x lies to the left of someone who comes in. A lorry road runs from the gate
 to the quay; the warehouse stands on its left, the containers and the old office of the forwarding agent on its right."""
 import numpy as np
-import level as K, venda
+import level as K, venda, bairro as B
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, seat, pot, picture, lamp, bench, table, container, crate, shelf, desk, bookcase, smooth as sm, value, quad
 
 R = np.random.default_rng(91)
@@ -66,10 +66,9 @@ def far_street():
     for a, b in ((-190, -62), (62, 190)):
         c, h = (a + b) / 2, (b - a) / 2; box('street', (c, -.05, -45.3), (h, .05, 4.3), skip='d', solid=False); [box('calcada', (c, .06, z), (h, .06, w), skip='d', solid=False) for z, w in ((-38.55, 2.45), (-51.3, 1.7))]; box('dirty', (c, 1.45, -36), (h, 1.45, .12), skip='d', solid=False); box('sky_', (c, .55, -36.13), (h, .55, .012), solid=False)
         box('soil_' if 'soil_' in K.MAT else 'earth', (c, -.12, -20), (h, .05, 16), skip='d', solid=False); [box('white', (x, .006, -45.3), (1.1, .004, .06), solid=False) for x in np.arange(a + 2, b, 4.4)]; [(tube('steel', (x, .1, -40.4), (x, 6.2, -40.4), .07, 5), tube('steel', (x, 6.2, -40.4), (x, 6.5, -42.4), .045, 4)) for x in np.arange(a + 8, b, 22)]
-        x = a
-        while x < b:
-            w_ = q.uniform(5, 10); h_ = q.uniform(3.4, 8.5); box(['terracotta', 'sky_', 'dirty', 'cream', 'stucco'][int(q.integers(5))], (x + w_ / 2, h_ / 2, -55), (w_ / 2 - .05, h_ / 2, 2), skip='d', solid=False); [box('glass', (x + 1.1 + i * 2.05, 1.35 + j * 2.9, -52.98), (.48, 1.2 if not j else .62, .02), solid=False) for i in range(int(w_ // 2)) for j in range(int(h_ // 2.9))]; x += w_
         for i in range(5): X = a + (i + .5) * (b - a) / 5 + q.uniform(-6, 6); box(['cgrey', 'dirty', 'crust', 'zinc'][i % 4], (X, 3.2, -22 + q.uniform(-4, 8)), (q.uniform(7, 12), 3.2, 6), skip='d', solid=False)
+def B_at(x, z, r, f):
+    with at(x, 0, z, r): f()
 def gate():
     """Outer wall, gate with its hut and barrier, avenue."""
     wall('x', -36, 6, 64, m='dirty', h=2.9, foot=None, t=.12); wall('x', -36, -58, -6, [(HOLE - .47, HOLE + .47, 0, .92)], m='dirty', h=2.9, foot=None, t=.12)
@@ -81,7 +80,12 @@ def gate():
         if abs(x) > 6: tube('dark', (x, 2.9, -36), (x, 3.35, -36.25), .02, 5)
     for y, z in ((3.05, -36.08), (3.2, -36.17), (3.35, -36.25)): [tube('dark', (a, y, z), (b, y, z), .006, 4) for a, b in ((-58, -6), (6, 58))]
     for s in (-1, 1): box('dirty', (s * 6.2, 1.9, -36), (.34, 1.9, .34)); box('sky_', (s * 6.2, 3.86, -36), (.42, .07, .42), solid=False)
-    box('sky_', (0, 4.6, -36), (6.6, .55, .10), solid=False); [tube('steel', (s * 6.2, 3.8, -36), (s * 6.2, 5.0, -36), .05, 8) for s in (-1, 1)]; letters('PORTO', 0, 4.26, -36.13, .68, 'navy', 0, .15)
+    # the portal: a girder of steel with the name in lit letters, cameras, lamps over both lanes
+    for y in (4.30, 5.36): [box('steel', (0, y, -36 + d), (7.2, .06, .06), solid=False) for d in (-.32, .32)]
+    for i in range(12): u = -7.2 + i * 1.2; [tube('steel', (u + (0 if i % 2 else 1.2), 4.3, -36 + d), (u + (1.2 if i % 2 else 0), 5.36, -36 + d), .03, 5) for d in (-.32, .32)]
+    box('navy', (0, 4.83, -36.42), (5.2, .46, .05), solid=False); box('teal', (0, 4.33, -36.43), (5.2, .035, .06), solid=False); [tube('steel', (s * 6.2, 3.8, -36 + d), (s * 6.2, 5.4, -36 + d), .06, 8) for s in (-1, 1) for d in (-.32, .32)]
+    for s in (-1, 1): box('dark', (s * 2.9, 4.18, -36), (.42, .05, .16), solid=False); box('white', (s * 2.9, 4.125, -36), (.36, .006, .11), solid=False); box('white', (s * 6.0, 4.05, -36.5), (.07, .06, .16), 20 * s, solid=False); box('yellow', (s * 6.2, .55, -36.35), (.35, .10, .012), solid=False); box('yellow', (s * 6.2, .95, -36.35), (.35, .10, .012), solid=False)
+    letters('PORTO DO LOBITO', 0, 4.58, -36.49, .52, 'white', 0, .24, .94)
     # hut with a window on the lane
     with at(3.4, 0, -32.6, 0):
         w = dict(m='sky_', h=2.7, foot=None, t=.08); wall('x', -1.9, -1.5, 1.5, [(-1.0, 1.0, 1.0, 2.1)], **w); wall('x', 1.9, -1.5, 1.5, **w); wall('z', -1.5, -1.8, 1.8, [(-1.3, .4, 1.0, 2.1)], **w); wall('z', 1.5, -1.8, 1.8, [(.5, 1.5, 0, 2.08)], **w); box('concrete', (0, 2.77, 0), (1.9, .07, 2.3)); box('floor', (0, .015, 0), (1.45, .015, 1.85), solid=False); box('walnut', (-1.1, .98, -.45), (.30, .02, 1.0)); chair(-.5, -.4, -90); lamp(0, 0, True, 'z', H=2.7); leaf(1.5, .5, -90, 1.0, 2.04, 'ferro', 1, name='guarita'); box('card', (0, 1.6, 1.81), (.6, .4, .012), solid=False); [box('paper', (-.4 + i * .27, 1.6 + R.uniform(-.15, .15), 1.795), (.10, .14, .003), solid=False) for i in range(4)]; box('dark', (-1.1, 1.12, .2), (.14, .12, .10), 14, solid=False)
@@ -91,15 +95,12 @@ def gate():
     for x in np.arange(-60, 61, 4.4): box('white', (x, .006, -45.3), (1.1, .004, .06), solid=False)
     for x in (-32, -10, 12, 34): tube('steel', (x, .1, -40.4), (x, 6.2, -40.4), .07, 9); rod(x, 1.5, -40.4, .09, 1.5, 'metal'); tube('steel', (x, 6.2, -40.4), (x, 6.5, -42.4), .045, 7); box('dark', (x, 6.5, -42.6), (.13, .05, .30), solid=False)
     prop('candongueiro', -20.5, 0, -42.6, 90); solid(-20.5, .95, -42.6, 2.4, .95, .84, 'metal'); prop('camiao', 12.6, 0, -43.0, -90); solid(12.2, 1.4, -43.0, 4.2, 1.4, 1.25, 'metal')
+    [B.carro('candongueiro', x, -41.94, 90) for x in (43.6, 49.0, 54.4)]; B.ponto_motas(-13.4, -41.75, 28); B.carro('turismo', -34.6, -41.92, 90); B.carro('turismo', 35.4, -48.7, -90); B.carro('turismo', -45.8, -48.7, -90)
     far_street()
-    # low houses across the road, only their fronts
-    x = -60.
-    while x < 60:
-        if SHOPS[0] - 3 < x < SHOPS[1]: x = SHOPS[1]
-        w_ = min(R.uniform(5, 9), SHOPS[0] - x if x < SHOPS[0] else 99); h_ = R.uniform(3.4, 7.2); m = ['terracotta', 'sky_', 'dirty', 'cream', 'stucco'][int(R.integers(5))]; box(m, (x + w_ / 2, h_ / 2, -55), (w_ / 2 - .05, h_ / 2, 2)); box('white', (x + w_ / 2, h_ + .06, -54.95), (w_ / 2, .09, 2.1), solid=False)
-        for i in range(int(w_ // 2)):
-            for j in range(int(h_ // 2.9)): u = x + 1.1 + i * 2.05; box('glass' if j else ['cblue', 'cgreen', 'crust', 'glass'][int(R.integers(4))], (u, 1.35 + j * 2.9, -52.98), (.48, 1.2 if not j else .62, .02), solid=False); box('white', (u, 1.35 + j * 2.9, -52.985), (.56, 1.28 if not j else .70, .012), solid=False)
-        x += w_
+    # across the road: the town of the railwaymen, tiles and shutters between the blocks of the sixties
+    H = lambda x, w, *a, **k: B_at(x, -53.0 - 4.6, 0, lambda: B.casa(w, 4.6, *a, **k))
+    H(-54.4, 5.2, 'ocre', look='vivenda'); B_at(-40.7, -53.0 - 6.4, 0, lambda: B.predio(8.0, 6.4, 4, 'creme', 'white', 'flr', novo='trop')); H(-27.2, 5.0, 'anil', shut=1.6, door=-1.2); box('dirty', (-20.1, 1.25, -53.2), (2.0, 1.25, .12)); box('white', (-20.1, 2.54, -53.2), (2.05, .05, .18), solid=False)
+    H(13.8, 4.6, 'agua', veranda=0, shut=1.4, door=1.); B_at(27.6, -53.0 - 6.4, 0, lambda: B.predio(8.6, 6.4, 3, 'salmao', 'white', 'flr', novo=True)); H(42.0, 5.2, 'rosa', look='vivenda'); H(53.4, 5.4, 'caiado', look='nova'); B.real('porto')
     # open for business: somebody who mends things, a bar, a shop
     for (x, f_, z) in ((-13.4, venda.workshop, -56.45), (-3.6, venda.bar, -56.45), (5.4, venda.shop, -56.25)):
         with at(x, .12, z, 0): f_(); deck(0, 0, 5.0 if f_ is venda.bar else 4.4 if f_ is venda.workshop else 3.6, 3.4, 0)
@@ -196,6 +197,10 @@ def yard():
             if q.random() < .52: container(x + q.uniform(-.1, .1), z, 0, C[int(q.integers(7))], y=2.6)
     container(-39.8, -20.9, 180, 'cgreen', open_=True); container(-53.2, -10.6, 90, 'cblue'); container(-53.2, -3.8, 90, 'cred'); container(-50.4, -3.6, 90, 'crust'); container(-53.2, -3.8, 90, 'cgrey', y=2.6); container(-52.4, 6.4, 0, 'cyellow')
     [crate(x, 0, z, s, r, 'planks') for x, z, s, r in ((-33.4, -24.6, (.6, .5, .6), 10), (-32.2, -24.9, (.45, .4, .45), -20), (-15.6, -24.8, (.55, .5, .55), 5), (-8.6, -30.8, (.6, .5, .6), 0), (-8.7, -29.4, (.5, .4, .5), 14))]; [K.post(x, z, 7.4, 'sodium', dx=dx) for x, z, dx in ((-33.2, -30.0, .8), (-7.4, -14.6, -.8), (7.4, 12.2, .8), (46.6, -30.6, -.8), (-48.4, 13.2, .8))]
+    for z in (-26.2, -23.4, -16.0, -13.2): box('yellow', (-33.2, .013, z), (22.8, .004, .06), solid=False)
+    for i in range(7): box('white', (-5.0 + i * 1.65, .013, -10.2), (.42, .004, 1.3), solid=False)
+    for x, z in ((-56.2, -24.6), (9.4, 9.0), (56.2, 26.0)):  # masts that light the whole yard
+        tube('steel', (x, 0, z), (x, 17, z), .16, 9); rod(x, 1.5, z, .2, 1.5, 'metal'); tube('steel', (x, 16.6, z), (x, 16.9, z), .9, 10, True); [box('dark', (x + .85 * np.cos(a), 16.5, z + .85 * np.sin(a)), (.20, .16, .10), np.degrees(-a) + 90, solid=False) for a in np.arange(0, 6.2, 1.05)]
     # canteen: a zinc roof on posts, two tables, a counter with the pots
     with at(-12.6, 0, 1.2, 90):
         [(box('oldwood', (x, 1.35, z), (.07, 1.35, .07), solid=False), rod(x, 1.3, z, .09, 1.3, 'wood')) for x in (-4.4, 0, 4.4) for z in (-2.7, 2.7)]; K.roof('zinc', 4.4, 2.7, 2.72, .7, .45); [(table(x, -.4, 0, 1.2, .40), bench(x, -1.25, 0, 1.2), bench(x, .45, 0, 1.2)) for x in (-1.8, 2.0)]; box('planks', (-3.9, .5, .6), (.28, .5, 1.5)); box('timber', (-3.9, 1.02, .6), (.34, .02, 1.6), solid=False); prop('panela', -3.9, 1.04, 1.4, 0, .7); prop('panela', -3.9, 1.04, .7, 40, .6); prop('garrafao', -3.95, 1.04, -.4); [tube(m, (-3.8, 1.04, u), (-3.8, 1.13, u), .038, 9, True) for u, m in ((-.05, 'white'), (.08, 'cblue'), (.21, 'white'))]; wall('z', -4.45, -2.7, 2.7, m='planks', h=2.7, foot=None, t=.04); box('card', (-4.38, 1.6, -.6), (.012, .34, .5), solid=False); [box('paper', (-4.365, 1.6 + R.uniform(-.15, .15), -.95 + i * .2), (.002, .10, .07), solid=False) for i in range(5)]; [bulb_(x, 2.35, -.4) for x in (-1.8, 2.0)]

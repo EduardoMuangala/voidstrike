@@ -20,7 +20,7 @@ const SKYLIKE = `
 export class Cidade {
   readonly group = new THREE.Group();
   private u = { uSky: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3() }, uSunE: { value: new THREE.Vector3() }, uNight: { value: 0 }, uLit: { value: 0 }, uGlow: { value: 1 }, uPower: { value: 1 }, uTime: { value: 0 } };
-  static of(map: string, own?: number[][]) { return [...(own ?? []) as Tower[], ...(AROUND[map] ?? [])]; }
+  static of(map: string, own?: number[][]) { return own?.length ? own as Tower[] : AROUND[map] ?? []; }
 
   constructor(list: Tower[], l: CityLight) {
     const u = this.u, rows: number[][] = [];

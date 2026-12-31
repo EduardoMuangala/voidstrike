@@ -3,7 +3,7 @@
 Every house is built around its own middle with the front towards +z; `at` puts it where it belongs."""
 import numpy as np
 import level as K
-from level import at, box, tube, cone, wall, solid, rod, prop, chair, frame, bulb, table, bench, crate
+from level import here, at, box, tube, cone, wall, solid, rod, prop, chair, frame, bulb, table, bench, crate
 
 R = np.random.default_rng(77)
 def shell(w, d, h=2.8, m='stucco', foot=None, front=(), back=(), left=(), right=(), floor='floor', top='flat', rise=.9, eave=.0):
@@ -59,6 +59,7 @@ def home(w=3.2, d=2.6, m='cream', top='zinc', back=True):
     box('walnut', (-w + .32, .7, 1.2), (.22, .7, .5)); tube('stucco', (-.9, .76, -.95), (-.9, .92, -.95), .06, 9, True); K.picture(.4, 1.6, -d + .12, .26, .34, 0, ['navy', 'brass', 'cream']); bulb(-.4, 1.95, -.3)
 def stand(m='cyellow', w=1.3, what='fruta'):
     """A table under a cloth on four poles."""
+    K.bancas.append([*(round(float(v), 2) for v in here(0, .8, 0)), what])
     [tube('bark', (sx * w, 0, sz * .7), (sx * w, 2.15 - .12 * sz, sz * .7), .03, 5) for sx in (-1, 1) for sz in (-1, 1)]; box(m, (0, 2.18, 0), (w + .25, .015, .95), solid=False, tilt=np.array([[1, 0, 0], [0, .985, .17], [0, -.17, .985]]))
     box('oldwood', (0, .72, 0), (w, .025, .46)); [box('oldwood', (sx * (w - .1), .35, sz * .38), (.03, .35, .03), solid=False) for sx in (-1, 1) for sz in (-1, 1)]; solid(0, .45, 0, w, .45, .46, 'wood')
     for i in range(16):

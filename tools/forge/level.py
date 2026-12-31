@@ -60,7 +60,7 @@ def rod(x, y, z, r, hy, m='bark'):
     """Upright round thing to bump into: a trunk, a pillar, a drum."""
     p = here(x, y, z); col.append([*map(float, p), float(r), float(hy), -1., 0., m])
 doors, decks, props = [], [], []
-torres, knocks = [], []
+torres, knocks, bancas = [], [], []
 def torre_(x, z, w, d, h, kind, m, r=0, y=0):
     """A building beyond the walk, drawn by the game (src/ops/cidade.ts): 0 glass, 1 balconies, 2 a grid of concrete against the sun, 3 plain windows, 4 the same with a painted side."""
     p = here(x, y, z); c = MAT[m]['alb']; torres.append([*(round(float(v), 2) for v in (*p, w, d, h, np.radians(r) + turned())), kind, *(round(float(v), 3) for v in c)])
@@ -574,6 +574,7 @@ def main():
     for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays'):
         if k in CFG: data[k] = CFG[k]
     if torres: data['torres'] = torres
+    if bancas: data['bancas'] = bancas
     if knocks: data['batentes'] = knocks
     if land:
         lo_ = float(Y.min()); unit_ = max(.002, (float(Y.max()) - lo_) / 65000); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=unit_, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / unit_).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))

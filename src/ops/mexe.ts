@@ -7,7 +7,7 @@ import type { Action, Mission } from './mission';
 
 /** Small things of the street that answer when one touches them: parked cars that cry out, doors to knock at, a cool box with something cold, a wireless, a tap, a ball. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const BALLS: Record<string, [number, number]> = { maianga: [4, 5], saopaulo: [-2, 4], rangel: [2, 1], baia: [12, -4], mussulo: [-16, 30], ilha: [6, 20] };
+const BALLS: Record<string, [number, number]> = { maianga: [4, 5], saopaulo: [-2, 4], rangel: [2, 1], baia: [12, -4], mussulo: [-16, 30], ilha: [6, 20], porto: [30, 20], leba: [299, 3.5], maiombe: [24, -62] };
 /** Cars there belong to the story. */
 const QUIET = ['leba', 'maiombe'];
 const COLD = 300, R = 0.115;
@@ -20,6 +20,7 @@ export class Mexe {
   private cars: { p: THREE.Vector3; r: number; long: number; wide: number; t: number; rest: number; next: number }[] = [];
   private doors: { p: THREE.Vector3; n: number; rest: number }[] = [];
   private radios: { p: THREE.Vector3; on: boolean }[] = [];
+  private bikes: { p: THREE.Vector3; rest: number }[] = []; private stalls: { p: THREE.Vector3; what: string }[] = [];
   private boxes: THREE.Vector3[] = []; private taps: THREE.Vector3[] = [];
   private flash: THREE.Points;
   private ball: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; v: THREE.Vector3; still: number } | null = null;
@@ -32,6 +33,8 @@ export class Mexe {
       else if (q.m === 'geleira' && map !== 'maiombe') this.boxes.push(p.setY(p.y + 0.3));
       else if (q.m === 'radio' && !d.music && map !== 'leba') this.radios.push({ p, on: false });
     }
+    for (const q of d.props as unknown as { m: string; p: [number, number, number] }[]) if (q.m === 'mota' && !w.level.outside(q.p[0], q.p[2])) this.bikes.push({ p: V(...q.p), rest: 0 });
+    for (const [x, y, z, what] of d.bancas ?? []) if (what !== 'pano') this.stalls.push({ p: V(x, y, z), what });
     for (const s of d.sources ?? []) if (s.kind === 'agua') this.taps.push(V(...s.at));
     for (const [x, y, z] of d.batentes ?? []) if (!w.level.outside(x, z)) this.doors.push({ p: V(x, y, z), n: 0, rest: 0 });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
@@ -48,6 +51,8 @@ export class Mexe {
     if (P.seat) return out;
     for (const c of this.cars) if (c.rest <= 0 && c.t <= 0 && near(c.p, 4)) { const at = this.side(c); if (near(at, 1.15)) out.push({ key: 'V', label: 'Abanar o carro: dispara o alarme', at, reach: 1.2, hold: 0.6, last: true, plain: true, run: () => { snd.thud(at); c.t = 13; c.next = 0; } }); }
     for (const d of this.doors) if (d.rest <= 0 && near(d.p, 1.3)) out.push({ key: 'V', label: 'Bater à porta', at: d.p, reach: 1.4, last: true, plain: true, run: () => { d.rest = 7; snd.knock(d.p); this.w.noise(d.p, 11, false); const k = Math.abs(Math.round(d.p.x * 7 + d.p.z * 13)) % REPLIES.length, n = d.n++; this.later.push({ t: 1.5, run: () => hud.note(n > 1 ? 'Já bateste que chegue. Aqui ninguém te abre.' : REPLIES[(k + n) % REPLIES.length], 3.5) }); } });
+    for (const b of this.bikes) if (b.rest <= 0 && near(b.p, 1.5)) out.push({ key: 'V', label: 'Buzinar na mota: chama a atenção', at: b.p, reach: 1.6, last: true, plain: true, run: () => { b.rest = 6; snd.horn(b.p, false); this.w.noise(b.p, 16, false); } });
+    for (const s of this.stalls) if (near(s.p, 1.9)) { const food = s.what === 'fruta', cost = food ? 200 : COLD; out.push({ key: 'V', label: `${food ? 'Comprar uma manga madura' : 'Beber qualquer coisa fresca'} · ${cost} Kz`, at: s.p, reach: 2, hold: 0.5, last: true, plain: true, run: () => { if (P.hp >= 100) { hud.note(food ? 'Não tens fome. Estás em forma.' : 'Não tens sede. Estás em forma.', 3); return; } if (!m.story.pay(cost)) { hud.note('Não tens dinheiro que chegue.', 3); return; } snd.click(0, 900, 0.8); P.hp = Math.min(100, P.hp + (food ? 30 : 25)); hud.note(food ? 'Doce como mel. Já te sentes melhor.' : 'Bem gelada. Já te sentes melhor.', 3); } }); }
     for (const b of this.boxes) if (near(b, 1.5)) out.push({ key: 'V', label: `Beber uma gasosa fresca · ${COLD} Kz`, at: b, reach: 1.6, hold: 0.5, last: true, plain: true, run: () => { if (P.hp >= 100) { hud.note('Não tens sede. Estás em forma.', 3); return; } if (!m.story.pay(COLD)) { hud.note('Não tens dinheiro que chegue.', 3); return; } P.hp = Math.min(100, P.hp + 40); snd.pop(b); hud.note('Bem fresca. Já te sentes melhor.', 3); } });
     for (const t of this.taps) if (near(t, 1.7)) out.push({ key: 'V', label: 'Beber água', at: t, reach: 1.8, hold: 0.8, last: true, plain: true, run: () => { snd.splash(t); P.hp = Math.min(100, P.hp + 15); hud.note('Água fresca. Sabe bem com este calor.', 3); } });
     for (const r of this.radios) if (near(r.p, 1.7)) out.push({ key: 'V', label: r.on ? 'Desligar o rádio' : 'Ligar o rádio', at: r.p, reach: 1.8, last: true, plain: true, run: () => { r.on = !r.on; snd.click(0, 1700, 0.8); snd.music(r.on ? [r.p.x, r.p.y, r.p.z] : null, 0.55); if (r.on) this.w.noise(r.p, 9, false); } });
@@ -58,6 +63,7 @@ export class Mexe {
     for (const l of this.later) l.t -= dt;
     this.later = this.later.filter((l) => l.t > 0 || (l.run(), false));
     for (const d of this.doors) d.rest -= dt;
+    for (const b of this.bikes) b.rest -= dt;
     let lit = false;
     for (const c of this.cars) {
       c.rest -= dt;

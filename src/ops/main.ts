@@ -109,7 +109,9 @@ const pocket = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-poin
 const memory = pocket ? 4 : (navigator as { deviceMemory?: number }).deviceMemory ?? 8, press = new Press(renderer);
 /** A telephone or a tablet that has the memory for it, as far as one can know. */
 const strong = pocket && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) > 4 && press.ok;
-press.fine = memory > 4 || strong && Number(save.q) > 2 && brave();
+/** It says itself that it has eight gigabytes: the best picture then, unasked. */
+const ample = strong && ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8;
+press.fine = memory > 4 || strong && (Number(save.q) > 2 || ample && !LOOKS[Number(save.q)]) && brave();
 /** Fine pictures in the pocket, unless the last game with them ended by itself: then the memory was not enough, and they stay away until the quality is chosen anew. */
 function brave() {
   try {
@@ -712,6 +714,7 @@ let grip = (_fine: boolean) => { /* nobody holds anything yet */ };
 function apply() {
   stale = true;
   grip(pacer.look > 2);
+  if (life) life.lean = pacer.look < 1;
   if (pacer.look !== shown) resize(); else lens.density(pacer.scale);
   showFps();
 }
@@ -722,7 +725,8 @@ function choose() {
   // sixty pictures a second are enough for most, and keep a laptop cool
   const least = save.fast ? 1 : Math.max(1, Math.floor(17.5 / ms));
   best = plan(...sample, pacer.period, pacer.win, least);
-  if (!press.fine) best.look = Math.min(best.look, strong ? 3 : 2);
+  pacer.top = press.fine ? LOOKS.length - 1 : strong ? 3 : 2;
+  best.look = Math.min(best.look, pacer.top);
   planned = pacer.win;
   pacer.auto = !LOOKS[l] || save.q === 'auto';
   if (pacer.auto) pacer.set(best.look, best.scale, best.every);
@@ -730,6 +734,8 @@ function choose() {
     let n = least;
     while (best.cost(l) > n * ms * 0.9 && (n + 1) * ms < 17.5) n++;
     pacer.set(l, 1, n);
+    // in the hand a choice is where it begins and the most it may be: when the picture stops being smooth it still gives way, and comes back later
+    if (pocket) { pacer.auto = true; pacer.top = l; }
   }
   menu.simple(!press.fine || software || pacer.look === 0);
   apply();

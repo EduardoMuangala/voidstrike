@@ -64,6 +64,8 @@ interface LevelData {
   torres?: number[][];
   /** Front doors one can knock at: where, and which way they look. */
   batentes?: number[][];
+  /** Stalls where one can buy something. */
+  bancas?: [number, number, number, string][];
   /** Where the music comes from. */
   music?: [number, number, number];
   /** Stage lights that sweep the floor: where they hang. */

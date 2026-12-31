@@ -21,10 +21,10 @@ def apart(A, B):
             e = P[i + 1] - P[i]; n = np.array([-e[1], e[0]]); a, b = A @ n, B @ n
             if a.max() <= b.min() or b.max() <= a.min(): return True
     return False
-def main(m, path, lat, lon, turn, free, q):
+def main(m, path, lat, lon, turn, free, q, av=-27.):
     r = E.parse(path).getroot(); k = 111320.; cl = math.cos(math.radians(lat)); ct, st = math.cos(math.radians(turn)), math.sin(math.radians(turn)); N = {}
     for n in r.iter('node'):
-        e, u = (float(n.get('lon')) - lon) * k * cl, (float(n.get('lat')) - lat) * k; e, u = e * ct + u * st, -e * st + u * ct; N[n.get('id')] = (-e, u - 27.)  # +x is west and +z north; the avenue lies at z = -27
+        e, u = (float(n.get('lon')) - lon) * k * cl, (float(n.get('lat')) - lat) * k; e, u = e * ct + u * st, -e * st + u * ct; N[n.get('id')] = (-e, u + av)  # +x is west and +z north; the avenue lies at z = av
     roads, known = [], []
     for w in r.iter('way'):
         t = {a.get('k'): a.get('v') for a in w.iter('tag')}; p = np.array([N[a.get('ref')] for a in w.iter('nd') if a.get('ref') in N])
@@ -39,12 +39,12 @@ def main(m, path, lat, lon, turn, free, q):
     out = []
     def put(b, n, main_=False):
         c = corners(b, .3); R = math.hypot(b[0], b[1] + 9)
-        if R > 260 or n < 3 and R > 125 or any(c[:, 0].min() < f[1] and c[:, 0].max() > f[0] and c[:, 1].min() < f[3] and c[:, 1].max() > f[2] for f in free): return False
+        if R > 260 or n < 3 and R > (210 if m == 'porto' else 125) or any(c[:, 0].min() < f[1] and c[:, 0].max() > f[0] and c[:, 1].min() < f[3] and c[:, 1].max() > f[2] for f in free): return False
         for o in out:
             if abs(o[0] - b[0]) + abs(o[1] - b[1]) < 70 and not apart(corners(o), c): return False
         kind = 3 if n < 3 else [1, 2, 4, 1, 0, 3, 2, 1][int(q.integers(8))]; h = 3.3 * n + (0.4 if n < 3 else 1.6); col = [(.74, .70, .62), (.70, .52, .30), (.72, .66, .52), (.66, .42, .36), (.46, .58, .54), (.60, .57, .50), (.44, .54, .64), (.72, .69, .64)][int(q.integers(8))]; out.append([*b, h, kind, *col]); return True
     for (A, x, z, w, d, a), n in known:
-        if A > 45 and max(w, d) < 60: put([x, z, w, d, a], n or (int(q.integers(4, 9)) if A > 420 else int(q.integers(1, 4)))) 
+        if A > 45 and max(w, d) < 60: put([x, z, w, d, a], n or (int(q.integers(4, 9)) if A > 420 else int(q.integers(2, 5) if m == 'porto' else q.integers(1, 4)))) 
     real = len(out)
     for p, h in sorted(roads, key=lambda t: -t[1]):
         for a, b in zip(p[:-1], p[1:]):
@@ -58,6 +58,8 @@ def main(m, path, lat, lon, turn, free, q):
                     if u + 2 * w < L + 6 and clear(bb): put(bb, int(q.integers(4, 13)) if big else int(q.integers(1, 3)))
                     u += 2 * w + q.uniform(.3, 2.5)
     out.sort(key=lambda b: math.hypot(b[0], b[1])); out = out[:190]; json.dump([[round(float(v), 2) for v in b] for b in out], open(f'cidades/{m}.json', 'w')); print(m, len(out), 'buildings,', real, 'of them with their real footprint')
-AT = dict(maianga=(-8.82617, 13.23527, 0., [(-104, 104, -49, -4), (-60, 60, -50, 36)]), saopaulo=(-8.81622, 13.24667, -7.5, [(-104, 104, -47, -8), (-54, 54, -50, 52)]), rangel=(-8.82741, 13.26089, -25., [(-104, 104, -48, -8), (-54, 54, -48, 46)]))
+AT = dict(maianga=(-8.82617, 13.23527, 0., [(-104, 104, -49, -4), (-60, 60, -50, 36)]), saopaulo=(-8.81622, 13.24667, -7.5, [(-104, 104, -47, -8), (-54, 54, -50, 52)]), rangel=(-8.82741, 13.26089, -25., [(-104, 104, -48, -8), (-54, 54, -48, 46)]),
+          porto=(-12.3508, 13.5478, -58.3, [(-64, 64, -62, 400), (-400, 400, -52.6, 400)]))
+AVENUE = dict(porto=-45.3)
 if __name__ == '__main__':
-    for m in sys.argv[2:]: main(m, f'{sys.argv[1]}/{m}.osm', *AT[m], np.random.default_rng(len(m) * 7 + 3))
+    for m in sys.argv[2:]: main(m, f'{sys.argv[1]}/{m}.osm', *AT[m], np.random.default_rng(len(m) * 7 + 3), AVENUE.get(m, -27.))

@@ -19,9 +19,11 @@ type Sign = [x: number, z: number, turn: number, y: number, words: string, post?
 export const SIGNS: Record<string, Sign[]> = {
   maianga: [[-2.9, -21.9, 180, 2.55, 'Rua da Maianga', true], [2.9, -32.6, 0, 2.55, 'Rua da Maianga', true], [23.4, -21.6, 180, 2.5, 'TÁXI', true], [-9.8, -21.9, 180, 2.4, 'MOTO-TÁXI', true]],
   saopaulo: [[-3.0, -20.7, 180, 2.55, 'Rua de Massangano', true], [4.9, -20.7, 180, 2.5, 'TÁXI', true], [-10.8, -20.7, 180, 2.4, 'MOTO-TÁXI', true]],
+  porto: [[-9.4, -39.0, 180, 2.55, 'Avenida do Porto', true], [41.4, -39.6, 180, 2.5, 'TÁXI', true], [-15.2, -39.6, 180, 2.4, 'MOTO-TÁXI', true]],
+  ilha: [[14.6, -46.0, 0, 2.5, 'TÁXI', true], [-12.0, -46.2, 0, 2.4, 'MOTO-TÁXI', true], [4.8, -32.0, 180, 2.55, 'Avenida da Ilha', true]],
   rangel: [[3.4, -21.9, 180, 2.55, 'Rua de Gaia', true], [-3.6, -21.9, 180, 2.5, 'TÁXI', true]],
 };
-PAINTED.luanda = PAINTED.ilha; PAINTED.benguela = PAINTED.porto;
+PAINTED.luanda = PAINTED.ilha; PAINTED.benguela = PAINTED.porto; SIGNS.luanda = SIGNS.ilha; SIGNS.benguela = SIGNS.porto;
 const RED = '#a3161a', GOLD = '#f0a818', INK = '#141114', BONE = '#f3ead6', FONT = '"Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 type G = CanvasRenderingContext2D;
 const poly = (g: G, c: string, p: number[][]) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };

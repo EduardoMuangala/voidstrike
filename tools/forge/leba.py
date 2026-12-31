@@ -3,7 +3,7 @@
 +z is north, +x the west, where the ground ends and the road goes down in loops. The sun comes up on the other side,
 behind the gate, so the house and the acacias throw their shadows towards the drop."""
 import numpy as np
-import level as K, venda
+import level as K, venda, bairro as B
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, seat, pot, picture, lamp, desk, bookcase, bench, table, hut, window_, quad, smooth as sm, value
 
 R = np.random.default_rng(57); rs = np.random.default_rng(12)
@@ -165,6 +165,13 @@ def house():
     [box(W, c, h, solid=False) for c, h in (((0, 3.62, 7.86), (12.3, .28, .14)), ((0, 3.62, 24.14), (12.3, .28, .14)), ((-12.16, 3.62, 16), (.14, .28, 8.3)), ((12.16, 3.62, 16), (.14, .28, 8.3)))]; box(W, (-2.2, 4.75, 14.6), (4.6, 1.5, 4.2), solid=False); box('stone', (-2.2, 6.3, 14.6), (5.2, .09, 4.8), solid=False); box('glass', (-2.2, 4.85, 10.38), (3.2, .75, .02), solid=False); box('glass', (2.42, 4.85, 14.6), (.02, .75, 2.8), solid=False); [box('black', (-5.4 + i * 1.6, 4.85, 10.36), (.03, .78, .03), solid=False) for i in range(5)]
     # porch
     [(box('walnut', (x, 1.45, 5.2), (.09, 1.45, .09)),) for x in (-2.6, 2.6)]; box('stone', (0, 2.98, 6.4), (3.0, .10, 1.65), solid=False); box('stone', (0, .02, 5.9), (3.0, .05, 1.4), solid=False); [pot(x, 5.0, 1.6) for x in (-3.4, 3.4)]
+    # what the architect added: stone at the corners, laths of wood beside the door, a roof of beams over the terrace, light under the eaves, panels for the sun
+    with at(0, 0, 8, 180): [B.ripado(a, b, .05, 2.95, 'walnut', .10) for a, b in ((-3.75, -1.25), (1.25, 3.75))]
+    for x in (-11.45, 11.6): box('pedra_', (x, 1.6, 7.84), (.55 if x < 0 else .5, 1.66, .06), solid=False)
+    for x, za, zb in ((-12.16, 14.0, 17.2), (12.16, 16.3, 18.1)): box('pedra_', (x, 1.6, (za + zb) / 2), (.05, 1.66, (zb - za) / 2), solid=False)
+    [box('walnut', (4.2 + i * .62, 2.86, 26.1), (.045, .10, 1.95), solid=False) for i in range(15)]; [box('dark', (8.55, 2.72, z), (4.75, .06, .05), solid=False) for z in (24.5, 27.7)]; [tube('dark', (x, 0, 27.7), (x, 2.7, 27.7), .045, 7) for x in (3.95, 13.2)]
+    [box('lantern', (x, 3.32, 7.76), (.16, .012, .05), solid=False) for x in (-10.2, -6.4, -2.4, 2.4, 6.4, 10.2)]
+    with at(6.6, 3.34, 17.2, 180): [B.painel(x, 0, z, 0, 4) for x in (-2.4, 2.4) for z in (-2.2, 0, 2.2)]
     # the pump of the pool, and the bare wire
     box('metal', (4.4, .45, 33.2), (.34, .45, .30)); tube('dark', (4.4, .06, 32.9), (2.2, .05, 31.4), .018, 6); tube('steel', (1.9, .0, 29.4), (1.9, .95, 29.4), .025, 8); tube('steel', (1.9, .0, 28.2), (1.9, .95, 28.2), .025, 8); tube('steel', (1.9, .95, 28.2), (1.9, .95, 29.4), .025, 8); [tube('steel', (1.9, .95, z), (1.2, .1, z), .025, 8) for z in (28.2, 29.4)]
     for x in np.arange(-13.6, 14, 1.7): box('steel', (x, .5, 34), (.02, .5, .02), solid=False)
@@ -304,6 +311,16 @@ def village():
     for m, x, z, r, h in (('candongueiro', 279.2, 30.4, 74, (2.4, .95, .84)), ('camiao', 311.6, 21.6, 252, (4.2, 1.4, 1.25))): prop(m, x, g(x, z) + .02, z, r); solid(x, g(x, z) + h[1], z, *h, 'metal', np.radians(r - 90))
     for x, z, r, k in ((313.6, 38.6, 40, 'boi2'), (316.0, 41.0, 200, 'boi')): prop(k, x, g(x, z), z, r, .95); solid(x, g(x, z) + .7, z, .45, .7, .9, 'earth', np.radians(r))
     for x, z in ((291.0, 28.6 + 3.4), (300.4, 20.2)): y = g(x, z); tube('steel', (x, y - .4, z), (x, y + 5.6, z), .06, 7); rod(x, y + 1, z, .09, 1.2, 'metal'); box('dark', (x, y + 5.6, z), (.12, .05, .24), solid=False); box('sodium', (x, y + 5.545, z), (.09, .006, .18), solid=False, skip='u')
+    # the rest of the village: more roofs behind the first ones, a small white chapel with its bell, lamps that live on the sun, motorcycles by the bar
+    for x, z, r, w, m, l in ((303.6, -1.0, -15, 4.2, 'barro', 'zinco'), (283.0, 47.4, 165, 3.6, 'ocre', 'zinco'), (293.4, 51.4, 165, 4.4, 'agua', 'vivenda'), (304.8, 53.2, 165, 4.0, 'caiado', 'zinco')):
+        with at(x, g(x, z) - .05, z, r): box('concrete', (0, -.5, 0), (w + .2, .55, 3.7), skip='d'); B.casa(w, 3.4, m, look=l)
+    with at(292.6, g(292.6, 0) + .02, -.4, -15):
+        box('concrete', (0, -.4, 0), (3.1, .45, 5.0), skip='d'); box('caiado', (0, 1.9, -.4), (2.7, 1.9, 4.2), skip='d'); B.telha(2.7, 4.2, 3.8, 'caiado', 1.5); box('caiado', (0, 2.9, 4.0), (2.7, 2.9, .28), skip='d'); box('caiado', (0, 6.7, 4.0), (.85, 1.0, .28), skip='d', solid=False); box('anil', (0, .45, 4.30), (2.72, .45, .02), solid=False); box('anil', (0, 5.82, 4.02), (2.8, .07, .34), solid=False); box('anil', (0, 7.74, 4.02), (.95, .07, .34), solid=False)
+        box('dark', (0, 6.75, 4.29), (.42, .55, .01), solid=False); cone('brass', (0, 6.45, 4.36), (0, 6.95, 4.36), .26, .10, 12); box('white', (0, 8.35, 4.0), (.05, .55, .05), solid=False); box('white', (0, 8.5, 4.0), (.28, .05, .05), solid=False)
+        box('walnut', (0, 1.25, 4.29), (.75, 1.25, .03), solid=False); box('dark', (0, 1.25, 4.325), (.008, 1.25, .004), solid=False); [box('glass', (s * 1.75, 2.6, 4.29), (.28, .75, .01), solid=False) for s in (-1, 1)]; [box('white', (s * 1.75, 1.78, 4.32), (.36, .05, .06), solid=False) for s in (-1, 1)]; [box('concrete', (0, -.05 - i * .14, 4.7 + i * .3), (1.3, .07, .35 + i * .1), solid=False) for i in range(3)]
+    for x, z in ((281.4, 15.0), (308.4, 38.6), (296.4, 9.0)): y = float(g(x, z)); tube('steel', (x, y - .3, z), (x, y + 4.6, z), .055, 8); rod(x, y + 1.2, z, .08, 1.3, 'metal'); B.luminaria(x, y, z, 75)
+    for i, (x, z) in enumerate(((277.4, 34.0), (278.0, 35.2))): B.carro('mota_gente' if i else 'mota', x, z, 70 + 9 * i, float(g(x, z)) + .02)
+    B.carro('turismo', 309.4, 18.4, 74, float(g(309.4, 18.4)) + .02); [B.painel(x, float(g(x, z)) + h, z, 165, 2) for x, z, h in ((299.2, 8.2, .02),)]
 WELL = (291.4, 38.0 - 1.0)
 
 def outpost():

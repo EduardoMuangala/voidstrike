@@ -65,6 +65,8 @@ export class Pacer {
   /** Pixels of the window, in millions. */
   win = 2;
   auto = true;
+  /** No richer look than this, whatever time is left. */
+  top = LOOKS.length - 1;
   /** 0 until the first measurement. */
   fps = 0;
   /** Milliseconds the graphics card took for a frame, where the browser tells. */
@@ -93,7 +95,7 @@ export class Pacer {
 
   /** New buffers do no harm between rounds, so a card with time to spare then gets the next look. */
   rise() {
-    if (!this.auto || !this.gpu || this.scale < 1 || this.look === LOOKS.length - 1) return false;
+    if (!this.auto || !this.gpu || this.scale < 1 || this.look >= this.top) return false;
     if ((this.gpu * dense(this.look + 1, this.win)) / this.mp > this.every * this.period * 480) return false;
     this.set(this.look + 1, 1, this.every);
     return true;

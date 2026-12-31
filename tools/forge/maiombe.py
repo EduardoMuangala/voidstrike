@@ -2,7 +2,7 @@
 
 +z is north, +x is west. A river crosses the place; the camp lies on its north bank, the player lands in the south."""
 import numpy as np
-import level as K, venda
+import level as K, venda, bairro as B
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, roof, window_, hut, bulb, table, bench, smooth as sm, value
 
 R = np.random.default_rng(41)
@@ -272,7 +272,7 @@ def camp():
     for kind, x, z, r in VILLAGE:
         with at(x, .66, z, r):
             hx, hz = dict(bar=(5.0, 3.4), shop=(3.6, 3.2)).get(kind, (3.2, 2.6)); K.deck(0, .5, hx, hz + .8, 0); box('mud', (0, -.24, .5), (hx + .2, .24, hz + .9), skip='d', solid=False)
-            dict(bar=lambda: venda.bar(m='oldwood', foot=None, top='thatch', rise=1.5, floor='planks'), shop=lambda: venda.shop(m='planks', foot=None, top='zinc', rise=.7, floor='planks'), healer=lambda: (venda.home(m='mud', top='thatch', back=False), healer()), hunter=lambda: venda.home(m='planks', top='thatch'), home=lambda: venda.home(m='oldwood', top='zinc', back=False), home2=lambda: venda.home(m='mud', top='zinc', back=False))[kind]()
+            dict(bar=lambda: venda.bar(m='creme', foot='teal', top='thatch', rise=1.5, floor='planks'), shop=lambda: venda.shop(m='ocre', foot='dirty', top='zinc', rise=.7, floor='planks'), healer=lambda: (venda.home(m='mud', top='thatch', back=False), healer()), hunter=lambda: venda.home(m='planks', top='thatch'), home=lambda: venda.home(m='caiado', top='zinc', back=False), home2=lambda: venda.home(m='terracotta', top='zinc', back=False))[kind]()
     for x, z, m, w, r in ((24.0, -58.8, 'cgreen', 'fruta', 10),):
         with at(x, g(x, z), z, r): venda.stand(m, 1.3, w)
     y = g(32.6, -60.2)
@@ -281,6 +281,17 @@ def camp():
         for a in (.5, 2.4, 3.9, 5.4): log((np.cos(a) * 2.0 - .7 * np.sin(a), .20, np.sin(a) * 2.0 + .7 * np.cos(a)), (np.cos(a) * 2.0 + .7 * np.sin(a), .20, np.sin(a) * 2.0 - .7 * np.cos(a)), .20)
     for i in range(12): x, z = 38.6 + (i % 4) * .27, -56.6 + .03 * i; y = g(x, z) + .10 + .2 * (i // 4); tube('bark', (x, y, z - .5), (x, y, z + .5), .10, 6, True)
     y = g(27.4, -66.4); tube('cream', (24.4, y + 1.8, -66.6), (28.8, y + 1.8, -66.2), .008, 4); [tube('bark', (x, y - .3, z), (x, y + 1.95, z), .04, 6) for x, z in ((24.4, -66.6), (28.8, -66.2))]; [box(m, (24.9 + i * .8, y + 1.42, -66.55 + i * .07), (.28, .36, .012), -5, solid=False) for i, m in enumerate(('cyellow', 'white', 'cred', 'cblue'))]
+    # ---- what has come from town: water on a tower, panels for the telephones, motorcycles, a second stall
+    with at(47.6, g(47.6, -60.4), -60.4, 0):
+        [tube('steel', (a * .8, -.3, b * .8), (a * .7, 3.0, b * .7), .05, 6) for a in (-1, 1) for b in (-1, 1)]; [tube('steel', (-.76, y, b * .76), (.76, y, b * .76), .03, 5) for y in (1.2, 2.4) for b in (-1, 1)]; box('steel', (0, 3.02, 0), (.85, .04, .85), solid=False); B.tanque(0, 3.06, 0, 1.3, 'black'); solid(0, 1.2, 0, .85, 1.5, .85, 'metal'); tube('steel', (.8, .0, -.9), (.8, 1.0, -.9), .025, 6); box('concrete', (.8, .06, -1.1), (.4, .10, .35), solid=False)
+    B.painel(26.0, g(26.0, -73.4) + .02, -73.4, 180, 3)
+    for i, (x, z) in enumerate(((36.6, -66.2), (37.8, -66.0))): B.carro('mota', x, z, 160 + 12 * i, g(x, z) + .02)
+    with at(14.4, g(14.4, -62.6), -62.6, 96): venda.stand('cblue', 1.2, 'garrafas')
+    # ---- and to the camp: an office in a white container with a dish, masts with a panel over the lamp
+    with at(-31.6, g(-31.6, 24.8), 24.8, 104):
+        box('concrete', (0, .06, 0), (3.1, .16, 1.3), skip='d', solid=False); box('cwhite', (0, 1.45, 0), (3.0, 1.30, 1.2)); box('teal', (0, 2.60, 0), (3.02, .14, 1.22), solid=False); box('teal', (0, .30, 0), (3.02, .10, 1.22), solid=False)
+        with B.side(3.0, 1.2, 'f'): B.vidraca(-1.2, 1.55, .85, .5); box('dark', (1.4, 1.22, .02), (.46, 1.0, .02), solid=False); box('steel', (1.05, 1.2, .06), (.02, .10, .03), solid=False); B.ar(.35, 2.1)
+        B.prato(2.2, 2.75, 0, 40); B.painel(-1.2, 2.75, 0, 0, 3)
     # ---- stumps and fallen timber
     for x, z, r in ((25, 60.5, .5), (18.5, 53, .42), (36, 51, .55), (30, 61.5, .38), (21, 59, .36), (14.5, 57, .5), (38.5, 60.5, .4), (-1, 27, .45), (-8.5, 30.4, .38), (6, 28, .5), (-24, 21, .4), (-37, 9, .45), (25, 28, .4), (36, 24, .42), (4, 5.8, .4), (-17, 3, .38)): stump(x, z, r, R.uniform(.35, .7))
     for x, z, a, L, r in ((-6, -28, 20, 7, .38), (30, -26, 70, 6, .34), (48, -14, 10, 8, .42), (-42, -46, 100, 6, .32), (14, -52, -30, 7, .36), (-22, -46, 50, 6, .34), (60, -36, 120, 5, .30), (46, 44, 80, 6, .36), (54, 6, 30, 6.5, .38), (-50, 30, 60, 7, .4), (-28, 52, 15, 6, .34), (22, 48.5, 155, 6.5, .42), (-58, -8, 40, 6, .33), (0, -66, 75, 6, .35)):

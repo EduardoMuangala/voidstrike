@@ -122,12 +122,15 @@ export class Life {
   /** All that carry people for money. */
   get taxis() { return this.cars.filter((c) => c.d.model === 'candongueiro').map((c) => c.o); }
 
+  /** When the machine cannot keep up, the saloons and motorcycles leave the road as soon as nobody looks closely. */
+  lean = false;
   update(dt: number) {
     const { level, player, snd, street } = this.on, q = this.q;
     street?.update(dt);
     this.t += dt;
     let loud: Car | null = null, far = 40;
     for (const c of this.cars) {
+      if (this.lean && c.rest <= 0 && (c.d.model === 'turismo' || c.d.model === 'mota_gente') && c.d.n > 0 && flat(c.o.position, player.pos) > 35) { c.s = 0; c.v = 0; c.rest = 25; c.o.position.set(9999, -50, 9999); }
       c.o.visible = c.rest <= 0;
       c.door?.update(dt, c.open > 0.9 || (c.open !== 0 && !!street?.held(c.o)), (p, k) => { if (flat(p, player.pos) < 30) snd.slide(p, k); });
       if (c.rest > 0) { c.rest -= dt; continue; }
