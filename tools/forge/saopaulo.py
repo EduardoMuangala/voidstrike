@@ -126,7 +126,7 @@ def frente():
     # shoes are shined here: a throne of planks under the third umbrella
     box('walnut', (21.6, .42, -12.3), (.40, .32, .36)); box('cred', (21.6, .78, -12.3), (.34, .04, .30), solid=False); box('walnut', (21.6, 1.1, -12.0), (.36, .34, .04), solid=False); box('walnut', (21.6, .26, -13.0), (.16, .16, .14), solid=False)
     [B.largo_banco(x, z, r) for x, z, r in ((-5.0, -17.8, 0), (5.4, -17.8, 0), (29.6, -12.4, 90))]
-    B.carro('candongueiro', 10.6, -23.0, -90); B.carro('candongueiro', 17.6, -23.0, -90); B.carro('jipe', -13.0, -28.6, 90)
+    [B.carro('candongueiro', x, -22.9, 90) for x in (7.4, 12.8, 18.2)]; B.carro('turismo', -13.0, -28.8, -90); B.carro('turismo', -20.0, -22.7, 90); B.ponto_motas(-9.4, -22.45, 28)
     P = [(x, -20.9, 7.8, 0) for x in (-58, -38, -20.6, -3, 14.4, 33, 54)]; [B.poste(x, z, h, True, 180 if i in (2, 4) else 0, 'sodium' if i in (2, 4) else None) for i, (x, z, h, _) in enumerate(P)]; B.rede(P, .5, [(2, (-22, 6.4, -8.2)), (4, (18, 6.4, -8.2)), (1, (-37, 3.2, -14)), (5, (37, 3.2, -12))])
 
 def around():
@@ -136,23 +136,22 @@ def around():
     C(40.6, -13.4, -90, 5.6, 4.4, 'rosa', shut=1.5, sides='f'); wall('z', -36.1, -20.3, 14.4, [], h=2.6, t=.1, m='dirty', foot=None); wall('z', 36.1, -20.3, -8, [], h=2.6, t=.1, m='dirty', foot=None)
     B.muro('x', 14.3, -36, -26, h=2.6, m='block'); wall('x', -8.2, 28.1, 36.1, [], h=2.6, t=.1, m='block', foot=None)
     # across the avenue
-    with at(-24, 0, -40.2, 0): B.predio(9.4, 6.4, 5, 'agua', 'white', 'f', 'persiana')
-    with at(5.6, 0, -40.2, 0): B.predio(11.2, 6.4, 7, 'cream', 'dirty', 'f', 'persiana')
+    with at(-24, 0, -40.2, 0): B.predio(9.4, 6.4, 5, 'agua', 'white', 'f', 'persiana', novo=False)
+    with at(5.6, 0, -40.2, 0): B.predio(11.2, 6.4, 7, 'cream', 'white', 'f', 'persiana', novo='trop')
     for x, w, m, k in ((-41.0, 5.4, 'terracotta', dict(shut=1.6)), (23.4, 5.2, 'rosa', dict(shut=1.5)), (34.8, 5.4, 'ocre', {}), (46.6, 5.4, 'caiado', dict(shut=1.6))): C(x, -37.6, 0, w, 4.2, m, **k)
     # behind the lorries
     for x, w, m, k in ((-37, 5.6, 'cream', {}), (-24.6, 5.8, 'barro', dict(shut=1.6)), (-12.0, 5.8, 'anil', dict(veranda=0)), (0.6, 5.8, 'caiado', {}), (13.2, 5.8, 'salmao', dict(shut=1.6)), (26, 6., 'agua', {}), (39, 6., 'ocre', {})): C(x, 45.0, 180, w, 4.4, m, **k)
     with at(-30, 0, 57, 180): B.predio(10, 6, 5, 'rosa', 'white', 'f', 'janela', roofed=False)
     q = np.random.default_rng(18)
+    A = []
     for s in (-1, 1):
         x = 53
         while x < 100:
             w = q.uniform(5, 8)
-            for zz, f in ((-12.2, -1), (-39.6, 1)):
-                m = ['caiado', 'ocre', 'cream', 'rosa', 'agua', 'dirty', 'anil'][int(q.integers(7))]; h = 3.2 + 3 * int(q.integers(0, 5)); box(m, (s * (x + w), h / 2, zz), (w - .1, h / 2, 6.1), skip='d', solid=False)
-                for i in range(int(w * 2 / 2.6)):
-                    for j in range(int(h // 3)): box('glass', (s * (x + 1.5 + i * 2.6), 1.7 + j * 3, zz + f * 6.12), (.55, .65, .02), solid=False, skip='udnp')
+            for zz in (-12.2, -39.6): A.append((s * (x + w), zz, w - .1, 6.1, 3.2 + 3 * int(q.integers(0, 5)), ['caiado', 'ocre', 'cream', 'rosa', 'agua', 'dirty', 'anil'][int(q.integers(7))]))
             x += 2 * w
-    B.longe([(22, 62, 9, 6, 26, 'cream'), (-4, 66, 8, 6, 33, 'caiado'), (52, 20, 7, 7, 21, 'ocre'), (-56, 22, 8, 7, 24, 'dirty'), (28, -60, 9, 6, 30, 'caiado'), (-46, -62, 10, 6, 22, 'cream')])
+    B.avenida(A)
+    B.real('saopaulo')
 def _at(x, z, r, f):
     with at(x, 0, z, r): f()
 
@@ -161,7 +160,7 @@ def build():
     for i in range(26): x, z = R.uniform(-34, 34), R.choice([R.uniform(-19, -9), R.uniform(15, 31)]); box(['paper', 'card', 'cgreen', 'cwhite'][i % 4], (x, .11 if z < 0 else .06, z), (.09, .004, .07), R.uniform(0, 180), 'd', False)
     solid(0, 3, -33.6, 100, 4, .3, 'edge'); [solid(s * 36.4, 3, 6, .2, 4, 27, 'edge') for s in (-1, 1)]; solid(-1.4, 3, 32.2, 25, 4, .2, 'edge'); solid(32.4, 3, 32.2, 4, 4, .2, 'edge'); solid(26, 3, 39.6, 4, 4, .2, 'edge')
 
-PLACE = dict(build=build, H=3., sun=(-.80, .40, -.34), sunE=12.0, sunC=(1, .84, .64), sky=(.80, .96, 1.22), scale=4.6, look=(.34, 3.6, .035, .10, 1.0), backdrop=7, shadow=[0, 1, 4, 62, 58], inside=(-37, 37, -33.4, 39), heavy=(22, 1.6, 2, 0), cell=.34, reach=24., fog=(.66, .62, .56, .0036), dry=True,
+PLACE = dict(build=build, beyond=.5, H=3., sun=(-.80, .40, -.34), sunE=12.0, sunC=(1, .84, .64), sky=(.80, .96, 1.22), scale=4.6, look=(.34, 3.6, .035, .10, 1.0), backdrop=7, shadow=[0, 1, 4, 62, 58], inside=(-37, 37, -33.4, 39), heavy=(22, 1.6, 2, 0), cell=.34, reach=24., fog=(.66, .62, .56, .0036), dry=True,
     zones=[(-22, 22, -8, 14, 1), (-34, -28.8, -8, 14, 2), (28, 36, -4, 8, 3), (-26, -16, 18.6, 26.6, 4), (-90, 90, -90, 90, 0)], eyes=[(0, 1.9, -15), (0, 1.9, 3), (-30.6, 1.6, 2.6), (32, 1.7, 0), (-21, 1.7, 21.6), (4, 1.9, 22)], roofs=[(-22, 22, -8, 14), (-34, -25, -8, 14), (28, 36, -4, 8), (-26, -16, 18.6, 26.6)],
     ground=ground, extent=(-40, 40, -36, 42, 1.5), groundpx=512, splat=splat, splatpx=512, layers=['mud', 'sand', 'moss'], tiles=['mud', 'sand', 'moss', 'bark'], tints=[(1.05, .92, .86), (.92, .84, .76), (.8, .9, .7)], flora=FLORA, floraextent=(-40, 40, -36, 42), soil=(.30, .19, .12),
     sources=[dict(kind='gente', at=[-6, 1.6, 3], r=24), dict(kind='gente', at=[10, 1.6, 3], r=24), dict(kind='gente', at=[0, 1.6, -14], r=22), dict(kind='gerador', at=[34.6, 1, 5.8], r=13), dict(kind='fogo', at=[-21.6, .5, -14.4], r=6)],

@@ -49,6 +49,7 @@ export const LUANDA: Tale = {
     lanes: [
       { model: 'candongueiro', path: [[186, -39.6], [-186, -39.6]], speed: 9, n: 2, lamps: true }, { model: 'jipe', path: [[186, -39.6], [-186, -39.6]], speed: 12, n: 1, lamps: true }, { model: 'autocarro', path: [[-186, -36.8], [186, -36.8]], speed: 8, n: 1, lamps: true },
       { model: 'candongueiro', path: [[-186, -36.95], [186, -36.95]], speed: 8.5, n: 2, lamps: true }, { model: 'jipe', path: [[-186, -36.95], [186, -36.95]], speed: 10.5, n: 1, lamps: true },
+      { model: 'mota_gente', path: [[186, -39.8], [-186, -39.8]], speed: 11, n: 2, lamps: true }, { model: 'mota_gente', path: [[-186, -36.7], [186, -36.7]], speed: 10, n: 1, lamps: true }, { model: 'turismo', path: [[186, -39.6], [-186, -39.6]], speed: 10, n: 1, lamps: true },
       { model: 'lancha', path: [[-180, 118], [-40, 96], [90, 102], [180, 124]], speed: 8, n: 1, y: -1.55, boat: true }, { model: 'canoa', path: [[160, 74], [40, 70], [-60, 76], [-160, 72]], speed: 1, n: 2, y: -1.2, boat: true },
     ],
     ride: { model: 'jipe', path: [[150, -39.35], [24, -39.35], [10, -38.6], [2.4, -35.2]], out: [0.6, -32.2] },

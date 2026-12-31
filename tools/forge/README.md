@@ -103,6 +103,12 @@ A luz e a cor foram ajustadas, e na da Serra da Leba o céu continua para a esqu
 
 - `bairro.py` tem as peças de uma cidade: casas, prédios, postes, fios e passeios. Com elas fazem-se `maianga.py`, `saopaulo.py`, `rangel.py`, `mussulo.py` e `baia.py`. O Mussulo tem duas margens, com água no meio. Na Baía tudo está em anéis à volta de um centro: um sítio diz-se pelo ângulo e pela distância ao meio (`P` em `src/ops/tales/baia.ts`).
 - O contorno de Luanda no menu vem do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL).
+- **A cidade à volta vem das ruas verdadeiras.** `python cidade_real.py <pasta com os .osm> maianga saopaulo rangel` lê um pedaço do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL) e escreve `cidades/<mapa>.json`: prédios ao longo das ruas reais, com a planta verdadeira onde ela existe. `B.real('<mapa>')` põe-nos no lugar e `src/ops/cidade.ts` desenha-os. A zona onde se joga tem o desenho das missões, não o do mapa real. O crédito está no menu e tem de lá ficar.
+- `casa(...)` escolhe entre casa nova, vivenda de telha com arco e persianas, casa com chapa de zinco e casa de laje (`MIX`, ou `look='nova' | 'vivenda' | 'zinco'`). `predio(..., novo='trop')` é o bloco dos anos 60 com lâminas de betão e cobogó. `lar` é uma casa mobilada onde se entra; de noite leva `luz='lampw'`.
+- `beyond` no `PLACE` diz quanta luz se guarda nas fachadas do outro lado da avenida. Com o valor antigo (.15) ficavam escuras.
+- A cor `cream` é de tecido; o reboco dessa cor chama-se `creme`.
+- Trânsito: `mota_gente` (moto-táxi com condutor), `mota` e `turismo` estão em `props.py`; as linhas estão em `life.lanes` de cada missão. Uma paragem com `rank: true` em `src/ops/streets.ts` é uma praça de táxi com fila que anda.
+- `src/ops/cartazes.ts` tem os cartazes, os murais e as placas das ruas; `ceu.ts` o avião, o helicóptero e os pássaros; `mexe.ts` os carros com alarme, as portas onde se bate, a gasosa, a torneira, o rádio e a bola.
 - Em `folk.py`, `hair` pode ser também `liso` e `comprido`, e `iris` dá a cor dos olhos. Quem é de pele clara está em `FAIR` (`src/ops/crowd.ts`), e `mix` em `crowds.ts` diz quem deles anda em cada lugar.
 - O molde `toro` está deitado ao longo do seu x; para empilhar troncos há `pile` em `porto.py`.
 - `talhe.py` aperta mangas e ombros de cada pessoa depois de `folk.py`.

@@ -71,7 +71,7 @@ def festa():
         for i, x in enumerate((-4, -2, 0, 2, 4)): tube('dark', (x, 3.5, -2.3), (x, 3.2, -2.4), .10, 9, True); tube(['neonm', 'neona', 'neonc', 'neona', 'neonm'][i], (x, 3.195, -2.41), (x, 3.185, -2.42), .085, 9, True)
     # the house, with its verandah to the back of the stage
     import bairro as B
-    with at(0, 0, 22, 180): B.casa(12, 4.6, 'caiado', 3.3, 'anil', 0, 'walnut', 'fb', True, None, True, True, False, 2.6, .8); [tube('lantern', (x, 2.6, 6.6), (x, 2.8, 6.6), .07, 9, True) for x in (-7, 0, 7)]
+    with at(0, 0, 22, 180): B.lar(12, 4.6, 'caiado', 3.3, -1.2, back=True, luz='lampw'); B.varandim(12, 4.6, 3.3, 2.6); [tube('lantern', (x, 2.6, 6.6), (x, 2.8, 6.6), .07, 9, True) for x in (-7, 0, 7)]
     # the bar, and the fire where the fish is
     with at(-19, 0, 1.5, 90):
         box('walnut', (0, .55, 0), (3.6, .55, .3)); box('marble', (0, 1.12, .02), (3.75, .025, .4), solid=False); box('neona', (0, .16, .315), (3.5, .012, .006), solid=False); solid(0, .55, 0, 3.75, .6, .4, 'wood'); box('walnut', (0, .5, -2.2), (3.4, .5, .28)); box('marble', (0, 1.02, -2.2), (3.45, .02, .32), solid=False); [prop('garrafas', x, 1.04, -2.2) for x in (-2.2, 0, 2.2)]; [prop('banco', -2.9 + i * 1.15, 0, .95) for i in range(6)]
@@ -107,8 +107,8 @@ def build():
     P = np.array([(-420, WATER, -204), (-420, WATER, 420), (420, WATER, 420), (420, WATER, -204)], float); K.quad('sea', P, np.array([0, 1., 0]), P[:, [0, 2]] / 3)
 
 PLACE = dict(build=build, H=3.4, sun=(.38, .60, .52), sunE=.42, sunC=(.70, .84, 1.), sky=(.016, .017, .027), scale=4., look=(.40, 3.2, .08, .10, 1.0), backdrop=4, shadow=[0, 2, 4, 76, 60], inside=(-72, 72, -222, 44), heavy=(0, 1.7, 0, 0), cell=.4, reach=24., fog=(.013, .014, .021, .0030), water=WATER,
-    zones=[(43.8, 54.2, 3.4, 10.6, 1), (-72, 72, -30, 46, 2), (-70, 70, -230, -200, 3), (-500, 500, -500, 500, 0)], eyes=[(0, 1.8, -60), (48, 1.7, 7), (-6, 1.9, -12), (0, 1.8, -207)], roofs=[(43.8, 54.2, 3.4, 10.6), (34.2, 39.8, 18.2, 22.6)],
+    zones=[(43.8, 54.2, 3.4, 10.6, 1), (-72, 72, -30, 46, 2), (-70, 70, -230, -200, 3), (-500, 500, -500, 500, 0)], eyes=[(0, 1.8, -60), (48, 1.7, 7), (-6, 1.9, -12), (0, 1.8, -207)], roofs=[(43.8, 54.2, 3.4, 10.6), (34.2, 39.8, 18.2, 22.6), (-12, 12, 17.4, 26.6)],
     ground=ground, extent=(-90, 126, -230, 62, 2.), groundpx=1024, splat=splat, splatpx=768, layers=['sand', 'mud', 'moss'], tiles=['sand', 'mud', 'moss', 'bark'], tints=[(.92, .89, .86), (1, 1, 1), (.8, .9, .7)], flora=FLORA, floraextent=(-90, 126, -230, 62), soil=(.42, .34, .24), nightground=True, music=[0, 2.0, 7.4], beams=[[x, 3.2, 6.2] for x in (-4, -2, 0, 2, 4)],
     sources=[dict(kind='mar', at=[0, -.8, 48], r=40), dict(kind='mar', at=[0, -.8, -203], r=22), dict(kind='fogo', at=[-44, .2, -12], r=9), dict(kind='gerador', at=[44, .5, 22], r=13), dict(kind='grilos', at=[62, 1, 18], r=20), dict(kind='gente', at=[0, 1.2, -4], r=16)],
-    probes=[dict(box=(-70, 70, -28, 40), step=2.6, ys=(.4, 1.5, 3.6, 8.)), dict(box=(44, 54, 3.6, 10.4), step=1.1, ys=(.4, 1.3, 2.3)), dict(box=(-40, 40, -220, -188), step=3., ys=(.4, 1.6, 4.)), dict(box=(-84, 120, -186, -30), step=12., ys=(0., 4.))],
+    probes=[dict(box=(-70, 70, -28, 40), step=2.6, ys=(.4, 1.5, 3.6, 8.)), dict(box=(44, 54, 3.6, 10.4), step=1.1, ys=(.4, 1.3, 2.3)), dict(box=(-11.9, 11.9, 17.5, 26.5), step=1.5, ys=(.5, 1.4, 2.5)), dict(box=(-40, 40, -220, -188), step=3., ys=(.4, 1.6, 4.)), dict(box=(-84, 120, -186, -30), step=12., ys=(0., 4.))],
     far=lambda c: np.where((c[:, 2] < -198) & (c[:, 2] > -222), 5., 1.) * np.where((c[:, 2] < -230) | (np.abs(c[:, 0]) > 80), .4, 1.))

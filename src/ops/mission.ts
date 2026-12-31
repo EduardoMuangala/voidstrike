@@ -19,6 +19,7 @@ import type { Facts, Score } from './skills';
 import type { Verdict } from './cloud';
 import { Wits } from './wits';
 import { pick } from './tales/acao';
+import type { Mexe } from './mexe';
 
 /** What a mission needs from the game around it. */
 /** A bomb that lies there: its lamp, and what takes it away. */
@@ -126,6 +127,8 @@ const HOW: Partial<Record<Fate, string>> = { poison: 'Adormeceu, e acorda no hos
 function within(l: [number, number][], x: number, z: number) { let on = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const a = l[i], b = l[j]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) on = !on; } return on; }
 
 export class Mission {
+  /** Things of the street that answer. */
+  mexe: Mexe | null = null;
   def: MissionDef;
   level: Difficulty;
   time = 0;
@@ -707,6 +710,7 @@ export class Mission {
     for (const c of d.climbs ?? []) for (const [a, b, label] of [[c.top, c.foot, c.down], [c.foot, c.top, c.up]] as const) if (Math.abs(player.pos.y - a[1]) < 1.2) out.push({ key: 'V', label, at: V(...a), reach: 1.5, plain: true, run: () => player.climb(player.pos.clone(), V(...b), c.at[0], c.at[1]) });
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
     if (this.fence) out.push(...this.fence.actions(this));
+    if (this.mexe && !this.carried) out.push(...this.mexe.actions(this));
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
       const g = this.carried;
@@ -1040,6 +1044,7 @@ export class Mission {
     if (!this.over) { this.checks.update(dt); this.story.update(dt); this.wits.update(dt); this.guide.update(dt); }
     this.local?.update(dt);
     this.fence?.update(dt, this);
+    this.mexe?.update(dt);
     // on board nothing is ever quite level
     { const w = d.sway, q = player.pos, on = !!w && q.x > w.box[0] && q.x < w.box[1] && q.z > w.box[2] && q.z < w.box[3] && (q.y > w.y || q.y < -1); player.sea += ((on ? 1 : 0) - player.sea) * Math.min(1, dt * 1.5); }
     if (this.sack && !this.sack.safe && (this.sack.t += dt) > 0.5) {

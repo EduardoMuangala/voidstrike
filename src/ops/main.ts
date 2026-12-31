@@ -68,6 +68,9 @@ import { Things } from './things';
 import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
 import * as nuvem from './nuvem';
+import { Ceu } from './ceu';
+import { Mexe } from './mexe';
+import { Cartazes } from './cartazes';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 steady(BASE);
@@ -215,6 +218,7 @@ let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far
 /** All single things of the round, so that none is drawn behind one's back. */
 const singles = new Loose();
 let life: Life | null = null;
+let ceu: Ceu | null = null, mexe: Mexe | null = null, cartazes: Cartazes | null = null;
 let crowd: Crowd | null = null;
 let street: Street | null = null;
 let tunnel: Tunnel | null = null;
@@ -308,6 +312,7 @@ function reset() {
   actors.clear();
   yard.clear();
   life = null;
+  ceu?.dispose(); ceu = null;
   crowd?.dispose();
   crowd = null;
   snd.passing(null, 0, false);
@@ -321,6 +326,8 @@ function reset() {
   satchel.forget();
   mission?.local?.dispose?.();
   fence?.dispose(); fence = null;
+  mexe?.dispose(); mexe = null;
+  cartazes?.dispose(); cartazes = null;
   mission = null;
   result = null;
   fx.clear();
@@ -878,7 +885,7 @@ function step(dt: number, real = dt) {
     world.alive = false;
     world.eye.set(0, -50, 0);
     fx.update(dt, cam.position);
-    if (live) { for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); } life?.update(dt); crowd?.update(dt, cam.position, level.powered); }
+    if (live) { for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) { g.update(dt, world); g.detail?.(g.pos.distanceTo(cam.position)); } ceu?.update(dt, cam.position); life?.update(dt); crowd?.update(dt, cam.position, level.powered); }
     things.update(dt);
     if ((ambT -= dt) < 0) { ambT = 0.3; if (live) lightThings(); }
     film.update(real);
@@ -971,7 +978,7 @@ function step(dt: number, real = dt) {
     player.pos.z += nz * over * (1 - give);
   }
   if (street) street.client = play && mission && !hud.speaking && !sits && !player.free && mission.hot <= 0 && !mission.story.job && !mission.story.talking && !riddle.open ? player : null;
-  if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
+  if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); ceu?.update(dt, cam.position); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
   if (ride) {
     lens.shade(ride.deep);
     heavy.get('camiao')!.one = ride.truck;
@@ -1174,7 +1181,7 @@ function loop(t: number) {
 }
 
 /** While he is on the telephone the street goes on without him. */
-function wait(dt: number) { phone.update(dt); if (!life) street?.update(dt); life?.update(dt); crowd?.update(dt, player.pos, level.powered); down.clear(); }
+function wait(dt: number) { phone.update(dt); if (!life) street?.update(dt); ceu?.update(dt, cam.position); life?.update(dt); crowd?.update(dt, player.pos, level.powered); down.clear(); }
 
 // while the files load, find out how often this screen refreshes
 const beats: number[] = [];
@@ -1369,6 +1376,7 @@ function stage(drawn?: Secret) {
   }
   life = d.life ? new Life(d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
+  if (d.map !== 'maiombe') { ceu = new Ceu(d.map, level, snd, level.data.sunE[0] < 2); scene.add(ceu.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }
   if (d.wagon) { s.wagon = new Wagon(y, put('vagao'), [0, 1, 2, 3, 4].map(() => put()), d.wagon.at, d.wagon.to); yard.add(s.wagon.group); level.refit(new THREE.Vector3(d.wagon.at[0], 0, d.wagon.at[1]), 8); }
@@ -1423,6 +1431,8 @@ function stage(drawn?: Secret) {
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
   if (d.haul) { const lorry = new Lorry(d.haul, mission, s, { body: put('camiao'), inside: put('cabine'), wheel: put('volante') }, pedals); yard.add(lorry.group); mission.local = lorry; }
+  cartazes = new Cartazes(d.map, level, level.data.sunE[0] < 2, lightAt); scene.add(cartazes.group);
+  mexe = mission.mexe = new Mexe(d.map, { level, snd, hud, player, night, light: lightAt, noise }); yard.add(mexe.group);
   if (CERCA[d.map]) { fence = mission.fence = new Cerca(level, CERCA[d.map]); fence.cars = () => [...(life?.wheels ?? []), ...(mission?.local instanceof Lorry && mission.local.moving ? [mission.local.pos] : [])]; yard.add(fence.group); }
   const t = /(\d\d):(\d\d)/.exec(d.when), day = /^[A-Za-zçáâãéêíóôõú]{3}/.exec(d.when);
   if (night && t) { t[1] = '22'; t[2] = '20'; }
@@ -1827,4 +1837,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { get mato() { return mato; }, sow, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { get ceu() { return ceu; }, get mexe() { return mexe; }, get mato() { return mato; }, sow, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });

@@ -27,9 +27,11 @@ MAT['led'] = T((.5, .5, .5), rough=.12, kind=6, emit=(1.5, .45, 1.9), boost=.7);
 MAT['balastro'] = T((.155, .125, .10), 'balastro', 1.7); MAT['telha'] = T((.28, .11, .06), 'telha', 2.1); MAT['capim'] = T((.20, .125, .06), 'capim', 2.6); MAT['bay_'] = T((.010, .040, .050), rough=.08, kind=3); MAT['hullblue'] = T((.020, .045, .085), 'metal', 3.2, tint=(.20, .42, .80), rough=.6); MAT['hullred'] = T((.20, .040, .025), 'metal', 3.2, tint=(1.6, .30, .20), rough=.8); MAT['hullwhite'] = T((.58, .57, .53), 'metal', 3.2, tint=(4.6, 4.5, 4.1), rough=.6); MAT['deckgreen'] = T((.075, .115, .085), 'metal', 2.2, tint=(.62, .92, .68), rough=.8)
 MAT['pedra_'] = tinted('stone', (.72, .66, .58)); MAT['caiado'] = tinted('stucco', (1.0, .97, .90)); MAT['serra'] = T((.095, .118, .036), 'grass', 1., tint=(.100, .124, .034), kind=5); MAT['mata'] = T((.110, .115, .050), 'capim', 1., tint=(.62, .86, .66)); MAT['mata_'] = T((.050, .070, .026), 'leaves', 2.2, tint=(1.5, 1.35, 1.2)); MAT['rocha'] = T((.205, .150, .095), 'stone', 1., tint=(.62, .46, .32)); MAT['glassy'] = T((.05, .06, .065), rough=.04); MAT['farol'] = T((.5, .5, .5), rough=.4, kind=2, emit=(40., 23., 9.), boost=5.); MAT['tar'] = T((.070, .068, .066), 'concrete', 5., tint=(.30, .29, .28)); MAT['cream_'] = T((.52, .36, .05), rough=.7)
 MAT['steel'] = tinted('metal', (2.6, 2.5, 2.4)); MAT['yellow'] = T((.45, .26, .02), rough=.5); MAT['hull'] = tinted('ribs', (.10, .035, .03), per=6.0); MAT['navy'] = T((.012, .018, .035), rough=.6)
-MAT['cream'] = tinted('fabric', (7.0, 5.9, 4.6)); MAT['rug'] = tinted('fabric', (3.4, .75, .55)); MAT['walnut'] = tinted('wood', (.55, .50, .48)); MAT['dirty'] = tinted('stucco', (.62, .60, .54)); MAT['earth'] = T((.045, .030, .018), rough=.95)
+MAT['led'] = T((.8, .8, .8), rough=.5, kind=2, emit=(19., 17., 13.5), boost=4.); MAT['cream'] = tinted('fabric', (7.0, 5.9, 4.6)); MAT['creme'] = tinted('stucco', (1.0, .86, .62));  # cream is cloth; the plaster of that colour is creme
+MAT['rug'] = tinted('fabric', (3.4, .75, .55)); MAT['walnut'] = tinted('wood', (.55, .50, .48)); MAT['dirty'] = tinted('stucco', (.62, .60, .54)); MAT['earth'] = T((.045, .030, .018), rough=.95)
 # what burns without the mains: candles, a furnace, a lamp with a generator of its own
 for k, e, bo in (('vela', (14., 7.4, 2.6), 4.), ('forja', (34., 9.5, 1.5), 3.), ('propria', (13., 12., 10.), 2.2)): MAT[k] = T((.5, .5, .5), rough=.5, kind=7, emit=e, boost=bo)
+MAT['agua_'] = T((.10, .17, .19), rough=.06)  # a balustrade of glass
 # the colours of the walls of Luanda
 for k, c in dict(ocre=(1.02, .74, .36), rosa=(1.0, .62, .54), agua=(.56, .80, .74), anil=(.46, .62, .86), barro=(.74, .50, .36), salmao=(1.0, .72, .56)).items(): MAT[k] = tinted('stucco', c)
 MATS = list(MAT)
@@ -58,6 +60,13 @@ def rod(x, y, z, r, hy, m='bark'):
     """Upright round thing to bump into: a trunk, a pillar, a drum."""
     p = here(x, y, z); col.append([*map(float, p), float(r), float(hy), -1., 0., m])
 doors, decks, props = [], [], []
+torres, knocks = [], []
+def torre_(x, z, w, d, h, kind, m, r=0, y=0):
+    """A building beyond the walk, drawn by the game (src/ops/cidade.ts): 0 glass, 1 balconies, 2 a grid of concrete against the sun, 3 plain windows, 4 the same with a painted side."""
+    p = here(x, y, z); c = MAT[m]['alb']; torres.append([*(round(float(v), 2) for v in (*p, w, d, h, np.radians(r) + turned())), kind, *(round(float(v), 3) for v in c)])
+def knock(x, y, z):
+    """A door that stays shut, but somebody may be at home: where one stands before it."""
+    p = here(x, y, z); knocks.append([round(float(v), 2) for v in p])
 def leaf(x, z, turn, w=1.0, h=2.05, kind='tabua', side=1, y=0, lock=None, name=None, open_=False):
     """A door that moves. x, z: the hinge; turn: where the closed leaf points; side: which way it swings."""
     p = here(x, y, z); d = dict(p=[round(float(v), 3) for v in p], a=round(float(np.radians(turn) + turned()), 4), w=w, h=h, kind=kind, side=side); d.update({k: v for k, v in dict(lock=lock, name=name, open=open_ or None).items() if v}); doors.append(d)
@@ -69,7 +78,7 @@ def prop(model, x, y, z, r=0, s=1.): p = here(x, y, z); props.append(dict(m=mode
 def quad(m, p, n, u):
     global nv
     if XF is not None: p, n = np.asarray(p) @ XF[0].T + XF[1], np.asarray(n) @ XF[0].T
-    pos.append(p); fine.append(np.full(4, DENS.get(m, 1) * (.15 if np.min(np.abs(np.asarray(p)[:, 2])) > 34 else 1))); nor.append(np.repeat([n], 4, 0) if np.ndim(n) == 1 else n); uv.append(u); tri.append(np.array([[0, 1, 2], [0, 2, 3]]) + nv); mat.extend([MATS.index(m)] * 2); nv += 4
+    pos.append(p); fine.append(np.full(4, DENS.get(m, 1) * (CFG.get('beyond', .15) if np.min(np.abs(np.asarray(p)[:, 2])) > 34 else 1))); nor.append(np.repeat([n], 4, 0) if np.ndim(n) == 1 else n); uv.append(u); tri.append(np.array([[0, 1, 2], [0, 2, 3]]) + nv); mat.extend([MATS.index(m)] * 2); nv += 4
 
 def box(m, c, h, r=0, skip='', solid=True, tilt=None):
     """c centre, h half size, r yaw in degrees. skip: faces never seen (d=down u=up n/p x, b/f z)."""
@@ -100,6 +109,7 @@ def tube(m, a, b, r, n=10, caps=False):
 
 def wall(axis, at, a, b, holes=(), t=.1, m='plaster', h=None, foot='dark', base=0):
     """Wall along `axis` ('x' or 'z') centred on `at`, cut by (start, end, bottom, top) holes."""
+    m = 'creme' if m == 'cream' else m
     top = h or H; lid = '' if h and h != H else 'u'
     def seg(s, e, y0, y1):
         if e - s < .01 or y1 - y0 < .01: return
@@ -563,6 +573,8 @@ def main():
                 colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props, panes=[q for q in panes if q[3] > .35 and q[4] > .3 and q[1] - q[4] > .42])
     for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays'):
         if k in CFG: data[k] = CFG[k]
+    if torres: data['torres'] = torres
+    if knocks: data['batentes'] = knocks
     if land:
         lo_ = float(Y.min()); unit_ = max(.002, (float(Y.max()) - lo_) / 65000); data['ground'] = dict(x=gx0, z=gz0, step=gs, nx=nx, nz=nz, low=lo_, unit=unit_, layers=[tiles.index(t) for t in CFG['layers']], data=base64.b64encode(np.round((Y - lo_) / unit_).astype(np.uint16).tobytes()).decode(), night=bool(CFG.get('nightground')))
         if CFG.get('flora'):

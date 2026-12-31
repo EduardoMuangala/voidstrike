@@ -45,7 +45,7 @@ class Line {
     out.x = x0 + (x1 - x0) * f; out.z = z0 + (z1 - z0) * f; out.a = Math.atan2(x1 - x0, z1 - z0);
   }
 }
-interface Car { o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; /** Where taxis stop, and the lights, as metres along the line. */ calls: { s: number; k: number }[]; reds: { s: number; k: number }[]; open: number; half: number; door?: SideDoor; once?: () => void }
+interface Car { /** How far a motorcycle leans. */ roll?: number; o: THREE.Object3D; l: Line; d: Lane; s: number; v: number; a: number; wait: number; rest: number; r: number; horn: number; halts: { s: number; t: number }[]; ph: number; /** Where taxis stop, and the lights, as metres along the line. */ calls: { s: number; k: number }[]; reds: { s: number; k: number }[]; open: number; half: number; door?: SideDoor; once?: () => void }
 
 /** Traffic, boats and cranes. Each is one light thing that knows its line and the brakes. */
 export class Life {
@@ -85,8 +85,10 @@ export class Life {
   private put(d: Lane, l: Line, s: number, once?: () => void) {
     const cab = d.model === 'candongueiro', bus = d.model === 'autocarro', o = this.on.thing(cab ? 'taxi' : d.model);
     o.scale.setScalar(d.size ?? 1);
-    if (d.lamps) for (const x of [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, 0.85, d.model === 'autocarro' ? 5.05 : d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
-    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, calls: [], reds: [], open: 0, half: d.model === 'camiao' || d.model === 'autocarro' ? 1.55 : 1.25, r: d.model === 'autocarro' ? 5.1 : d.model === 'camiao' ? 3.9 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
+    const bike = d.model === 'mota_gente', saloon = d.model === 'turismo';
+    if (saloon) paint(o, this.cars.length);
+    if (d.lamps) for (const x of bike ? [0] : [-0.62, 0.62]) { const b = new THREE.Mesh(BULB, GLOW); b.position.set(x, bike ? 0.90 : saloon ? 0.70 : 0.85, bike ? 0.55 : saloon ? 2.03 : d.model === 'autocarro' ? 5.05 : d.model === 'camiao' ? 3.7 : d.model === 'jipe' ? 2.36 : 2.42); o.add(b); }
+    const c: Car = { o, l, d, s, v: d.speed, a: 0, wait: 0, rest: 0, calls: [], reds: [], open: 0, half: d.model === 'camiao' || d.model === 'autocarro' ? 1.55 : bike ? 0.65 : 1.25, r: d.model === 'autocarro' ? 5.1 : d.model === 'camiao' ? 3.9 : bike ? 1.1 : saloon ? 2.1 : 2.5, horn: 0, halts: Object.entries(d.halts ?? {}).map(([i, t]) => ({ s: Math.min(l.n - 1.4, this.near(l, d.path[Number(i)])), t })), ph: Math.random() * 7, once };
     const { street } = this.on;
     if (street && !d.boat && !once) {
       const q = { x: 0, z: 0, a: 0 }, [ka, kb] = street.def.kerb ?? [1e9, 1e9];
@@ -167,14 +169,14 @@ export class Life {
       c.s += Math.max(0, c.v) * dt;
       if (c.s >= c.l.n - 0.5) { if (c.d.halts && c.halts.some((e) => e.t > 1e8)) c.s = c.l.n - 0.6; else { c.s = 0; c.rest = c.d.boat ? 0 : 1 + Math.random() * 9; } }
       c.l.at(c.s, q);
-      const lean = Math.min(1, dt * (c.d.boat ? 1.2 : 6));
+      const lean = Math.min(1, dt * (c.d.boat ? 1.2 : 6)), was = c.a;
       c.a += c.s < 2 ? turn(q.a - c.a) : turn(q.a - c.a) * lean;
       const o = c.o, bob = c.d.boat ? Math.sin(this.t * 0.9 + c.ph) * 0.05 : Math.sin(c.s * 1.7) * 0.006 * Math.min(1, c.v / 5);
       const y = c.d.y ?? level.ground(q.x, q.z);
       o.position.set(q.x, y + bob, q.z);
       let up = 0;
       if (c.d.y === undefined && level.big) { const a = level.ground(q.x + Math.sin(c.a) * 1.4, q.z + Math.cos(c.a) * 1.4), b = level.ground(q.x - Math.sin(c.a) * 1.4, q.z - Math.cos(c.a) * 1.4); up = -Math.atan2(a - b, 2.8); }
-      o.rotation.set(c.d.boat ? Math.sin(this.t * 0.7 + c.ph) * 0.015 : up, c.a, c.d.boat ? Math.sin(this.t * 0.8 + c.ph * 2) * 0.03 : 0, 'YXZ');
+      o.rotation.set(c.d.boat ? Math.sin(this.t * 0.7 + c.ph) * 0.015 : up, c.a, c.d.boat ? Math.sin(this.t * 0.8 + c.ph * 2) * 0.03 : c.d.model === 'mota_gente' ? (c.roll = (c.roll ?? 0) + (Math.max(-0.42, Math.min(0.42, (-turn(c.a - was) / Math.max(dt, 1e-3)) * c.v * 0.09)) + Math.sin(this.t * 1.3 + c.ph) * 0.02 * Math.min(1, c.v / 4) + (c.v < 0.4 ? 0.09 : 0) - (c.roll ?? 0)) * Math.min(1, dt * 5)) : 0, 'YXZ');
       const d = flat(player.pos, q);
       if (d < far && c.v > 0.4) { far = d; loud = c; }
       // nobody walks through a car, and a car that rolls hurts
@@ -189,7 +191,7 @@ export class Life {
       b.o.rotation.x = -b.k * b.k * (3 - 2 * b.k) * 1.35;
       b.wall.off = b.k > 0.35;
     }
-    snd.passing(loud ? loud.o.position : null, loud ? loud.v : 0, loud?.d.model === 'camiao');
+    snd.passing(loud ? loud.o.position : null, loud ? loud.v * (loud.d.model === 'mota_gente' ? 1.9 : 1) : 0, loud?.d.model === 'camiao');
     // ---- cranes: down, up, across, down, up, back
     for (const h of this.hooks) {
       if (h.on) h.t += dt;
@@ -206,4 +208,7 @@ export class Life {
   /** The light that falls on what is painted, not lit. */
   shine(at: (p: THREE.Vector3) => THREE.Color) { for (const b of this.bars) ((b.o.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.copy(at(b.o.position)); }
 }
+/** The colours families drive, on the one model there is: tyres and panes are dark anyway and stay so. */
+const COATS = [0xffffff, 0xb8281c, 0x8fa3b8, 0x2c4a78, 0xd8c79a, 0x4a4d50];
+function paint(o: THREE.Object3D, i: number) { const c = new THREE.Color(COATS[i % COATS.length]).multiplyScalar(i % COATS.length ? 1.5 : 1.25); o.traverse((m) => { const q = m as THREE.Mesh; if (!q.isMesh) return; const old = q.material as THREE.MeshStandardMaterial, n = old.clone(); n.onBeforeCompile = old.onBeforeCompile; n.customProgramCacheKey = old.customProgramCacheKey; n.color?.copy(c); q.material = n; }); }
 const BULB = new THREE.CircleGeometry(0.1, 10), GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 6.6, 4.6) });

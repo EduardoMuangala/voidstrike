@@ -93,7 +93,7 @@ def bloco(w, d, n, m, trim='dirty', step=3.1, f0=3.6, varanda=True, porta_=True,
         for i in range(n):
             y = f0 + i * step; bal = varanda and (j + odd) % 2 == 0
             box('glass', (x, y + (1.15 if bal else 1.55), d + .03), (u * .24 if bal else .50, 1.0 if bal else .66, .02), solid=False, skip='bd'); box(trim, (x, y + 2.26, d + .06), (u * .27 if bal else .60, .04, .06), solid=False, skip='b')
-            if bal: box(trim, (x, y + .06, d + .52), (u * .42, .06, .50), solid=False, skip='b'); box(m if i % 2 else trim, (x, y + .52, d + .99), (u * .42, .42, .03), solid=False); [box(trim, (x + a * u * .41, y + .52, d + .52), (.03, .42, .46), solid=False, skip='bf') for a in (-1, 1)]
+            if bal: box(trim, (x, y + .06, d + .52), (u * .42, .06, .50), solid=False, skip='b'); [box('agua_' if n % 2 else 'dark', (x, y + (.54 if n % 2 else .22 + .27 * q_), d + .99), (u * .42, .40 if n % 2 else .014, .008), solid=False) for q_ in range(1 if n % 2 else 3)]; box('steel' if n % 2 else 'dark', (x, y + .98, d + .99), (u * .43, .024, .03), solid=False); [box('agua_' if n % 2 else 'dark', (x + a * u * .41, y + (.54 if n % 2 else .98), d + .52), (.008, .40 if n % 2 else .02, .46), solid=False) for a in (-1, 1)]
             else: box(trim, (x, y + .82, d + .07), (.62, .04, .08), solid=False, skip='b')
             if Q.random() < .16: box('cwhite', (x + u * .33, y + 2.0, d + .20), (.36, .25, .16), solid=False, skip='b')
             if back: box('glass', (x, y + 1.55, -d - .02), (.45, .6, .02), solid=False, skip='fud')
@@ -192,7 +192,7 @@ def frente():
     with put(52, 0): torre(11.6, 6.2, 11, 'verde_', 'caiado', 'marble')
     with put(22, 0): palacio() 
     with put(-9.4, 0): bloco(9.6, 6.2, 7, 'caiado', 'cgrey')
-    with put(-41.4, 0): B.casa(3.7, 6.2, 'agua', 4.2, 'dirty', 0, 'walnut', 'fb', True, 1.3)
+    with put(-41.4, 0): B.casa(3.7, 6.2, 'agua', 4.2, 'dirty', 0, 'walnut', 'fb', True, 1.3, look='velha')
     with put(-76, 0): bloco(7.6, 6.2, 4, 'cream', 'caiado')
     with put(-56.5, 0): arcos(11.6, 6.2, 1, 'ocre', 'caiado', 7)
     with put(-116.5, 0): arcos(9.6, 6.2, 2, 'cream', 'caiado', 6)
@@ -216,7 +216,7 @@ def baixa():
             if i % 5 == 2: B.muro('x', 5.4, -w - .1, w + .1, h=2.5, m='dirty'); B.portao(0, 5.5, 0, 1.6, 2.3, 'cgreen')
             else: bloco(w + .04, 5.4, n, m, 'dirty', back=False)
     B.rede([(*xy(a, 185.2), 7.6, -a) for a in np.arange(-50, 51, 12.5)], .5); [B.poste(*xy(a, 185.2), 7.6, True, -a) for a in np.arange(-50, 51, 12.5)]
-    for a, r, t, m in ((14, 184.4, 90, 'jipe'), (-20, 184.4, 90, 'jipe'), (-43, 184.3, -90, 'candongueiro')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
+    for a, r, t, m in ((14, 184.4, 90, 'jipe'), (-20, 184.4, 90, 'turismo'), (20.0, 184.6, 20, 'mota'), (20.5, 184.6, 25, 'mota_gente'), (21.0, 184.6, 16, 'mota'), (-43, 184.3, -90, 'candongueiro')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
     for a, r, m in ((36, 179.8, 'cgreen'), (-2, 179.8, 'cgreen'), (-24, 185, 'cblue')):
         with on(a, r): box(m, (0, .6, 0), (.8, .55, .5)); box('dark', (0, 1.17, 0), (.82, .03, .52), solid=False)
 def longe():
@@ -227,12 +227,7 @@ def longe():
         for row_ in (0, 1):
             if row_ and i % 2: continue
             w, h = q.uniform(5.5, 9.5), q.uniform(16, 46) if not row_ else q.uniform(44, 86); m, t = KINDS[int(q.integers(len(KINDS)))]
-            with on(a + q.uniform(-1, 1) + row_ * 2.4, 212 + q.uniform(-3, 6) + row_ * 24):
-                box(m, (0, h / 2, 0), (w, h / 2, 6.5), solid=False, skip='db'); n = int(h / 3.4)
-                if t != m and m in ('verde_', 'azul_', 'glassy'): [box(t, (0, 3 + j * 3.4, 6.53), (w + .05, .16, .05), solid=False, skip='bnp') for j in range(n)]; [box(t, (s_ * (w - .5), h / 2, 6.55), (.5, h / 2, .06), solid=False, skip='bdu') for s_ in (-1, 1)]
-                elif t in ('verde_', 'azul_'): box(t, (-w * .2, h / 2, 6.5), (w * .55, h / 2 - 2, .10), solid=False, skip='bd'); [box(m, (-w * .2, 4 + j * 3.4, 6.62), (w * .55, .14, .04), solid=False, skip='bnp') for j in range(n)]
-                else: [box('glass', (0, 8 + j * 3.4, 6.52), (w * .88, .62, .02), solid=False, skip='udnpb') for j in range(max(0, n - 3))]; [box(m, (-w + 1.6 + k * 2.2, h / 2, 6.56), (.28, h / 2, .05), solid=False, skip='bdu') for k in range(int(w * 2 / 2.2))]
-                box('cgrey', (w * .2, h + 1.2, 0), (w * .4, 1.2, 3), solid=False, skip='db')
+            with on(a + q.uniform(-1, 1) + row_ * 2.4, 212 + q.uniform(-3, 6) + row_ * 24): K.torre_(0, 0, w, 6.5, h, 0 if row_ and i % 4 else [1, 2, 4, 0, 1, 3, 2][i % 7], m)
     # the avenue goes on at both ends
     for s in (-1, 1):
         for i in range(4):
@@ -274,7 +269,7 @@ def fim():
 def build():
     chao(); paredao(); cais(); passeio_(); frente(); baixa(); longe(); fim()
     for x, z, _, s, _ in FLORA['coqueiro'][:len(PALMS)]: rod(x, 3, z, .17 * s, 3.2, 'wood')
-    for a, r, t, m in ((44, 159.0, 90, 'candongueiro'), (-37, 159.0, 90, 'candongueiro'), (6, 159.0, 90, 'jipe'), (-46.5, 157.6, 90, 'camiao')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
+    for a, r, t, m in ((44, 159.0, 90, 'candongueiro'), (-37, 159.0, 90, 'candongueiro'), (6, 159.0, 90, 'turismo'), (-46.5, 157.6, 90, 'camiao')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
     P = np.array([(-520, WATER, -20), (-520, WATER, 640), (520, WATER, 640), (520, WATER, -20)], float); K.quad('baia_', P, np.array([0, 1., 0]), P[:, [0, 2]] / 3)
 
 def far(c):

@@ -268,6 +268,22 @@ export class Sound {
     m.g.gain.setTargetAtTime(k * (big ? 0.16 : 0.10), t, 0.12);
     m.road.gain.setTargetAtTime(k * Math.min(0.22, v * 0.016), t, 0.12);
   }
+  /** What flies: a jet far up, that is heard more behind than in front, and the beat of a rotor. */
+  private air: { jet: GainNode; lp: BiquadFilterNode; rot: GainNode; pan: StereoPannerNode; stop: () => void } | null = null;
+  jet(p: THREE.Vector3 | null, heli: THREE.Vector3 | null) {
+    const a = this.ac;
+    if (!a) return;
+    if (!this.air) {
+      if (!p && !heli) return;
+      const s = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true, playbackRate: 0.5 }), s2 = new AudioBufferSourceNode(a, { buffer: this.noise, loop: true, playbackRate: 0.4 }), lp = new BiquadFilterNode(a, { type: 'lowpass', frequency: 300 }), jet = new GainNode(a, { gain: 0 }), rot = new GainNode(a, { gain: 0 }), chop = new GainNode(a, { gain: 0.35 }), beat = new OscillatorNode(a, { type: 'sine', frequency: 11.5 }), pan = new StereoPannerNode(a, { pan: 0 });
+      s.connect(lp).connect(jet).connect(pan); beat.connect(new GainNode(a, { gain: 0.35 })).connect(chop.gain); s2.connect(new BiquadFilterNode(a, { type: 'lowpass', frequency: 170 })).connect(chop).connect(rot).connect(this.dry); pan.connect(this.dry);
+      s.start(); s2.start(); beat.start(); this.air = { jet, lp, rot, pan, stop: () => { s.stop(); s2.stop(); beat.stop(); pan.disconnect(); rot.disconnect(); } };
+    }
+    const m = this.air, t = a.currentTime, near = (v: THREE.Vector3 | null, r: number) => (v ? 1 / (1 + (this.ear.distanceToSquared(v)) / (r * r)) : 0), k = near(p, 210);
+    m.jet.gain.setTargetAtTime(k * 0.26, t, 0.5); m.lp.frequency.setTargetAtTime(160 + 900 * k, t, 0.4); m.rot.gain.setTargetAtTime(near(heli, 60) * 0.5, t, 0.4);
+    if (p) m.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, p.clone().sub(this.ear).normalize().dot(this.right))) * 0.7, t, 0.2);
+    if (!p && !heli) { this.air = null; m.jet.gain.setTargetAtTime(0, t, 0.2); m.rot.gain.setTargetAtTime(0, t, 0.2); setTimeout(m.stop, 1200); }
+  }
   engine(what: 'start' | 'run' | 'stop', rpm = 800, load = 0, speed = 0, slip = 0, p?: THREE.Vector3) {
     const a = this.ac;
     if (!a) return;
@@ -300,6 +316,10 @@ export class Sound {
   siren(p: THREE.Vector3, k = 1) { if (this.ac) { const o = this.out(p, 14, 0.55 * k); for (let i = 0; i < 6; i++) this.tone(o, i * 0.4, 0.36, 0.5, i % 2 ? 920 : 1240, i % 2 ? 900 : 1260, 'square'); } }
   pencil() { if (this.ac) { const o = this.out(undefined, 1, 0.35); for (let i = 0; i < 5; i++) this.hiss(o, i * 0.11 + Math.random() * 0.03, 0.08, 0.5, 'bandpass', 3600 + Math.random() * 900, 2900, 1.4); } }
   horn(p: THREE.Vector3, big: boolean) { if (this.ac) { const o = this.out(p, big ? 16 : 9, big ? 1.5 : 1.1); for (const f of big ? [185, 233, 277] : [392, 494]) this.tone(o, 0, big ? 1.1 : 0.42, 0.34, f, f, 'square'); } }
+  /** Knuckles on a door, three times. */
+  knock(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 5, 1.4); for (const t of [0, 0.19, 0.38]) { this.tone(o, t, 0.07, 0.6, 210, 120, 'sine'); this.hiss(o, t, 0.035, 0.7, 'bandpass', 900, 500, 1.2); } } }
+  /** One round of a car that thinks it is being stolen. */
+  alarm(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 12, 0.6); for (let i = 0; i < 4; i++) { this.tone(o, i * 0.44, 0.2, 0.22, 620, 1250, 'square'); this.tone(o, i * 0.44 + 0.21, 0.2, 0.22, 1250, 620, 'square'); } } }
   moo(p: THREE.Vector3) { this.voiceOf('bois', p, 30); }
   /** Steel wheels over a joint. */
   clack(p: THREE.Vector3, g = 1) { if (!this.ac) return; const o = this.out(p, 14, g); for (const t of [0, 0.13]) { this.hiss(o, t, 0.05, 1.3, 'bandpass', 900, 500, 1.4); this.tone(o, t, 0.16, 0.55, 210, 150, 'triangle'); } this.hiss(o, 0, 0.5, 0.22, 'lowpass', 420, 260, 0.6); }

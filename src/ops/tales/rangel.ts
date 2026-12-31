@@ -126,6 +126,8 @@ export const RANGEL: MissionDef = {
   ],
   life: { lanes: [
     { model: 'candongueiro', path: [[92, -58], [86, -28.6], [-86, -28.6], [-92, -58]], speed: 8, n: 2, lamps: true }, { model: 'jipe', path: [[-92, -58], [-86, -25], [86, -25], [92, -58]], speed: 9, n: 2, lamps: true },
+    { model: 'mota_gente', path: [[92, -58], [86, -28.8], [-86, -28.8], [-92, -58]], speed: 9, n: 1, lamps: true }, { model: 'turismo', path: [[92, -58], [86, -28.6], [-86, -28.6], [-92, -58]], speed: 9, n: 1, lamps: true },
+    { model: 'mota_gente', path: [[-92, -58], [-86, -24.8], [86, -24.8], [92, -58]], speed: 9, n: 2, lamps: true }, { model: 'candongueiro', path: [[-92, -58], [-86, -25], [86, -25], [92, -58]], speed: 7.5, n: 1, lamps: true },
   ] },
   trails: [{ name: 'Pelas traseiras do posto', path: [[7.2, -20], [7.2, -17.7], [10.4, -17.7], [27, -18.2]] }],
   places: [

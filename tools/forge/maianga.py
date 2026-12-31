@@ -101,14 +101,14 @@ def praca():
     with at(12.4, .10, 3.4, -90): venda.stand('cred', 1.2, 'garrafas')
     # the tap: a pillar of tiles with a basin
     box('azulejo', (-5.6, .85, -8.6), (.35, .75, .35)); box('stone', (-5.6, 1.64, -8.6), (.42, .05, .42), solid=False); box('stone', (-5.6, .32, -7.95), (.42, .20, .32)); tube('brass', (-5.6, 1.0, -8.25), (-5.6, 1.0, -8.05), .02, 6, True)
-    [tube('steel', (x, .1, z), (x, 4.6, z), .055, 9) for x, z in ((-15.4, -17.4), (15.4, 11.2), (-15.4, 4.4), (15.6, -8.0))]; [(box('dark', (x, 4.66, z), (.16, .07, .16), solid=False), rod(x, 1.5, z, .08, 1.5, 'metal')) for x, z in ((-15.4, -17.4), (15.4, 11.2), (-15.4, 4.4), (15.6, -8.0))]
+    [tube('steel', (x, .1, z), (x, 4.6, z), .055, 9) for x, z in ((-15.4, -17.4), (15.4, 11.2), (-15.4, 4.4), (15.6, -8.0))]; [(B.luminaria(x, .1, z), rod(x, 1.5, z, .08, 1.5, 'metal')) for x, z in ((-15.4, -17.4), (15.4, 11.2), (-15.4, 4.4), (15.6, -8.0))]
+    with at(-12.6, .10, -11.4, 55): B.quiosque('cyellow'); B.guarda_sol(-2.6, .4, 'cred'); B.guarda_sol(2.4, .9, 'cwhite')
     [box(m, (x, .30, z), (.26, .20, .18), r) for x, z, r, m in ((-4.9, 9.9, 8, 'planks'), (-2.6, 10.1, -12, 'planks'), (13.2, 4.6, 5, 'cred'))]; prop('geleira', 13.3, .10, 2.4, -90); solid(13.3, .4, 2.4, .3, .3, .42, 'metal')
 
 def streets():
     B.rua(-100, 100, -31, -23); B.passeio(-100, 100, -34.2, -31.05, y=.12); B.passeio(-44, 44, -22.95, -20, y=.12); B.passeio(-38, -18, -20, -17.3, y=.12); B.passeio(18, 38, -20, -17.3, y=.12)
     [B.passeio(a, b, -22.95, -20, y=.12) for a, b in ((-100, -44), (44, 100))]
-    for i in range(9): box('white', (-6.4, .024, -30.2 + i * .82), (1.6, .003, .20), solid=False)  # a crossing in front of the square
-    B.carro('jipe', 30.6, -23.94, 90); B.carro('candongueiro', -12.4, -23.94, -90); B.carro('jipe', -24.6, -30.06, 90)
+    [B.carro('candongueiro', x, -23.94, 90) for x in (25.4, 30.8, 36.2)]; B.carro('turismo', -13.6, -23.90, 90); B.carro('turismo', -24.6, -30.1, -90); B.carro('jipe', -31.4, -30.06, -90); B.ponto_motas(-8.6, -23.75, 28)
     # poles along the avenue and down the lanes
     P = [(x, -20.8, 7.8, 0) for x in (-62, -40.6, -19, 3, 24, 43, 64)]; [B.poste(x, z, h, True, r + 180 if x in (-19, 24) else r, 'sodium' if x in (-19, 24) else None) for x, z, h, r in P]; B.rede(P, .5, [(2, (-20, 3.2, -17)), (4, (22, 3.4, -17)), (1, (-40, 3.4, -24)), (3, (-8, 9, -34.4)), (5, (44, 3.4, -18))])
     Q = [(-41.6, -8, 7.4, 90), (-41.6, 12.4, 7.4, 60), (-20.4, 16.4, 7.4, 0), (0, 16.6, 7.4, 0), (20.8, 16.4, 7.4, 0), (41.4, 12.6, 7.4, -60), (41.4, -9, 7.4, 90)]; [B.poste(*q[:3], True, q[3]) for q in Q]; B.rede(Q, .45, [(1, (-43, 3.2, 10)), (2, (-19, 3.2, 12.4)), (4, (20, 3.4, 12)), (3, (4, 8.6, 17.6)), (0, (-37.6, 3.2, -4)), (6, (37.6, 3.4, -6))])
@@ -116,7 +116,7 @@ def streets():
 def houses():
     C = lambda x, z, r, *a, **k: B_at(x, z, r, lambda: B.casa(*a, **k))
     # the side of the sewing room and of the bar
-    C(-31.2, 0, 90, 5.2, 5.9, 'agua', sides='bl', dish=True); C(-21.8, 9.1, 90, 3.6, 3.8, 'cream', sides='flr', shut=1.1, door=-1.2); C(-31.6, 9.2, 90, 3.5, 5.6, 'salmao', sides='b', door=1)
+    C(-31.2, 0, 90, 5.2, 5.9, 'agua', sides='bl', dish=True); C(-21.8, 9.1, 90, 3.6, 3.8, 'cream', sides='flr', shut=1.1, door=-1.2); B_at(-31.6, 9.2, -90, lambda: B.lar(3.5, 5.6, 'cwhite_' if 0 else 'caiado', door=-1.2))
     # the side of the workshop: the house with the flat roof, from which one sees everything
     with at(*(22.2, 0, 10.0), -90): box('salmao', (0, 1.55, 0), (3., 1.55, 4.2), skip='d'); box('concrete', (0, 3.08, 0), (3.1, .05, 4.3), solid=False)
     deck(22.2, 10.0, 4.2, 3.0, 3.13)
@@ -125,28 +125,29 @@ def houses():
         [box('salmao', (x, 3.45, z), (a, .34, b), skip='d') for x, z, a, b in ((0, 4.24, 3.1, .06), (-3.04, 0, .06, 4.2), (3.04, 2.3, .06, 1.9), (3.04, -2.3, .06, 1.9), (0, -4.24, 3.1, .06))]; B.tanque(-1.9, 3.13, -2.6, .95, 'navy'); rod(-1.9, 3.7, -2.6, .5, .6, 'metal'); B.prato(2.2, 3.13, -2.8, 20); B.estendal((-2.6, 5.0, .4), (2.6, 5.0, -.2), 5); [tube('oldwood', (s * 2.6, 3.13, .1), (s * 2.6, 5.1, .1), .03, 5) for s in (-1, 1)]; venda.stool(-1.0, 3.2, 'cwhite') if 0 else None
         # the ladder behind it
         [tube('steel', (3.26, 0, s * .24), (3.22, 4.1, s * .24), .022, 6) for s in (-1, 1)]; [tube('steel', (3.25, .3 + i * .3, -.24), (3.25, .3 + i * .3, .24), .014, 5) for i in range(12)]
-    C(34.0, -.6, -90, 4.0, 4.2, 'caiado', sides='fb', door=.4); C(34.0, 8.4, -90, 4.2, 4.2, 'terracotta', sides='fb', door=-1);
+    C(34.0, -.6, -90, 4.0, 4.2, 'caiado', sides='fb', door=.4); 
+    # two houses in the lanes that one can walk into
+    B_at(34.0, 8.4, 90, lambda: B.lar(4.2, 4.2, 'terracotta', door=1.4)); B_at(34.0, 8.4, -90, lambda: B.fundos(4.2, 4.2))
     # north of the lane: the block of flats and its neighbours
-    with at(0, 0, 24.2, 180): B.predio(13.2, 6.6, 5, 'ocre', 'white', 'f', 'persiana')
+    with at(0, 0, 24.2, 180): B.predio(13.2, 6.6, 5, 'ocre', 'white', 'f', 'persiana', novo='trop')
     for x, w, m, k in ((-19.4, 5.2, 'caiado', {}), (-31.0, 5.6, 'anil', dict(veranda=1.6)), (-41.4, 4.2, 'barro', {}), (19.6, 5.4, 'agua', dict(shut=1.4)), (31.2, 5.4, 'cream', dict(veranda=1.6)), (41.8, 4.4, 'rosa', {})): C(x, 21.6, 180, w, 4.0, m, **k)
     # across the avenue
-    with at(-3, 0, -40.8, 0): B.predio(11.0, 6.6, 4, 'cream', 'terracotta', 'f', 'persiana')
+    with at(-3, 0, -40.8, 0): B.predio(11.0, 6.6, 4, 'cream', 'terracotta', 'f', 'persiana', novo=True)
     for x, w, m, k in ((-19.6, 5.0, 'terracotta', dict(shut=1.5)), (-30.6, 5.4, 'caiado', dict(veranda=0)), (-41.6, 5.0, 'ocre', dict(shut=1.3, door=1)), (14.0, 5.6, 'agua', dict(shut=1.6, door=-1.5)), (25.6, 5.4, 'rosa', {}), (36.8, 5.2, 'dirty', dict(shut=1.5))): C(x, -38.4, 0, w, 4.2, m, **k)
     # behind the alleys
     for i, (z, w, m) in enumerate(((-15.6, 4.4, 'caiado'), (-5.4, 5.2, 'salmao'), (6.4, 5.8, 'agua'), (17.8, 4.6, 'cream'))): C(-46.4, z, 90, w, 4.2, m, door=1.5 - i, shut=1.2 if i == 1 else None)
     for i, (z, w, m) in enumerate(((-15.2, 4.6, 'ocre'), (-4.4, 5.6, 'cream'), (7.4, 5.6, 'caiado'), (18.2, 4.6, 'barro'))): C(46.4, z, -90, w, 4.2, m, door=i - 1.5, shut=1.2 if i == 2 else None)
     # the avenue goes on
     q = np.random.default_rng(8)
+    A = []
     for s in (-1, 1):
         x = 47.5
         while x < 98:
             w = q.uniform(5, 8); n = int(q.integers(0, 6))
-            for zz, r in ((-20 + 6.2, 180), (-34.2 - 6.2, 0)):
-                m = ['caiado', 'ocre', 'cream', 'rosa', 'agua', 'dirty', 'anil'][int(q.integers(7))]; h = 3.2 + 3 * max(0, n - int(q.integers(0, 3))); box(m, (s * (x + w), h / 2, zz), (w - .1, h / 2, 6.1), skip='d', solid=False); f = 1 if r == 0 else -1
-                for i in range(int(w * 2 / 2.6)):
-                    for j in range(int(h // 3)): box('glass', (s * (x + 1.5 + i * 2.6), 1.7 + j * 3, zz + f * 6.12), (.55, .65, .02), solid=False, skip='udnp')
+            for zz in (-20 + 6.2, -34.2 - 6.2): A.append((s * (x + w), zz, w - .1, 6.1, 3.2 + 3 * max(0, n - int(q.integers(0, 3))), ['caiado', 'ocre', 'cream', 'rosa', 'agua', 'dirty', 'anil'][int(q.integers(7))]))
             x += 2 * w
-    B.longe([(-26, 40, 9, 6, 22, 'cream'), (24, 44, 8, 6, 31, 'caiado'), (-58, 30, 8, 6, 17, 'ocre'), (60, 34, 9, 6, 26, 'dirty'), (30, -58, 9, 6, 24, 'caiado'), (-34, -62, 10, 6, 34, 'cream'), (4, -66, 7, 6, 19, 'rosa')])
+    B.avenida(A)
+    B.real('maianga')
 def B_at(x, z, r, f):
     with at(x, 0, z, r): f()
 
@@ -158,14 +159,14 @@ def build():
     B.passeio(-38, -18, -8, -5.2, 'concrete', .08); B.passeio(18, 38, -7.6, -4.8, 'concrete', .08); room('concrete', None, 24.4, 29.8, -4.8, 13, y=.03)
     B.muro('x', -4.75, 24.4, 29.8, [(26.2, 27.8, 0, 2.2)], h=2.2, m='dirty'); leaf(26.2, -4.75, 0, 1.6, 2.1, 'ferro', 1, name='patio', open_=True); B.muro('x', 13.0, 26.4, 29.8, h=2.2); B.muro('z', 29.8, -4.8, 13, h=2.2, m='dirty'); B.estendal((25.2, 2.3, 1.2), (29.4, 2.3, 3.4), 5); [prop('garrafas', 25.0 + i * .5, .03, 5.6 + .2 * (i % 2), i * 30) for i in range(3)]; box('planks', (28.9, .35, 11.8), (.6, .32, .5), 12); prop('tambor', 25.2, .03, 12.2, 0); solid(25.2, .47, 12.2, .3, .44, .3)
     # things left in the lanes
-    B.carro('jipe', 31.0, 14.4, 90); B.carro('jipe', -40.3, -17.2, 180); [box(m, (x, .5, z), (.62, .5, .55), r) for x, z, r, m in ((-40.9, 6.2, 4, 'cgreen'), (40.9, 2.6, -5, 'cgreen'))]; [prop('tambor', x, 0, z, 10) for x, z in ((-41.2, 15.2), (41.2, -19.6))]; [solid(x, .44, z, .3, .44, .3) for x, z in ((-41.2, 15.2), (41.2, -19.6))]; B.estendal((-14.4, 3.4, 17.4), (-15.6, 3.4, 12.8), 5); B.estendal((36.2, 3.2, 12.6), (35.4, 3.2, 17.4), 5)
+    B.carro('turismo', 31.0, 14.4, 90); B.carro('jipe', -40.3, -17.2, 180); [box(m, (x, .5, z), (.62, .5, .55), r) for x, z, r, m in ((-40.9, 6.2, 4, 'cgreen'), (40.9, 2.6, -5, 'cgreen'))]; [prop('tambor', x, 0, z, 10) for x, z in ((-41.2, 15.2), (41.2, -19.6))]; [solid(x, .44, z, .3, .44, .3) for x, z in ((-41.2, 15.2), (41.2, -19.6))]; B.estendal((-14.4, 3.4, 17.4), (-15.6, 3.4, 12.8), 5); B.estendal((36.2, 3.2, 12.6), (35.4, 3.2, 17.4), 5)
     for i in range(16): x, z = R.uniform(-41, 41), R.uniform(13.4, 17); box(['paper', 'card', 'cwhite'][i % 3], (x, g(x, z) + .012, z), (.09, .004, .07), R.uniform(0, 180), 'd', False)
     # where it ends
     solid(0, 3, -34.6, 100, 4, .3, 'edge'); [solid(s * 46, 3, -27, .3, 4, 7, 'edge') for s in ()]; [solid(s * 42.35, 3, -3, .2, 4, 21, 'edge') for s in (-1, 1)]; solid(0, 3, 17.45, 44, 4, .2, 'edge')
 
-PLACE = dict(build=build, H=3., sun=(.76, .44, -.30), sunE=13.0, sunC=(1, .83, .60), sky=(.84, 1.0, 1.26), scale=4.6, look=(.33, 3.6, .035, .10, 1.0), backdrop=7, shadow=[0, 1, -4, 64, 52], inside=(-44, 44, -34.4, 17.4), heavy=(18, 1.6, -12.4, 0), cell=.34, reach=24., fog=(.64, .62, .58, .0026), dry=True,
-    zones=[(-28.4, -18, -17.2, -8, 1), (18, 28.4, -17.2, -7.6, 2), (-24.8, -18, -4.8, 5.2, 3), (18, 24.4, -4.8, 1.2, 4), (-90, 90, -90, 90, 0)], eyes=[(0, 1.9, -12), (-21, 1.7, -13), (23, 1.7, -12.6), (-20.4, 1.7, .2), (21, 1.7, -1.4)], roofs=[(-28.4, -18, -17.2, -8), (18, 28.4, -17.2, -7.6), (-24.8, -18, -4.8, 5.2), (18, 24.4, -4.8, 1.2), (18, 23.2, 1.8, 6.6)],
+PLACE = dict(build=build, beyond=.5, H=3., sun=(.76, .44, -.30), sunE=13.0, sunC=(1, .83, .60), sky=(.84, 1.0, 1.26), scale=4.6, look=(.33, 3.6, .035, .10, 1.0), backdrop=7, shadow=[0, 1, -4, 64, 52], inside=(-44, 44, -34.4, 17.4), heavy=(18, 1.6, -12.4, 0), cell=.34, reach=24., fog=(.64, .62, .58, .0026), dry=True,
+    zones=[(-28.4, -18, -17.2, -8, 1), (18, 28.4, -17.2, -7.6, 2), (-24.8, -18, -4.8, 5.2, 3), (18, 24.4, -4.8, 1.2, 4), (-90, 90, -90, 90, 0)], eyes=[(0, 1.9, -12), (-21, 1.7, -13), (23, 1.7, -12.6), (-20.4, 1.7, .2), (21, 1.7, -1.4)], roofs=[(-28.4, -18, -17.2, -8), (18, 28.4, -17.2, -7.6), (-24.8, -18, -4.8, 5.2), (18, 24.4, -4.8, 1.2), (18, 23.2, 1.8, 6.6), (29.9, 38.1, 4.3, 12.5), (-37.1, -26.1, 5.8, 12.6)],
     ground=ground, extent=(-48, 48, -48, 24, 1.5), groundpx=512, splat=splat, splatpx=768, layers=['mud', 'sand', 'moss'], tiles=['mud', 'sand', 'moss', 'bark'], tints=[(1.05, .92, .86), (.92, .84, .76), (.8, .9, .7)], flora=FLORA, floraextent=(-48, 48, -48, 24), soil=(.30, .19, .12),
     sources=[dict(kind='gente', at=[-20, 1.4, .2], r=14), dict(kind='gente', at=[4, 1.4, 2], r=18), dict(kind='agua', at=[-5.6, .6, -8], r=6)],
-    probes=[dict(box=(-44, 44, -34, 17.4), step=2.4, ys=(.4, 1.5, 3.8, 7.5)), dict(box=(-28.4, -18, -17.2, -8), step=1.0, ys=(.5, 1.4, 2.3)), dict(box=(18, 28.4, -17.2, -7.6), step=1.0, ys=(.5, 1.4, 2.4)), dict(box=(-24.8, -18, -4.8, 5.2), step=1.1, ys=(.5, 1.4, 2.3)), dict(box=(18, 24.4, -4.8, 6.6), step=1.1, ys=(.5, 1.4, 2.3))],
+    probes=[dict(box=(-44, 44, -34, 17.4), step=2.4, ys=(.4, 1.5, 3.8, 7.5)), dict(box=(-28.4, -18, -17.2, -8), step=1.0, ys=(.5, 1.4, 2.3)), dict(box=(18, 28.4, -17.2, -7.6), step=1.0, ys=(.5, 1.4, 2.4)), dict(box=(-24.8, -18, -4.8, 5.2), step=1.1, ys=(.5, 1.4, 2.3)), dict(box=(18, 24.4, -4.8, 6.6), step=1.1, ys=(.5, 1.4, 2.3)), dict(box=(30, 38, 4.4, 12.4), step=1.3, ys=(.5, 1.4, 2.4)), dict(box=(-37, -26.2, 5.9, 12.5), step=1.3, ys=(.5, 1.4, 2.4))],
     far=lambda c: np.where((c[:, 1] > 4.5) | (c[:, 2] < -34) | (c[:, 2] > 17.6), .45, 1.) * np.where(np.abs(c[:, 0]) > 43, .35, 1.) * np.where((np.abs(c[:, 0]) > 52) | (c[:, 2] > 32) | (c[:, 2] < -46), .12, 1.) * np.where(c[:, 1] > 9, .6, 1.))

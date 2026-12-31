@@ -7,6 +7,7 @@ import { Parts, lean, still, type Piece } from './sight';
 import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
 import { barred, type PaneData } from './panes';
 import { picture } from './fetching';
+import { Cidade } from './cidade';
 
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
 export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; /** A fence: whoever swims is held by it too. */ wire?: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
@@ -59,6 +60,10 @@ interface LevelData {
   dry?: boolean;
   /** Colour cast of everything that grows; also says that nothing is mossy. */
   green?: number[];
+  /** Buildings of the far town, drawn while playing. */
+  torres?: number[][];
+  /** Front doors one can knock at: where, and which way they look. */
+  batentes?: number[][];
   /** Where the music comes from. */
   music?: [number, number, number];
   /** Stage lights that sweep the floor: where they hang. */
@@ -146,6 +151,7 @@ export class Level {
   private lit!: Uint8Array;
   /** Is the electricity on? */
   powered = true;
+  private town: Cidade | null = null;
   private bulbs = { value: 1 };
   private clock = { value: 0 };
   /** Beats of the music so far. */
@@ -267,6 +273,8 @@ export class Level {
       if (this.raycast(o, this.sunDir, 60)) continue;
       for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const k = (j + b) * GW + i + a; if (k >= 0 && k < this.lit.length) this.lit[k] = 1; }
     }
+    const far = Cidade.of(name, data.torres), late = data.sunE[0] < 2;
+    if (far.length) { this.town = new Cidade(far, { sky: data.sky, sun: this.sunDir, sunE: data.sunE, night: late, lit: late ? 0.46 : data.backdrop === 8 || data.backdrop === 5 ? 0.16 : 0.05 }); this.group.add(this.town.group); }
     this.group.add(this.sky());
     still(this.group);
   }
@@ -568,7 +576,7 @@ export class Level {
     this.flora?.power(on);
     if (this.data.flood) this.sun.intensity = on ? this.data.sunE[0] : 0;
   }
-  tick(t: number, cam?: THREE.PerspectiveCamera) { this.clock.value = t % 1000; if (cam) this.flora?.update(cam, t); }
+  tick(t: number, cam?: THREE.PerspectiveCamera) { this.clock.value = t % 1000; this.town?.tick(t % 1000, this.powered ? 1 : 0); if (cam) this.flora?.update(cam, t); }
 
   get look() { return this.data.look; }
   get eyes() { return this.data.eyes; }
@@ -640,7 +648,7 @@ export class Level {
           float cl = clouds( q ); k = mix( k, c * vec3( 1.75, 1.55, 1.36 ), smoothstep( .54, .86, cl ) * smoothstep( .06, .16, y ) * smoothstep( .62, .25, y ) * .5 );
           for ( int r = 0; r < 3; r++ ) { float o = float( r ), w = a * ( 15. + o * 9. ) + o * 3.7, i = floor( w ), x = fract( w ), t = ( .15 - o * .040 ) * pow( h( i + o * 31. ), 2.4 ) + .030 - o * .004 + .012 * h( i * 3.1 );
             vec3 e = mix( c * vec3( 1.02, .98, .96 ), c * vec3( .62, .56, .50 ), o * .5 ) * ( .80 + .34 * h( i + 7. ) ); float win = step( .32, fract( x * ( 5. + floor( 4. * h( i ) ) ) ) ) * step( .35, fract( y * 190. ) );
-            k = mix( k, e * mix( 1., .80 - .10 * o, win ), ( 1. - smoothstep( t - .001, t + .001, y ) ) * step( .04, x ) * step( x, .96 ) ); }`, `
+            k = mix( k, e * mix( 1., .95, win ), ( 1. - smoothstep( t - .001, t + .001, y ) ) * step( .04, x ) * step( x, .96 ) ); }`, `
           // the bay before sunset: gold over the water in the west, the towers of the town behind whoever looks at it
           float s = max( dot( q, d ), 0. ), up = max( y, 0. ), t = dot( normalize( q.xz + 1e-5 ), normalize( d.xz ) ) * .5 + .5, land_ = smoothstep( .05, -.12, q.z ); k = c * mix( mix( vec3( 1.02, .98, 1.06 ), vec3( 2.5, 1.45, .74 ), t * t * t ), vec3( .52, .72, 1.04 ), smoothstep( -.02, .62, up ) ); k += vec3( 1., .62, .28 ) * ( pow( s, 1300. ) * 130. + pow( s, 50. ) * 2.4 + pow( s, 6. ) * .6 );
           float cl = clouds( q ); k = mix( k, c * mix( vec3( 1.25, 1.02, 1.05 ), vec3( 3.1, 1.75, .92 ), t * t ), smoothstep( .50, .82, cl ) * smoothstep( .05, .15, y ) * smoothstep( .66, .22, y ) * .62 );
