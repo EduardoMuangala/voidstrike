@@ -20,6 +20,7 @@ import type { Verdict } from './cloud';
 import { Wits } from './wits';
 import { pick } from './tales/acao';
 import type { Mexe } from './mexe';
+import type { Flight } from './voo';
 
 /** What a mission needs from the game around it. */
 /** A bomb that lies there: its lamp, and what takes it away. */
@@ -36,6 +37,10 @@ export interface Stage {
   /** The sleeves change with the clothes. */
   dress(sleeve: [number, number, number]): void;
   finish(r: Result): void;
+  /** The helicopter: it comes and waits, takes him away, or has brought him. */
+  fly(kind: Flight, then?: () => void): void;
+  /** Something that is not shown: the picture goes dark, it happens, and it is light again. */
+  veil(run: () => void, text: string): void;
   secret: Secret;
   riddle: Riddle;
   /** The door of a safe, and what else moves when a lock gives way. */
@@ -244,6 +249,8 @@ export class Mission {
     }
     return this.gate ? { p: this.gate.door.mid.clone().setY(this.gate.door.mid.y + 1.5), text: this.gate.text, kind: 'task', icon: 'porta' } : to;
   }
+  /** Is that on another floor than he is, or in the house while he is not? */
+  private apart_(p: THREE.Vector3) { const l = this.s.level, a = l.inTower(p.x, p.z), b = l.inTower(this.s.player.pos.x, this.s.player.pos.z); return a !== b || (a && b && l.floorOf(p.y - 1.2) !== l.storey); }
   private told_ = '';
   private busy_ = false;
   private freshT = -99;
@@ -277,7 +284,7 @@ export class Mission {
     this.zone = def.zones.at(-1)!;
     this.breaker = def.power.at;
     const P = s.props;
-    for (const i of def.items) { P[i.id].position.set(i.at[0], i.inside ? s.level.ground(...i.at) + (i.y ?? 0.35) : i.y ?? s.level.ground(...i.at), i.at[1]); P[i.id].rotation.y = i.turn ?? 0; P[i.id].visible = !i.when; }
+    for (const i of def.items) { P[i.id].position.set(i.at[0], i.inside && !s.level.inTower(...i.at) ? s.level.ground(...i.at) + (i.y ?? 0.35) : i.y ?? s.level.ground(...i.at), i.at[1]); P[i.id].rotation.y = i.turn ?? 0; P[i.id].visible = !i.when; }
     P.cup.position.set(...def.cup.at);
     this.checks = new Checks(def.checks ?? [], this, s);
     this.wits = new Wits(this, s);
@@ -449,7 +456,7 @@ export class Mission {
   }
 
   // ---- what others see of the player
-  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3] && (!z.poly || within(z.poly, p.x, p.z))) ?? this.def.zones.at(-1)!; }
+  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3] && (!z.y || (p.y > z.y[0] - 0.4 && p.y < z.y[1])) && (!z.poly || within(z.poly, p.x, p.z))) ?? this.def.zones.at(-1)!; }
   /** Does someone dressed like this belong there? */
   fits(z: Zone) { return !z.suits || z.suits.includes(this.suit) || this.free.has(z.name); }
   get carrying() { return !!this.carried; }
@@ -714,7 +721,7 @@ export class Mission {
     const y = (x: number, z: number) => level.ground(x, z);
     if (this.carried) {
       const g = this.carried;
-      d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], 0, h.at[1]), reach: 1.8, hold: 0.55, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
+      d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], h.y ?? 0, h.at[1]), reach: 1.8, hold: 0.55, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
       for (const e of d.edges ?? []) if (e.box && player.pos.x > e.box[0] && player.pos.x < e.box[1] && player.pos.z > e.box[2] && player.pos.z < e.box[3]) out.push({ key: 'V', label: e.fate === 'drowned' ? 'Atirar à água' : 'Atirar daqui abaixo', at: player.pos, hold: 0.8, run: () => { this.drop(); g.hide(); if (e.fate === 'drowned') snd.splash(player.pos); } });
       out.push({ key: 'X', label: 'Largar', at: player.pos, run: () => this.drop() });
       return out;
@@ -1011,6 +1018,7 @@ export class Mission {
       const x = a.at.x - player.pos.x, z = a.at.z - player.pos.z, l = Math.hypot(x, z), dot = l < 0.35 ? 0.6 : (x * fwd.x + z * fwd.z) / l;
       if (l > (a.reach ?? 1.4) || dot < 0.35) continue;
       // nothing reaches through a deck
+      if (level.data.torre && Math.abs(a.at.y - player.pos.y) > 2.7 && (level.storey > 0 || level.inTower(a.at.x, a.at.z))) continue;
       if (low !== (level.cellars.length > 0 && !!level.under(a.at.x, a.at.z, a.at.y))) continue;
       // what is looked at counts for more than what is closest
       const s = l * 0.75 - dot * 2 + (a.last ? 0.7 : 0);
@@ -1201,9 +1209,9 @@ export class Mission {
     hud.doing = this.now;
     if (!this.over && !(this.hot > 0 && this.clear)) {
       const one = this.goal();
-      if (sea) m.push(...sea.marks!); else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
+      if (sea) m.push(...sea.marks!); else if (one && d.stairs && !sea && this.apart_(one.p)) { const w = d.stairs(this, level.storey, level.inTower(one.p.x, one.p.z) ? level.floorOf(one.p.y - 1.2) : -1); m.push(w ? { p: V(...w.at), text: w.text, kind: 'task', icon: 'escada' } : one); } else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
     } else if (!this.over && this.clear) { const x = this.out(); if (x) m.push(x); }
-    if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], level.ground(...h.at) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
+    if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], (h.y ?? level.ground(...h.at)) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
     // what a job is about: tables that have ordered, boxes to carry
     if (!this.over && this.story.job) m.splice(0, 9, ...this.story.marks());
     this.marks = m;

@@ -69,6 +69,7 @@ import { Awake, Touch, spoken, turn, upright, whole, type Now } from './touch';
 import { Watch } from './watch';
 import * as nuvem from './nuvem';
 import { Ceu } from './ceu';
+import { Voo } from './voo';
 import { Mexe } from './mexe';
 import { Cartazes } from './cartazes';
 
@@ -220,6 +221,13 @@ let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far
 /** All single things of the round, so that none is drawn behind one's back. */
 const singles = new Loose();
 let life: Life | null = null;
+/** The helicopter, while there is one; and a curtain for what is not shown, such as a ride in a lift. */
+let voo: Voo | null = null, veiled = 0;
+const shade = document.createElement('div');
+shade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;display:none;align-items:center;justify-content:center;color:#f2e3b3;font:600 clamp(15px,2.2vmin,22px)/1.4 inherit;letter-spacing:.04em';
+document.body.append(shade);
+const curtain = (k: number, text = '') => { shade.style.display = k > 0.001 ? 'flex' : 'none'; shade.style.opacity = String(Math.min(1, k)); if (shade.textContent !== text) shade.textContent = text; };
+let hidden_: { t: number; run: (() => void) | null; text: string } | null = null;
 let ceu: Ceu | null = null, mexe: Mexe | null = null, cartazes: Cartazes | null = null;
 let crowd: Crowd | null = null;
 let street: Street | null = null;
@@ -315,6 +323,7 @@ function reset() {
   yard.clear();
   life = null;
   ceu?.dispose(); ceu = null;
+  voo?.dispose(); voo = null; hidden_ = null; veiled = 0; curtain(0);
   crowd?.dispose();
   crowd = null;
   snd.passing(null, 0, false);
@@ -354,6 +363,7 @@ function reset() {
     if (who.safe) g.safe = who.safe;
     if (def) g.exit = def.flee;
     g.depth = who.y ?? null;
+    if (level.data.torre && level.inTower(who.stops[0].x, who.stops[0].z)) g.home = level.floorOf(who.y ?? 0);
     caster(man);
     if (parts[0] && who.gun !== 'pistola') caster(parts[0]);
     by.set(who.id, g);
@@ -401,6 +411,7 @@ function reset() {
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
   if (def) [player.pos.x, player.pos.z, player.yaw] = def.start;
+  level.climbed(player.pos.setY(-9));
   player.pos.y = level.ground(player.pos.x, player.pos.z);
   if (def?.quiet) player.away = true;
   player.swims = !!def?.swim;
@@ -845,7 +856,7 @@ function pant(dt: number) {
 }
 /** What two thumbs could do at this moment. */
 function now_(): Now {
-  const p = player, sits = aboard(), busy = phone.open || riddle.reading || chart.open || satchel.open || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
+  const p = player, sits = aboard(), busy = phone.open || riddle.reading || chart.open || satchel.open || !!voo?.films || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
   return {
     mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, goggles: goggles.on, run: keys.run,
@@ -906,10 +917,28 @@ function step(dt: number, real = dt) {
     fx.update(dt, cam.position);
     return;
   }
+  if (voo) {
+    if (ceu?.heli) ceu.heli.visible = false;
+    if (state === 'play' || !voo.films) voo.update(dt, cam);
+  }
+  if (voo?.films && state === 'play') {
+    // nobody plays while he is carried: the picture belongs to the flight
+    player.rig.root.visible = player.gun.visible = false; if (player.phone) player.phone.visible = false; twin.root.visible = false; hud.root.hidden = true;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); world.alive = false; world.eye.set(0, -50, 0); curtain(voo.dark);
+    for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) g.update(dt, world);
+    ceu?.update(dt, cam.position); snd.jet(null, voo.heli.group.position); life?.update(dt); crowd?.update(dt, cam.position, level.powered); fx.update(dt, cam.position);
+    snd.listen(cam.position, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion)); touch.show(now_());
+    if (down.has('Space') || down.has('Enter') || keys.fire) voo.skip();
+    return;
+  }
+  if (hidden_) {
+    const h = hidden_; h.t += dt; if (h.t > 0.45 && h.run) { const run = h.run; h.run = null; run(); }
+    curtain(h.t < 0.45 ? h.t / 0.4 : h.t < 1.5 ? 1 : 1 - (h.t - 1.5) / 0.5, h.text); veiled = h.t < 1.5 ? 1 : 0; if (h.t > 2) { hidden_ = null; curtain(0); }
+  }
   const axis = (a: string, b: string) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0), play = state === 'play';
   touch.show(now_());
   if (ride && play) ride.update(dt, riddle.open ? { gas: 0, wheel: 0, hand: true, horn: false } : { gas: axis('KeyW', 'KeyS'), wheel: axis('KeyA', 'KeyD') || -touch.x, hand: down.has('Space'), horn: down.has('KeyH') });
-  const sits = aboard(), free = sits || riddle.open ? 0 : 1;
+  const sits = aboard(), free = sits || riddle.open || veiled ? 0 : 1;
   if (play) { time += dt; save.tally.time += dt; }
   if (sits) keys.crouch = false;
   keys.f = (axis('KeyW', 'KeyS') || touch.y) * free;
@@ -959,7 +988,9 @@ function step(dt: number, real = dt) {
   snd.live(dt, (p) => !level.clear(player.eye, p));
   // people far away are worked out less often, which nobody can see
   tick_++;
+  level.climbed(player.pos);
   guards.forEach((g, i) => {
+    if (!g.part(level)) return;
     const d = g.pos.distanceTo(player.pos);
     const n = Math.min(player.scoped || g.mood === 'combat' || g.mood === 'held' || d < 24 ? 1 : d < 48 ? 2 : 4, Math.max(1, Math.floor(0.1 / dt)));
     lag[i] = (lag[i] ?? 0) + dt;
@@ -970,7 +1001,7 @@ function step(dt: number, real = dt) {
   for (const g of guards) {
     g.detail?.(g.pos.distanceTo(player.pos) * (player.scoped ? 1 / player.magnification : 1 - player.ads * 0.3));
     // people do not walk through each other
-    if (!g.alive || g.mood === 'held' || player.busy || sits) continue;
+    if (!g.alive || g.apart || g.mood === 'held' || player.busy || sits) continue;
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d >= 0.52 || d <= 1e-3) continue;
     // whoever has nothing against him steps out of his way, to the side he is standing on already
@@ -984,7 +1015,7 @@ function step(dt: number, real = dt) {
     player.pos.z += nz * over * (1 - give);
   }
   if (street) street.client = play && mission && !hud.speaking && !sits && !player.free && mission.hot <= 0 && !mission.story.job && !mission.story.talking && !riddle.open ? player : null;
-  if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); ceu?.update(dt, cam.position); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
+  if (play) { if (!life) street?.update(dt); if (ride) tunnel?.update(dt, ride.cars); ceu?.update(dt, cam.position); if (voo) snd.jet(null, voo.heli.group.position); life?.update(dt); crowd?.update(dt, player.pos, level.powered); }
   if (ride) {
     lens.shade(ride.deep);
     heavy.get('camiao')!.one = ride.truck;
@@ -1369,7 +1400,12 @@ function stage(drawn?: Secret) {
   for (const w of d.people) if (typeof w.mala === 'function') { const g = guards.find((q) => q.id === w.id); if (g) g.side = w.mala(secret); }
   level.cellars = d.cellars ?? [];
   if (d.pick) { const id = d.pick(secret), t = guards.find((g) => g.id === id); if (t) { t.role = 'target'; targets.splice(0, targets.length, t); } }
-  const s: Stage = { goggles: () => goggles.on, touch: () => touch.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const fly: Stage['fly'] = (kind, then) => {
+    if (!d.pad) return then?.();
+    if (!voo) { voo = new Voo(level, d.pad); scene.add(voo.heli.group); }
+    voo.go(kind, () => { if (kind === 'chega') { voo?.dispose(); voo = null; curtain(0); if (!ceu) snd.jet(null, null); player.rig.root.visible = player.gun.visible = true; hud.root.hidden = false; stale = true; } then?.(); });
+  };
+  const s: Stage = { fly, veil: (run, text) => { hidden_ = { t: 0, run, text }; }, goggles: () => goggles.on, touch: () => touch.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1412,7 +1448,7 @@ function stage(drawn?: Secret) {
   yard.add(signs.group, cams.group);
   for (const l of d.locks ?? []) {
     if (!l.model) continue;
-    const g = new THREE.Group(), y0 = l.y !== undefined && l.model === 'leitor' ? l.y : level.ground(...l.at);
+    const g = new THREE.Group(), y0 = l.y !== undefined && (l.model === 'leitor' || level.inTower(...l.at)) ? l.y : level.ground(...l.at);
     g.position.set(l.at[0], y0, l.at[1]);
     g.rotation.y = l.turn ?? 0;
     const eye = cardReader();
@@ -1645,7 +1681,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   hud.base = null;
   if (def) {
     stage(from?.secret ?? told ?? undefined);
-    if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; player.pos.y = level.ground(player.pos.x, player.pos.z); }
+    if (from) { [player.pos.x, player.pos.z, player.yaw] = from.at; if (from.at[3] !== undefined) { player.pos.y = from.at[3] as number; level.climbed(player.pos); } player.pos.y = level.ground(player.pos.x, player.pos.z); }
     if (from?.local) mission!.local?.load?.(from.local);
     if (from) fence?.load(new Set(from.done));
     safeAt = from?.time ?? 0;
@@ -1668,7 +1704,8 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
   menu.playing(m);
   // the first thing there is is a telephone that rings
   hud.way(0);
-  if (m && !from) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); if (night) hud.note(touch.on ? 'Está escuro. Toca no botão da visão noturna (óculos) para veres no escuro, e onde estão os vigilantes. A lanterna denuncia-te.' : 'Está escuro. U liga a visão noturna: vês no escuro, e onde estão os vigilantes. F acende a lanterna, mas denuncia-te.', 11); });
+  const rings = () => { if (m) phone.ring(m.id, save.heard.includes(m.id), () => { if (!save.heard.includes(m.id)) { save.heard.push(m.id); store(save); } capture(); if (night) hud.note(touch.on ? 'Está escuro. Toca no botão da visão noturna (óculos) para veres no escuro, e onde estão os vigilantes. A lanterna denuncia-te.' : 'Está escuro. U liga a visão noturna: vês no escuro, e onde estão os vigilantes. F acende a lanterna, mas denuncia-te.', 11); }); };
+  if (m && !from) { if (m.arrives && mission) { mission.s.fly('chega', rings); } else rings(); }
   facing_ = !!m && !from;
   resume();
 }

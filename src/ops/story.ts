@@ -86,10 +86,10 @@ export interface Gather { id: string; kind: 'gather'; spots: [number, number][];
 export type Job = Haul | Serve | Gather;
 
 /** Somewhere worth knowing on the plan. */
-export interface Place { name: string; at: [number, number]; icon: 'camiao' | 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
+export interface Place { name: string; at: [number, number]; /** Height of its floor. */ y?: number; icon: 'camiao' | 'bar' | 'loja' | 'oficina' | 'casa' | 'porta' | 'cofre' | 'luz' | 'barco' | 'pessoa' | 'trabalho' | 'escada' | 'roupa'; /** Only once this has been found out. */ after?: string }
 
 /** What is kept at the beginning of each act, so that nobody has to go back further than that. */
-export interface Keep { /** Played at night. */ night?: boolean; /** Darts in the gun and beside it, and bombs that are left; and which kit it was. */ kit?: [number, number, number, 2]; /** What is left in the other pistols, and beside them. */ guns?: Record<string, [number, number]>; hung?: [string, number][]; id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; at: [number, number, number]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
+export interface Keep { /** Played at night. */ night?: boolean; /** Darts in the gun and beside it, and bombs that are left; and which kit it was. */ kit?: [number, number, number, 2]; /** What is left in the other pistols, and beside them. */ guns?: Record<string, [number, number]>; hung?: [string, number][]; id: string; level: string; act: number; money: number; has: string[]; done: string[]; free: string[]; notes: { title: string; text: string }[]; secret: Record<string, string>; suit: string; worn: string[]; bare: boolean; /** Where, which way he looks, and on what height where floors lie one above the other. */ at: [number, number, number, number?]; time: number; stats: Record<string, number>; said: string[]; /** The plan of each part. */ plans?: Record<string, string>; /** Who will not get up again. */ down?: string[]; /** What only this place has to remember. */ local?: Record<string, number>; /** The run in the ranking, the thread that all saves of one game hang on, how far along it this one is, and how often he has gone back. */ run?: string; trail?: string; steps?: number; rewinds?: number }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -275,7 +275,7 @@ export class Story {
   private cheer: string | null = null;
   keep(): Keep {
     const { m, s } = this, p = s.player;
-    return { night: !!s.night, id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), hung: m.hung.map((q): [string, number] => [q[0], q[1]]), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, kit: [p.stock.pistol.ammo, p.stock.pistol.reserve, m.bombs + m.charges.length, 2], guns: Object.fromEntries((['classica', 'revolver'] as const).map((k) => [k, [p.stock[k].ammo, p.stock[k].reserve]])), at: [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
+    return { night: !!s.night, id: m.def.id, level: m.level.id, act: this.act, money: this.money, has: [...m.has], done: [...m.done], free: [...m.free], notes: m.notes.map((n) => ({ ...n })), hung: m.hung.map((q): [string, number] => [q[0], q[1]]), secret: { ...s.secret }, suit: m.suit, worn: [...m.worn], bare: p.bare, kit: [p.stock.pistol.ammo, p.stock.pistol.reserve, m.bombs + m.charges.length, 2], guns: Object.fromEntries((['classica', 'revolver'] as const).map((k) => [k, [p.stock[k].ammo, p.stock[k].reserve]])), at: s.level.storey ? [p.pos.x, p.pos.z, p.yaw, p.pos.y] : [p.pos.x, p.pos.z, p.yaw], time: m.time, stats: { ...m.stats }, run: m.run, trail: m.trail, steps: ++m.steps, rewinds: m.rewinds, said: [...this.once, ...this.met], plans: Object.fromEntries(this.picked), down: s.guards.filter((g) => !g.alive).map((g) => g.id), local: m.local?.save?.() };
   }
   /** What had been said and asked before is not new any more. */
   recall(k: Keep) { for (const x of k.done) if (x.startsWith('sitio:') && !k.done.includes('visto:' + x.slice(6)) && !k.done.includes('foi:' + x.slice(6))) this.pins.set(x.slice(6), -99); for (const x of k.said) { this.once.add(x); this.met.add(x); } for (const a in k.plans ?? {}) this.picked.set(a, k.plans![a]); }
@@ -285,6 +285,8 @@ export class Story {
   earn(n: number) { this.money += n; this.s.snd.coins(true); this.s.hud.purse(kz(this.money), n); }
 
   // ---- talks
+  /** The same, wherever in a house of many floors he is. */
+  private person(id: string) { return this.s.guards.find((g) => g.id === id && g.alive && !g.away && (!g.hidden || g.apart)); }
   private guard(id: string) { return this.s.guards.find((g) => g.id === id && g.alive && !g.hidden); }
   /** For a moment the player's eyes go to whoever he talks to. After that they are his own again. */
   private turning = 0;
@@ -594,7 +596,7 @@ export class Story {
   /** What to do, and with whom: nobody is sent to look for somebody he has not been told of. */
   private whole(t: Task, at: string | [number, number], text = this.word(t)) {
     if (typeof at !== 'string') return text;
-    const g = this.guard(at), name = g ? (g.role === 'civil' ? this.m.called(g) : '') : this.m.def.places?.find((p) => p.name === at)?.name ?? '';
+    const g = this.person(at), name = g ? (g.role === 'civil' ? this.m.called(g) : '') : this.m.def.places?.find((p) => p.name === at)?.name ?? '';
     const bare = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), said = bare(text);
     if (!name || bare(name).split(/[^a-z0-9]+/).some((w) => w.length > 2 && !['dona', 'mestre', 'senhor', 'velho', 'casa', 'loja', 'kota', 'dos', 'das', 'bar', 'tia', 'tio', 'mae'].includes(w) && said.includes(w))) return text;
     return `${text}. ${g ? 'Vai ter com' : 'Vai a'}: ${name}`;
@@ -648,12 +650,12 @@ export class Story {
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
     const l = this.s.level, { m } = this;
     if (typeof at !== 'string') return { p: V(at[0], l.ground(...at) + 1.3, at[1]), text: '', known: true };
-    const told = m.done.has('sitio:' + at), g = this.guard(at);
+    const told = m.done.has('sitio:' + at), g = this.person(at);
     // whoever has the card is told apart from everybody else
     const holds = !!g && !!m.def.carriers?.some((c) => c.who === at && !m.has.has(c.item) && (!c.when || c.when(m)));
     if (g) return { p: g.pos.clone().setY(g.pos.y + (g.bed ? 0.7 : 1.95)), text: holds ? `${m.called(g)}: tem o cartão` : m.called(g), icon: holds ? 'cartao' : 'fala', known: told || this.spoke(at) || !!m.def.places?.some((q) => (!q.after || m.done.has('sitio:' + q.name)) && flat({ x: q.at[0], z: q.at[1] }, g.pos) < 5) };
     const q = m.def.places?.find((p) => p.name === at);
-    if (q) return { p: V(q.at[0], l.ground(...q.at) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
+    if (q) return { p: V(q.at[0], (q.y ?? l.ground(...q.at)) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
     const s = m.spot(at);
     return s && { ...s, known: told };
   }

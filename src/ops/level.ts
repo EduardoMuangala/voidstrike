@@ -12,11 +12,11 @@ import { Cidade } from './cidade';
 /** Oriented box: centre, half size, yaw. With `round` it is an upright cylinder of radius hx. */
 export interface Collider { x: number; y: number; z: number; hx: number; hy: number; hz: number; c: number; s: number; mat: string; round: boolean; /** A fence: whoever swims is held by it too. */ wire?: boolean; off: boolean; q: number; /** Paths go through it, because people open it. */ door?: boolean }
 /** Floor above the ground, climbing along its own x. */
-interface Deck { x: number; z: number; hx: number; hz: number; c: number; s: number; y0: number; y1: number }
+interface Deck { x: number; z: number; hx: number; hz: number; c: number; s: number; y0: number; y1: number; /** In a house of many floors: which of them it belongs to. */ f?: number }
 export interface DoorData { p: [number, number, number]; a: number; w: number; h: number; kind: string; side: number; lock?: string; name?: string; open?: boolean }
 export interface PropData { m: string; p: [number, number, number]; r: number; s?: number }
-interface ProbeData { origin: number[]; step: number[]; ys?: number[]; dim: number[]; lit: string; dark: string }
-interface Probes { o: number[]; s: number[]; ys: number[]; d: number[]; on: Float32Array; off: Float32Array }
+interface ProbeData { origin: number[]; step: number[]; ys?: number[]; dim: number[]; lit: string; dark: string; /** Measured from this height, on one floor of a house, and good for that floor only. */ base?: number }
+interface Probes { o: number[]; s: number[]; ys: number[]; d: number[]; on: Float32Array; off: Float32Array; base?: number }
 interface GroundData { x: number; z: number; step: number; nx: number; nz: number; low: number; unit: number; layers: number[]; data: string; night: boolean }
 interface LevelData {
   sun: number[]; sunE: number[]; sky: number[]; scale: number; height: number;
@@ -60,6 +60,8 @@ interface LevelData {
   dry?: boolean;
   /** Colour cast of everything that grows; also says that nothing is mossy. */
   green?: number[];
+  /** A house whose floors lie one above the other: its middle, half its sides, how it is turned, the height of every floor, and what its rooms reflect. */
+  torre?: { x: number; z: number; hx: number; hz: number; r: number; bases: number[]; eye: number };
   /** Buildings of the far town, drawn while playing. */
   torres?: number[][];
   /** Front doors one can knock at: where, and which way they look. */
@@ -208,7 +210,7 @@ export class Level {
       return q;
     });
     this.maps2 = { on: lit, off: dark };
-    this.probes = [data.probes].flat().map((p) => { const on = unpack(p.lit); return { o: p.origin, s: p.step, d: p.dim, ys: p.ys ?? Array.from({ length: p.dim[1] }, (_, i) => p.origin[1] + i * p.step[1]), on, off: p.dark ? unpack(p.dark) : on }; });
+    this.probes = [data.probes].flat().map((p) => { const on = unpack(p.lit); return { o: p.origin, s: p.step, d: p.dim, ys: p.ys ?? Array.from({ length: p.dim[1] }, (_, i) => p.origin[1] + i * p.step[1]), on, off: p.dark ? unpack(p.dark) : on, base: p.base }; });
     const cloth = new THREE.Texture(tiles[T.length + T.indexOf('fabric')]);
     cloth.wrapS = cloth.wrapT = THREE.RepeatWrapping;
     this.weave = press.texture(cloth, 512);
@@ -233,6 +235,7 @@ export class Level {
     for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) this.add({ x, y, z, hx, hy, hz: hz < 0 ? hx : hz, c: Math.cos(r), s: Math.sin(r), mat, round: hz < 0, off: false, q: 0 });
     for (const [x, z, hx, hz, r, y0, y1] of data.decks ?? []) {
       const d: Deck = { x, z, hx, hz, c: Math.cos(r), s: Math.sin(r), y0, y1 };
+      if (data.torre && this.inTower(x, z)) d.f = this.floorOf(Math.min(y0, y1));
       this.spread(x, z, hx, hz, d.c, d.s, (k) => (this.floors[k] ??= []).push(d));
     }
     this.gx = Math.floor(x0) - 0.5;
@@ -534,7 +537,7 @@ export class Level {
 
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
-  reflects(x: number, z: number) { const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
+  reflects(x: number, z: number) { if (this.data.torre && this.inTower(x, z)) return this.data.torre.eye; const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
   outside(x: number, z: number) { const b = this.data.inside; if (this.data.walk && !this.data.walk.some((w) => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
   /** Height of the bare ground. */
   land(x: number, z: number) {
@@ -544,16 +547,42 @@ export class Level {
     // the same two triangles as in the picture
     return b > a ? H[k] + (H[k + G.nx] - H[k]) * b + (H[k + G.nx + 1] - H[k + G.nx]) * a : H[k] + (H[k + 1] - H[k]) * a + (H[k + G.nx + 1] - H[k + 1]) * b;
   }
+  // ---- a house with floors one above the other: everything that knows a place only by its plan knows the floor the player is on
+  /** Which floor of it that is; 0 is the street. */
+  storey = 0;
+  inTower(x: number, z: number, pad = 0) { const t = this.data.torre; if (!t) return false; const c = Math.cos(t.r), s = Math.sin(t.r), px = x - t.x, pz = z - t.z; return Math.abs(c * px - s * pz) < t.hx + pad && Math.abs(s * px + c * pz) < t.hz + pad; }
+  /** The floor that somebody at this height stands on. */
+  floorOf(y: number) { const b = this.data.torre!.bases; let i = 0; while (i + 1 < b.length && b[i + 1] <= y + 0.3) i++; return i; }
+  private plans = new Map<number, { rise: Float32Array; grid: Uint8Array; brink: Uint8Array }>();
+  /** Called whenever the player has moved. */
+  climbed(p: THREE.Vector3) {
+    if (!this.data.torre) return;
+    const n = this.inTower(p.x, p.z, 0.4) ? this.floorOf(p.y) : 0;
+    if (n === this.storey) return;
+    this.storey = n;
+    this.known.clear(); this.lands = null;
+    const t = this.data.torre, C = this.cell, R = Math.hypot(t.hx, t.hz) + 1, i0 = Math.max(1, Math.floor((t.x - R - this.gx) / C)), j0 = Math.max(1, Math.floor((t.z - R - this.gz) / C)), w = Math.min(this.gw - 2, Math.ceil((t.x + R - this.gx) / C)) - i0, h = Math.min(this.gh - 2, Math.ceil((t.z + R - this.gz) / C)) - j0, W = this.gw;
+    let q = this.plans.get(n);
+    if (!q) {
+      this.plans.set(n, (q = { rise: new Float32Array(w * h), grid: new Uint8Array(w * h), brink: new Uint8Array(w * h) }));
+      const at = (i: number, j: number): [number, number] => [this.gx + (i0 + i + 0.5) * C, this.gz + (j0 + j + 0.5) * C];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, z] = at(i, j), inside = this.inTower(x, z); q.rise[j * w + i] = this.ground(x, z); q.grid[j * w + i] = (n > 0 && !inside) || this.blocked(x, z, 0.3) ? 1 : 0; }
+      const top = C * 1.05 + 0.06;
+      for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; for (const o of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) if (Math.abs(q.rise[k + o] - q.rise[k]) > top) { q.brink[k] = 1; break; } }
+    }
+    for (let j = 0; j < h; j++) { const a = (j0 + j) * W + i0; this.grid.set(q.grid.subarray(j * w, j * w + w), a); this.rise?.set(q.rise.subarray(j * w, j * w + w), a); this.brink?.set(q.brink.subarray(j * w, j * w + w), a); }
+  }
   /** Height someone stands at: water, a floor or the ground. */
   ground(x: number, z: number) {
     for (const p of this.pits) if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) return p[4];
     const f = this.floors[Math.floor((z - this.bz) / BUCKET) * this.bw + Math.floor((x - this.bx) / BUCKET)];
     let y = -Infinity;
     if (f) for (const d of f) {
+      if (d.f !== undefined && d.f !== this.storey) continue;
       const px = x - d.x, pz = z - d.z, u = d.c * px - d.s * pz, w = d.s * px + d.c * pz;
       if (Math.abs(u) <= d.hx && Math.abs(w) <= d.hz) y = Math.max(y, d.y0 + ((d.y1 - d.y0) * (u + d.hx)) / (2 * d.hx));
     }
-    return y > -Infinity ? y : this.land(x, z);
+    return y > -Infinity ? y : this.storey && this.inTower(x, z) ? this.data.torre!.bases[this.storey] : this.land(x, z);
   }
   /** The highest slope or floor here that is not above `top`. */
   private stair(x: number, z: number, top: number) {
@@ -589,7 +618,7 @@ export class Level {
   get heavy() { return this.data.heavy; }
   get fog() { return this.data.fog ?? [0, 0, 0, 0]; }
   get reach() { return this.data.reach ?? 16; }
-  indoors(x: number, z: number) { return this.roofs.some((b) => x > b[0] && x < b[1] && z > b[2] && z < b[3]); }
+  indoors(x: number, z: number) { if (this.data.torre && this.inTower(x, z)) return this.storey < this.data.torre.bases.length - 1; return this.roofs.some((b) => x > b[0] && x < b[1] && z > b[2] && z < b[3]); }
   /** Gives back the graphics memory. */
   dispose() {
     for (const t of [this.maps2.on, this.maps2.off, this.maps.color, this.maps.bump, this.maps.grime, this.weave, ...this.env, ...(this.grounds ? [this.grounds.on, this.grounds.off, this.grounds.splat] : [])]) t.dispose();
@@ -694,8 +723,8 @@ export class Level {
   probe(p: THREE.Vector3, out: THREE.Vector3[]) {
     let g = this.probes[0];
     // small rooms have a finer grid of their own
-    for (let i = 1; i < this.probes.length; i++) { const q = this.probes[i]; if (p.x > q.o[0] - q.s[0] * 0.6 && p.x < q.o[0] + q.s[0] * (q.d[0] - 0.4) && p.z > q.o[2] - q.s[2] * 0.6 && p.z < q.o[2] + q.s[2] * (q.d[2] - 0.4)) { g = q; break; } }
-    const { o, s, d, ys } = g, data = this.powered ? g.on : g.off, y = p.y - (this.big ? this.ground(p.x, p.z) : 0);
+    for (let i = 1; i < this.probes.length; i++) { const q = this.probes[i]; if (p.x > q.o[0] - q.s[0] * 0.6 && p.x < q.o[0] + q.s[0] * (q.d[0] - 0.4) && p.z > q.o[2] - q.s[2] * 0.6 && p.z < q.o[2] + q.s[2] * (q.d[2] - 0.4) && (q.base === undefined || (p.y > q.base - 0.5 && p.y < q.base + 3.3))) { g = q; break; } }
+    const { o, s, d, ys } = g, data = this.powered ? g.on : g.off, y = p.y - (g.base ?? (this.big ? this.ground(p.x, p.z) : 0));
     let iy_ = 0;
     while (iy_ < ys.length - 2 && y > ys[iy_ + 1]) iy_++;
     const f = [(p.x - o[0]) / s[0], iy_ + (y - ys[iy_]) / (ys[iy_ + 1] - ys[iy_]), (p.z - o[2]) / s[2]].map((v, i) => Math.min(Math.max(v, 0), d[i] - 1.001));
@@ -833,6 +862,7 @@ export class Level {
       // a stair that comes down into it is walked like any other
       return Math.max(c[4], this.stair(p.x, p.z, y + 0.42));
     }
+    if (this.data.torre && this.inTower(p.x, p.z)) { const s = this.stair(p.x, p.z, y + 0.42); if (s > -Infinity) return s; }
     // whoever cannot swim stops where the water would close over him, and does not walk off a pier
     if (dry && this.data.water !== undefined) {
       const w = this.data.water - 1.05, deep = (x: number, z: number) => this.ground(x, z) < w;
@@ -868,6 +898,7 @@ export class Level {
   solid(x: number, z: number, r: number) { const y = this.ground(x, z), p = new THREE.Vector3(x, 0, z); this.resolve(p, r, y + 0.34, y + 1.7, true, true); return Math.hypot(p.x - x, p.z - z) > 1e-4; }
   /** Works out again where one can walk, after something heavy came down near p. */
   refit(p: THREE.Vector3, r: number) {
+    if (this.data.torre) this.plans.clear();
     this.known.clear();
     this.moved = true;
     const c = this.cell, i0 = Math.max(0, Math.floor((p.x - r - this.gx) / c)), i1 = Math.min(this.gw - 1, Math.floor((p.x + r - this.gx) / c)), j0 = Math.max(0, Math.floor((p.z - r - this.gz) / c)), j1 = Math.min(this.gh - 1, Math.floor((p.z + r - this.gz) / c));

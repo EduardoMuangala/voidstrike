@@ -129,7 +129,7 @@ export const FORMS: Record<string, Form> = {
 };
 /** Who wears the same: the clothes are shown on a dummy that has his figure. */
 export const WORN: Record<string, string> = {
-  'baia.grupo': 'tecnico', 'baia.fotografo': 'capitao',
+  'baia.limpeza': 'limpeza', 'baia.tecnico': 'tecnico', 'baia.convidado': 'henrique', 'baia.fato': 'mala1',
   // `:branco` is the same body, dressed in white from the neck down
   'mussulo.convidado': 'palanca:branco', 'mussulo.empregado': 'empregado',
   'maianga.mecanico': 'eletricista', 'maianga.comparsa': 'capanga',

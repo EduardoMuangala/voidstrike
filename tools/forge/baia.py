@@ -4,11 +4,11 @@ behind it. The fort stands on its hill at the western end, the harbour with its 
 +z is north and the sea, +x is west. The bay is round: its middle lies at (0, 130), and everything stands on rings about it. A place is told
 by its angle (degrees, towards the west) and by how far it lies from the middle."""
 import numpy as np
-import level as K, venda, bairro as B
+import level as K, venda, bairro as B, horizonte
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, frame, bulb, table, bench, smooth as sm, value
 
 # the promenade is pale concrete with a yellow line by the water, and the water is green-blue; the towers are of green glass
-K.MAT['lajes'] = K.T((.50, .455, .41), 'concrete', 2.6, tint=(1.86, 1.70, 1.55)); K.MAT['risca'] = K.T((.52, .33, .05), rough=.8); K.MAT['baia_'] = K.T((.010, .062, .070), rough=.08, kind=3); K.MAT['verde_'] = K.T((.018, .110, .095), rough=.05); K.MAT['azul_'] = K.T((.030, .085, .120), rough=.05); K.MAT['laranja_'] = K.tinted('stucco', (.98, .46, .24)); K.DENS['baia_'] = .05; K.MATS[:] = list(K.MAT)
+K.MAT['carpet_'] = K.tinted('fabric', (3.4, 3.7, 4.0)); K.MAT['laca_'] = K.T((.60, .61, .62), rough=.45); K.MAT['escada_'] = K.T((.74, .74, .71), rough=.8); K.MAT['degrau_'] = K.tinted('concrete', (1.7, 1.7, 1.65)); K.MAT['luz_'] = K.T((.8, .8, .8), rough=.5, kind=2, emit=(13., 12.6, 11.4), boost=5.); K.MAT['pipe_'] = K.T((.30, .31, .32), 'metal', 1.4, rough=.6); K.MAT['lajes'] = K.T((.50, .455, .41), 'concrete', 2.6, tint=(1.86, 1.70, 1.55)); K.MAT['risca'] = K.T((.52, .33, .05), rough=.8); K.MAT['baia_'] = K.T((.010, .062, .070), rough=.08, kind=3); K.MAT['verde_'] = K.T((.018, .110, .095), rough=.05); K.MAT['azul_'] = K.T((.030, .085, .120), rough=.05); K.MAT['laranja_'] = K.tinted('stucco', (.98, .46, .24)); K.DENS['baia_'] = .05; K.MATS[:] = list(K.MAT)
 R = np.random.default_rng(244); WATER = -1.25; CZ = 130.
 QUAY, WALK, ROAD0, ROAD1, FRONT, LANE0, LANE1 = 130., 146., 146., 160., 164.6, 178.5, 186.
 END = 53.
@@ -189,7 +189,7 @@ def frente():
     with put(116.5, 0): torre(10.5, 6.2, 22, 'verde_', 'cwhite')
     with put(99, 0): arcos(6.4, 6.2, 2, 'agua', 'caiado', 5)
     with put(75, 0): bloco(10.4, 6.2, 5, 'salmao', 'caiado')
-    with put(52, 0): torre(11.6, 6.2, 11, 'verde_', 'caiado', 'marble')
+    with put(52, 0): horizonte.tudo()  # the office tower that can be walked through, from the street to the roof
     with put(22, 0): palacio() 
     with put(-9.4, 0): bloco(9.6, 6.2, 7, 'caiado', 'cgrey')
     with put(-41.4, 0): B.casa(3.7, 6.2, 'agua', 4.2, 'dirty', 0, 'walnut', 'fb', True, 1.3, look='velha')
@@ -272,14 +272,19 @@ def build():
     for a, r, t, m in ((44, 159.0, 90, 'candongueiro'), (-37, 159.0, 90, 'candongueiro'), (6, 159.0, 90, 'turismo'), (-46.5, 157.6, 90, 'camiao')): x, z = xy(a, r); B.carro(m, x, z, -a + t)
     P = np.array([(-520, WATER, -20), (-520, WATER, 640), (520, WATER, 640), (520, WATER, -20)], float); K.quad('baia_', P, np.array([0, 1., 0]), P[:, [0, 2]] / 3)
 
+TA = float(np.degrees(52 / (FRONT + 6.4))); TX, TZ = xy(TA, FRONT + 6.4); TR = -np.radians(TA)
+def tower(c, pad=.3): dx, dz = c[:, 0] - TX, c[:, 2] - TZ; return (np.abs(np.cos(TR) * dx - np.sin(TR) * dz) < horizonte.W + pad) & (np.abs(np.sin(TR) * dx + np.cos(TR) * dz) < horizonte.D + pad)
 def far(c):
     a, r = polar(c[:, 0], c[:, 2]); near = np.where(np.abs(c[:, 2]) > 34, 6.6, 1.)  # the level thinks that everything beyond 34 m is far
-    return .86 * near * np.where((c[:, 1] > 6) | (r > 187), .42, 1.) * np.where((np.abs(a) > 56) | (r < 122) | (r > 200), .10, 1.) * np.where(c[:, 1] > 14, .45, 1.) * np.where((r > 146) & (r < 160), .8, 1.)
+    v = .86 * near * np.where((c[:, 1] > 6) | (r > 187), .42, 1.) * np.where((np.abs(a) > 56) | (r < 122) | (r > 200), .10, 1.) * np.where(c[:, 1] > 14, .45, 1.) * np.where((r > 146) & (r < 160), .8, 1.)
+    return np.where(tower(c), .46 * near, v)
 _p = lambda a, r: tuple(round(float(v), 2) for v in xy(a, r))
 def zone(a0, a1, r0, r1): P = np.array([xy(a, r) for a in np.linspace(a0, a1, 7) for r in (r0, r1)]); return (*(float(v) for v in (P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max())),)
 _c = zone(CASA[0] - 1.7, CASA[0] + 1.7, CASA[1] - 4.8, CASA[1] + 4.8)
-PLACE = dict(build=build, H=3.4, sun=(.80, .36, .34), sunE=12.5, sunC=(1, .78, .52), sky=(.80, .92, 1.16), scale=4.6, look=(.34, 3.5, .04, .10, 1.0), backdrop=8, shadow=[0, 1, 0, 90, 70], inside=(-118, 118, -57, 52), heavy=(-40, 1.6, -10, 0), cell=.42, reach=26., fog=(.70, .62, .54, .0016), water=WATER, dry=True, lampspp=2,
-    zones=[(*_c, 1), (-300, 300, -300, 300, 0)], eyes=[(0, 1.9, -8), (*_p(34, 140), 0)[:1] + (1.9,) + (_p(34, 140)[1],), (_p(-34, 140)[0], 1.9, _p(-34, 140)[1]), (_p(-33.2, 169)[0], 1.7, _p(-33.2, 169)[1]), (_p(4, 182)[0], 1.9, _p(4, 182)[1])], roofs=[_c],
+_t = lambda pad: (TX - 12.8 - pad, TX + 12.8 + pad, TZ - 9.6 - pad, TZ + 9.6 + pad)
+_e = lambda u, y, w: (TX + u * np.cos(TR) + w * np.sin(TR), y, TZ - u * np.sin(TR) + w * np.cos(TR))
+PLACE = dict(torre=dict(x=round(TX, 3), z=round(TZ, 3), hx=horizonte.W, hz=horizonte.D, r=float(TR), bases=horizonte.BASES, eye=5), build=build, H=3.4, sun=(.80, .36, .34), sunE=12.5, sunC=(1, .78, .52), sky=(.80, .92, 1.16), scale=4.6, look=(.34, 3.5, .04, .10, 1.0), backdrop=8, shadow=[0, 1, 0, 90, 70], inside=(-118, 118, -57, 52), heavy=(-40, 1.6, -10, 0), cell=.42, reach=26., fog=(.70, .62, .54, .0016), water=WATER, dry=True, lampspp=2,
+    zones=[(*_c, 1), (-300, 300, -300, 300, 0)], eyes=[(0, 1.9, -8), (*_p(34, 140), 0)[:1] + (1.9,) + (_p(34, 140)[1],), (_p(-34, 140)[0], 1.9, _p(-34, 140)[1]), (_p(-33.2, 169)[0], 1.7, _p(-33.2, 169)[1]), (_p(4, 182)[0], 1.9, _p(4, 182)[1]), tuple(float(v) for v in _e(-6, 20.4, 2.2))], roofs=[_c],
     ground=ground, extent=(-150, 250, -92, 132, 2.5), groundpx=768, splat=splat, splatpx=768, layers=['mud', 'grass', 'sand'], tiles=['mud', 'grass', 'sand', 'bark'], tints=[(1.0, .92, .86), (1.1, 1.0, .72), (.9, .86, .78)], flora=FLORA, floraextent=(-150, 250, -92, 232), soil=(.30, .22, .14),
     sources=[dict(kind='mar', at=[0, -.8, 6], r=30), dict(kind='mar', at=[_p(30, 128)[0], -.8, _p(30, 128)[1]], r=34), dict(kind='mar', at=[_p(-30, 128)[0], -.8, _p(-30, 128)[1]], r=34), dict(kind='gente', at=[_p(-14, 138)[0], 1.4, _p(-14, 138)[1]], r=22), dict(kind='gente', at=[_p(24, 162)[0], 1.4, _p(24, 162)[1]], r=16)],
-    probes=[dict(box=(-116, 116, -57, 50), step=4., ys=(.4, 1.6, 4., 8.)), dict(box=_c, step=1.1, ys=(.5, 1.4, 2.6))], far=far)
+    probes=[dict(box=(-116, 116, -57, 50), step=4., ys=(.4, 1.6, 4., 8.)), dict(box=_c, step=1.1, ys=(.5, 1.4, 2.6)), *(dict(box=_t(0), step=1.7, ys=(.4, 1.3, 2.4), base=y) for y in (0., horizonte.Y(5), horizonte.Y(10), horizonte.Y(11), horizonte.Y(12)))], far=far)

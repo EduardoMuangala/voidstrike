@@ -192,6 +192,11 @@ export class Guard {
   detail?: (d: number) => void;
   /** Out of sight for good. */
   hidden = false;
+  /** In a house of many floors: which of them he is on, and whether the player is on another. Whoever is on another stands still and is not drawn. */
+  home: number | null = null;
+  apart = false;
+  /** Looked at before every step. */
+  part(l: Level) { const on = this.home === null || this.home === l.storey; if (!on) { if (!this.hidden) { this.apart = true; this.hidden = true; this.rig.root.visible = false; if (this.gun) this.gun.visible = false; } } else if (this.apart) { this.apart = false; if (!this.away) { this.hidden = false; this.rig.root.visible = true; if (this.gun) this.gun.visible = this.alive; } } return on; }
   found = false;
   /** Did not answer the radio, and somebody has gone to look. */
   missed = false;

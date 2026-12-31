@@ -80,7 +80,7 @@ export const MAIOMBE: Tale = {
   ],
   intro: {
     story: [
-      'O telemóvel do Dário abriu-te o caminho: as cópias da taça nascem todas no mesmo sítio, no meio da floresta do Maiombe.',
+      'A pasta do Faria abriu-te o caminho: as cópias da taça nascem todas no mesmo sítio, no meio da floresta do Maiombe. O helicóptero deixou-te na aldeia, do lado de cá do rio, e já se foi embora.',
       'O Baltazar Moreira montou lá um estúdio, e há três anos que anda a rodar um filme que ninguém viu. É jajão. O que sai dali são taças de ouro falso, escondidas dentro de troncos ocos. Quem as faz é malta da aldeia, que trabalha no duro e há três meses não cheira kumbu.',
       'Hoje sai mais um camião. Se ele arrancar, são mais doze cópias à solta, o Moreira some-se com elas, e a equipa fica a chuchar no dedo.',
     ],

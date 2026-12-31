@@ -29,6 +29,7 @@ export class Cidade {
     list.forEach(([x, y, z, w, d, h, a, k, r, g, b], i) => {
       const c = Math.cos(a), s = Math.sin(a), on = (px: number, pz: number) => [x + px * c + pz * s, z - px * s + pz * c], seed = (Math.sin(i * 12.9898 + x) * 43758.5453) % 1, q = Math.abs(seed);
       rows.push([x, y, z, a, w, h, d, k, r, g, b, q]);
+      if (k === 0.25) return; // people walk about on this roof: nothing is put on it
       const put = (px: number, pz: number, hw: number, hh: number, hd: number, up: number, kind: number, col = [0.42, 0.41, 0.39]) => { const [X, Z] = on(px, pz); rows.push([X, y + h + up, Z, a, hw, hh, hd, kind, ...col, q]); };
       if (h < 9 && ((q * 1000) % 1) < 0.5 && k === 3) { tiles.push([x, y + h, z, a, w + 0.5, Math.min(w, d) * 0.5, d + 0.5, (q * 77) % 1]); return; }
       if (h < 9) { put(-w * 0.4, 0, 0.55, 1.3, 0.55, 0, 9, [0.03, 0.05, 0.11]); return; }
@@ -66,7 +67,7 @@ export class Cidade {
           vec3 T = vec3( n.z, 0., -n.x ), ls = vec3( uSun.x * vR.x - uSun.z * vR.y, uSun.y, uSun.x * vR.y + uSun.z * vR.x ); // the sun as the house sees it
           float W = abs( n.x ) > .5 ? vB.z : vB.x, H = vB.y, u = dot( vP, T ) + W, y = vP.y, px = max( length( vec2( dFdx( u ), dFdy( u ) ) ), length( vec2( dFdx( y ), dFdy( y ) ) ) ) * .7;
           float lot = floor( vC.w * 7. ) + ( abs( n.x ) > .5 ? 31. : 0. ), dirt = .86 + .22 * h1( floor( vec2( u * .7, y * .11 ) ) + lot );
-          float F = k < .5 ? 3.5 : 3.1, G = 4.2, cw = k < .5 ? 1.5 : k < 1.5 ? 4.6 : k < 2.5 ? 1.9 : 3.0; cw = 2. * W / max( 1., floor( 2. * W / cw + .5 ) );
+          float F = k > .1 && k < .5 ? 3.4 : k < .5 ? 3.5 : 3.1, G = k > .1 && k < .5 ? .02 : 4.2, cw = k < .5 ? 1.5 : k < 1.5 ? 4.6 : k < 2.5 ? 1.9 : 3.0; cw = 2. * W / max( 1., floor( 2. * W / cw + .5 ) );
           float fl = floor( ( y - G ) / F ), top = floor( ( H - G - .9 ) / F ); vec2 q = vec2( mod( u, cw ), y - G - fl * F ), id = vec2( floor( u / cw ) + lot * 13., fl + 1. );
           vec3 wall = base * dirt; float blur = smoothstep( .5, 1.5, px );
           vec3 r = vec3( dot( -v, T ), -v.y, max( dot( v, n ), .02 ) ), sl = vec3( dot( ls, T ), ls.y, dot( ls, n ) ); // into the house, and out to the sun

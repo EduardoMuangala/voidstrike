@@ -1,3 +1,4 @@
+import type { Pad } from './voo';
 import type { SailDef } from './sea';
 import * as cases from './cases';
 import type { Case } from './cases';
@@ -24,7 +25,7 @@ import type { Miss } from './wits';
 
 /** Everything that makes one contract: the place, who works there and why, what can be used, and the story. */
 export interface Suit { name: string; /** May carry a gun in the open. */ armed?: boolean; /** Colour of the sleeves. */ sleeve: [number, number, number] }
-export interface Zone { /** Its corners, for a house that stands askew; `box` still says where to look. */ poly?: [number, number][]; /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
+export interface Zone { /** Between these heights only. */ y?: [number, number]; /** Its corners, for a house that stands askew; `box` still says where to look. */ poly?: [number, number][]; /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
 export interface Person {
   id: string; role: 'target' | 'chief' | 'guard' | 'civil'; model: string; suit: string; voice: string; name?: string; stops: Stop[];
   /** The acts in which this person is there; always, when left out. */
@@ -117,6 +118,8 @@ export interface MissionDef {
   /** A lorry to be driven in. */
   haul?: import('./camiao').HaulDef;
   start: [number, number, number];
+  /** Where the helicopter stands, and whether it brings him. */
+  pad?: Pad; arrives?: boolean;
   /** The story in parts, what people have to say, work to be had, and what is worth knowing on the plan. */
   acts?: Act[]; talks?: Talk[]; jobs?: Job[]; places?: Place[];
   /** Nobody has to die for this one: whoever is behind it is caught, or it is enough to put things right. The last goal, and when it is reached. */
@@ -146,6 +149,8 @@ export interface MissionDef {
   swim?: boolean;
   /** People who work here do not care who walks by. */
   aloof?: boolean;
+  /** In a house of many floors: where to go first, from the floor he is on to the floor of what is marked; -1 is outside. */
+  stairs?: (m: Mission, from: number, to: number) => { at: [number, number, number]; text: string } | null;
   exits: (Spot & { needs?: string; /** Moves to where the car was left. */ car?: boolean; /** Past people who look at faces: shut while there is an alarm, and to whoever is known. */ watched?: string; /** Unless this has been done for them. */ friend?: string })[];
   /** A floor that never quite stands still. */
   sway?: { box: [number, number, number, number]; y: number };
@@ -327,8 +332,8 @@ const luanda: MissionDef = {
   after: [{ who: 'Imbondeiro', text: 'Acabou-se a festa. Sai com calma, como quem vai apanhar ar.', s: 4 }],
   won: [
     'A música só parou às quatro da manhã. No dia seguinte o clube abriu na mesma, com outro nome à porta, e ninguém fez perguntas.',
-    'O telemóvel nem palavra-passe tinha. As cópias vêm todas do mesmo sítio: um filme que anda a ser rodado há três anos no Maiombe, e que ninguém viu.',
-    'E lá no meio, três pagamentos a «Palanca». Tu nunca cheiraste esse kumbu. Alguém anda a usar o teu nome.',
+    'O telemóvel nem palavra-passe tinha. Quem lhe vende as cópias é um tal de Moreira, e quem as paga é um homem de óculos.',
+    'E lá no meio, três pagamentos a «Palanca», e uma reunião: domingo, seis e meia, Torre Horizonte, décimo andar, com um senhor Faria. O Palanca és tu. E ninguém te convidou.',
   ],
 };
 
@@ -656,7 +661,7 @@ const maiombe: MissionDef = {
     { id: 'lenhador', role: 'civil', model: 'operario2', suit: 'trabalhador', voice: 't1', safe: [24.6, 40.4], stops: [f(45.6, 55.6, { face: -0.6, act: 'work', wait: 26, say: 'Já só falta tirar a cunha. Quando ela saltar, vai tudo pra aquele lado.' }), f(36.4, 49.6, { face: 0.4, act: 'back', wait: 20 }), f(6.9, 14.2, { face: -1.4, act: 'sit', wait: 30 })] },
     { id: 'descanso', role: 'civil', model: 'operario2', suit: 'trabalhador', voice: 't2', safe: [25.2, 20.4], stops: [f(25.55, 24.0, { face: E, act: 'sit', wait: 60 }), f(24.4, 17.4, { face: S, act: 'back', wait: 14 })] },
   ],
-  start: [8, -70, 0], quiet: false, flee: [-54, -73],
+  start: [8, -70, 0], pad: { at: [28, 0, -60.6], yaw: 1.42 }, arrives: true, quiet: false, flee: [-54, -73],
   exits: [{ at: [8, -73.6], label: 'Bazar pelo trilho do sul' }, { at: [25.4, -8.2], label: 'Descer o rio na canoa' }, { at: [-54, -74], label: 'Bazar pela estrada', watched: 'Na estrada já andam atrás de ti. Vai pelo mato, ou pelo rio.' }],
   hides: [{ at: [-4.3, 9.6], label: 'atrás dos bidões' }, { at: [18.2, 9.2], label: 'debaixo do beliche' }, { at: [-6.6, 8.6], label: 'no contentor' }, { at: [38.6, 33.2], label: 'na lona' }, { at: [2.4, 49.4], label: 'atrás do gerador' }, { at: [47.6, 61.4], label: 'no buraco da raiz' }, { at: [-31.6, -34.0], label: 'no mato, ao pé da ponte' }],
   power: { at: [-0.35, 46.55], y: 2.6, label: 'o gerador', on: 'Ligar', off: 'Desligar' },
@@ -710,7 +715,7 @@ const maiombe: MissionDef = {
 
 /** What the place is called where there is room for one word. */
 export const spot = (m: MissionDef) => m.bairro ?? m.province;
-export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, BAIA, told(luanda, LUANDA), told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
+export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, told(luanda, LUANDA), BAIA, told(maiombe, MAIOMBE), told(benguela, PORTO), told(huila, HUILA)];
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {

@@ -57,9 +57,9 @@ export const huila = card('O cofre do Sarmento', 'cartao_cofre', 'cofre',
   { told: ['O secretário, sobre o cofre', 'Agenda'], at: 'agenda', think: 'Quem lhe trata dos papéis tem de abrir o cofre. E já houve outra pessoa a mandar nesta casa.', where: 'Lê a agenda dele, ao pé da porta da cozinha.', say: () => 'O secretário anda com um. O outro era da Amélia, a mulher que se foi embora.' },
   { at: 'carta', think: 'O secretário está na copa, a ler, e não larga a cadeira: chega-te por trás. Ou pensa na Amélia. Quem se vai embora zangada deixa as chaves para trás, e o quarto dela fica nas traseiras.', where: 'Procura o cartão da Amélia na mesinha do quarto, ou tira o do secretário.' });
 /** Which of the suitcases it is has been found out; now it has to be opened. */
-export const mala = card('A mala pesada', 'cartao_mala', 'cadeado',
-  { told: ['Papel do Faria, na Casa do Grupo'], at: [-92.84, -12.65], think: 'Quem guarda a mala tem de a poder mostrar a quem a vem buscar.', where: 'Lê o papel colado na parede, por cima das malas.', say: () => 'O homem que guarda a sala tem um. O outro está com o Faria.' },
-  { at: 'sala', think: 'O homem da sala passa o tempo de costas, a olhar para as plumas: chega-te por trás. Ou vai à esplanada. O Faria deixa o cartão em cima da mesa, e às vezes levanta-se.', where: 'Tira o cartão do bolso ao homem que guarda a sala, ou vai à mesa do Faria, na esplanada.' }, (m) => m.done.has('achou:pesada'));
+export const mala = card('O cofre do Faria', 'cartao_pasta', 'cofre10',
+  { told: ['A Dona Graça, sobre o cofre do Faria', 'O que as câmaras mostram'], at: 'monitor', think: 'O Faria não confia em ninguém. Mas quem perde coisas tem sempre de dar uma cópia a guardar.', where: 'Vê as câmaras do 5.º andar, ou conversa com a Dona Graça.', say: () => 'O Faria anda com ele no bolso de trás. O outro está na gaveta da Dona Graça, no 5.º andar.' },
+  { at: 'faria', think: 'Quando está à janela, o Faria não vê mais nada: chega-te por trás. Ou desce ao 5.º andar: há seis anos que ninguém leva um café à Dona Graça.', where: 'Tira o cartão ao Faria, por trás, ou leva um café à Dona Graça.' }, (m) => m.done.has('negocio') || m.story.act >= 3);
 
 // ---- the season in Luanda
 /** Those in Maianga who could have talked. The lot says who did; each of the other three is cleared by one thing alone. */
@@ -117,7 +117,7 @@ export const MALAS = {
 };
 const who = (s: Secret) => MALAS.WAYS[Number(s.vez)];
 export const baia: Case = {
-  title: 'Qual deles leva a taça?',
+  title: 'Qual deles é o falso Palanca?',
   facts: [
     { id: 'mao', ask: 'Em que mão leva ele a mala?', told: ['O Kota Bernardo, sobre a mão'], think: 'O peso nota-se no corpo todo.', where: 'O Kota Bernardo pesca no pontão, e viu-os chegar.', say: (s) => `Na mão ${who(s)[0] ? 'direita' : 'esquerda'}.` },
     { id: 'sapatos', ask: 'De que cor são os sapatos dele?', told: ['O Kota Zé Graxa, sobre os sapatos'], think: 'Alguém lhe limpou os sapatos hoje.', where: 'O Kota Zé Graxa está no passeio, ao pé do palácio cor-de-rosa.', say: (s) => `São ${who(s)[1] ? 'pretos' : 'castanhos'}.` },

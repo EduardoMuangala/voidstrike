@@ -37,12 +37,14 @@ export const AIMS: Record<string, Aim> = {
     ],
   },
   baia: {
-    short: 'Descobrir para quem vai a taça',
-    today: 'Quatro homens, quatro malas iguais. Uma leva a taça. Descobre para quem vai, e deixa-a seguir viagem.',
+    short: 'Estragar o negócio no 10.º andar',
+    today: 'Um falso Palanca vai assinar com o teu nome, no décimo andar da Torre Horizonte. Entra, sobe, estraga o negócio, traz a pasta do Faria, e foge pelo terraço.',
     needs: [
-      [n('Saber qual dos quatro leva a taça', 'tavares pistas olha quem'), n('Saber onde ele deixa a mala', 'segue0 segue1 segue2 segue3')],
-      [n('Uma maneira de entrar na Casa do Grupo', '*'), n('Encontrar a mala pesada', 'entra pesada'), n('O cartão que abre a mala', 'cadeado')],
-      [n('Apanhar o Rato, que fugiu com a mala', 'rato chao'), n('Pôr a mala no camião', 'devolve'), n('Saber para onde vai o camião', 'fim')],
+      [n('Saber qual dos quatro é o falso Palanca', 'tavares pistas olha quem'), n('Saber onde é a reunião', 'segue0 segue1 segue2 segue3')],
+      [n('Uma maneira de entrar na torre', '*'), n('O crachá, que chama o elevador', 'farda credencial farda_t')],
+      [n('A chave do arquivo', 'graca arquivo'), n('Ler o contrato', 'contrato'), n('O cartão do 10.º andar', 'decimo')],
+      [n('Estragar o negócio', 'falso reuniao troca tecnica alarme'), n('O cartão do cofre do Faria', 'cartao_p'), n('A pasta que está no cofre', 'gabinete pasta')],
+      [n('A chave do terraço', 'chave_t'), n('Chegar ao helicóptero em cinco minutos', 'piso11 piso12 embarca')],
     ],
   },
   mussulo: {

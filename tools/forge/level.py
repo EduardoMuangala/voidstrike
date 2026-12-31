@@ -513,7 +513,8 @@ def main():
     grids = [dict(g) for g in CFG.get('probes') or [dict(box=CFG['inside'], step=.75, ys=(.4, 1.2, 2.0))]]; allp = []
     for g in grids:
         x0, x1, z0, z1 = g['box']; st = g['step']; g['x'], g['z'], g['y'] = np.arange(x0 + st / 3, x1 + st * .4, st), np.arange(z0 + st / 3, z1 + st * .4, st), np.array(g['ys'], float); Q = np.stack(np.meshgrid(g['y'], g['z'], g['x'], indexing='ij'), -1)[..., [2, 0, 1]].reshape(-1, 3)
-        if land: Q[:, 1] += floor_at(land, Q[:, 0], Q[:, 2])
+        if 'base' in g: Q[:, 1] += g['base']
+        elif land: Q[:, 1] += floor_at(land, Q[:, 0], Q[:, 2])
         g['n'] = len(Q); allp.append(Q)
     Q = np.concatenate(allp); K = 6 * len(Q); pw = int(np.ceil(np.sqrt(K))); ph = -(-K // pw); pi_ = image('p', pw, ph); c = .015; faces = []
     for ax in range(3):
@@ -566,12 +567,12 @@ def main():
     probes, o = [], 0
     for g in grids:
         dim = (len(g['y']), len(g['z']), len(g['x'])); s_ = slice(o, o + g['n']); o += g['n']; v = valid[s_].reshape(dim); ij = distance_transform_edt(~v, return_distances=False, return_indices=True, sampling=(1, 1, 1)); q = [a[s_].reshape(*dim, 6, 3)[ij[0], ij[1], ij[2]] for a in pr]
-        probes.append(dict(origin=[round(float(g['x'][0]), 3), float(g['y'][0]), round(float(g['z'][0]), 3)], step=[g['step'], float(g['y'][1] - g['y'][0]), g['step']], ys=[float(a) for a in g['y']], dim=[dim[2], dim[0], dim[1]], lit=pack(q[0]), dark=pack(q[1]) if np.abs(q[0] - q[1]).max() > .02 else ''))
+        probes.append(dict(**({'base': g['base']} if 'base' in g else {}), origin=[round(float(g['x'][0]), 3), float(g['y'][0]), round(float(g['z'][0]), 3)], step=[g['step'], float(g['y'][1] - g['y'][0]), g['step']], ys=[float(a) for a in g['y']], dim=[dim[2], dim[0], dim[1]], lit=pack(q[0]), dark=pack(q[1]) if np.abs(q[0] - q[1]).max() > .02 else ''))
     used = [k for i, k in enumerate(MATS) if (M == i).any()]; tiles = sorted({MAT[k]['tile'] for k in used if MAT[k]['tile']} | {'fabric'} | set(CFG.get('tiles', [])))
     data = dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
                 materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
                 colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props, panes=[q for q in panes if q[3] > .35 and q[4] > .3 and q[1] - q[4] > .42])
-    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays'):
+    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays', 'torre'):
         if k in CFG: data[k] = CFG[k]
     if torres: data['torres'] = torres
     if bancas: data['bancas'] = bancas
@@ -603,7 +604,9 @@ def main():
 def floor_at(land, x, z):
     """Height someone stands at: the ground, or a floor built above it."""
     y = np.full(np.shape(x), -np.inf)
-    for cx, cz, hx, hz, a, y0, y1 in decks: dx, dz = x - cx, z - cz; u, w = np.cos(a) * dx - np.sin(a) * dz, np.sin(a) * dx + np.cos(a) * dz; m = (np.abs(u) <= hx) & (np.abs(w) <= hz); y = np.where(m, np.maximum(y, y0 + (y1 - y0) * (u + hx) / (2 * hx)), y)
+    for cx, cz, hx, hz, a, y0, y1 in decks:
+        if CFG and CFG.get('torre') and min(y0, y1) > 2: continue  # the floors of a house, one above the other
+        dx, dz = x - cx, z - cz; u, w = np.cos(a) * dx - np.sin(a) * dz, np.sin(a) * dx + np.cos(a) * dz; m = (np.abs(u) <= hx) & (np.abs(w) <= hz); y = np.where(m, np.maximum(y, y0 + (y1 - y0) * (u + hx) / (2 * hx)), y)
     return np.where(np.isfinite(y), y, land(x, z))
 
 if __name__ == '__main__':

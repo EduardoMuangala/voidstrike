@@ -79,7 +79,7 @@ export class Ceu {
   readonly group = new THREE.Group();
   private u: Record<string, { value: unknown }>;
   private plane: THREE.Mesh; private lamps: THREE.Points; private trail: THREE.Mesh | null = null;
-  private heli: THREE.Mesh | null = null; private heliLamps: THREE.Points | null = null;
+  readonly heli: THREE.Mesh | null = null; private heliLamps: THREE.Points | null = null;
   private flocks: { m: THREE.InstancedMesh; h: Habit['flocks'][number]; off: THREE.Vector3[]; a: number }[] = [];
   private habit: Habit; private t = 0; private wait: number; private go: { from: THREE.Vector3; dir: THREE.Vector3; s: number; len: number; v: number; climb: number } | null = null;
   private night: boolean; private snd: Sound; private n = 0;
