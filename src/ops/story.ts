@@ -71,6 +71,8 @@ export interface Act {
   plans?: { ask: string; list: Plan[]; /** Nothing goes on until he has settled on one. */ must?: boolean };
   /** A matter of conscience: asked once, and with O whenever he likes. */
   choice?: Choice;
+  /** What comes next is a flight: it does not wait until the alarm is over. */
+  rush?: boolean;
   /** He has got past all this without asking anybody. */
   skip?: (m: Mission) => boolean;
   /** Looked at four times a second while this part lasts. */
@@ -148,12 +150,14 @@ export class Story {
   /** What he could settle on by now. */
   private get ways() { return (this.chapter?.plans?.list ?? []).filter((p) => p.known(this.m)); }
   /** Is there something to choose, and has he not chosen yet? */
-  get torn() { return !this.plan && this.ways.length > 0; }
+  get torn() { return !this.plan && this.ways.length > 0 && !this.moot; }
+  /** Has he done without a plan what the plans are for? Then there is nothing left to ask, and nothing waits for the answer. */
+  private get moot() { const a = this.chapter; return !!a?.plans && !this.plan && a.plans.list.some((w) => { const l = a.tasks.filter((t) => !t.extra && !!t.plan?.split(' ').includes(w.id)); return l.length > 0 && l.every((t) => t.done(this.m)); }); }
   /** The matter that is still open here, if there is one. */
   get open_choice() { const c = this.chapter?.choice; return c && c.when(this.m) && !c.over(this.m) ? c : null; }
   chosen(c: Choice) { return c.list.find((q) => this.m.done.has(`escolha:${c.id}:${q.id}`)) ?? null; }
   /** Knows he enough to be asked? Later on one way will do; at the very beginning there have to be two. */
-  private get asks() { const p = this.chapter?.plans, n = this.ways.length; return !!p && !this.plan && n > 0 && (this.act > 0 || n >= Math.min(2, p.list.length)); }
+  private get asks() { const p = this.chapter?.plans, n = this.ways.length; return !!p && !this.plan && !this.moot && n > 0 && (this.act > 0 || n >= Math.min(2, p.list.length)); }
   /** What Imbondeiro says before the question comes up: how many ways there are, and which. */
   private offer(): string {
     const l = this.ways.map((w) => w.name[0].toLowerCase() + w.name.slice(1)), more = this.chapter!.plans!.list.length - l.length;
@@ -525,7 +529,7 @@ export class Story {
       if (this.ripe < 0) this.ripe = 1.2; else if ((this.ripe -= 0.25) <= 0 && !s.hud.heard) { this.ripe = -1; this.consult(); return; }
     }
     const must = open.filter((t) => !t.extra);
-    if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan)) && !this.now && !s.riddle.open && m.hot <= 0) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
+    if (!this.last && (a.skip?.(m) || (a.any ? must.some(done) : must.every(done)) && !(a.plans?.must && !this.plan && !this.moot)) && !this.now && !s.riddle.open && (m.hot <= 0 || a.rush)) { this.act++; this.behind(true); this.chapter.set?.(m, false); this.people(); this.open(false); return; }
     if (this.cheer && !this.now && !s.riddle.open && !s.hud.wide) { s.snd.feat(0); { const n = this.asks ? 'o Imbondeiro vai ligar-te para escolheres o caminho' : this.next.text; s.hud.feat('Feito', this.cheer, n && !must.every(done) ? `A seguir: ${n}` : '', 0); } this.cheer = null; }
     // ---- a word from Imbondeiro for whoever gets nowhere
     const t = must.find((q) => !done(q));
@@ -572,7 +576,7 @@ export class Story {
     for (const q of list) {
       const ids = q.by.split(' '), own = a.tasks.filter((t) => this.mine(t) && (ids.includes(t.id) || (ids.includes('*') && !!t.plan))), open = own.filter((t) => !t.done(m) && !t.extra), way = ids.includes('*') && !!a.plans, o = this.options;
       // some things only turn out to be needed later on
-      const done = way && !this.plan ? false : own.length > 0 && !open.length && !a.tasks.some((t) => ids.includes(t.id) && !t.done(m) && !own.includes(t) && !t.plan && !own.some((u) => u.done(m)));
+      const done = way && !this.plan ? this.moot : own.length > 0 && !open.length && !a.tasks.some((t) => ids.includes(t.id) && !t.done(m) && !own.includes(t) && !t.plan && !own.some((u) => u.done(m)));
       const more = way && !done ? (o.now ? `: ${o.now.toLowerCase()}` : o.known.length ? ` (conheces ${o.known.length} de ${o.all})` : '') : '';
       out.push({ text: q.text + more, done });
       if (way && o.now && !done) for (const t of open.filter((t) => t.plan || ids.includes(t.id)).slice(0, 2)) out.push({ text: this.word(t), done: false, sub: true });
@@ -632,7 +636,7 @@ export class Story {
   }
   /** The one place or person he has to go to now, and why. Never more than one. */
   get next(): { mark: Mark | null; text: string } {
-    const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan) ? 'Escolhe como queres avançar: liga ao Imbondeiro (tecla L)' : '', open = (this.chapter?.tasks ?? []).filter((t) => (!t.extra || t.first) && this.mine(t) && !t.done(m));
+    const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan && !this.moot) ? 'Escolhe como queres avançar: liga ao Imbondeiro (tecla L)' : '', open = (this.chapter?.tasks ?? []).filter((t) => (!t.extra || t.first) && this.mine(t) && !t.done(m));
     const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
     for (const t of open) {
       if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: this.word(t) }; }
