@@ -62,6 +62,8 @@ export class Checks {
   private spots(g: Guard) { const { level, player } = this.s; return level.clear(g.head, player.eye) || level.clear(g.head, player.eye.clone().setY(player.eye.y - 0.4)); }
   /** Is this guard busy with the player? */
   busy(g: Guard) { return this.list.some((p) => (p.state === 'ask' || p.state === 'search') && p.d.men.includes(g.id)); }
+  /** Is he being stopped or searched at this moment? */
+  get busyNow() { return !!this.active; }
   get active() { return this.list.find((p) => p.state === 'ask' || p.state === 'search') ?? null; }
   /** Is there a search close by that the player has yet to get past? */
   get ahead() { return this.m.hot <= 0 && this.list.some((p) => p.told && p.state === 'idle' && flat(this.s.player.pos, { x: p.d.at[0], z: p.d.at[1] }) < p.d.r + 26 && this.outside(p) > 0); }

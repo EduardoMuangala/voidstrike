@@ -26,6 +26,7 @@ import { GHOST, Level, MOVING } from './level';
 import * as cloud from './cloud';
 import { BADGES, count, score, tier } from './skills';
 import { Menu, load, record, store } from './menu';
+import { SPARE } from './bandeira';
 import { Mission, type Armed, type Result, type Stage } from './mission';
 import { CHATTER, CONTROL_LINES, MISSIONS, NIGHTS, type Bark, type MissionDef, type Person, TRADE, short } from './missions';
 import { Player, type Gear, type Keys } from './player';
@@ -352,7 +353,7 @@ function reset() {
   level.strip(solid);
   things.reset();
   const diff = menu.level, by = new Map<string, Guard>();
-  guards = cast.filter((a) => !a.who.hard || diff.more).map((a, i) => {
+  guards = cast.filter((a) => (!a.who.hard || diff.more) && !(def && SPARE[def.id]?.includes(a.who.id))).map((a, i) => {
     const { who } = a, gun = a.gun.length ? new THREE.Group() : null, man = dress(clone(a.src.scene), a.skin);
     if (!def) a.tint.forEach((c, j) => c.set(TINTS[i][j]));
     const parts = a.gun.map((g) => dress(g.src.scene.clone(), g.mat));
@@ -981,7 +982,7 @@ function step(dt: number, real = dt) {
   // dark corners hide people: about a hundredth of the light is too little to see by
   const l = amb(player.probe), seen = Math.min(1, Math.max(0, (Math.log10(l.r * 0.3 + l.g * 0.6 + l.b * 0.1 + 1e-5) + 1.9) / 1.7));
   lux += (Math.pow(l.g, 0.8) * 420 - lux) * Math.min(1, dt * 4);
-  world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) + (player.torch ? 0.7 : 0);
+  world.visible = (0.42 + player.noise * (mission?.welcome ? 0.12 : 0.26) - (keys.crouch ? 0.17 : 0)) * (0.35 + 0.75 * seen) * (1 + 0.5 * (mission?.flagged.k ?? 0)) + (player.torch ? 0.7 : 0);
   // among leaves nobody sees him; the gap between one bush and the next does not count
   nested = !sits && !level.indoors(player.pos.x, player.pos.z) && level.flora?.nest(player.pos, keys.crouch ? 0.55 : 0.95) ? 0.6 : nested - dt;
   // in the dark they see less far and take longer to be sure; under a lamp, or with a light in his hand, he is as plain as by day

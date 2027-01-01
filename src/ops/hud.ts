@@ -298,6 +298,19 @@ export class Hud {
     set(s as HTMLElement, b.suit);
     set(t as HTMLElement, b.text);
   }
+  private flag_ = el('termo', this.root);
+  private flagSig = '';
+  /** The thermometer: how much he stands out, what it is that gives him away, and how bad that is, 0..3. */
+  flag(k: number | null, why = '', at = 0) {
+    const f = this.flag_, sig = k === null ? '' : at + why;
+    if (!f.firstChild) f.innerHTML = '<i><u></u></i><b>Bandeira</b><span></span>';
+    show(f, k !== null);
+    if (k === null) return;
+    f.style.setProperty('--k', k.toFixed(2));
+    if (sig === this.flagSig) return;
+    this.flagSig = sig; f.className = 'termo n' + at + (why ? ' up' : '');
+    set(f.children[2] as HTMLElement, why || ['Ninguém repara em ti', 'Já olham para ti', 'Desconfiam de ti', 'Estás quase a perder'][at]);
+  }
   status(text: string, hot: boolean) { set(this.state, text); this.state.classList.toggle('hot', hot); show(this.state, !!text); }
 
   /** Arrow towards whoever is about to notice the player. */

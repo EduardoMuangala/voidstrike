@@ -2,6 +2,7 @@ import type { Fact, Reasoning } from './cases';
 import { REACH } from './goggles';
 import { AIMS } from './aims';
 import * as THREE from 'three';
+import { Bandeira } from './bandeira';
 import { Checks, type CheckDef } from './checks';
 import type { Fate, Guard, GuardWorld, Stop } from './guard';
 import type { Birds, Load, Logs, Tree, Wagon } from './hazard';
@@ -169,7 +170,7 @@ export class Mission {
   private earT = 1;
   /** Where the power was cut. */
   private breaker: [number, number];
-  stats = { filmed: 0, kills: 0, civil: 0, ko: 0, found: 0, seen: 0, shots: 0, alarms: 0, hits: 0, heads: 0, hints: 0, codes: 0, wrongs: 0, jobs: 0 };
+  stats = { filmed: 0, kills: 0, civil: 0, ko: 0, found: 0, seen: 0, bandeira: 0, pico: 0, shots: 0, alarms: 0, hits: 0, heads: 0, hints: 0, codes: 0, wrongs: 0, jobs: 0 };
   /** The run in the ranking this belongs to, how far it had got when it was last kept, and how often he has gone back. */
   run = ''; trail = ''; steps = 0; rewinds = 0;
   over = false;
@@ -275,6 +276,8 @@ export class Mission {
   }
   private flick = 0;
 
+  /** How much people have begun to look at him. */
+  flagged: Bandeira;
   constructor(def: MissionDef, level: Difficulty, s: Stage) {
     this.def = def;
     this.level = level;
@@ -288,6 +291,7 @@ export class Mission {
     P.cup.position.set(...def.cup.at);
     this.checks = new Checks(def.checks ?? [], this, s);
     this.wits = new Wits(this, s);
+    this.flagged = new Bandeira(this);
     this.guide = new Guide(this, s);
     this.story = new Story(this, s);
   }
@@ -304,6 +308,7 @@ export class Mission {
       this.suit = k.suit;
       this.time = k.time;
       Object.assign(this.stats, k.stats);
+      this.flagged.recall(this.stats.bandeira, this.stats.pico);
       this.run = k.run ?? '';
       this.trail = k.trail ?? '';
       this.steps = k.steps ?? 0;
@@ -482,6 +487,8 @@ export class Mission {
   get trusted() { if (this.suit === this.def.own || this.shady || this.hot > 0) return false; const p = this.where; return this.def.zones.some((z) => !!z.suits?.includes(this.suit) && p.x > z.box[0] - 6 && p.x < z.box[1] + 6 && p.z > z.box[2] - 6 && p.z < z.box[3] + 6 && (!z.y || (p.y > z.y[0] - 3.8 && p.y < z.y[1] + 3.8))); }
   /** Do the cameras care? Not about the staff of the house, except in a room that is nobody's but its owner's. */
   get filmable() { return this.shady || (!this.welcome && !(this.trusted && this.zone.suits!.length > 0)); }
+  /** Caught in the act, if anybody looks. */
+  get caught() { return this.crime; }
   get shady() { return this.crime || this.gun || this.burnt.has(this.suit); }
   /** Doing something that cannot be explained. */
   private get crime() { return !!this.grab || !!this.carried || this.crimeT > 0 || this.shotT < 2.5 || (this.hold.t > 0.25 && !this.hold.plain); }
@@ -531,6 +538,7 @@ export class Mission {
   call(g: Guard, kind: Bark) {
     const { hud, player } = this.s;
     if (kind === 'help') return;
+    this.flagged.bump(kind === 'contact' ? (this.hot > 0 ? 0.03 : 0.18) : kind === 'last' ? 0.07 : kind === 'leave' ? 0.05 : 0);
     if (g.role === 'civil') { const l = SCOLDS[g.voice[0] === 'f' ? 'f' : 'm']; this.aloud(g, l[kind === 'last' ? 1 : 0], true, true); return; }
     if (g.role !== 'target') this.s.bark(g, kind, kind === 'contact' || kind === 'leave' || kind === 'last');
     if (kind !== 'contact') return;
@@ -575,6 +583,7 @@ export class Mission {
     b.found = true;
     if (['poison', 'crushed', 'drowned', 'fell', 'burnt'].includes(b.fate)) { if (g.role !== 'civil') this.s.bark(g, b.fate === 'poison' ? 'heart' : 'accident', true); return; }
     this.stats.found++;
+    this.flagged.bump(0.1);
     const first = b.role !== 'target' && ++this.lying === 1 && this.hot <= 0 && g.role !== 'target';
     if (first) this.note('Deram com um homem a dormir. Ninguém te viu, por isso não há alarme geral: vêm só os que estão perto. Sai daí.', 7);
     if (g.role === 'civil') { if (first) this.quietly = b.chest.clone(); g.fright(b.chest, this.s.world); return; }
@@ -612,6 +621,7 @@ export class Mission {
 
   // ---- what the uses can do
   wear(suit: string) {
+    if (this.suit !== suit) this.flagged.fresh();
     this.suit = suit;
     this.worn.add(suit);
     this.s.dress(this.def.suits[suit].sleeve);
@@ -705,6 +715,7 @@ export class Mission {
     const mild = this.trusted;
     if (!mild) this.s.snd.siren(at, 0.4);
     this.stats.filmed++;
+    this.flagged.bump(mild ? 0.05 : 0.12);
     this.note(mild ? 'A câmara viu-te numa sala que não é tua. Vem aí um guarda perguntar. Sai já, e não há maka.' : 'Uma câmara apanhou-te. Vêm aí ver quem és.');
     if (this.shady) this.alarm(at); else for (const g of mild ? to.slice(0, 1) : to) g.warn(at, this.s.world);
     if (to[0]) this.s.bark(to[0], 'huh');
@@ -967,7 +978,7 @@ export class Mission {
     ];
     const stars = won ? 1 + checks.filter((c) => c.ok).length : 0;
     const extra = [...(this.def.extra ?? []).map((e) => ({ text: e.text, ok: e.done(this) })), { text: 'Sem trocar de roupa', ok: this.worn.size === 0 }];
-    if (won) text = [...text, ...(this.def.epilogue ?? []).filter((e) => e.when(this)).map((e) => e.text)];
+    if (won) text = [...text, `Bandeira: o máximo que deste foi ${Math.round(this.flagged.top * 100)}%.`, ...(this.def.epilogue ?? []).filter((e) => e.when(this)).map((e) => e.text)];
     this.s.finish({ won, title, text, stars, rank: won ? ['', 'Trapalhão', 'Barulhento', 'Competente', 'Profissional', 'Palanca Negra'][stars] : 'Falhaste', checks, extra: won ? extra : undefined, way: won && !t.alive && !mercy ? HOW[t.fate] : undefined, time: this.time, ending });
   }
 
@@ -1009,6 +1020,7 @@ export class Mission {
     this.clock(dt);
     if (this.scene && (this.scene.t -= dt) <= 0) this.scene = null;
     this.dazed -= dt;
+    this.flagged.update(dt); this.stats.bandeira = this.flagged.k; this.stats.pico = this.flagged.top;
     // ---- out of the river: whoever drips is looked at twice
     const wet = player.soaked > 0 && player.soaked < 79;
     if (wet !== this.wet) { this.wet = wet; this.note(wet ? 'Estás a pingar. Enquanto a roupa não secar, dás bandeira.' : 'A roupa já secou.', wet ? 6 : 3); if (wet) snd.splash(player.pos); }
