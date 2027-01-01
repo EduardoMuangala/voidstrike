@@ -186,6 +186,8 @@ export class Door {
 }
 
 /** All the loose things of one place. */
+/** What stands on the plan of a place but lives: it is brought by whoever moves it. */
+export const LIVING = new Set(['boi', 'boi2']);
 export class Things {
   group = new THREE.Group();
   doors: Door[] = [];
@@ -194,7 +196,7 @@ export class Things {
   private level: Level;
   constructor(level: Level) { this.level = level; }
   async load(fetchModel: (path: string) => Promise<GLTF>, lighter: (name: string) => THREE.BufferAttribute[], first = 0) {
-    const D = this.level.data, props = D.props ?? [], doors = D.doors ?? [], names = [...new Set(props.map((p) => p.m))], kinds = [...new Set(doors.map((d) => d.kind))];
+    const D = this.level.data, props = (D.props ?? []).filter((p) => !LIVING.has(p.m)), doors = D.doors ?? [], names = [...new Set(props.map((p) => p.m))], kinds = [...new Set(doors.map((d) => d.kind))];
     const [a, b] = await Promise.all([Promise.all(names.map((n) => fetchModel('props/' + n))), Promise.all(kinds.map((k) => fetchModel('props/porta_' + k)))]);
     return () => {
       names.forEach((n, i) => this.herds.push(Object.assign(new Herd(this.level, meshOf(a[i]), props.filter((p) => p.m === n), this.group, lighter('props/' + n), first, varnished(n)), { name: n })));

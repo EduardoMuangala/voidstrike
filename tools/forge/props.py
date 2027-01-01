@@ -604,27 +604,67 @@ class Flask(Thing):
 
 HIDE, HORN, MUZZLE = 0, 3, 2
 class Ox(Thing):
-    """Long-horned ox of the south, standing. Red-brown with a pale belly. Front along +z."""
-    COL = {HIDE: (.17, .062, .028), HORN: (.46, .41, .32), MUZZLE: (.022, .017, .015), LIGHT: (.05, .03, .02), CLOTH_: (.040, .022, .014)}; ROUGH = {**Thing.ROUGH, HIDE: .72, HORN: .45, MUZZLE: .5, LIGHT: .1, CLOTH_: .9}; METAL = {}; scale = 1.; dirt = .25; soil = (.20, .105, .055); down = 0.
+    """Long-horned ox of the south, standing. Front along +z. Its hide is one red-brown; every animal gets a coat of its own in src/ops/ox.ts,
+    which also bends neck and legs at the joints that are written there: shoulder (1.06, .40), knee (.525, .445), hip (1.02, -.56), hock (.585, -.775)."""
+    COL = {HIDE: (.30, .11, .05), HORN: (.40, .36, .28), MUZZLE: (.014, .011, .010), LIGHT: (.004, .003, .003), CLOTH_: (.10, .034, .016)}; ROUGH = {**Thing.ROUGH, HIDE: .78, HORN: .42, MUZZLE: .42, LIGHT: .08, CLOTH_: .9}; METAL = {}; scale = 1.; dirt = .0; soil = (.20, .105, .055); down = 0.
     def sdf(self, P):
-        x, y, z = P.T; y = y + self.down; P = np.stack([x, y, z], 1); M = np.stack([np.abs(x), y, z], 1); D = []; add = lambda d, p: D.append((d, p))
-        b = ell(P, (0, 1.02, -.05), (.30, .33, .66)); b = smin(b, ell(P, (0, 1.06, .46), (.255, .335, .34)), .12); b = smin(b, ell(P, (0, 1.08, -.56), (.255, .29, .30)), .12); b = smin(b, ell(P, (0, 1.40, .40), (.105, .125, .20)), .10); b = smin(b, ell(M, (.17, 1.16, -.66), (.07, .13, .13)), .10)
-        n = cap(P, (0, 1.18, .62), (0, 1.36, 1.02), .165, .110); n = smin(n, ell(P * v(1, 1, 1), (0, .98, .74), (.028, .24, .22)), .08); b = smin(b, n, .10); hd = smin(ell(P, (0, 1.42, 1.10), (.110, .125, .150)), cap(P, (0, 1.36, 1.18), (0, 1.22, 1.44), .078, .060), .06); hd = smin(hd, ell(M, (.075, 1.44, 1.17), (.030, .032, .045)), .03); b = smin(b, hd, .05)
-        # legs folded when it lies down
+        x, y, z = P.T; y = y + self.down; P = np.stack([x, y, z], 1); M = np.stack([np.abs(x), y, z], 1); D = []; add = lambda d, p: D.append((d, p)); u = lambda b, l: [b := smin(b, d, k) for d, k in l][-1]
+        # ---- the trunk: barrel, belly, shoulder blades, withers with a small hump, loin, rump with its bones
+        b = ell(P, (0, 1.035, .12), (.270, .335, .52))
+        b = u(b, [(ell(P, (0, .985, -.22), (.285, .295, .44)), .10), (ell(M, (.135, 1.06, .41), (.125, .285, .185)), .07), (ell(P, (0, 1.345, .37), (.072, .165, .20)), .10), (cap(P, (0, 1.285, .15), (0, 1.315, -.56), .060, .070), .10), (ell(P, (0, 1.12, -.60), (.215, .225, .30)), .10), (ell(M, (.168, 1.232, -.47), (.062, .060, .100)), .11), (ell(M, (.078, 1.170, -.840), (.050, .060, .060)), .09), (ell(M, (.155, .985, -.65), (.095, .265, .195)), .07), (ell(P, (0, .90, .55), (.135, .195, .17)), .09), (ell(P, (0, .700, -.20), (.030, .045, .10)), .05)])
+        b = smax(b, -ell(M, (.335, 1.165, -.31), (.080, .100, .13)), .09)                                   # the hollow before the hip
+        b = b + .0035 * np.cos(z * 74 + y * 9) * np.exp(-((z + .02) / .20) ** 2 - ((y - 1.03) / .17) ** 2) * (np.abs(x) > .12)   # ribs
+        n = smin(cap(P * v(1.18, 1, 1), (0, 1.215, .52), (0, 1.430, 1.00), .165, .098), cap(P * v(1.10, 1, 1), (0, 1.02, .60), (0, 1.300, 1.02), .125, .078), .08); n = smin(n, ell(P, (.006 * np.sin(y * 26) if 0 else 0, .955, .735), (.022, .235, .175)) + .004 * np.sin(y * 44 + z * 26), .07); b = smin(b, n, .09)
+        # ---- the head: long face, broad forehead, cheeks, brows, lips
+        h = cap(M, (.046, 1.490, 1.085), (.030, 1.385, 1.215), .070, .058); h = u(h, [(cap(M, (.012, 1.385, 1.235), (.016, 1.220, 1.400), .052, .046), .05), (cap(M, (.046, 1.345, 1.085), (.020, 1.185, 1.330), .056, .034), .045), (ell(P, (0, 1.195, 1.420), (.068, .052, .052)), .035), (ell(P, (0, 1.150, 1.385), (.040, .026, .050)), .025), (ell(M, (.083, 1.452, 1.158), (.022, .020, .034)), .025), (ell(P, (0, 1.545, 1.055), (.085, .035, .045)), .03)])
+        h = smax(h, -ell(M, (.078, 1.300, 1.270), (.020, .045, .085)), .05); h = np.maximum(h, -(np.maximum(np.abs(y - 1.163 - .22 * (1.44 - z)) - .0022, 1.335 - z)))   # hollow cheek, mouth
+        b = smin(b, h, .045)
+        # ---- legs
         if self.down:
             lg = np.min([smin(cap(M, (.17, .90, .42), (.27, .72, .62), .085, .055), cap(M, (.27, .72, .62), (.20, .70, .24), .050, .038), .03), smin(cap(M, (.19, .92, -.55), (.36, .74, -.18), .115, .062), cap(M, (.36, .74, -.18), (.30, .69, -.62), .050, .040), .03)], 0)
         else:
-            lg = np.min([smin(smin(cap(M, (.155, .92, .44), (.150, .54, .47), .090, .052), cap(M, (.150, .54, .47), (.150, .10, .44), .046, .036), .03), ell(M, (.150, .52, .475), (.050, .060, .052)), .02), smin(smin(cap(M, (.165, .95, -.58), (.165, .60, -.72), .125, .058), cap(M, (.165, .60, -.72), (.160, .10, -.66), .048, .036), .04), ell(M, (.165, .58, -.735), (.044, .06, .05)), .02)], 0)
-        b = smin(b, lg, .06); b = b + .006 * noise(P * 5) + .0016 * noise(P * v(60, 20, 60)); add(b, HIDE); e = ell(M @ rot(z=-18), v(.185, 1.45, 1.05) @ rot(z=-18), (.105, .040, .022)); add(smin(e, cap(M, (.09, 1.45, 1.07), (.12, 1.45, 1.06), .022), .02), HIDE)
-        h = smin(cap(M, (.075, 1.53, 1.08), (.26, 1.60, 1.08), .036, .030), cap(M, (.26, 1.60, 1.08), (.40, 1.76, 1.12), .030, .022), .03); h = smin(h, cap(M, (.40, 1.76, 1.12), (.43, 1.98, 1.16), .022, .007), .02); add(h, HORN); add(np.maximum(ell(P, (0, 1.205, 1.455), (.068, .056, .050)), -np.linalg.norm(M - v(.026, 1.222, 1.500), axis=1) + .011), MUZZLE); add(np.linalg.norm(M - v(.093, 1.445, 1.195), axis=1) - .0175, LIGHT)
-        if not self.down: add(np.maximum(cap(M, (.150, .10, .445), (.150, .0, .46), .043, .052), -y), MUZZLE); add(np.maximum(cap(M, (.160, .10, -.655), (.160, .0, -.645), .043, .052), -y), MUZZLE)
-        t = smin(cap(P, (0, 1.26, -.86), (.02, 1.10, -.97), .028, .020), cap(P, (.02, 1.10, -.97), (.03, .62, -.98) if not self.down else (.18, .72, -.93), .018, .014), .02); add(t, HIDE); add(cap(P, (.03, .62, -.98), (.03, .44, -.98), .018, .034) if not self.down else cap(P, (.18, .72, -.93), (.30, .71, -.86), .018, .032), CLOTH_); return layers(D)
+            f = u(cap(M, (.160, .900, .405), (.150, .575, .440), .086, .045), [(ell(M, (.150, .528, .452), (.041, .062, .044)), .025), (cap(M, (.150, .490, .440), (.150, .175, .425), .0300, .0285), .03), (ell(M, (.150, .148, .423), (.036, .040, .042)), .02), (cap(M, (.150, .140, .428), (.150, .060, .462), .030, .034), .015)])
+            r = u(cap(M, (.160, .860, -.640), (.158, .630, -.765), .098, .044), [(ell(M, (.158, .592, -.778), (.034, .062, .046)), .03), (cap(M, (.158, .660, -.800), (.158, .615, -.822), .016, .018), .03), (cap(M, (.158, .550, -.772), (.158, .175, -.737), .0330, .0300), .03), (ell(M, (.158, .148, -.734), (.037, .040, .043)), .02), (cap(M, (.158, .140, -.728), (.158, .060, -.692), .031, .035), .015)])
+            lg = np.minimum(f, r)
+        b = smin(b, lg, .05); b = b + .0035 * noise(P * 6) + .0009 * noise(P * v(70, 24, 70)); e = P; q = np.stack([M[:, 0] - .088, y - 1.470, z - 1.035], 1) @ rot(z=14).T if 0 else None
+        a = np.stack([(M[:, 0] - .190) * .966 - (y - 1.440) * .259 * -1, (y - 1.440) * .966 + (M[:, 0] - .190) * .259, z - 1.030], 1); ear = ell(a, (0, 0, 0), (.115, .046, .018)); ear = smax(ear, -ell(a, (.010, 0, .016), (.088, .030, .012)), .006); add(smin(smin(b, cap(M, (.070, 1.475, 1.045), (.115, 1.462, 1.035), .026, .020), .02), ear, .014), HIDE)
+        # ---- horns in the shape of a lyre, hooves of two claws, eyes, nose
+        hn = smin(cap(M, (.070, 1.552, 1.050), (.215, 1.600, 1.055), .035, .031), cap(M, (.215, 1.600, 1.055), (.355, 1.735, 1.095), .031, .024), .03); hn = smin(hn, cap(M, (.355, 1.735, 1.095), (.405, 1.930, 1.125), .024, .013), .03); hn = smin(hn, cap(M, (.405, 1.930, 1.125), (.370, 2.060, 1.115), .013, .004), .02); add(hn + .0012 * np.sin(M[:, 0] * 260) * (M[:, 0] < .22), HORN)
+        add(np.maximum(ell(P, (0, 1.198, 1.432), (.058, .042, .046)), -ell(M, (.030, 1.212, 1.472), (.011, .009, .016))), MUZZLE); add(np.linalg.norm(M - v(.0935, 1.436, 1.165), axis=1) - .0205, LIGHT)
+        if not self.down:
+            for X, Z in ((.150, .470), (.158, -.684)):
+                c = np.stack([np.abs(M[:, 0] - X), y, z - Z], 1); k = smax(smax(ell(c, (.0215, .012, -.004), (.0235, .068, .066)), -y, .004), y - .062 + .30 * (z - Z), .006); add(k, MUZZLE)
+        t = smin(cap(P, (0, 1.262, -.885), (.004, 1.080, -.965), .030, .021), cap(P, (.004, 1.080, -.965), (.010, .640, -.962) if not self.down else (.18, .72, -.93), .019, .012), .02); add(t, HIDE); add(cap(P, (.010, .650, -.962), (.012, .440, -.958), .012, .034) + .004 * np.sin(np.arctan2(x - .01, z + .96) * 9) if not self.down else cap(P, (.18, .72, -.93), (.30, .71, -.86), .018, .032), CLOTH_); return layers(D)
     def paint(self, P, n, part, ao):
-        c, r, m = super().paint(P, n, part, ao); y = P[:, 1] + self.down; k = part == HIDE; f = fbm(P * v(3, 3, 3) + self.seed, 3); g = noise(P * v(90, 40, 90)); w = k & (f > .10 - .5 * np.clip(.86 - y, 0, .3)); c[w] = np.array(self.pale) * .9; c[k] *= (.86 + .20 * g[k])[:, None]; q = k & (y < .60) & ~w; c[q] *= .75; c[k] *= (.45 + .60 * np.clip(ao[k] * 1.2, 0, 1))[:, None]; return c, r, np.zeros_like(m)
-    pale = (.40, .33, .25); seed = 3.; size = ((-.46, -.004, -1.06), (.46, 2.02, 1.54), .0128, 7000)
+        c, r, m = super().paint(P, n, part, ao); y = P[:, 1] + self.down; z = P[:, 2]; k = part == HIDE; g = noise(P * v(120, 46, 120)); f = fbm(P * 4 + self.seed, 3); H = np.array(self.COL[HIDE]); s = (.90 + .13 * g + .10 * f) * (.42 + .62 * np.clip(ao * 1.15, 0, 1)) * (1 - .30 * sm(.62, .20, y)) * (1 + .14 * sm(1.1, 1.35, y)); c[k] = (H * s[:, None])[k]
+        # paler inside the ears and round the mouth, dark lids, horns that are darker at the tip
+        o = k & (np.abs(P[:, 0]) > .12) & (y > 1.38) & (y < 1.53) & (z > 1.030) & (n[:, 2] > .2); c[o] = v(.24, .135, .085) * s[o][:, None]; l = k & (np.linalg.norm(np.stack([np.abs(P[:, 0]), y, z], 1) - v(.100, 1.436, 1.165), axis=1) < .034); c[l] *= .35
+        h = part == HORN; c[h] *= (1 - .78 * sm(1.86, 2.02, y[h]))[:, None]; r[k] = .80 - .08 * g[k]; return np.clip(c, 0, 1), r, np.zeros_like(m)
+    pale = (.40, .33, .25); seed = 3.; size = ((-.46, -.004, -1.02), (.46, 2.09, 1.52), .0098, 10500)
 class OxDown(Ox):
     """The same, lying in the grass at dawn."""
     down = .66; seed = 9.; pale = (.30, .22, .15); COL = {**Ox.COL, HIDE: (.075, .040, .024)}; size = ((-.46, -.004, -1.04), (.46, 1.36, 1.54), .0125, 6000)
+
+STRAW, BAND, BARK = 0, 1, 2
+class StrawHat(Thing):
+    """The hat of whoever walks behind cattle all day. The head goes in at the origin, and the front is +z."""
+    COL = {STRAW: (.44, .32, .16), BAND: (.10, .035, .016)}; ROUGH = {STRAW: .88, BAND: .8}; METAL = {}; scale = .3; dirt = .2; soil = (.20, .105, .055)
+    def sdf(self, P):
+        x, y, z = P.T; r = np.hypot(x, z); br = np.maximum(np.abs(y - .10 * np.clip(r - .10, 0, 1) - 1.8 * x * x * np.clip(1 - (.1 / np.maximum(r, .1)) ** 2, 0, 1)) - .0032, r - .192 - .002 * np.sin(np.arctan2(x, z) * 23)); e = lambda a, b, h: np.maximum(np.maximum(np.hypot(x / a, z / b) * .1 - .1, y - h + 5. * x * x), -.004 - y)
+        c = smax(e(.094, .112, .100), -np.maximum(e(.087, .105, .092), -1. + 0 * y), .003); c = np.maximum(c, -np.maximum(np.hypot(x / .087, z / .105) * .1 - .1, y - .05)); w = .0011 * np.sin(np.arctan2(x, z) * 90 + r * 400)
+        return layers([(smax(smin(br, c, .010), -np.maximum(np.hypot(x / .087, z / .105) * .1 - .1, np.abs(y) - .02), .002) + w * .3, STRAW), (np.maximum(np.abs(np.hypot(x / .096, z / .114) - 1) * .104 - .0035, np.abs(y - .018) - .012), BAND)])
+    def paint(self, P, n, part, ao):
+        c, r, m = super().paint(P, n, part, ao); k = part == STRAW; c[k] *= (.80 + .26 * np.sin(np.arctan2(P[k, 0], P[k, 2]) * 90 + np.hypot(P[k, 0], P[k, 2]) * 400))[:, None]; return c, r, np.zeros_like(m)
+    size = ((-.205, -.02, -.205), (.205, .112, .205), .0034, 3000)
+class Staff(Thing):
+    """A herdsman's staff: one long branch, peeled by years of hands, with a knot where it was cut. It stands on the origin."""
+    COL = {BARK: (.15, .075, .035), BAND: (.055, .026, .013)}; ROUGH = {BARK: .62, BAND: .85}; METAL = {}; scale = .3; dirt = .2; soil = (.20, .105, .055)
+    def sdf(self, P):
+        x, y, z = P.T; cx = .012 * np.sin(y * 4.1) + .005 * np.sin(y * 11.3); cz = .010 * np.sin(y * 3.3 + 1.) + .004 * np.sin(y * 9.1); r = np.hypot(x - cx, z - cz); R = .0125 + .0045 * y / 1.7 + .0035 * sum(np.exp(-((y - h) / .016) ** 2) for h in (.31, .62, .88, 1.40, 1.56)) + .0007 * noise(P * v(160, 12, 160))
+        d = np.maximum(r - R, np.maximum(-y, y - 1.66)) * .8; cx2, cz2 = .012 * np.sin(1.66 * 4.1) + .005 * np.sin(1.66 * 11.3), .010 * np.sin(1.66 * 3.3 + 1.) + .004 * np.sin(1.66 * 9.1)
+        d = smin(d, ell(P, (cx2, 1.675, cz2), (.027, .034, .025)), .02); d = smin(d, cap(P, (cx2, 1.60, cz2), (cx2 + .050, 1.66, cz2 + .012), .012, .009), .012)
+        return layers([(d, BARK), (np.maximum(r - R - .0022 - .0010 * np.sin(y * 900), np.abs(y - 1.24) - .075) * .8, BAND)])
+    size = ((-.045, -.003, -.045), (.085, 1.72, .045), .0030, 2600)
 
 class Rock(Thing):
     """Weathered granite, about a metre across."""
@@ -761,7 +801,7 @@ class BarCart(Trolley):
         t = (part == STEEL_) & (P[:, 1] > .855); c[t] = np.where((self._k[t] % 3 == 0)[:, None], v(.50, .33, .06), v(.45, .05, .03)); return c, r, m
     size = ((-.27, -.004, -.62), (.27, 1.02, .49), .0056, 5600)
 
-ALL = dict(mota=Mota, mota_gente=MotaGente, turismo=Turismo, caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, autocarro=BusOpen, autocarro_porta=BusDoor, taxi=Taxi, taxi_porta=TaxiDoor, semaforo=Signal, paragem=Shelter, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
+ALL = dict(mota=Mota, mota_gente=MotaGente, turismo=Turismo, caixa=Crate, carrinho=Trolley, carrinho_bar=BarCart, rolo=ClothRoll, lata=PaintTin, geleira=CoolBox, cup=Cup, vial=Vial, ledger=Ledger, folder=Folder, load=Load, camiao=Truck, serra=SawBench, gerador=Generator, tambor=Drum, jerrican=Jerrycan, motosserra=Chainsaw, jaula=Cage, panela=Pot, canoa=Canoe, bote=Skiff, motor=Outboard, radio=Radio, capacete=Helmet, garrafao=Demijohn, balde=Bucket, cadeirao=Armchair, mascara=Mask, paiol=Magazine, cadeado=Padlock, toro=LogProp, chave=Key, cabine=Cockpit, volante=SteeringWheel, saco=Holdall, cofre=Safe, cofre_porta=SafeDoor, teclado=Keys, camara=Lookout, lona=Shroud, boi=Ox, boi2=OxDown, chapeu=StrawHat, cajado=Staff, pedra=Rock, pedra2=Rock2, locomotiva=Locomotive, vagao=Wagon, empilhador=Forklift, termo=Flask, telemovel=Phone, cartao=Card, copo=Glass, candongueiro=Van, autocarro=BusOpen, autocarro_porta=BusDoor, taxi=Taxi, taxi_porta=TaxiDoor, semaforo=Signal, paragem=Shelter, jipe=Suv, lancha=Speedboat, mesa_dj=Decks, coluna=Speaker, espreguicadeira=Lounger, banco=Stool, grelha=Grill, garrafas=Bottles, **{k: Door for k in DOORS})
 SIZE = dict(mota=1024, mota_gente=1024, turismo=1024, taxi=1024, taxi_porta=512, autocarro_porta=512, semaforo=512, paragem=1024, autocarro=1024, carrinho_bar=768, load=1024, paiol=512, camiao=2048, serra=1024, gerador=1024, jaula=1024, canoa=1024, cadeirao=1024, toro=1024, cabine=2048, volante=512, saco=512, cofre=512, cofre_porta=512, teclado=256, camara=256, lona=1024, boi=1024, pedra=512, pedra2=512, locomotiva=2048, vagao=1024, empilhador=1024, candongueiro=2048, jipe=2048, lancha=1024, mesa_dj=1024, grelha=1024, garrafas=1024, espreguicadeira=1024)
 if __name__ == '__main__':
     for k in (ALL if sys.argv[1] == 'all' else [sys.argv[1]]):

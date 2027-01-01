@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Ox } from './ox';
 import type { Fx } from './fx';
 import type { Hud } from './hud';
 import type { Guard } from './guard';
@@ -29,7 +30,7 @@ export interface RideDef {
 }
 /** What is done with the keys: 1 forward, -1 back; 1 left, -1 right. */
 export interface Pedals { gas: number; wheel: number; hand: boolean; horn: boolean }
-export interface Parts { car: THREE.Object3D; cover: THREE.Object3D; inside: THREE.Object3D; wheel: THREE.Object3D; truck(): THREE.Object3D; other(model: string): THREE.Object3D; street?: Street | null; folk?: () => { x: number; z: number; y: number; gone?: boolean; seat?: unknown }[]; ox(i: number): THREE.Object3D }
+export interface Parts { car: THREE.Object3D; cover: THREE.Object3D; inside: THREE.Object3D; wheel: THREE.Object3D; truck(): THREE.Object3D; other(model: string): THREE.Object3D; street?: Street | null; folk?: () => { x: number; z: number; y: number; gone?: boolean; seat?: unknown }[]; ox(i: number): { o: THREE.Object3D; x: Ox } }
 
 const EYE = V(0.38, 1.47, -0.04), HUB = V(0.38, 1.085, 0.40), TILT = new THREE.Quaternion().setFromAxisAngle(V(1), 0.42);
 /** Half the tar, minus the car: how far it can be from the middle. */
@@ -107,7 +108,8 @@ export class Drive {
   private level: Level;
   private people: () => Guard[];
   private trucks: { o: THREE.Object3D; s: number; v: number; d: number; stop: number; horn: number; up: boolean; model: string; half: number; stuck: number; call: number; open: number; /** Seconds it has waited for somebody on foot. */ shy: number; door?: SideDoor }[];
-  private oxen: { o: THREE.Object3D; s: number; d: number; to: number; ph: number }[] = [];
+  private oxen: { o: THREE.Object3D; x: Ox; yaw: number; s: number; d: number; to: number; ph: number }[] = [];
+  private oxT = 0;
   private lamps: THREE.Mesh[] = [];
   /** Help with the steering, 0..1. */
   assist = 0.5;
@@ -141,7 +143,7 @@ export class Drive {
       o.add(under(big ? 3.2 : 2.5, big ? 9 : 5.4)); this.group.add(o);
       this.trucks.push({ o, s: q.s, v: 6, d: q.up ? -1.85 : 1.85, stop: 0, horn: 0, up: !!q.up, model: q.model, door: cab ? new SideDoor(o, parts.other('taxi_porta')) : undefined, half: big ? 4.4 : 2.6, stuck: 0, call: 0, open: 0, shy: 0 });
     }
-    if (def.oxen) for (let i = 0; i < 3; i++) { const o = parts.ox(i); o.add(under(1.2, 2.9)); this.group.add(o); this.oxen.push({ o, s: def.oxen.at + [0, 2.6, -1.8][i], d: [-2.3, 0.2, 2.2][i], to: [-2.3, 0.2, 2.2][i], ph: i * 2 }); }
+    if (def.oxen) for (let i = 0; i < 3; i++) { const { o, x } = parts.ox(i); o.add(under(1.2, 2.9)); this.group.add(o); this.oxen.push({ o, x, yaw: 99, s: def.oxen.at + [0, 2.6, -1.8][i], d: [-2.3, 0.2, 2.2][i], to: [-2.3, 0.2, 2.2][i], ph: i * 2 }); }
     for (const x of [-0.66, 0.66]) { const l = new THREE.Mesh(disc, bulb); l.position.set(x, 0.93, 2.36); l.userData.own = true; parts.car.add(l); this.eyes.push(l); }
     // the pole is painted in red and white and turns on its post
     const at = this.at(def.gate), n_ = 9, len = 10.3, g = new THREE.CylinderGeometry(0.055, 0.045, len / n_, 10).rotateX(-Math.PI / 2), p = g.attributes.position, m_ = p.count, P_ = new Float32Array(n_ * m_ * 3), col = new Float32Array(n_ * m_ * 3), I: number[] = [];
@@ -273,7 +275,12 @@ export class Drive {
   move(s: number, d = -1.75) { this.set(s, d); this.pose(); if (this.state === 'out') { this.park(); this.onLeave?.(); } }
   private place() {
     for (const k of this.trucks) this.put(k.o, k.s, k.d, k.up ? 0 : Math.PI);
-    for (const x of this.oxen) { this.put(x.o, x.s, x.d, x.to > x.d + 0.05 ? 1.45 : x.to < x.d - 0.05 ? -1.45 : 1.2 + x.ph * 0.35); x.o.position.y += x.to === x.d ? 0 : Math.abs(Math.sin(this.t * 7 + x.ph)) * 0.03; }
+    for (const x of this.oxen) { this.put(x.o, x.s, x.d, x.to > x.d + 0.05 ? 1.45 : x.to < x.d - 0.05 ? -1.45 : 1.2 + x.ph * 0.35); const h = x.o.rotation.y, dt = Math.min(0.1, this.t - this.oxT), goes = x.to !== x.d;
+      if (x.yaw > 90) { x.yaw = h; x.x.place(x.o.position.x, x.o.position.z, h); continue; }
+      const a = Math.atan2(Math.sin(h - x.yaw), Math.cos(h - x.yaw)); x.yaw += Math.max(-1.1 * dt, Math.min(1.1 * dt, a)); x.x.yaw = x.yaw;
+      const l = Math.hypot(x.o.position.x - this.p.pos.x, x.o.position.z - this.p.pos.z);
+      x.x.mood = goes ? 'walk' : l < 26 ? 'watch' : 'chew'; x.x.eye = !goes && l < 26 ? this.p.pos : null; if (dt > 0) x.x.update(dt, l > 90); }
+    this.oxT = this.t;
   }
   /** Thrown back, and to the side. */
   private kick(v: number, side = 0) { const h = this.at(this.s).h; this.v = v; this.vel.set(Math.sin(this.yaw) * v, 0, Math.cos(this.yaw) * v); this.pos.x += Math.cos(h) * side; this.pos.z -= Math.sin(h) * side; }

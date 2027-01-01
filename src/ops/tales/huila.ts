@@ -1,5 +1,6 @@
 import { hunt, type Hunt } from './acao';
 import { man } from './ajuda';
+import { asleep, awake, wakes } from './recado';
 import type { Mission } from '../mission';
 import type { MissionDef, Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -202,7 +203,8 @@ export const HUILA: Tale = {
         { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['A casa do VIP fica no fim da estrada. Entra pelo portão, ou dá a volta pelo lado da falésia, onde o muro acaba.'] },
       ] },
     { title: 'A quinta', about: 'O VIP ainda dorme. Torna-te da casa, descobre os hábitos dele, e deixa que o acordem quando estiveres pronto.',
-      tick: lifted,
+      set: (m) => asleep(m),
+      tick: (m) => { lifted(m); wakes(m); },
       open: [{ who: 'Imbondeiro', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
       plans: { must: true, ask: 'O VIP faz tudo pela mesma ordem, todas as manhãs. Onde é que o apanhas?', list: [
         { id: 'miradouro', way: 0, name: 'No miradouro', about: 'Vai ver a serra sozinho, e falta lá um bocado de grade. O Teles fica uns passos atrás dele.', cost: 'Tens de lá estar primeiro', known: (m) => m.done.has('sabe:miradouro') },
@@ -222,12 +224,13 @@ export const HUILA: Tale = {
         { id: 'p_rem', plan: 'cafe', text: 'Saca o remédio das roseiras, na garagem', at: 'veneno', done: (m) => m.has.has('veneno') || m.dosed, hints: ['O remédio das roseiras está na garagem, numa prateleira. Vai buscá-lo.'] },
         { id: 'p_cop', plan: 'cafe', text: 'Deita-o na chávena do VIP', at: 'copo', when: (m) => m.has.has('veneno') || m.dosed, done: (m) => m.dosed, hints: ['A chávena do VIP está na bancada da cozinha. Deita lá as gotas quando ninguém estiver a olhar.'] },
         { id: 'p_vis', plan: 'escuta', text: 'Pergunta à Dona Luzia pela visita', at: 'lavadeira', done: (m) => m.done.has('sabe:visita'), hints: ['A Dona Luzia está no estendal, e viu chegar a visita. Pergunta-lhe quem é.'] },
-        { id: 'acorda', text: 'Diz à Dona Glória que pode acordar o VIP', at: 'empregada', when: (m) => m.done.has('trabalho:mesa') && m.done.has('agenda') && ready(m), done: (m) => m.done.has('chamado'), hints: ['Está tudo pronto. Diz à Dona Glória, na cozinha, que já pode acordar o VIP.'] },
+        { id: 'acorda', text: 'Diz à Dona Glória que pode acordar o VIP', at: 'empregada', when: (m) => m.done.has('trabalho:mesa') && m.done.has('agenda') && ready(m), done: (m) => m.done.has('gloria:vai') || m.done.has('chamado'), hints: ['Está tudo pronto. Diz à Dona Glória, na cozinha, que já pode acordar o VIP.'] },
+        { id: 'avisado', text: 'Espera que a Dona Glória acorde o VIP', at: 'empregada', when: (m) => m.done.has('gloria:vai'), done: (m) => m.done.has('chamado'), hints: ['A Dona Glória foi bater à porta do quarto dele. Podes ir atrás dela, ou esperar na cozinha: ele vem cá fazer o café.'] },
       ] },
     { title: 'O VIP', about: 'O VIP acordou. Café, miradouro, piscina, música, escritório: por esta ordem, todas as manhãs. A visita espera por ele.',
-      set: (m, again) => m.comes(['sarmento', 'teles'], again),
+      set: awake,
       open: [{ who: 'Imbondeiro', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
-      tick: (m) => { lifted(m); if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
+      tick: (m) => { lifted(m); wakes(m); if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
       tasks: [
         { id: 'varela', text: 'Apanha o Imbondeiro, antes que ele chegue ao portão', extra: true, at: 'visita', when: (m) => m.has.has('gravacao') && !m.done.has('varela:fugiu'), done: (m) => m.has.has('pasta'), hints: [] },
         { id: 'alarme', text: 'Desliga os alarmes, na sala de segurança do andar de cima', extra: true, at: 'alarme', when: (m) => !m.done.has('cofre') && !quiet(m), done: (m) => m.done.has('alarme'), hints: ['O cofre e a galeria têm alarme. Desliga-se no andar de cima: há uma escada na sala, e outra por fora, do lado da cozinha.', 'Quando o vigia sai para telefonar, a sala das câmaras fica vazia. Também podes cortar a luz da casa, no arrumo do corredor.'] },
@@ -336,15 +339,14 @@ export const HUILA: Tale = {
         manha: { shows: ['Miradouro', 'Piscina'], text: 'Primeiro o café, que faz ele. Depois vai ao miradouro, que tem lá um bocado sem grade e só uma corda. A seguir mete-se na piscina, agarrado ao corrimão, com os fios da bomba ali ao pé. Um dia ainda há uma desgraça.', clue: 'O Senhor Tiago, sobre as manhãs do VIP', run: (m) => { m.flag('sabe:miradouro'); m.flag('sabe:piscina'); } },
         amelia: { text: 'A senhora Amélia é que gostava. Foi-se embora há nove anos, a meio de uma manhã. Desde esse dia, há um relógio naquela casa que não anda.', clue: 'O jardineiro, sobre a senhora Amélia' },
       } },
-    { who: 'empregada', when: (m) => m.suit === 'pessoal' || m.suit === 'guarda', start: (m) => (m.done.has('chamado') ? 'fim' : m.story.job?.d.id === 'mesa' ? 'anda' : m.done.has('trabalho:mesa') ? (m.done.has('agenda') && ready(m) ? 'acorda' : 'depois') : 'ola'),
+    { who: 'empregada', when: (m) => (m.suit === 'pessoal' || m.suit === 'guarda') && (!m.done.has('gloria:vai') || m.done.has('chamado')), start: (m) => (m.done.has('chamado') ? 'fim' : m.story.job?.d.id === 'mesa' ? 'anda' : m.done.has('trabalho:mesa') ? (m.done.has('agenda') && ready(m) ? 'acorda' : 'depois') : 'ola'),
       nodes: {
         ola: { text: 'És o novo? Chegas tarde. O secretário já tocou duas vezes, e os hóspedes estão na varanda sem nada na mão.', ask: [{ text: 'Deixa comigo, eu levo.', run: (m) => m.story.hire('mesa') }, { text: 'E o patrão, onde é que anda?', go: 'dono', once: true }] },
         dono: { text: 'Esse dorme até eu lhe bater à porta. Mais ninguém pode. E o café faz ele, com as mãos dele, que não confia nas nossas.', clue: 'A Dona Glória, sobre o senhor Sarmento', ask: [{ text: 'Tá certo. O resto levo eu.', run: (m) => m.story.hire('mesa') }] },
         anda: { text: 'Está tudo em cima da bancada. Não entornes, e não fiques a ouvir.' },
         depois: { text: 'Muito bem. Agora descansa um bocado, e não mexas na chávena dele.', ask: [{ text: 'E ele aponta as horas onde?', go: 'agenda', once: true }, { text: 'Nem lhe toco, mãe.' }] },
         agenda: { shows: ['agenda'], text: 'Na entrada, em cima do móvel. Até a hora de estar triste ele lá escreve.', clue: 'A Dona Glória, sobre a agenda' },
-        acorda: { text: 'Está tudo pronto, e o sol já nasceu. Vou bater-lhe à porta?', ask: [{ text: 'Vai lá, que ele não gosta de esperar.', go: 'vai' }, { text: 'Aguenta só mais um bocado.' }] },
-        vai: { text: 'Senhor Sarmento? São horas. A visita está no escritório.', run: (m) => m.flag('chamado') },
+        acorda: { text: 'Está tudo pronto, e o sol já nasceu. Vou bater-lhe à porta?', ask: [{ text: 'Vai lá, que ele não gosta de esperar.', run: (m) => { m.flag('gloria:vai'); m.note('A Dona Glória vai ao quarto, bater-lhe à porta.', 5); } }, { text: 'Aguenta só mais um bocado.' }] },
         fim: { text: 'Ele está de mau humor. Hoje tudo está de mau humor. Faz o teu trabalho e não olhes para ele.' },
       } },
   ],

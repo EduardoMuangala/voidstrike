@@ -145,15 +145,18 @@ export interface Stance {
   /** The head alone, turned to the side and lifted, in radians. */
   look?: number; nod?: number;
 }
-export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number; talk: number; work: number; dance: number; sit: number; cross: number; carry: number }
+export interface Hands { phone: number; drink: number; read: number; back: number; throat: number; up: number; talk: number; work: number; dance: number; sit: number; cross: number; carry: number; /** On a long stick that goes along with him. */ staff: number }
 export type Act = keyof Hands;
-export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat: 0, up: 0, talk: 0, work: 0, dance: 0, sit: 0, cross: 0, carry: 0 });
+export const rest = (): Hands => ({ phone: 0, drink: 0, read: 0, back: 0, throat: 0, up: 0, talk: 0, work: 0, dance: 0, sit: 0, cross: 0, carry: 0, staff: 0 });
 
 /** What people have in their hands, in the space of the thing itself: a glass stands on its bottom, a phone has its screen towards -X and its top at +Y, a board lies with its top away from the reader. */
-export type Thing = 'drink' | 'phone' | 'read';
+export type Thing = 'drink' | 'phone' | 'read' | 'staff';
+/** Where a herdsman's stick is held, in metres from its end. */
+export const GRIP_AT = 1.24;
 export const TAKE: Record<Thing, { hold: Hold } & Partial<Record<Side, Clasp>>> = {
   drink: { hold: HOLDS.glass, R: { p: V(0, 0.058, 0), f: V(0.8, 0, 0.6), t: V(0, 1, 0), c: [0.077, 0, -0.050] } },
   phone: { hold: HOLDS.phone, L: { p: V(0, -0.030, 0), f: V(0, 0.80, 0.60), t: V(0, 0.60, -0.80), c: [0.082, 0.004, -0.034] } },
+  staff: { hold: HOLDS.bar, R: { p: V(0, GRIP_AT, 0), f: V(0.8, 0.10, 0.6).normalize(), t: V(-0.08, 1, -0.06).normalize(), c: [0.074, 0, -0.036] } },
   read: { hold: HOLDS.edge, L: { p: V(0.105, 0, -0.03), f: V(-1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] }, R: { p: V(-0.105, 0, -0.03), f: V(1, 0, 0), t: V(0, 0, 1), c: [0.062, 0, -0.024] } },
 };
 /** Procedural full-body animation: feet are planted, everything above reacts to them. */
@@ -272,6 +275,8 @@ export class Body {
         to(h.back, sg * 0.05, -0.30, -0.185, cr, C, sg, 0, -0.5);
         if (h.read > 0.01) take('read', h.read, 0, -0.115 + 0.004 * br, 0.315, R().copy(cr).multiply(R().setFromAxisAngle(X, -0.62)), cr, C, sg * 0.7, -1, -0.1);
         if (h.phone > 0.01) take('phone', h.phone, 0.089, 0.040, 0.030, R().copy(hr).multiply(R().setFromEuler(E(-0.62, 0.10, -0.16, 'YXZ'))), hr, H, 0.62, -1.0, 0.42);
+        // it is set down once in every round of his own two feet, and swings forward in between
+        if (h.staff > 0.01) { const q = Math.cos(ph) * 0.20 * mv; take('staff', h.staff, -0.34, Math.max(0, -Math.sin(ph)) * 0.07 * mv, 0.33 + q * 1.3, R().setFromAxisAngle(X, -q), R().identity(), T(0, 0, 0), -0.8, -0.9, -0.2); }
         if (h.drink > 0.01) take('drink', h.drink, -0.13 + 0.125 * sip, -0.38 + 0.325 * sip, 0.27 - 0.115 * sip, R().copy(hr).multiply(R().setFromAxisAngle(X, -0.95 * sip)), hr, H, -0.9, -0.8, 0.1);
         to(h.up, sg * 0.21, 0.06 + tr, 0.16, hr, H, sg, -0.6, 0.1);
         to(h.throat, sg * 0.045, -0.095 + tr, 0.10, hr, H, sg * 0.8, -0.8, 0.2);

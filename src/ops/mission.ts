@@ -62,7 +62,7 @@ export interface Stage {
   /** Glasses and plates for those who wait at tables. */
   ware: Tableware;
   /** A thing of its own to be moved about, with the light of its place. */
-  thing(model: string): THREE.Object3D;
+  thing(model: string, shade?: boolean): THREE.Object3D;
   /** Where one begins again after a failure. */
   keep(k: Keep): void;
   /** Somebody of the other side says one of the usual lines. */
@@ -456,7 +456,9 @@ export class Mission {
   }
 
   // ---- what others see of the player
-  zoneAt(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return this.def.zones.find((z) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3] && (!z.y || (p.y > z.y[0] - 0.4 && p.y < z.y[1])) && (!z.poly || within(z.poly, p.x, p.z))) ?? this.def.zones.at(-1)!; }
+  zoneAt(p: THREE.Vector3) { const on = this.holds(p); return this.def.zones.find(on) ?? this.def.zones.at(-1)!; }
+  /** Tells of a zone whether this place is in it. */
+  private holds(p: THREE.Vector3) { const low = !!this.s.level.under(p.x, p.z, p.y + 0.1); return (z: Zone) => !!z.low === low && p.x > z.box[0] && p.x < z.box[1] && p.z > z.box[2] && p.z < z.box[3] && (!z.y || (p.y > z.y[0] - 0.4 && p.y < z.y[1])) && (!z.poly || within(z.poly, p.x, p.z)); }
   /** Does someone dressed like this belong there? */
   fits(z: Zone) { return !z.suits || z.suits.includes(this.suit) || this.free.has(z.name); }
   get carrying() { return !!this.carried; }
@@ -473,6 +475,13 @@ export class Mission {
   /** Anything about the player that cannot be talked away. */
   /** Has somebody begun to wonder about him? */
   get uneasy() { return this.s.guards.some((g) => g.alive && !g.hidden && (g.mood === 'suspect' || g.mood === 'combat')); }
+  /**
+   * In the clothes of somebody who works in this very house, or next door, and doing nothing that cannot be explained. Such a man in a room that is not his
+   * has taken the wrong door: no alarm goes off, and guards ask him out instead of falling upon him. If he stays, that is another matter.
+   */
+  get trusted() { if (this.suit === this.def.own || this.shady || this.hot > 0) return false; const p = this.where; return this.def.zones.some((z) => !!z.suits?.includes(this.suit) && p.x > z.box[0] - 6 && p.x < z.box[1] + 6 && p.z > z.box[2] - 6 && p.z < z.box[3] + 6 && (!z.y || (p.y > z.y[0] - 3.8 && p.y < z.y[1] + 3.8))); }
+  /** Do the cameras care? Not about the staff of the house, except in a room that is nobody's but its owner's. */
+  get filmable() { return this.shady || (!this.welcome && !(this.trusted && this.zone.suits!.length > 0)); }
   get shady() { return this.crime || this.gun || this.burnt.has(this.suit); }
   /** Doing something that cannot be explained. */
   private get crime() { return !!this.grab || !!this.carried || this.crimeT > 0 || this.shotT < 2.5 || (this.hold.t > 0.25 && !this.hold.plain); }
@@ -489,8 +498,8 @@ export class Mission {
     if (this.haste > 1.1 && g.role !== 'civil' && dist < (this.welcome ? 13 : 20)) return this.welcome ? Math.min(0.9, 0.35 + this.haste * 0.2) : 1;
     if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return 1;
     // staff know who works with them, and nobody else does
-    if (g.role === 'civil') return !this.welcome && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
-    if (!this.welcome) return this.zone.grave ? 1 : 0.8;
+    if (g.role === 'civil') return !this.welcome && !this.trusted && !this.def.aloof && this.zone.suits!.includes(g.suit) ? 0.35 : 0;
+    if (!this.welcome) return this.trusted ? (this.zone.suits!.length ? 0.45 : 0.8) : this.zone.grave ? 1 : 0.8;
     // whoever comes dripping out of the bush has not come over the bridge
     if (this.s.player.soaked > 0 && dist < 9 && this.zone.suits) return 0.5;
     // people of the same trade know each other's faces, and their boss knows everybody's
@@ -504,7 +513,7 @@ export class Mission {
     if (this.scene && g.role !== 'civil' && flat(this.scene.at, this.s.player.pos) < 17) return true;
     if (g.role === 'civil') return false; // staff send for a guard instead
     // a boss who does not know the face asks first, unless there has been trouble
-    return this.welcome ? this.suit !== this.def.own && g.role === 'chief' && this.hot > 0 : !!this.zone.grave || this.hot > 0;
+    return this.welcome ? this.suit !== this.def.own && g.role === 'chief' && this.hot > 0 : (!!this.zone.grave && !this.trusted) || this.hot > 0;
   }
   shot() { this.shotT = 0; this.stats.shots++; }
   /** One of them was hit, and perhaps in the head. */
@@ -607,7 +616,7 @@ export class Mission {
     this.worn.add(suit);
     this.s.dress(this.def.suits[suit].sleeve);
     this.s.snd.rustle();
-    this.note(`Agora és ${this.def.suits[suit].name.toLowerCase()}.${''}`);
+    this.note(this.def.suits[suit].worn ?? `Agora és ${this.def.suits[suit].name.toLowerCase()}.`, this.def.suits[suit].worn ? 6 : undefined);
   }
   /** Puts on clothes he has worn before, out of the bag. Says why, if that cannot be done here. */
   change(suit: string): string | void {
@@ -692,10 +701,12 @@ export class Mission {
   /** A camera has the player in its picture. */
   filmed(at: THREE.Vector3) {
     const to = this.s.guards.filter((g) => (g.role === 'guard' || g.role === 'chief') && g.alive && g.calm && g.range < 40).sort((a, b) => flat(a.pos, at) - flat(b.pos, at)).slice(0, 2);
-    this.s.snd.siren(at, 0.4);
+    // the siren is for thieves: about somebody of the house a guard only comes to ask
+    const mild = this.trusted;
+    if (!mild) this.s.snd.siren(at, 0.4);
     this.stats.filmed++;
-    this.note('Uma câmara apanhou-te. Vêm aí ver quem és.');
-    if (this.shady) this.alarm(at); else for (const g of to) g.warn(at, this.s.world);
+    this.note(mild ? 'A câmara viu-te numa sala que não é tua. Vem aí um guarda perguntar. Sai já, e não há maka.' : 'Uma câmara apanhou-te. Vêm aí ver quem és.');
+    if (this.shady) this.alarm(at); else for (const g of mild ? to.slice(0, 1) : to) g.warn(at, this.s.world);
     if (to[0]) this.s.bark(to[0], 'huh');
   }
   /** Something heavy comes down on whoever stands there. */
@@ -1198,7 +1209,7 @@ export class Mission {
     const st = this.leaving >= 0 && T.alive ? (T.fleeing ? 'O ALVO ESTÁ A FUGIR' : `O ALVO SAI EM ${Math.ceil(this.leaving)} S`) : this.hot > 0 ? 'ALARME' : warned ? 'MANDARAM-TE SAIR' : look ? 'ANDAM À TUA PROCURA' : '';
     hud.status(this.over ? '' : st, this.hot > 0 || warned);
     const bad = this.burnt.has(this.suit) || this.crime || this.gun, calm = this.welcome;
-    hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Já toparam esta roupa' : this.crime ? 'Se te toparem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Aqui estás à vontade' : this.zone.grave ? 'Proibido: atacam à vista' : 'Aqui não és bem-vindo' });
+    hud.badge(this.over ? null : { suit: d.suits[this.suit].name, zone: this.zone.name, state: calm && !bad ? 'ok' : !calm && this.zone.grave && !this.trusted || this.burnt.has(this.suit) || this.crime ? 'bad' : 'warn', text: this.burnt.has(this.suit) ? 'Já toparam esta roupa' : this.crime ? 'Se te toparem, atacam' : this.gun ? 'Arma à vista' : calm ? 'Aqui estás à vontade' : this.trusted ? 'Não é a tua zona: se te virem, mandam-te sair' : this.zone.grave ? 'Proibido: atacam à vista' : 'Aqui não és bem-vindo' });
     const way = this.level.ways && this.way >= 0 && T.alive ? d.ways[this.way] : null, step = way?.steps.find((s) => !s.done(this));
     const tip = way && step && this.scanT > -30 ? `${way.title}: ${this.level.steps ? step.text : way.about}` : '';
     if (tip !== this.shown) { this.shown = tip; hud.tip(tip); }

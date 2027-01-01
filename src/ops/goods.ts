@@ -137,6 +137,6 @@ export const WORN: Record<string, string> = {
   'rangel.eletricista': 'eletricista', 'rangel.padeiro': 'palanca:branco', 'rangel.fundicao': 'operario',
   'luanda.festa': 'convidado', 'luanda.empregado': 'empregado', 'luanda.seguranca': 'seguranca',
   'benguela.rua': 'palanca', 'benguela.estivador': 'estivador', 'benguela.portuario': 'portuario', 'benguela.marinheiro': 'marinheiro',
-  'huila.campo': 'palanca', 'huila.pessoal': 'operario2', 'huila.guarda': 'guarda1', 'huila.cantoneiro': 'estivador2',
+  'huila.campo': 'palanca', 'huila.pessoal': 'operario2', 'huila.guarda': 'guarda1', 'huila.cantoneiro': 'cantoneiro',
   'maiombe.mato': 'palanca', 'maiombe.trabalhador': 'operario', 'maiombe.guarda': 'guarda2', 'maiombe.motorista': 'estivador2',
 };

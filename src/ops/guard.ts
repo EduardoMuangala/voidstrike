@@ -152,7 +152,7 @@ export class Guard {
   private down = 0;
   /** Hands on his back, and quiet: he sees who comes and goes, and can tell nobody. */
   tied = false;
-  lay(b: { x: number; y: number; z: number; yaw: number }) { this.relax(); this.trek = null; this.errand = null; this.chat = null; this.path = []; this.vel.set(0, 0, 0); this.bed = b; this.down = 0; this.slept = false; }
+  lay(b: { x: number; y: number; z: number; yaw: number }, now = false) { this.relax(); this.trek = null; this.errand = null; this.chat = null; this.path = []; this.vel.set(0, 0, 0); this.bed = b; this.down = now ? 1 : 0; this.slept = now; }
   /** Out of bed, beside it, on whatever floor there is. */
   rise(l: Level, x: number, z: number) { if (!this.bed) return; this.bed = null; this.slept = false; this.rig.root.rotation.x = 0; this.pos.set(x, l.ground(x, z), z); this.there = false; this.placed = false; this.path = []; this.seat = 0; }
   private rests(dt: number) {

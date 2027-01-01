@@ -50,6 +50,7 @@ import { AGAIN } from './calls';
 import { Goggles } from './goggles';
 import { Phone, Pocket } from './phone';
 import { Twin } from './twin';
+import { Ox } from './ox';
 import { WORN } from './goods';
 import { CERCA, Cerca } from './cerca';
 import { Lorry } from './camiao';
@@ -238,13 +239,17 @@ const twin = new Twin();
 let dressing = '';
 /** Over his shoulder, or through his eyes. */
 function over(on = !twin.on) { twin.on = save.third = on; store(save); lens.cut(); if (state === 'play') hud.say('', on ? 'Vês-te por trás. Y volta aos teus olhos.' : 'Vês pelos teus olhos. Y volta a mostrar-te por trás.', 2.6); }
+/** Is there anything to wear here that brings a herdsman's stick and his hat? */
+const sticks = (d: MissionDef | null) => !!d && Object.values(d.suits).some((s) => s.staff);
+/** Something to hold, in the light of whoever holds it. */
+const tool = (n: string, probe: THREE.Vector3[]) => { const src = heavy.get(n)!.src; return dress(src.scene.clone(), material(src, probe, { metal: true })); };
 /** The body behind which the camera goes wears what he wears. */
 function outfit() {
   const n = (def && mission && WORN[`${def.id}.${mission.suit}`]) || 'palanca';
   if (!twin.on || twin.worn === n || dressing === n) return;
   dressing = n;
   const [who, white] = n.split(':');
-  void fetchModel('people/' + who).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe, { white: !!white, hem: 1.52 })); twin.dress(n, man, lods.attach(man, who, [2.6, 6, 12]), kit('telemovel', twin.probe)); }, () => { dressing = ''; });
+  void fetchModel('people/' + who).then((g) => { if (dressing !== n) return; dressing = ''; const man = dress(clone(g.scene), material(g, twin.probe, { white: !!white, hem: 1.52 })); twin.dress(n, man, lods.attach(man, who, [2.6, 6, 12]), kit('telemovel', twin.probe), sticks(def) ? tool('cajado', twin.probe) : undefined); }, () => { dressing = ''; });
 }
 /** At a wheel or a tiller. */
 const aboard = () => ride?.state === 'in' || !!mission?.local?.moving && !!player?.seat;
@@ -407,6 +412,7 @@ function reset() {
   if (lamp) { player.spot.shadow.map = lamp; player.spot.shadow.mapSize.set(lamp.width, lamp.height); } else { depthOnly(renderer, player.spot.shadow, 1024, 1024); lamp = player.spot.shadow.map; }
   player.phone = kit('telemovel', player.probe);
   actors.add(player.gun, player.rig.root, twin.root, player.phone);
+  if (sticks(def)) { player.staff = tool('cajado', player.probe); player.hat = tool('chapeu', player.probe); player.staff.visible = player.hat.visible = false; actors.add(player.staff, player.hat); }
   { const a = cast.find((q) => q.who.role === 'guard') ?? cast[0], man = clone(a.src.scene), skins: THREE.Object3D[] = []; lods.attach(man, a.who.model); man.traverse((o) => { if ((o as THREE.Mesh).isMesh) skins.push(o); }); caster(man, GHOST); for (const o of skins) o.visible = false; ghost = new Ghost(man); actors.add(ghost.root); }
   // hands and gun hide a good part of the room, so paint them first
   for (const o of [player.gun, player.rig.root]) o.traverse((c) => { c.renderOrder = -5; });
@@ -923,7 +929,7 @@ function step(dt: number, real = dt) {
   }
   if (voo?.films && state === 'play') {
     // nobody plays while he is carried: the picture belongs to the flight
-    player.rig.root.visible = player.gun.visible = false; if (player.phone) player.phone.visible = false; twin.root.visible = false; hud.root.hidden = true;
+    player.rig.root.visible = player.gun.visible = false; if (player.phone) player.phone.visible = false; if (player.staff) player.staff.visible = player.hat!.visible = false; twin.root.visible = false; hud.root.hidden = true;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); world.alive = false; world.eye.set(0, -50, 0); curtain(voo.dark);
     // whoever is far below is drawn as somebody far away
     for (const g of guards) { const d = g.pos.distanceTo(cam.position); if (d < 60) g.update(dt, world); g.detail?.(d); }
@@ -958,8 +964,9 @@ function step(dt: number, real = dt) {
   player.update(keys, cam, dt);
   outfit();
   { const j = mission?.story.job, on = state === 'play' && !sits && (player.bare || player.away) && player.hp > 0;
-    const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking, phone: ringer.held });
-    if (third) player.rig.root.visible = player.phone!.visible = false;
+    player.herds = !!mission && !!def?.suits[mission.suit].staff && player.hp > 0;
+    const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking, phone: ringer.held, staff: player.herds && player.away && !player.free && !player.load && !player.reach && !sits && !guards.some((g) => g.mood === 'held') && !fists.due });
+    if (third) { player.rig.root.visible = player.phone!.visible = false; if (player.staff) player.staff.visible = player.hat!.visible = false; }
     player.gun.visible = !third; }
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
@@ -1027,7 +1034,7 @@ function step(dt: number, real = dt) {
   if (mission && play) {
     const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), c = signs.update(dt, player.eye, look, (a, b) => level.clear(a, b));
     if (c) mission.jot(c);
-    cams.update(dt, level, player.eye, world.alive && !world.leafy && mission.dazed <= 0 && (mission.shady || !mission.welcome) && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
+    cams.update(dt, level, player.eye, world.alive && !world.leafy && mission.dazed <= 0 && mission.filmable && mission.local?.cover(guards[0], 9) !== 0, seen, menu.level.acuity, (at) => mission?.filmed(at));
   }
   riddle.update(dt);
   if (play) ringer.update(dt);
@@ -1270,7 +1277,7 @@ async function visit(m: MissionDef | null) {
   asked = new Set(always);
   // the same place by night is lit all over again: lamps, windows and fires, and next to nothing between them
   const dir = m && NIGHTS.includes(m.id) && save.dark ? map + DARK : map, next = place === dir ? null : new Level();
-  const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...(m.haul ? ['camiao', 'cabine', 'volante'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
+  const folk = m?.people ?? TRAINERS, kinds = [...new Set([...folk.map((p) => p.model), ...(m ? mixed(m.map) : [])])], drops = m ? [...new Set(['saco', ...(STREETS[m.map] ? [...(STREETS[m.map].stops.some((q) => !q.bare) ? ['paragem'] : []), ...(STREETS[m.map].cross ? ['semaforo'] : [])] : []), ...(m.sail ? ['bote', 'motor', 'lancha'] : []), ...(m.haul ? ['camiao', 'cabine', 'volante'] : []), ...[...(m.life?.lanes ?? []), ...(m.ride?.others ?? [])].flatMap((l) => (l.model === 'candongueiro' ? ['taxi', 'taxi_porta'] : l.model === 'autocarro' ? ['autocarro', 'autocarro_porta'] : [l.model])), ...(m.life?.hooks ?? []).map((l) => l.model), ...(m.life?.ride ? [m.life.ride.model] : []), ...(m.jobs ?? []).flatMap((j) => (j.kind === 'haul' ? [j.model ?? 'caixa', ...(j.cart ? ['carrinho'] : [])] : j.kind === 'gather' ? [j.model] : j.kind === 'serve' && j.cart ? ['carrinho_bar'] : [])), ...(m.ride ? [m.ride.car, 'lona', 'cabine', 'volante', 'camiao', 'boi'] : []), ...(m.cams ? ['camara'] : []), ...(m.locks ?? []).flatMap((l) => (l.model === 'cofre' ? ['cofre', 'cofre_porta'] : [])), ...(m.logs || m.wagon ? ['toro'] : []), ...(m.wagon ? ['vagao'] : []), ...(m.drop ? [m.drop.model] : []), ...(m.herd ? [m.herd.model] : []), ...(sticks(m) ? ['cajado', 'chapeu'] : []), ...(m.builds ?? []).map((b) => b.model)])] : [];
   const stuff_: [string, string][] = m ? [['cup', m.cup.model], ...m.items.map((i): [string, string] => [i.id, i.model])] : [];
   const spread = next?.load(gltf, renderer, press, BASE, map, MISSIONS.find((q) => q.map === map)?.trails?.map((t) => t.path), dir).then(() => { const t = new Things(next); return t.load(fetchModel, (n) => lods.of(n), lods.first).then((put) => ({ t, put })); });
   const [people, stuff, trunk, ak, laid] = await Promise.all([
@@ -1406,7 +1413,7 @@ function stage(drawn?: Secret) {
     if (!voo) { voo = new Voo(level, d.pad); scene.add(voo.heli.group); }
     voo.go(kind, () => { if (kind === 'chega') { voo?.dispose(); voo = null; curtain(0); if (!ceu) snd.jet(null, null); player.rig.root.visible = player.gun.visible = true; hud.root.hidden = false; stale = true; } then?.(); });
   };
-  const s: Stage = { fly, veil: (run, text) => { hidden_ = { t: 0, run, text }; }, goggles: () => goggles.on, touch: () => touch.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n) => { const o = single(n); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
+  const s: Stage = { fly, veil: (run, text) => { hidden_ = { t: 0, run, text }; }, goggles: () => goggles.on, touch: () => touch.on, night, secret, riddle, safes: {}, known: save.climbed || !!save.best[d.id], level, player, guards, targets, world, snd, hud, things, ware, props: Object.fromEntries([...props].map(([n, p]) => [n, p.root])), noise, folk: (p, r) => crowd?.around(p, r) ?? 0, blast: charge, finish, bark, dress: sleeve, sack: sack_, plant: plant_, thing: (n, shade) => { const o = single(n); if (shade) caster(o); yard.add(o); return o; }, speak: utter, ahead: () => ahead, elbow, keep: (k) => { trail(k.trail, k.steps ?? 0); record(save, k, true); cloud.mark(k.run ?? '', k.time); safeAt = k.time; hud.saved(); } };
   const put = (n = 'toro') => { const h = heavy.get(n)!, o = dress(h.src.scene.clone(), h.mat); h.one = o; moved_.push({ o, far: lighter(o, n) }); singles.add(o); return o; };
   yard.clear();
   moved_.length = 0;
@@ -1426,7 +1433,7 @@ function stage(drawn?: Secret) {
   if (d.drop) { const o = put(d.drop.model); yard.add(o); cable.scale.y = d.drop.cable ?? 9; s.load = new Load(y, o, cable, d.drop.over, d.drop.high); }
   if (d.birds) { s.birds = new Birds(d.birds.slice(0, Number(secret.aves ?? d.birds.length)), snd); yard.add(s.birds.mesh); }
   if (d.ride && level.data.road) {
-    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: () => put('boi'), other: (n) => put(n), street, folk: () => crowd?.on ?? [] }, { player, snd, hud, fx, level, people: () => guards });
+    ride = new Drive(level.data.road, d.ride, { car: put(d.ride.car), cover: put('lona'), inside: put('cabine'), wheel: put('volante'), truck: () => put('camiao'), ox: (i) => { const o = single('boi'), x = new Ox(o, level, i + 1, [1, 0.94, 1.03][i % 3]); return { o, x }; }, other: (n) => put(n), street, folk: () => crowd?.on ?? [] }, { player, snd, hud, fx, level, people: () => guards });
     yard.add(ride.group);
     { const r = ride.at(1.5); tunnel = new Tunnel({ at: [r.x, r.z], y: r.y, turn: r.h + Math.PI, up: -r.up }, level, import.meta.env.BASE_URL + 'ops/', lightAt); yard.add(tunnel.group); }
   }

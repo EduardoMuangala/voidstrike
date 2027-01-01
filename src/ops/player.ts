@@ -3,7 +3,7 @@ import { isPistol, works, type Moving } from './pistols';
 import { ARSENAL, type GunId, type Weapon } from './arsenal';
 import { MOVING, SHADE, type Level } from './level';
 import { Digits, HOLDS, WAYS, type How, type Side } from './hands';
-import { Rig, TAKE } from './rig';
+import { GRIP_AT, Rig, TAKE } from './rig';
 import type { Sound } from './sound';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -598,6 +598,14 @@ export class Player {
   /** What he holds while he telephones, where it is (0 in his pocket, 1 before his eyes, 2 at his ear), and how far the hand has got. */
   phone: THREE.Object3D | null = null;
   held = 0;
+  /** A herdsman's stick in his right hand and the hat on his head, if his clothes bring them. */
+  staff: THREE.Object3D | null = null;
+  hat: THREE.Object3D | null = null;
+  herds = false;
+  private stick = { k: 0, tip: V(), from: V(), t: -1, far: true, tap: 0 };
+  /** Touches something with the end of the stick. */
+  tap() { this.stick.tap = 1; }
+  get taps() { return this.stick.tap > 0; }
   private tel = 0;
   private ear = 0;
   private stoop = 0;
@@ -610,6 +618,36 @@ export class Player {
     if (swim > 0) low.lerp(V(sg * 0.15, -0.195 + s * 0.02, 0.45 + s * 0.04).applyQuaternion(new THREE.Quaternion().setFromEuler(E(Math.max(-0.75, Math.min(0.75, this.pitch)) * 0.9, this.yaw, 0))), swim);
     return low.add(this.eye);
   }
+  /** The stick is set down beside him, stays where it stands while he goes past it, and is then carried to the next place. */
+  private prop(r: Rig, inv: THREE.Matrix4, bq: THREE.Quaternion, idle: boolean, D: Digits) {
+    const { staff, hat, stick: q } = this;
+    if (hat) { hat.visible = this.herds && !this.seat; if (hat.visible) { const e = new THREE.Quaternion().setFromEuler(E(this.pitch, this.yaw, 0)); hat.quaternion.copy(e).multiply(new THREE.Quaternion().setFromAxisAngle(V(1), 0.10)); hat.position.copy(this.eye).add(V(0, 0.088, -0.055).applyQuaternion(e)); } }
+    if (!staff) return;
+    const now = performance.now(), dt = Math.min(0.05, (now - this.leant) / 1000); this.leant = now;
+    const free = this.herds && idle && !this.reach && !this.load && !this.seat && !this.free && !this.busy && !this.over && !this.rungs && this.wading < 0.5 && this.grabT <= 0 && this.held < 1;
+    q.k += ((free ? 1 : 0) - q.k) * (1 - Math.exp(-dt * 8));
+    staff.visible = q.k > 0.04;
+    if (!staff.visible) { q.far = true; return; }
+    const turn = new THREE.Quaternion().setFromAxisAngle(V(0, 1), this.yaw), run = Math.min(1, this.speed / 2.4), hand = V(-0.30, 0, 0.40).applyQuaternion(turn).add(this.eye), feet = this.pos.y, next = hand.clone().addScaledVector(this.vel, q.t < 0 ? 0.30 : 0.30 * (1 - q.t)).setY(feet), off = Math.hypot(hand.x - q.tip.x, hand.z - q.tip.z);
+    if (q.far || off > 1.1) { q.tip.copy(next); q.t = -1; q.far = false; }
+    let lift = 0;
+    if (q.t < 0 && off > (this.speed > 0.2 ? 0.40 : 0.16)) { q.t = 0; q.from.copy(q.tip); }
+    if (q.t >= 0) { q.t = Math.min(1, q.t + dt / (0.34 - 0.08 * run)); const k = q.t * q.t * (3 - 2 * q.t); q.tip.lerpVectors(q.from, next, k); lift = Math.sin(k * Math.PI) * 0.09; if (q.t >= 1) { q.t = -1; if (run > 0.15) this.snd.tap(q.tip); } }
+    q.tip.y += (feet - q.tip.y) * 0.3;
+    const tip = q.tip.clone(); tip.y = feet + lift;
+    const lx = hand.x - tip.x, lz = hand.z - tip.z; hand.y = tip.y + Math.sqrt(Math.max(0.5, GRIP_AT * GRIP_AT - lx * lx - lz * lz));
+    const up = hand.clone().sub(tip).normalize();
+    // to touch an ox it is lowered, pushed out, and taken back
+    if (q.tap > 0) { q.tap = Math.max(0, q.tap - dt / 0.75); const k = Math.sin(Math.min(1, (1 - q.tap) * 1.05) * Math.PI) ** 0.7, f = V(0, 0, 1).applyQuaternion(turn); up.lerp(V(-0.20, 0.34, -0.92).applyQuaternion(turn), k).normalize(); hand.addScaledVector(f, 0.10 * k).add(V(0, 0.10 * k, 0)); }
+    hand.y -= 0.5 * (1 - q.k);
+    const sq = new THREE.Quaternion().setFromUnitVectors(V(0, 1), up).multiply(turn), local = bq.clone().invert().multiply(sq), at = hand.clone().addScaledVector(up, -GRIP_AT).applyMatrix4(inv), [w, hq] = r.clasp('R', local, at, TAKE.staff.R!), was = r.rot.handR.clone(), wrist = r.at.handR.clone().lerp(w, q.k);
+    r.limb('armR', 'foreR', 'handR', wrist, V(-0.75, -1, -0.15)); r.rot.handR.copy(r.rot.foreR);
+    r.turn('R', was.slerp(hq, q.k), 1);
+    D.set('R', HOLDS.bar, 0.4);
+    const got = hq.clone().invert().premultiply(r.rot.handR), o = at.clone().sub(w).applyQuaternion(got).add(r.at.handR);
+    staff.quaternion.copy(r.root.quaternion).multiply(got).multiply(local); staff.position.copy(o).applyMatrix4(r.root.matrixWorld);
+  }
+  private leant = 0;
   private pose() {
     const r = this.rig, w = this.weapon, mag = this.gear[w.id]?.mag;
     const bq = new THREE.Quaternion().setFromEuler(E(this.pitch * 0.8, this.yaw - this.lead * 0.6 - 0.42 * (w.dart ? 0.35 : 1), 0));
@@ -682,6 +720,7 @@ export class Player {
         this.phone.quaternion.copy(r.root.quaternion).multiply(back).multiply(pq); this.phone.position.copy(off).applyMatrix4(r.root.matrixWorld);
       }
     }
+    this.prop(r, inv, bq, idle, D);
     // a hand goes out, closes round something, and comes back with it
     if (this.grabT > 0) {
       const s: Side = idle ? 'R' : 'L', sg = s === 'L' ? 1 : -1, t = 1 - this.grabT / 0.42, k = Math.sin(Math.min(1, t * 1.05) * Math.PI) ** 0.8, sh = r.at['arm' + s].clone(), to = this.grabAt.clone().applyMatrix4(inv).sub(sh);

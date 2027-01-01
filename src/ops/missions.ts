@@ -24,7 +24,7 @@ import type { CamDef } from './watch';
 import type { Miss } from './wits';
 
 /** Everything that makes one contract: the place, who works there and why, what can be used, and the story. */
-export interface Suit { name: string; /** May carry a gun in the open. */ armed?: boolean; /** Colour of the sleeves. */ sleeve: [number, number, number] }
+export interface Suit { name: string; /** May carry a gun in the open. */ armed?: boolean; /** Colour of the sleeves. */ sleeve: [number, number, number]; /** A straw hat and a herdsman's stick come with them. */ staff?: boolean; /** What is said when he puts them on. */ worn?: string }
 export interface Zone { /** Between these heights only. */ y?: [number, number]; /** Its corners, for a house that stands askew; `box` still says where to look. */ poly?: [number, number][]; /** Under a floor, not on it. */ low?: boolean; name: string; box: [number, number, number, number]; /** Who belongs here; everybody when left out. */ suits?: string[]; /** Strangers are shot at instead of warned. */ grave?: boolean }
 export interface Person {
   id: string; role: 'target' | 'chief' | 'guard' | 'civil'; model: string; suit: string; voice: string; name?: string; stops: Stop[];
@@ -470,7 +470,7 @@ const huila: MissionDef = {
     campo: { name: 'Roupa de caminhada', sleeve: [0.95, 0.85, 0.62] },
     pessoal: { name: 'Pessoal da casa', sleeve: [0.9, 1.35, 1.9] },
     guarda: { name: 'Segurança da casa', armed: true, sleeve: [0.75, 0.85, 0.45] },
-    cantoneiro: { name: 'Cantoneiro', sleeve: [2.8, 1.15, 0.22] },
+    cantoneiro: { name: 'Cantoneiro', sleeve: [1.5, 1.05, 0.62], staff: true, worn: 'Colete, chapéu de palha e cajado. Agora és cantoneiro, e os bois sabem quem manda.' },
   },
   own: 'campo', quiet: true,
   zones: [
@@ -577,7 +577,7 @@ const huila: MissionDef = {
     { at: [-11.86, 2.75, 24.3], turn: 0.75, sweep: 0.6, reach: 14 },
   ],
   uses: [
-    { id: 'colete', at: [212.3, -134.2], y: -18.6, label: 'Vestir o colete de cantoneiro', key: 'X', hold: 1.8, once: true, mark: 'Coletes dos cantoneiros', run: (m) => m.wear('cantoneiro') },
+    { id: 'colete', at: [212.3, -134.2], y: -18.6, label: 'Vestir o colete e o chapéu, e pegar no cajado', key: 'X', hold: 1.8, once: true, mark: 'Colete, chapéu e cajado', run: (m) => m.wear('cantoneiro') },
     { id: 'roupa_guarda', at: [145.6, -141.2], y: -10.7, reach: 1.7, label: 'Vestir a roupa de segurança da corda', key: 'X', hold: 1.8, once: true, mark: 'Roupa na corda', run: (m) => m.wear('guarda') },
     { id: 'agua', at: [276.5, 1.3], y: -108.7, reach: 1.9, label: 'Comprar água', hold: 0.5, plain: true, once: true, run: (m) => m.read('Vendedora', '«Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão que só abre com cartão.»') },
     { id: 'farda', at: [-27.5, 33.5], y: 1.4, label: 'Vestir a roupa da casa, do estendal', key: 'X', hold: 1.8, once: true, mark: 'Roupa da casa', run: (m) => m.wear('pessoal') },

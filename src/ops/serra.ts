@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Herd } from './cattle';
+import { Herd, Pasture } from './cattle';
 import type { CheckDef } from './checks';
 import type { Drive } from './drive';
 import type { Guard } from './guard';
@@ -28,6 +28,9 @@ export class Serra implements Local {
   private lure = 0;
   /** The oxen, and where on their way the barrier and the gate of the house are. */
   private herd: Herd | null = null;
+  /** Those that only graze: in the meadow of the house, and down by the village. */
+  private idle: Pasture;
+  private gear: THREE.Object3D[] = [];
   private bar = 0;
   private door = 0;
   private knock = 0;
@@ -45,11 +48,15 @@ export class Serra implements Local {
     m.checks.onPass = () => { this.open = 9; };
     car.onRam = () => { this.s.noise(this.at, 70, true); this.m.boom(this.at); };
     car.onHit = (g, v) => { const push = new THREE.Vector3(Math.sin(car.yaw), 0.35, Math.cos(car.yaw)).multiplyScalar(Math.min(9, Math.abs(v) * 0.8) * Math.sign(v)); g.fall('ko', g.head, push, s.world); s.noise(this.at, 30, true); if (g.role !== 'civil') this.m.boom(this.at); };
+    // the hat and the stick wait beside the vests, until somebody puts them on
+    if (m.def.uses?.some((u) => u.id === 'colete')) { const hat = s.thing('chapeu'), pole = s.thing('cajado'); hat.position.set(213.02, -18.30, -134.30); hat.rotation.set(1.35, 0, 0.12); pole.position.set(213.62, -19.94, -134.02); pole.rotation.set(-0.19, 0.4, 0.05); this.gear = [hat, pole]; for (const o of this.gear) o.updateMatrixWorld(true); }
+    this.idle = new Pasture(s, (s.level.data.props ?? []).filter((q) => q.m === 'boi' || q.m === 'boi2'));
     if (m.def.herd) {
       this.herd = new Herd(m.def.herd, s, (u) => car.at(u), m.level.n);
       this.bar = this.herd.along(this.at).u;
       this.door = this.herd.along({ x: 0, z: -43.5 }).u;
-      this.herd.onStuck = () => m.note('Um dos bois fincou os pés. Chega-te a ele e dá-lhe uma palmada (V).', 6);
+      this.herd.onStuck = () => m.note(m.suit === 'cantoneiro' ? 'Um dos bois fincou os pés. Chega-te a ele e toca-lhe com o cajado (V).' : 'Um dos bois fincou os pés. Chega-te a ele e dá-lhe uma palmada (V).', 6);
+      this.herd.onTap = () => s.player.tap();
     }
     const home = m.def.exits.find((x) => x.car);
     car.onLeave = () => { const p = car.spot(V(1.6, 0, 0.1)); if (home) home.at = [p.x, p.z]; };
@@ -104,6 +111,7 @@ export class Serra implements Local {
     if (!h) return;
     const vest = m.suit === 'cantoneiro', in_ = m.done.has('portao:bois');
     h.mine = m.done.has('bois:meus') && !this.s.player.free;
+    h.stick = vest && this.s.player.away;
     if (m.hot > 0 && !this.wasHot) h.scare(p, 30);
     this.wasHot = m.hot > 0;
     // the barrier goes up for them, if whoever walks behind them looks like it
@@ -127,6 +135,8 @@ export class Serra implements Local {
   update(dt: number) {
     const { player, world, guards } = this.s, { car, m } = this, p = player.pos, post = this.post, gate = car.gate;
     this.t += dt;
+    this.idle.update(dt);
+    for (const o of this.gear) o.visible = !m.worn.has('cantoneiro');
     // driven far enough with nothing left to do
     if (car.state === 'in' && m.clear && !m.over && (car.s < 700 || car.s > 1211)) { m.leave(); return; }
     // ---- the barrier goes up for whoever has been searched

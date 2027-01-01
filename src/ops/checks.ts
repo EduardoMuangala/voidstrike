@@ -103,7 +103,9 @@ export class Checks {
           continue;
         }
         if (!this.spots(g)) continue;
-        if (d.known?.includes(m.suit)) { this.pass(p, g, SEARCH.known); continue; }
+        // who wears the clothes of everything that lies behind has every right to go there
+        const own = m.suit !== m.def.own && !d.card && d.opens.length > 0 && d.opens.every((n) => m.def.zones.some((z) => z.name === n && z.suits?.includes(m.suit)));
+        if (d.known?.includes(m.suit) || own) { this.pass(p, g, SEARCH.known); continue; }
         // whoever comes with a good reason for all to see is waved through
         const wave = m.local?.waves?.(d);
         if (wave) { this.pass(p, g, wave); continue; }
@@ -118,7 +120,7 @@ export class Checks {
       if (off > d.r + 5 || side < -1.4) { p.state = 'idle'; p.rest = 5; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); continue; }
       if (p.state === 'ask') { if ((p.patience -= dt) < 0) { p.state = 'idle'; p.rest = 10; this.say(g, SEARCH.card); g.warn(player.pos, this.s.world); } continue; }
       // ---- hands up, and nobody moves
-      if (still) p.t += dt; else if ((p.patience -= dt * 2.2) < 5.5 && p.patience > 0 && p.t > 0) { p.t = 0; this.say(g, SEARCH.still); } else if (p.patience <= 0) { this.caught(p, g, SEARCH.back); continue; }
+      if (still) p.t += dt; else if ((p.patience -= dt * 2.2) < 5.5 && p.patience > 0 && p.t > 0) { p.t = 0; this.say(g, SEARCH.still); } else if (p.patience <= 0) { p.state = 'idle'; p.rest = 6; g.stare = null; this.say(g, SEARCH.back); g.warn(player.pos, this.s.world); m.note('Na revista, fica parado até ele acabar. Volta atrás e tenta outra vez.', 5); continue; }
       if (p.t < this.long) continue;
       if (m.armed) { this.caught(p, g, SEARCH.gun); continue; }
       if (Object.entries(d.bans ?? {}).some(([id, suits]) => m.has.has(id) && !suits.includes(m.suit))) { this.caught(p, g, SEARCH.ban); continue; }

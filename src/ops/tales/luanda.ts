@@ -1,5 +1,6 @@
 import { hunt, pick, type Hunt } from './acao';
 import { man } from './ajuda';
+import { rings } from './recado';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
@@ -156,12 +157,13 @@ export const LUANDA: Tale = {
         { id: 'resposta', name: 'Com a resposta certa', about: 'A pergunta está na agenda. A resposta é o nome da terceira faixa do disco do Dário, e o DJ sabe-a de cor. Se acertares, ele ainda te trata por senhor.', cost: 'Uma conversa com o DJ', known: (m) => m.done.has('agenda') },
         { id: 'calada', name: 'Pela calada', about: 'Dás a volta por trás e pões o homem a dormir. A mala fica no chão. Mas se alguém ouvir, acabou-se a noite calma.', cost: 'Risco', known: () => true },
       ] },
-      tick: (m) => { if (m.done.has('lancha:foge') && !m.done.has('lancha:zangado')) hunt(m, RUNS); },
+      tick: (m) => { rings(m); if (m.done.has('lancha:foge') && !m.done.has('lancha:zangado')) hunt(m, RUNS); },
       tasks: [
         { id: 'faixa', plan: 'resposta', text: 'Pergunta ao DJ como se chama a terceira faixa', at: 'dj', done: (m) => m.done.has('sabe:faixa') || hasCase(m), hints: ['Fala com o DJ Fernando, no palco, e pergunta-lhe como se chama a terceira faixa do disco. É essa a resposta.'] },
         { id: 'pontao', text: 'Arranja uma razão para ir ao pontão', at: 'alda', done: (m) => m.free.has('Pontão privado') || m.zone.name === 'Pontão privado' || hasCase(m), hints: ['A Dona Alda manda-te ao pontão com um copo de água, se lhe perguntares. Fala com ela.', 'Se preferires, vai pela praia: o segurança da areia anda sempre pelo mesmo caminho.'] },
         { id: 'mala', text: 'Saca a mala ao homem da lancha', at: 'estafeta', done: (m) => hasCase(m), hints: ['O homem da lancha pergunta como está a maré. Responde com o nome da terceira faixa do disco do Dário.', 'Se te enganares duas vezes, ele foge com a mala pela praia. Nessa altura, corre atrás dele.'] },
-        { id: 'chama', text: 'Convence a Dona Alda a ligar ao Dário', at: 'alda', when: (m) => hasCase(m) && ready(m), done: (m) => m.done.has('chamado'), hints: ['Diz à Dona Alda que a casa está cheia e que já perguntam pelo Dário. Ela liga-lhe logo.'] },
+        { id: 'chama', text: 'Convence a Dona Alda a ligar ao Dário', at: 'alda', when: (m) => hasCase(m) && ready(m), done: (m) => m.done.has('alda:liga') || m.done.has('chamado'), hints: ['Diz à Dona Alda que a casa está cheia e que já perguntam pelo Dário. Ela liga-lhe logo.'] },
+        { id: 'avisado', text: 'Espera que a Dona Alda fale com o Dário', at: 'alda', when: (m) => m.done.has('alda:liga'), done: (m) => m.done.has('chamado'), hints: ['Ela está ao telefone com ele. Fica por perto, e ouve o que ela diz.'] },
       ] },
     { title: 'O dono da casa', about: 'O Dário vem a caminho com o Teixeira. Repete sempre a mesma volta: VIP, palco, escritório, pontão. Só tens de estar onde escolheste.',
       set: (m, again) => m.comes(['dario', 'teixeira'], again),
@@ -219,7 +221,7 @@ export const LUANDA: Tale = {
         leva: { shows: ['Palco'], text: 'Trata-o bem. A terceira faixa faz chorar um homem.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
         vergonha: { shows: ['Palco'], text: 'Pronto, pronto. Leva-o. E diz-lhe que eu ia devolver.', run: (m) => m.give('disco', 'Tens o disco do DJ.') },
       } },
-    { who: 'alda', start: (m) => {
+    { who: 'alda', when: (m) => !m.done.has('alda:liga') || m.done.has('chamado'), start: (m) => {
         if (m.done.has('chamado')) return 'chamado';
         if (m.story.act === 0) return m.has.has('camisa') && m.has.has('bilhete') ? 'contrata' : m.story.spoke('alda') ? 'volta' : 'ola';
         if (m.story.job?.d.id === 'gelo') return 'anda';
@@ -239,8 +241,7 @@ export const LUANDA: Tale = {
         ocupada: { shows: ['Balcão'], text: 'Agora não. O Abílio, ao balcão, diz-te o que há para levar.', ask: [{ text: 'E o boss, vem mesmo hoje?', go: 'vem', once: true }, { text: 'Tá bem, chefe.' }] },
         vem: { text: 'Vem quando a casa estiver cheia e tudo no sítio. O gin dele, o copo dele, a mesa dele. Se faltar alguma coisa, sobra para mim.', clue: 'A Dona Alda, sobre os hábitos do Dário', run: (m) => m.flag('sabe:copo') },
         lancha: { shows: ['Pontão'], text: 'Tu, chega cá. Vem um senhor ao pontão, de lancha. Leva-lhe um copo de água, e não lhe faças perguntas. Ele é que as faz.', clue: 'A Dona Alda, sobre o homem da lancha', run: (m) => { m.free.add('Pontão privado'); m.goals(); }, ask: [{ text: 'É já, chefe.' }] },
-        cheia: { text: 'A casa está a rebentar, e ele nada. O que é que achas, ligo-lhe?', ask: [{ text: 'Liga lá, chefe. A malta já perguntou por ele.', go: 'liga' }, { text: 'Aguenta só mais um bocado.' }] },
-        liga: { text: 'Senhor Dário? Está tudo cheio. Só falta o senhor. Pronto. Está cá em cinco minutos. Compõe essa camisa!', run: (m) => m.flag('chamado') },
+        cheia: { text: 'A casa está a rebentar, e ele nada. O que é que achas, ligo-lhe?', ask: [{ text: 'Liga lá, chefe. A malta já perguntou por ele.', run: (m) => { m.flag('alda:liga'); m.note('A Dona Alda pegou no telefone.', 4); } }, { text: 'Aguenta só mais um bocado.' }] },
         chamado: { text: 'Ele já cá está, ou quase. Sorri, e não fales se ele não falar.' },
       } },
     { who: 'barman', when: staff, start: (m) => (m.story.job?.d.id === 'sala' ? 'anda' : !m.done.has('trabalho:gelo') ? 'cedo' : m.done.has('trabalho:sala') ? 'depois' : 'ola'),

@@ -478,6 +478,7 @@ CAST = dict(
     menino=dict(top='tee', topc=(.33, .185, .040), bottom='calcoes', bottomc=(.040, .044, .052), shoe='descalco', hair='curto', skin=(.098, .047, .027), belt=False),
     candengue=dict(top='regata', topc=(.17, .25, .27), bottom='calcoes', bottomc=(.115, .085, .055), shoe='descalco', hair='rapado', skin=(.078, .037, .021), nose=1.05, belt=False),
     tomas=dict(top='camisa', topc=(.56, .55, .51), bottom='calcoes', bottomc=(.045, .055, .085), shoe='chinelo', shoec=(.05, .03, .02), hair='curto', glasses=True, skin=(.150, .083, .050), belt=False),
+    cantoneiro=dict(top='camisa', topc=(.34, .31, .24), bottom='calcas', bottomc=(.075, .080, .070), shoe='bota', shoec=(.060, .032, .018), hat='palha', hatc=(.46, .34, .17), vest='refletor', vestc=(.68, .19, .01), watch=True, skin=(.098, .047, .027), jaw=1.02, belt=2, hem=.94),  # the player behind his oxen
     palanca=dict(top='manga', topc=(.20, .30, .42), sleevesup=True, bottom='jeans', shoe='bota', shoec=(.060, .032, .018), hair='curto', watch=True, skin=(.098, .047, .027), jaw=1.02, belt=2, hem=.98),  # seen from behind only
     # the four gentlemen of the Marginal wear the same suit; the shoes are their own
     mala1=dict(top='fato', topc=(.085, .090, .100), under=(.55, .54, .51), tie=(.030, .045, .085), bottom='fino', bottomc=(.085, .090, .100), shoe='fino', shoec=(.120, .060, .028), hair='curto', moustache=1, skin=(.100, .049, .028), nose=1.04),

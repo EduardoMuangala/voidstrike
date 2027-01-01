@@ -580,6 +580,8 @@ export class Sound {
   /** Cloth, a boot scraping and no air. */
   choke() { if (this.ac) { const o = this.out(undefined, 1, 0.8); for (let i = 0; i < 6; i++) this.hiss(o, i * 0.27 + Math.random() * 0.1, 0.22, 0.35, 'bandpass', 900 + Math.random() * 700, 400, 1.2); this.hiss(o, 0.2, 0.5, 0.16, 'bandpass', 1700, 900, 6); this.hiss(o, 0.95, 0.6, 0.12, 'bandpass', 1500, 700, 6); } }
   cough(p: THREE.Vector3) { if (this.ac) { const o = this.out(p, 4, 0.9); for (let i = 0; i < 3; i++) { this.hiss(o, i * 0.34, 0.16, 0.8, 'bandpass', 1100, 420, 1); this.tone(o, i * 0.34, 0.12, 0.25, 190, 95, 'sawtooth'); } } }
+  /** The end of a stick on the ground. */
+  tap(p?: THREE.Vector3) { if (this.ac) { const o = this.out(p, 9, 0.16); this.hiss(o, 0, 0.05, 0.5, 'bandpass', 900, 500, 1.4); this.tone(o, 0, 0.06, 0.5, 210, 130, 'sine'); } }
   rustle() { if (this.ac) { const o = this.out(undefined, 1, 0.5); for (let i = 0; i < 4; i++) this.hiss(o, i * 0.13, 0.16, 0.4, 'highpass', 2600, 1700); } }
   scrape() { if (this.ac) this.hiss(this.out(undefined, 1, 0.3), 0, 0.35, 0.6, 'lowpass', 620, 260); }
   locker() { if (this.ac) { const o = this.out(undefined, 1, 0.9); this.hiss(o, 0, 0.12, 0.8, 'bandpass', 900, 500, 2); this.tone(o, 0, 0.3, 0.2, 310, 240, 'triangle'); this.hiss(o, 0.42, 0.14, 0.9, 'bandpass', 700, 300, 2); this.tone(o, 0.42, 0.35, 0.25, 220, 170, 'triangle'); } }
