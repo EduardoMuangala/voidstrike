@@ -10,7 +10,7 @@ import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from '.
 import type { Studio } from './cinema';
 import { Film } from './film';
 import { Fx } from './fx';
-import { NEEDS, SHOTS } from './takes';
+import { NEEDS, SHOTS, TRAILERS } from './takes';
 import { fingers } from './hands';
 import { kit } from './kit';
 import { Ghost } from './ghost';
@@ -1622,7 +1622,7 @@ function studio(): Studio {
   return {
     scene, cam, lens, level, fx, snd, lamp: player.spot, base: BASE,
     person: (n, probe, face) => { const src = model('people/' + n), man = dress(clone(src.scene), material(src, probe, { weave: true, lift: false, face })), far = lods.attach(man, n); caster(man); return { man, far }; },
-    thing: (n, probe) => { const src = model('props/' + n), o = dress(src.scene.clone(), material(src, probe, { metal: true })), far = lighter(o, n); caster(o); return { o, far }; },
+    thing: (n, probe) => { const src = model(n.includes('/') ? n : 'props/' + n), o = dress(src.scene.clone(), material(src, probe, { metal: true })), far = lighter(o, n); caster(o); return { o, far }; },
     veil: (names) => things.veil(names), door: (a, b) => things.pass(a, b), secret: { ...secret }, road: (level.data.road as [number, number, number][] | undefined) ?? [],
   };
 }
@@ -1666,7 +1666,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
     then(left);
     told = null;
   };
-  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${place.endsWith(DARK) ? '22:20, noite cerrada' : m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
+  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, trailer: TRAILERS[id], place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${place.endsWith(DARK) ? '22:20, noite cerrada' : m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;

@@ -201,6 +201,8 @@ export class Body {
     this.stepped = sp > 0.3 && Math.floor(before * 2) !== Math.floor(this.phase * 2);
   }
   /** Puts every joint in its place for this moment. */
+/** How far into a double step, 0..1. */
+  get pace() { return this.phase; }
   pose(s: Stance) {
     const r = this.rig;
     const sp = this.v.length(), mv = Math.min(1, sp / 0.7), stride = 0.55 + sp * 0.30;

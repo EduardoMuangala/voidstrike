@@ -43,11 +43,15 @@ export const LOOKS = {
   /** By a fire, long ago. */
   lume: { key: 0.80, tone: [1.05, 0.97, 0.86], sat: 0.96, wash: [1, 0.80, 0.54, 0.12] },
   /** By day, long ago. */
-  antigo: { key: 1.0, tone: [1.10, 1.0, 0.82], sat: 0.62, wash: [1.08, 0.90, 0.62, 0.34] },
+  antigo: { key: 1.0, tone: [1.07, 1.0, 0.88], sat: 0.84, wash: [1.05, 0.92, 0.70, 0.16] },
   /** The sun filmed as if it were the moon, as in old westerns: what burns has to burn much brighter for it. */
   luar: { key: 0.42, tone: [0.40, 0.60, 1.0], sat: 0.72, wash: [0.42, 0.62, 1.0, 0.22] },
   /** The same, with something that burns in the picture. */
   serao: { key: 0.60, tone: [0.92, 0.82, 0.80], sat: 0.80, wash: [0.86, 0.72, 0.62, 0.14] },
+  /** Action by day: warm skin, blue shadows. */
+  accao: { key: 0.92, tone: [1.08, 0.99, 0.93], sat: 1.14, wash: [0.94, 1.0, 1.04, 0.10] },
+  /** Action in the dark: steel, and whatever light there is. */
+  noite: { key: 0.74, tone: [0.66, 0.90, 1.14], sat: 0.95, wash: [0.55, 0.82, 1.0, 0.14] },
   frio: { key: 0.85, tone: [0.86, 0.96, 1.10], sat: 0.72, wash: [0.72, 0.88, 1.0, 0.14] },
   tarde: { key: 0.95, tone: [1.12, 0.98, 0.82], sat: 0.95, wash: [1.05, 0.82, 0.56, 0.14] },
   alva: { key: 0.62, tone: [0.92, 0.94, 1.06], sat: 0.85, wash: [0.80, 0.82, 1.0, 0.12] },
@@ -132,6 +136,8 @@ export class Puppet {
     for (const k in o.give) { const q = kit(o.give[k as Thing]!, this.probe); this.body.kit[k as Thing] = q; this.root.add(q); }
     if (o.act) this.act(o.act, true);
   }
+  /** A pistol, for whoever needs both hands for it. */
+  arm(gun: THREE.Object3D) { gun.position.set(0, 0, 0); gun.rotation.set(0, 0, 0); this.body.weapon.add(gun); this.root.add(this.body.weapon); }
   /** What the hands do from now on. */
   act(a: Act | Partial<Hands> | null, now = false) {
     this.want = rest();
@@ -427,29 +433,55 @@ export class Stage {
   each(f: Moment) { this.every.push(f); }
   /** Another camera, in the middle of a sentence. */
   cut(take: Take) { this.take = take; this.since = this.t; this.studio.lens.cut(); }
+  /** May it be looked at from nearer, without anybody having thought of it? Not what is drawn on a sheet, and not what has cuts of its own. */
+  get loose() { return (this.shot.take.blur ?? 5) > 0 && !this.since; }
+  /** The same thing from nearer and a little from the side, for as long as the sentence still lasts. */
+  closer(side: number, near = 0.74) {
+    const q = this.take, e = (q.even ? (k: number) => k : ease)(this.since ? Math.min(1, (this.t - this.since) / Math.max(1, this.long - this.since)) : Math.min(1, this.t / this.long)), l = (a: P3, b?: P3) => (b ? a.map((v, i) => mix(v, b[i], e)) as P3 : a), f = l(q.from, q.to), a = l(q.at, q.at2);
+    // from far away the same angle would be a walk of many metres, and into some wall
+    side *= Math.min(1, 9 / Math.max(1, Math.hypot(f[0] - a[0], f[2] - a[2])));
+    const c = Math.cos(side), n = Math.sin(side), x = f[0] - a[0], z = f[2] - a[2], r: P3 = [a[0] + c * x + n * z, f[1], a[2] + c * z - n * x], to = r.map((v, i) => mix(v, a[i], 0.10)) as P3, fov = mix(q.fov ?? 32, q.fov2 ?? q.fov ?? 32, e);
+    this.cut({ ...q, from: r, to, at: a, at2: q.at2, fov: fov * near, fov2: fov * near * 0.95, focus: q.focus2 ?? q.focus, focus2: undefined, hand: Math.max(0.014, q.hand ?? 0), even: true, open: 0 });
+  }
   private since = 0;
   /** Something that happens once, so many seconds in. */
   on(t: number, run: () => void) { this.cues.push({ t, run, done: false }); }
 
+  private shake = 0;
+  /** Something that goes through the camera. */
+  jolt(k: number) { this.shake = Math.max(this.shake, k); }
+  private bright = 0;
+  /** Too much light for a moment. */
+  spark(k: number) { this.bright = Math.max(this.bright, k); }
+  /** A camera that follows what happens, instead of going from here to there. */
+  see: ((t: number) => Take) | null = null;
+  private last: (() => void)[] = [];
+  /** To be undone when the picture is over. */
+  off(run: () => void) { this.last.push(run); }
+
   /** Everybody takes his place. */
-  begin() {
+  begin(t0 = 0) {
     this.group.visible = true;
-    this.t = this.age = this.since = 0;
-    this.take = { ...this.shot.take };
-    for (const c of this.cues) c.done = false;
-    this.moment?.(0, 0, 0.001);
-    for (const f of this.every) f(0, 0, 0.001);
+    this.age = this.since = 0;
+    this.t = t0;
+    this.take = this.see ? this.see(t0) : { ...this.shot.take };
+    this.shake = this.bright = 0;
+    for (const c of this.cues) c.done = c.t < t0;
+    this.moment?.(t0, 0, 0.001);
+    for (const f of this.every) f(t0, 0, 0.001);
     const { ground } = this;
     for (const m of this.men) m.update(0.001, ground, true);
-    this.moment?.(0, 0, 0.001);
+    this.moment?.(t0, 0, 0.001);
     for (const m of this.men) m.update(0.001, ground, true);
     this.shoot(0);
     this.glowOn();
   }
-  end() { this.group.visible = false; }
+  end() { this.group.visible = false; for (const f of this.last) f(); }
   update(dt: number) {
     this.t += dt;
     const { t, ground } = this, k = Math.min(1, t / this.long);
+    if (this.see) this.take = this.see(t);
+    this.shake *= Math.exp(-dt * 5); this.bright *= Math.exp(-dt * 11);
     for (const c of this.cues) if (!c.done && t >= c.t) { c.done = true; c.run(); }
     this.moment?.(t, k, dt);
     for (const m of this.men) m.update(dt, ground);
@@ -485,8 +517,9 @@ export class Stage {
     const { cam, lens, level, fx, lamp } = this.studio, q = this.take, e = q.even ? k : ease(k), t = this.t, p = (a: P3, b?: P3) => { const u = this.w(...a); return b ? u.lerp(this.w(...b), e) : u; };
     const from = p(q.from, q.to), at = p(q.at, q.at2), h = q.hand ?? 0.006;
     cam.position.copy(from).add(V(Math.sin(t * 0.71) + 0.5 * Math.sin(t * 1.63 + 1), 0.8 * Math.sin(t * 0.93 + 2) + 0.4 * Math.sin(t * 2.1), Math.sin(t * 0.57 + 4)).multiplyScalar(h));
+    const j = this.shake; if (j > 0.01) cam.position.add(V(Math.sin(t * 71), Math.sin(t * 83 + 1), Math.sin(t * 62 + 2)).multiplyScalar(0.035 * j));
     cam.up.copy(UP);
-    cam.lookAt(at.add(V(Math.sin(t * 0.83 + 3), Math.sin(t * 1.07 + 5), Math.sin(t * 0.64)).multiplyScalar(h * 1.4)));
+    cam.lookAt(at.add(V(Math.sin(t * 0.83 + 3), Math.sin(t * 1.07 + 5), Math.sin(t * 0.64)).multiplyScalar(h * 1.4)).add(V(Math.sin(t * 58 + 1), Math.sin(t * 67), 0).multiplyScalar(0.03 * j)));
     const fov = mix(q.fov ?? 32, q.fov2 ?? q.fov ?? 32, e);
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld(true);
@@ -495,7 +528,7 @@ export class Stage {
     const look: Look = LOOKS[q.look ?? 'hoje'], pic: Cinema = (lens.cinema ??= { focus: 5, blur: 0, tone: V(1, 1, 1), wash: new THREE.Vector4(), open: 1 });
     pic.focus = q.focus2 ? mix(dist(q.focus), dist(q.focus2), e) : dist(q.focus);
     pic.blur = q.blur ?? 5;
-    pic.key = (level.data.look?.[0] ?? 0.4) * (look.key ?? 1) * (q.key ?? 1);
+    pic.key = (level.data.look?.[0] ?? 0.4) * (look.key ?? 1) * (q.key ?? 1) * (1 + this.bright);
     pic.sat = look.sat ?? 1.04;
     pic.tone.set(...(look.tone ?? [1, 1, 1] as P3));
     pic.wash.set(...(look.wash ?? [1, 1, 1, 0] as [number, number, number, number]));

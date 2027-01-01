@@ -1,6 +1,8 @@
 import { icon } from './touch';
 import { Stage, sweep, type Shot, type Studio, type Tunes } from './cinema';
 import { FILMS, span } from './films';
+import { BEATS } from './takes/batidas';
+import type { Trailer } from './takes/trailers';
 import type { Sound } from './sound';
 
 /** What is said in one go, cut where one would breathe, so that nobody has to read four lines at once. */
@@ -47,6 +49,27 @@ class Score {
     }
     this.set(this.now, 0.3);
   }
+  // ---- the pieces that a trailer is cut to: an opening, a bed to speak over, a climax
+  private strikes: Partial<Record<'abre' | 'leito' | 'fecha', AudioBuffer>> = {};
+  private hits: { s: AudioBufferSourceNode; g: GainNode; t0: number } | null = null;
+  async action(base: string, som: string) {
+    const d = this.snd.desk; if (!d) return;
+    await Promise.all((['abre', 'leito', 'fecha'] as const).map(async (n) => { try { this.strikes[n] = await d.ac.decodeAudioData(await (await fetch(`${base}som/${som}_${n}.mp3`)).arrayBuffer()); } catch { /* then without music */ } }));
+  }
+  /** Begins one of them at once; whatever was heard before makes room. */
+  play(n: 'abre' | 'leito' | 'fecha', vol = 1, lasts = 0) {
+    const d = this.snd.desk, buffer = this.strikes[n], was = this.hits;
+    if (was && d) { was.g.gain.setTargetAtTime(0, d.ac.currentTime, n === 'leito' ? 0.5 : 0.05); was.s.stop(d.ac.currentTime + 2); }
+    this.hits = null;
+    if (!d || !buffer || this.over) return;
+    const g = new GainNode(d.ac, { gain: n === 'leito' ? 0 : vol }), s = new AudioBufferSourceNode(d.ac, { buffer, ...(n === 'leito' ? { loop: true, loopStart: 0.12, loopEnd: buffer.duration - 0.12 } : {}) });
+    s.connect(g).connect(n === 'leito' && this.bus ? this.bus : d.out);
+    if (n === 'leito') g.gain.setTargetAtTime(vol, d.ac.currentTime, 0.5);
+    if (lasts) g.gain.setTargetAtTime(0, d.ac.currentTime + lasts, 0.35);
+    s.start(); this.hits = { s, g, t0: d.ac.currentTime };
+  }
+  /** Seconds since it began, by the clock of the music. */
+  get struck() { const d = this.snd.desk; return d && this.hits && d.ac.state === 'running' ? d.ac.currentTime - this.hits.t0 : null; }
   private over = false;
   /** Seconds into the music. */
   get beat() { const d = this.snd.desk; return d && this.bus ? Math.max(0, d.ac.currentTime - this.t0) : null; }
@@ -55,7 +78,7 @@ class Score {
   /** Makes room for a voice. */
   room(k: number) { if (this.level === k) return; this.level = k; const d = this.snd.desk; if (d && this.bus) this.bus.gain.setTargetAtTime(0.8 * k, d.ac.currentTime, 0.22); }
   pause(on: boolean) { const d = this.snd.desk; if (d) void (on ? d.ac.suspend() : d.ac.resume()); }
-  stop(after = 0.6) { this.over = true; const d = this.snd.desk, { bus, runs } = this; if (!d || !bus) return; bus.gain.setTargetAtTime(0, d.ac.currentTime, after / 3); setTimeout(() => { for (const s of runs) s.stop(); bus.disconnect(); }, after * 1000 + 300); this.bus = null; }
+  stop(after = 0.6) { this.over = true; const d = this.snd.desk, { bus, runs, hits } = this; if (d && hits) { hits.g.gain.setTargetAtTime(0, d.ac.currentTime, after / 3); hits.s.stop(d.ac.currentTime + after + 0.3); } if (!d || !bus) return; bus.gain.setTargetAtTime(0, d.ac.currentTime, after / 3); setTimeout(() => { for (const s of runs) s.stop(); bus.disconnect(); }, after * 1000 + 300); this.bus = null; }
 }
 
 /** Reads the story out. First choice are the recordings; without them, a Portuguese voice of the browser, should there be one; else nobody. */
@@ -115,10 +138,24 @@ export interface FilmOptions {
   finger?: boolean;
   /** What stands on the last black picture: where the mission begins. */
   place: string; when: string;
+  /** The action that goes around the story. */
+  trailer?: Trailer;
   /** A video of the same story takes the place of the pictures. */
   video?: string;
   /** Over, or left before the end. */
   done(left: boolean): void;
+}
+
+/** What comes after what: blows of action at the start, the story, everything at once, and then the one sentence that stays. */
+type Cut = { act: number; see: number; from: number; to: number; part: 'abre' | 'fecha' } | { told: number } | { title: true };
+function order(told: number, t?: Trailer): Cut[] {
+  const all = Array.from({ length: told }, (_, i) => ({ told: i }));
+  if (!t) return [...all, { title: true }];
+  const b = BEATS[t.som], n = t.acts.length, step = [3, 4, 5, 7].find((q) => n % q && !(q === 4 && n % 2 === 0))!, last = b.fecha.length - 2;
+  const open: Cut[] = b.abre.slice(0, -1).map((from, i) => ({ act: i % n, see: i < n ? 0 : 1, from, to: b.abre[i + 1], part: 'abre' }));
+  const ways = (a: number) => t.acts[a].see.length, rest = Array.from({ length: n }, (_, i) => (i * step + 1) % n).filter((a) => a !== t.fica);
+  const end: Cut[] = b.fecha.slice(0, -1).map((from, i) => { const act = i === last ? t.fica : rest[i % rest.length]; return { act, see: i === last ? ways(act) - 1 : Math.min(ways(act) - 1, 1 + Math.floor(i / rest.length)), from, to: b.fecha[i + 1], part: 'fecha' }; });
+  return [...open, ...all.slice(0, -1), ...end, all[told - 1], { title: true }];
 }
 
 /** One story, from the first black picture to the last. */
@@ -131,6 +168,12 @@ export class Film {
   private score: Score;
   private teller: Teller;
   private i = -1;
+  private told: number;
+  private cuts: Cut[];
+  /** Which of the cuts it is at. */
+  n = -1;
+  get cut() { return this.cuts[this.n]; }
+  get count() { return this.cuts.length; }
   private t = 0;
   private long = 0;
   private voiced: { from: number; to: number; parts: [number, string][] } = { from: 0, to: 0, parts: [] };
@@ -150,7 +193,9 @@ export class Film {
     this.score = new Score(studio.snd);
     Teller.tongue = o.tongue ?? '';
     this.teller = new Teller(studio.snd);
-    this.stages = o.video ? [] : shots.map((s) => new Stage(studio, s));
+    this.told = shots.length;
+    this.cuts = order(shots.length, o.trailer);
+    this.stages = o.video ? [] : [...shots, ...(o.trailer?.acts ?? [])].map((s) => new Stage(studio, s));
     for (const s of this.stages) { studio.scene.add(s.group); s.tune = (t, over) => this.score.set(t, over); }
     if (!o.video) void this.score.load(studio.base);
     this.root.querySelector<HTMLButtonElement>('.on')!.onclick = () => this.halt(false);
@@ -176,8 +221,8 @@ export class Film {
     this.root.querySelector<HTMLElement>('.skip')!.hidden = !this.o.seen;
     addEventListener('keydown', this.key);
     addEventListener('keyup', this.key);
-    this.begun = true;
     if (this.o.video) {
+      this.begun = true;
       const v = (this.vid = document.createElement('video'));
       v.src = this.o.video;
       v.playsInline = true;
@@ -189,37 +234,90 @@ export class Film {
       void v.play().catch(() => this.halt(true));
       return;
     }
-    void this.score.start();
-    this.show(0);
+    // the first blow and the first picture come together, so nothing begins before the music can
+    const go = () => { if (this.begun || this.over) return; this.begun = true; this.show(0); };
+    void Promise.all([this.score.start(), this.o.trailer && this.score.action(this.studio.base, this.o.trailer.som)]).then(go, go);
+    setTimeout(go, 2500);
   }
-  private show(i: number) {
-    this.stage?.end();
-    this.i = i;
+  /** Where the music of this part is, or would be. */
+  private run = 0;
+  show(n: number) {
+    const q = this.cuts[n], { snd, fx, lens } = this.studio;
+    this.stage?.end(); this.insert(-1);
+    this.n = n;
     this.t = 0;
     this.tail = -1;
-    const s = this.stages[i], q = s.shot, told = this.film.told.find((x) => x.id === q.id)!, lead = i ? 0.45 : 4.0, { snd, level } = this.studio;
+    this.write('');
+    this.spoken = -1;
+    fx.clear();
+    if ('title' in q) { this.score.set({}, 0.05); if (this.o.trailer) this.score.play('abre', 0.9, 1.7); this.long = this.o.trailer ? 2.9 : 3.2; snd.sources([], false); snd.music(null); return; }
+    if ('told' in q) return this.scene(q.told);
+    const act = this.o.trailer!.acts[q.act], s = this.stages[(this.i = this.told + q.act)];
+    if (!q.from) { this.run = 0; this.score.set({}, 0.05); this.score.play(q.part); snd.music(null); }
+    this.long = s.long = q.to - q.from;
+    s.see = act.see[q.see];
+    this.studio.veil(act.veil ?? null);
+    s.begin(q.see ? act.pre ?? 0 : 0);
+    s.jolt(0.35); s.spark(q.from ? 0.35 : 0.9);
+    lens.cut();
+    snd.sources([], false);
+  }
+  /** What happens to the camera while a sentence lasts. */
+  private plan: [number, () => void][] = [];
+  /** An act that is seen for a while over the words, and which one comes next. */
+  private cover = -1;
+  private turn = 0;
+  private insert(act: number) {
+    if (this.cover >= 0) this.stages[this.told + this.cover].end();
+    this.cover = act;
+    if (act < 0) return;
+    const a = this.o.trailer!.acts[act], s = this.stages[this.told + act];
+    this.stage!.end();
+    s.long = 2.6; s.see = a.see[(this.turn / 3 | 0) % a.see.length];
+    this.studio.veil(a.veil ?? null);
+    s.begin(a.pre ?? 0);
+    this.studio.lens.cut();
+  }
+  private scene(i: number) {
+    this.i = i;
+    const s = this.stages[i], q = s.shot, told = this.film.told.find((x) => x.id === q.id)!, lead = !this.o.trailer ? (i ? 0.45 : 1.2) : i === this.told - 1 ? 1.5 : i ? 0.12 : 1.0, { snd, level } = this.studio;
     this.voiced = { from: lead, to: lead + span(told.say) - 1.1, parts: [] };
-    this.long = s.long = this.voiced.to + 1.0;
+    this.long = s.long = this.voiced.to + this.air;
+    this.plan = [];
     // in the language of the voices, once its words are there
     const own = this.studio.snd.said(['narrador'], q.id);
     this.line = own === q.id ? told.say : own;
     this.studio.veil(q.veil ?? null);
     s.begin();
     this.studio.lens.cut();
-    this.score.set(q.tunes ?? {}, q.tunes ? 1.8 : 0.05);
+    // the village has its own music; from the middle on, what is coming can be heard under the words
+    const half = this.o.trailer ? Math.ceil(this.told * 0.42) : 99;
+    if (i >= half) { this.score.set({}, 0.8); if (i === half) this.score.play('leito', 0.95); if (i === this.told - 1) this.score.play('leito', 0); } else this.score.set(q.tunes ?? {}, q.tunes ? 1.2 : 0.05);
     const o = q.hear?.map((x) => { const p = s.w(...x.at); return { kind: x.kind, at: [p.x, p.y, p.z] as [number, number, number], r: x.r }; });
     snd.sources(o ?? (q.live ? level.data.sources ?? [] : []), !!q.live && !!level.flora && !!level.data.green === false && !!level.big && /maiombe/.test(this.name));
     snd.music(q.live && !o ? level.data.music ?? null : null, 0.8);
   }
+  /** Silence after a sentence. */
+  private get air() { return this.o.trailer ? 0.35 : 0.95; }
   private speak() {
     const { snd } = this.studio, id = this.stages[this.i].shot.id, r = this.teller.say(id, this.line, this.o.vol, this.o.aloud), v = this.voiced, words = r?.words ?? this.line;
     void snd;
-    if (r) { v.to = v.from + r.long; if (r.sure) this.long = this.stages[this.i].long = v.to + 0.95; }
+    if (r) { v.to = v.from + r.long; if (r.sure) this.long = this.stages[this.i].long = v.to + (this.i === this.told - 1 ? 0.9 : this.air); }
     // each piece gets its share of the time
     const l = pieces(words), n = l.map((p) => p.split(' ').length + 1.2), sum = n.reduce((a, b) => a + b, 0);
     let at = v.from;
     v.parts = l.map((p, i) => { const a = at; at += ((v.to - v.from) * n[i]) / sum; return [a, p]; });
     v.parts.push([Math.max(at, v.to) + 0.5, '']);
+    // a long sentence is not looked at from one place: the camera changes where the voice breathes
+    const len = v.to - v.from, at_ = (k: number) => v.parts.slice(1, -1).map(([a]) => a).sort((a, b) => Math.abs(a - v.from - len * k) - Math.abs(b - v.from - len * k))[0];
+    const acts = this.o.trailer?.acts ?? [], go = acts.map((_, k) => k).filter((k) => acts[k].go), sheet = !this.stage!.loose;
+    this.plan = [];
+    if (go.length && this.i < this.told - 1 && len > 4.2) {
+      const near = (k: number) => Math.min(Math.max(at_(k) ?? v.from + len * k, v.from + 1.6), v.to - 1.5);
+      if (!sheet) this.plan.push([near(len > 7 ? 0.34 : 0.5), () => { if (this.stage!.loose) this.stage!.closer(this.i % 2 ? 0.24 : -0.24); }]);
+      // and the rest of a long one is told over what the night has in store
+      if (sheet || len > 7) for (let a = near(sheet ? 0.42 : 0.62); a < v.to - 1.3; a += 2.3) this.plan.push([a, () => this.insert(go[this.turn++ % go.length])]);
+    }
     this.silent = !!r && !this.o.subs;
   }
   private silent = false;
@@ -237,25 +335,43 @@ export class Film {
       if (this.held > 0.9) return this.finish();
     }
     if (this.vid) return;
-    const s = this.stage!, { snd, cam, lens } = this.studio, v = this.voiced;
+    const { snd, cam, lens } = this.studio, v = this.voiced, c = this.cut, card = this.root.querySelector('.card')!;
     this.t += dt;
-    s.update(dt);
+    if ('title' in c) {
+      // black, its name, and then the place where the player is about to wake up
+      if (lens.cinema) lens.cinema.open = 0;
+      if (this.tail >= 0) return;
+      card.classList.add('slam'); card.classList.toggle('on', this.t > 0.02 && this.t < this.long - 0.5);
+      if (this.t < this.long) return;
+      this.tail = 0; card.classList.remove('slam', 'on'); card.querySelector('small')!.textContent = this.o.when; card.querySelector('b')!.textContent = this.o.place;
+      return;
+    }
+    const s = this.stage!;
+    (this.cover < 0 ? s : this.stages[this.told + this.cover]).update(dt);
+    if ('act' in c) {
+      this.run += dt;
+      if (lens.cinema) lens.cinema.open = 1;
+      snd.listen(cam.position, new (cam.position.constructor as new (...a: number[]) => typeof cam.position)(1, 0, 0).applyQuaternion(cam.quaternion));
+      // the music says when; a slow machine leaves pictures out rather than falling behind
+      const now = this.score.struck ?? this.run; let n = this.n;
+      for (let q = this.cuts[n]; 'act' in q && now >= q.to; q = this.cuts[n]) { n++; if (!('act' in this.cuts[n]) || (this.cuts[n] as { part: string }).part !== c.part) break; }
+      if (n !== this.n) this.show(n);
+      return;
+    }
+    if (this.plan.length && this.t >= this.plan[0][0]) this.plan.shift()![1]();
     if (this.spoken !== this.i && this.t >= v.from) { this.spoken = this.i; this.speak(); }
     const talking = this.teller.busy || (this.t > v.from && this.t < v.to && this.spoken === this.i);
     this.score.room(this.teller.busy ? 0.5 : talking ? 0.8 : 1);
     if (this.spoken === this.i && !this.silent) this.write(v.parts.findLast(([a]) => this.t >= a)?.[1] ?? ''); else this.write('');
-    this.root.querySelector('.card')!.classList.toggle('on', this.i === 0 && this.t > 0.25 && this.t < 3.1);
     snd.listen(cam.position, new (cam.position.constructor as new (...a: number[]) => typeof cam.position)(1, 0, 0).applyQuaternion(cam.quaternion));
     snd.live(dt, () => false);
     // a voice that had to be guessed may need more time, or less
     if (this.spoken === this.i && this.teller.busy && this.t > this.long - 0.9) this.long = Math.min(this.t + 0.9, v.to + 9);
     if (this.spoken === this.i && !this.teller.busy && v.parts.length && this.t < v.to - 1.5 && this.early()) this.long = Math.min(this.long, this.t + 0.9);
-    const last = this.i === this.stages.length - 1, open = s.shot.take.open ?? (this.i ? 0 : 2.6), close = s.shot.take.close ?? (last ? 1.4 : 0), k = Math.min(open ? (this.t - (this.i ? 0 : 2.1)) / open : 1, close ? Math.max(0, (this.long - this.t) / close) : 1);
+    const last = this.i === this.told - 1, open = this.o.trailer ? (last ? 1.1 : this.i ? 0 : 0.5) : s.shot.take.open ?? (this.i ? 0 : 1.4), close = last ? 0.25 : s.shot.take.close ?? 0, k = Math.min(open ? (this.t - (last && this.o.trailer ? 0.35 : 0)) / open : 1, close ? Math.max(0, (this.long - this.t) / close) : 1);
     if (lens.cinema) lens.cinema.open = Math.min(1, Math.max(0, k)) ** 1.6;
     if (this.t < this.long) return;
-    if (!last) return this.show(this.i + 1);
-    // black, and the place where the player is about to wake up
-    if (this.tail < 0) { this.tail = 0; this.write(''); this.score.set({}, 0.05); const c = this.root.querySelector('.card')!; c.querySelector('small')!.textContent = this.o.when; c.querySelector('b')!.textContent = this.o.place; this.long = 1e9; if (lens.cinema) lens.cinema.open = 0; }
+    this.show(this.n + 1);
   }
   /** The end of the film: black, then done. */
   tick(dt: number) {
