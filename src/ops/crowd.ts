@@ -225,11 +225,18 @@ export class Crowd {
     const o = this.loads[what], { at, b } = this, A = q.amb, c = this.lit_.setRGB((A[0] + A[3] * 2) * 0.30, (A[1] + A[4] * 2) * 0.30, (A[2] + A[5] * 2) * 0.30), put = (j: number, x: number, y: number, z: number) => { const n = this.full[what] ?? 0; this.full[what] = n + 1; at.fromArray(grip, i + j * 3); b.makeTranslation(at.x + x, at.y + y, at.z + z).premultiply(m); o.setMatrixAt(n, b); o.setColorAt(n, c); };
     if (what === 'mala') put(0, 0, -0.09, 0); else if (what === 'saco') { put(0, 0, -0.09, 0); put(1, 0, -0.09, 0); } else if (what === 'mochila') put(2, 0, 0.02, -0.19); else put(3, 0, 0.21, 0.01);
   }
+  /** Who stands in the way of a story, until the next of its pictures. */
+  private out = new Set<One>();
+  /** Leaves out whoever `there` says is in the way; once out, he stays out. Without it everybody is back. */
+  apart(there: ((x: number, z: number) => boolean) | null, anew = false) {
+    if (anew || !there) this.out.clear();
+    if (there) for (const q of this.folk) if (!this.out.has(q) && there(q.x, q.z)) this.out.add(q);
+  }
   /** Those whom the picture needs. */
   show() {
     const n = this.kinds.map(() => [0, 0]), { m } = this, fear = this.afraid > 0; let c = 0;
     for (const q of this.folk) {
-      if (q.gone || (q.seat && !q.seat.visible)) continue;
+      if (q.gone || (q.seat && !q.seat.visible) || this.out.has(q)) continue;
       if (!sight.need(q.x, q.y + 0.9, q.z, 1.1, 1.1 * 170)) continue;
       const gap = sight.away(q.x, q.y + 1.2, q.z);
       if (gap < 0.55) continue;

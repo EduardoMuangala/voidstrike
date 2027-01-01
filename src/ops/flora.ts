@@ -516,6 +516,28 @@ export class Flora {
     this.group.add(group);
     return (m: THREE.Matrix3) => { turn.value.copy(m); };
   }
+  private gone: { c: Crop; i: number; size: number }[] = [];
+  /** Takes the undergrowth away from these places [x, z, radius], or puts all of it back. Trees stay. */
+  clear(spots: [number, number, number][] | null) {
+    const touched = new Set<Crop>();
+    for (const q of this.gone) { q.c.at[q.i * 8 + 3] = q.size; touched.add(q.c); }
+    this.gone.length = 0;
+    const seen = new Set<number>();
+    for (const [x, z, r] of spots ?? []) {
+      const far = r + 4, i0 = Math.max(0, Math.floor((x - far - this.x0) / CELL)), i1 = Math.min(this.nx - 1, Math.floor((x + far - this.x0) / CELL)), j0 = Math.max(0, Math.floor((z - far - this.z0) / CELL)), j1 = Math.min(this.nz - 1, Math.floor((z + far - this.z0) / CELL));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.crops.forEach((c, w) => {
+        const wide = c.kind.veil[0], k = j * this.nx + i;
+        if (!wide || (c.kind.wood && c.name !== 'dendem')) return;
+        for (let n = c.start[k]; n < c.start[k + 1]; n++) {
+          const o = n * 8, size = c.at[o + 3], R = r + wide * (c.name === 'folha' || c.name === 'dendem' ? 2.3 : 1.45) * size;
+          if (!size || (c.at[o] - x) ** 2 + (c.at[o + 2] - z) ** 2 > R * R || seen.has(w * 1e7 + n)) continue;
+          seen.add(w * 1e7 + n); this.gone.push({ c, i: n, size }); c.at[o + 3] = 0; touched.add(c);
+        }
+      });
+    }
+    for (const c of touched) this.fresh(c);
+    if (touched.size) this.level.sun.shadow.needsUpdate = true;
+  }
   private again() { for (const s of this.seen) s.p.set(1e9, 0, 0); }
   private fresh(c: Crop) { for (const b of c.all) b.needsUpdate = true; this.again(); }
   /** Puts the tree back, for a new round. */

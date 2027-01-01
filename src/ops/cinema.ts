@@ -26,6 +26,10 @@ export interface Studio {
   scene: THREE.Scene; cam: THREE.PerspectiveCamera; lens: Lens; level: Level; fx: Fx; snd: Sound; lamp: THREE.SpotLight; base: string;
   person(model: string, probe: THREE.Vector3[], face: THREE.Vector4): { man: THREE.Object3D; far: (d: number) => void };
   thing(model: string, probe: THREE.Vector3[]): { o: THREE.Object3D; far: (d: number) => void };
+  /** Shows the people of the place, or none of them, and keeps them out of the way. */
+  among(stage: Stage, anew: boolean): void;
+  /** Makes room among the plants for those who play: [x, z, radius]. */
+  clearing(spots: [number, number, number][] | null): void;
   /** Leaves out things of the place that were not there at the time. */
   veil(names: string[] | null): void;
   /** Whoever goes from here to there finds the door open. */
@@ -49,7 +53,6 @@ export const LOOKS = {
   /** The same, with something that burns in the picture. */
   serao: { key: 0.60, tone: [0.92, 0.82, 0.80], sat: 0.80, wash: [0.86, 0.72, 0.62, 0.14] },
   /** Action by day: warm skin, blue shadows. */
-  accao: { key: 0.92, tone: [1.08, 0.99, 0.93], sat: 1.14, wash: [0.94, 1.0, 1.04, 0.10] },
   /** Action in the dark: steel, and whatever light there is. */
   noite: { key: 0.74, tone: [0.66, 0.90, 1.14], sat: 0.95, wash: [0.55, 0.82, 1.0, 0.14] },
   frio: { key: 0.85, tone: [0.86, 0.96, 1.10], sat: 0.72, wash: [0.72, 0.88, 1.0, 0.14] },
@@ -59,6 +62,8 @@ export const LOOKS = {
 
 /** One picture: where the camera stands and where it goes. Metres from the middle of the scene; heights above its ground. */
 export interface Take {
+  /** What happens here has to be seen whole: never from nearer. */
+  keep?: boolean;
   from: P3; to?: P3; at: P3; at2?: P3;
   /** From top to bottom, in degrees. */
   fov?: number; fov2?: number;
@@ -432,16 +437,56 @@ export class Stage {
   private every: Moment[] = [];
   each(f: Moment) { this.every.push(f); }
   /** Another camera, in the middle of a sentence. */
-  cut(take: Take) { this.take = take; this.since = this.t; this.studio.lens.cut(); }
-  /** May it be looked at from nearer, without anybody having thought of it? Not what is drawn on a sheet, and not what has cuts of its own. */
-  get loose() { return (this.shot.take.blur ?? 5) > 0 && !this.since; }
+  cut(take: Take) { this.take = take; this.since = this.t; this.room(); this.studio.among(this, true); this.studio.lens.cut(); }
+  /** May it be looked at from nearer, without anybody having thought of it? Not what is drawn on a sheet or far away, and not what has cuts of its own or a camera that follows somebody. */
+  get loose() { const q = this.take, d = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[2] - b[2]); return !q.keep && (q.blur ?? 5) > 0 && !this.since && !this.see && q.from === this.shot.take.from && d(q.from, q.to ?? q.from) < 2.6 && d(q.to ?? q.from, q.at2 ?? q.at) < 4.5; }
   /** The same thing from nearer and a little from the side, for as long as the sentence still lasts. */
   closer(side: number, near = 0.74) {
     const q = this.take, e = (q.even ? (k: number) => k : ease)(this.since ? Math.min(1, (this.t - this.since) / Math.max(1, this.long - this.since)) : Math.min(1, this.t / this.long)), l = (a: P3, b?: P3) => (b ? a.map((v, i) => mix(v, b[i], e)) as P3 : a), f = l(q.from, q.to), a = l(q.at, q.at2);
-    // from far away the same angle would be a walk of many metres, and into some wall
+    // from far away the same angle would be a walk of many metres
     side *= Math.min(1, 9 / Math.max(1, Math.hypot(f[0] - a[0], f[2] - a[2])));
-    const c = Math.cos(side), n = Math.sin(side), x = f[0] - a[0], z = f[2] - a[2], r: P3 = [a[0] + c * x + n * z, f[1], a[2] + c * z - n * x], to = r.map((v, i) => mix(v, a[i], 0.10)) as P3, fov = mix(q.fov ?? 32, q.fov2 ?? q.fov ?? 32, e);
-    this.cut({ ...q, from: r, to, at: a, at2: q.at2, fov: fov * near, fov2: fov * near * 0.95, focus: q.focus2 ?? q.focus, focus2: undefined, hand: Math.max(0.014, q.hand ?? 0), even: true, open: 0 });
+    const fov = mix(q.fov ?? 32, q.fov2 ?? q.fov ?? 32, e), place = (w: number): P3 => { const c = Math.cos(w), n = Math.sin(w), x = f[0] - a[0], z = f[2] - a[2]; return [a[0] + c * x + n * z, f[1], a[2] + c * z - n * x]; };
+    // from the one side, from the other, or else only nearer: never from inside a wall or behind somebody's back
+    const r = place([side, -side, side / 2, -side / 2].find((w) => this.sees(place(w), a)) ?? 0), to = r.map((v, i) => mix(v, a[i], 0.06)) as P3;
+    // whoever had his head in the picture keeps it there
+    const tall = 0.74 * Math.tan((fov * Math.PI) / 360), far = Math.hypot(r[0] - a[0], r[1] - a[1], r[2] - a[2]), lift = (p: P3): P3 => {
+      const top = Math.max(-9, ...this.men.filter((m) => m.root.visible && Math.hypot(...m.pos.clone().sub(this.w(...p)).setY(0).toArray()) < 1.1).map((m) => m.joint('head').y + 0.20 * m.root.scale.x - this.o.y).filter((y) => y < p[1] + tall * far * 1.15 + 0.04));
+      return [p[0], Math.min(p[1] + 0.18, Math.max(p[1], top - tall * near * far * 0.96)), p[2]];
+    };
+    this.cut({ ...q, from: r, to, at: lift(a), at2: q.at2 && lift(q.at2), fov: fov * near, fov2: fov * near * 0.95, focus: q.focus2 ?? q.focus, focus2: undefined, hand: Math.max(0.014, q.hand ?? 0), even: true, open: 0 });
+  }
+  private ray = new THREE.Raycaster();
+  /** Is nothing between the camera there and what it looks at? */
+  private sees(from: P3, at: P3) {
+    const p = this.w(...from), q = this.w(...at), d = q.clone().sub(p), l = d.length(), { level } = this.studio;
+    d.divideScalar(l || 1);
+    if (!level.clear(p.clone().addScaledVector(d, -0.35), p.clone().addScaledVector(d, Math.max(0.2, l - 0.7)))) return false;
+    const line = (m: THREE.Vector3, tall: number) => { const u = m.clone().sub(p), k = u.dot(V(d.x, 0, d.z)) / Math.max(1e-6, d.x * d.x + d.z * d.z); return k < l - 0.6 && k > -0.35 && Math.hypot(u.x - d.x * k, u.z - d.z * k) < 0.34 && p.y + d.y * k < m.y + tall; };
+    if (this.men.some((m) => m.root.visible && line(m.pos, 1.85 * m.root.scale.x))) return false;
+    this.ray.set(p.clone().addScaledVector(d, -0.35), d); this.ray.near = 0; this.ray.far = Math.max(0.2, l - 0.45); this.ray.layers.enableAll();
+    return !this.ray.intersectObjects(this.lit.filter((x) => x.o.visible).map((x) => x.o), true).length;
+  }
+  /** Would somebody of the place, standing there, be in the way of those who play or of the camera? */
+  blocks = (x: number, z: number) => {
+    for (const m of this.men) if (m.root.visible && Math.hypot(m.pos.x - x, m.pos.z - z) < 0.95) return true;
+    return this.aisle.some(([ax, az, bx, bz, r]) => { const ux = bx - ax, uz = bz - az, k = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); return Math.hypot(ax + ux * k - x, az + uz * k - z) < r; });
+  };
+  private aisle: [number, number, number, number, number][] = [];
+  /** What has to be free: where the camera goes, what it looks through, and where people walk. */
+  private room() {
+    const q = this.take, a: [number, number, number, number, number][] = [], low = Math.min(q.from[1], (q.to ?? q.from)[1]) < 3.2, line = (p: THREE.Vector3, s: THREE.Vector3, r: number) => a.push([p.x, p.z, s.x, s.z, r]);
+    const near = this.men.filter((m) => m.pos.distanceTo(this.w(0, 0, 0)) < 9);
+    if (low) {
+      const p = this.w(...q.from), s = this.w(...(q.to ?? q.from)); line(p, s, 1.7);
+      // as far as whoever is nearest, or a few metres if there is nobody
+      const reach = near.length ? Math.min(7, ...near.map((m) => m.pos.distanceTo(s))) : 5;
+      for (const [f, t] of [[p, this.w(...q.at)], [s, this.w(...(q.at2 ?? q.at))]]) { const d = t.clone().sub(f).setY(0); line(f, f.clone().addScaledVector(d, Math.min(1, reach / (d.length() || 1))), 0.75); }
+    }
+    for (const m of near) line(m.pos, m.pos.clone().add(V(Math.sin(m.yaw), 0, Math.cos(m.yaw)).multiplyScalar(Math.min(14, m.speed * this.long))), 0.95);
+    this.aisle = a;
+    const spots: [number, number, number][] = [];
+    for (const [ax, az, bx, bz, r] of a) { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.8); for (let i = 0; i <= n; i++) spots.push([mix(ax, bx, n ? i / n : 0), mix(az, bz, n ? i / n : 0), r > 1 ? 0.55 : r > 0.8 ? 0.5 : 0.25]); }
+    this.studio.clearing(this.shot.floor === undefined ? spots : []);
   }
   private since = 0;
   /** Something that happens once, so many seconds in. */
@@ -467,6 +512,8 @@ export class Stage {
     this.take = this.see ? this.see(t0) : { ...this.shot.take };
     this.shake = this.bright = 0;
     for (const c of this.cues) c.done = c.t < t0;
+    this.room();
+    this.studio.among(this, true);
     this.moment?.(t0, 0, 0.001);
     for (const f of this.every) f(t0, 0, 0.001);
     const { ground } = this;
@@ -487,6 +534,7 @@ export class Stage {
     for (const m of this.men) m.update(dt, ground);
     for (const f of this.every) f(t, k, dt);
     for (const p of this.pages) p(t);
+    this.studio.among(this, false);
     if ((this.age += dt) > 0.12) { this.age = 0; this.glowOn(); }
     this.shoot(this.since ? Math.min(1, (t - this.since) / Math.max(1, this.long - this.since)) : k);
   }

@@ -1,7 +1,7 @@
-"""The music of the trailers: three pieces that their authors gave away (CC0, see README.md), cut into an opening, a bed to speak over and a
-climax, with our own drums on the strongest beats. Prints where the beats are, so that the pictures can change on them.
+"""The music of the trailers: three pieces that their authors gave away (CC0, see README.md), cut into an opening for the title and a
+bed to speak over, with our own drums on the strongest beats.
 
-    python trailer.py <folder with the originals> <public/ops/som> > src/ops/takes/batidas.ts
+    python trailer.py <folder with the originals> <public/ops/som>
 """
 import glob, json, subprocess, sys
 import numpy as np
@@ -49,7 +49,7 @@ def write(x, name, rate, loud):
     r = np.sqrt((x ** 2).mean()); x = x * (10 ** (loud / 20) / r); x = np.tanh(x * 1.05) * .9
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', rate, '-ar', '44100', f'{OUT}/{name}.mp3'], input=x.T.astype('f4').tobytes(), check=True)
 
-made = {}
+
 for k, (name, a, b, c) in PLAN.items():
     x = read(name); f = beats(x)
     # the opening and the climax begin and end on a blow
@@ -66,8 +66,4 @@ for k, (name, a, b, c) in PLAN.items():
     o, oc = part(a0, a1, lambda u: 1.9 - .5 * u, 1., 2.6); l, lc = part(c0, c1, lambda u: 1.5 - .85 * u, 1.1, 3.6)
     b0 = peak(f, b, .8); b1 = peak(f, b0 + BED, .8); m = int((b1 - b0) * SR); q = int(.6 * SR); s = x[:, int(b0 * SR):int(b0 * SR) + m + q].copy(); u = np.linspace(0, 1, q); s[:, :q] = s[:, :q] * u + s[:, m:m + q] * (1 - u); s = sosfilt(butter(2, 2600, 'low', fs=SR, output='sos'), s[:, :m], axis=1)
     lead = int(.12 * SR); s = np.concatenate([s[:, -lead:], s, s[:, :lead]], 1)
-    write(o, f'{k}_abre', '96k', -14.5); write(s, f'{k}_leito', '56k', -21.); write(l, f'{k}_fecha', '96k', -13.5)
-    made[k] = dict(abre=oc, fecha=lc, leito=round(m / SR, 4))
-print('/** Made by tools/musica/trailer.py: seconds at which the music of the trailers strikes, and how long its bed is. */\nexport const BEATS: Record<string, { abre: number[]; fecha: number[]; leito: number }> = {')
-for k, v in made.items(): print(f'  {k}: {json.dumps(v)},')
-print('};')
+    write(o, f'{k}_abre', '96k', -14.5); write(s, f'{k}_leito', '56k', -21.)

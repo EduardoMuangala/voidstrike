@@ -12,7 +12,7 @@ import { LOOKS, Lods, Pacer, Stopwatch, dense, plan, rhythm, type Plan } from '.
 import type { Studio } from './cinema';
 import { Film } from './film';
 import { Fx } from './fx';
-import { NEEDS, SHOTS, TRAILERS } from './takes';
+import { NEEDS, SHOTS, MUSIC } from './takes';
 import { fingers } from './hands';
 import { kit } from './kit';
 import { Ghost } from './ghost';
@@ -149,6 +149,9 @@ let models: { arms: GLTF; gun: GLTF; mag: GLTF };
 let state: 'menu' | 'film' | 'play' | 'over' = 'menu';
 /** The story that is being told. */
 let film: Film | null = null;
+/** Who of the place has to step out of the picture, and for which one. */
+const aside = new Map<Guard, boolean>();
+const recall = () => { for (const [g, gun] of aside) if (g.gun && !g.hidden) g.gun.visible = gun; aside.clear(); };
 let mission: Mission | null = null, def: MissionDef | null = null, result: Result | null = null;
 /** The road up to a place, for the missions that begin on one. */
 let ride: Drive | null = null;
@@ -908,7 +911,6 @@ function step(dt: number, real = dt) {
   beams.update(level.powered ? Body.beat : -1);
   if (film) {
     const { live } = film;
-    actors.visible = things_.visible = yard.visible = live;
     world.alive = false;
     world.eye.set(0, -50, 0);
     fx.update(dt, cam.position);
@@ -1109,7 +1111,7 @@ function draw(dt: number) {
   level.limits?.show(cam.position);
   singles.show(); crowd?.show();
   shown_++;
-  if (!film || film.live) for (const g of guards) g.show(cam.position, on, shown_, world);
+  if (!film || film.live) for (const g of guards) if (!film || !aside.has(g)) g.show(cam.position, on, shown_, world);
   goggles.update(state === 'menu' || film ? [] : guards, player.pos);
   lens.green += ((goggles.on && state !== 'menu' && !film ? 1 : 0) - lens.green) * Math.min(1, dt * 9);
   lens.night = night && state !== 'menu' && !film ? 1 : 0;
@@ -1623,13 +1625,25 @@ function cutting(id: string) {
   // the words come with the language, which may have changed since
   return p.then(() => recordings('filme_' + id));
 }
+/** Who and what of the place is in this picture of a story, and who has to step aside for it. */
+function among(stage: NonNullable<Film['stage']>, anew: boolean) {
+  const live = !!stage.shot.live;
+  if (anew) recall();
+  actors.visible = things_.visible = yard.visible = live;
+  // what belongs to the mission itself is not part of the story
+  if (mission?.local?.group) mission.local.group.visible = false;
+  if (life) life.group.visible = !stage.shot.veil?.includes('carros');
+  if (!live) return;
+  crowd?.apart(stage.blocks, anew);
+  for (const g of guards) if (!aside.has(g) && stage.blocks(g.pos.x, g.pos.z)) { aside.set(g, !!g.gun?.visible); g.rig.root.visible = false; if (g.gun) g.gun.visible = false; }
+}
 function studio(): Studio {
   const model = (path: string) => { const g = roll.get(path); if (!g) throw new Error(`the story did not ask for ${path}`); return g; };
   return {
     scene, cam, lens, level, fx, snd, lamp: player.spot, base: BASE,
     person: (n, probe, face) => { const src = model('people/' + n), man = dress(clone(src.scene), material(src, probe, { weave: true, lift: false, face })), far = lods.attach(man, n); caster(man); return { man, far }; },
     thing: (n, probe) => { const src = model(n.includes('/') ? n : 'props/' + n), o = dress(src.scene.clone(), material(src, probe, { metal: true })), far = lighter(o, n); caster(o); return { o, far }; },
-    veil: (names) => things.veil(names), door: (a, b) => things.pass(a, b), secret: { ...secret }, road: (level.data.road as [number, number, number][] | undefined) ?? [],
+    among, clearing: (spots) => level.flora?.clear(spots), veil: (names) => things.veil(names), door: (a, b) => things.pass(a, b), secret: { ...secret }, road: (level.data.road as [number, number, number][] | undefined) ?? [],
   };
 }
 /** Tells the story of a mission, and then goes on. The first time it has to be heard to its end. */
@@ -1662,6 +1676,9 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
     snd.sources(level.data.sources ?? [], level.big && !!level.flora && level.data.green === undefined && m.map === 'maiombe');
     snd.music(level.data.music ?? null);
     things.veil(null);
+    level.flora?.clear(null);
+    crowd?.apart(null); recall(); if (life) life.group.visible = true;
+    if (mission?.local?.group) mission.local.group.visible = true;
     actors.visible = things_.visible = yard.visible = true;
     if (!left && !save.films.includes(id)) { save.films.push(id); store(save); }
     extras.delete(id);
@@ -1672,7 +1689,7 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
     then(left);
     told = null;
   };
-  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, trailer: TRAILERS[id], place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${place.endsWith(DARK) ? '22:20, noite cerrada' : m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
+  const f = new Film(studio(), id, SHOTS[id], { seen: save.films.includes(id), subs: save.subs, vol: save.vol, aloud: !!save.tongue, tongue, finger: touch.on, som: MUSIC[id], place: id === 'fim' ? 'A aldeia' : m.title, when: id === 'fim' ? 'Dia 16, domingo' : `${m.province}. ${place.endsWith(DARK) ? '22:20, noite cerrada' : m.when}`, video: videos?.[id] && `${BASE}filmes/${videos[id]}`, done: over });
   f.resumed = () => { if (!locked()) capture(); };
   // every shader before the first picture, so that no cut has to wait
   for (const s of f.stages) s.group.visible = true;

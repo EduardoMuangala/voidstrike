@@ -59,7 +59,7 @@ export const saopaulo: Shot[] = [
     set: (s) => {
       const n = s.man('nando', 0.12, -0.78, 0, {}), chalk = s.slab(0.014, 0.075, 0.014, 'pano', 0, 1.4, -0.3, 0, '#4a382a');
       s.page(0.30, 0.30, 900, (g, t) => { const w = g.canvas.width; g.clearRect(0, 0, w, w); g.strokeStyle = '#3a2c20'; g.lineCap = 'round'; g.lineWidth = w * 0.03; const k = ramp(t, 0.5, 3.4); if (k > 0) horns(g, w * 0.42, w * 0.68, w * 0.34, k); for (let i = 0; i < 3; i++) if (t > 4.2 + i * 0.5) { g.beginPath(); g.arc(w * (0.34 + i * 0.12), w * 0.84, w * 0.022, 0, 7); g.fillStyle = '#3a2c20'; g.fill(); } }, 0, 1.48, -0.246, { turn: 180, live: true, clear: true });
-      return (t) => { const k = ramp(t, 0.5, 3.4), x = mix(0.05, -0.08, k) + 0.014 * Math.sin(t * 9), y = mix(1.40, 1.56, k), off = ramp(t, 5.6, 6.4); n.touch('R', s.w(x + 0.035, y - 0.05, -0.345), 1 - off, { pole: [-0.7, -0.7, -0.3] }); chalk.position.copy(s.w(x + 0.012, y - 0.018, -0.292)); chalk.rotation.set(-0.7, s.turn, 0.5, 'YXZ'); chalk.visible = off < 0.05; n.eyes = t < 5.6 ? s.w(0, 1.45, -0.2) : s.w(-3, 1.5, -4); };
+      return (t) => { const k = ramp(t, 0.5, 3.4), x = mix(0.05, -0.08, k) + 0.014 * Math.sin(t * 9), y = mix(1.40, 1.56, k), off = ramp(t, s.long - 1.3, s.long - 0.4); n.touch('R', s.w(x + 0.035, y - 0.05, -0.345), 1 - off, { pole: [-0.7, -0.7, -0.3] }); chalk.position.copy(s.w(x + 0.012, y - 0.018, -0.292)); chalk.rotation.set(-0.7, s.turn, 0.5, 'YXZ'); chalk.visible = off < 0.05; n.eyes = t < s.long - 2 ? s.w(0, 1.45, -0.2) : s.w(-3, 1.5, -4); };
     },
   },
   {

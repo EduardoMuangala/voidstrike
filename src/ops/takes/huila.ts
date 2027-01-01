@@ -45,7 +45,7 @@ export const huila: Shot[] = [
       return (t) => {
         const down = ramp(t, 3.5, 4.4), z = Math.max(1.08, 5.0 - t * 1.22);
         boy.pos.copy(s.g(0.05, 0, z)); boy.speed = z > 1.1 ? 1.22 : 0; if (boy.speed) boy.pos.sub(s.w(0, 0, 0)).add(s.w(0, 0, 0));
-        const y = mix(0.62, 0.815, down), bz = mix(z - 0.42, 0.12, down);
+        const y = mix(0.62, 0.815, down), bz = mix(z - 0.58, 0.12, down);
         box.position.copy(s.w(0.04, 0, bz)).y = s.g(0, 0, 0).y + y; box.rotation.y = s.turn + Math.PI; lid.rotation.y = box.rotation.y; lid.position.copy(box.position).add(V(0, 0.344, 0)).add(V(0, 0, -0.216).applyAxisAngle(V(0, 1, 0), box.rotation.y));
         const c = box.position;
         boy.touch('L', t < 4.7 ? c.clone().add(V(-0.36, 0.17, 0.08).applyAxisAngle(V(0, 1, 0), s.turn)) : null, 1, { pole: [0.8, -0.8, -0.2] });
@@ -71,7 +71,7 @@ export const huila: Shot[] = [
   },
   {
     id: 'HS-04', at: VILLAGE, tunes: { tensao: 0.45 }, hear: [...WIND],
-    take: { from: [1.55, 1.58, 0.95], to: [1.28, 1.48, 0.72], at: [0.02, 1.13, -0.12], fov: 34, look: 'antigo', blur: 9, focus: [0, 1.15, 0.05] },
+    take: { from: [1.55, 1.58, 0.95], to: [1.28, 1.48, 0.72], at: [0.02, 1.27, -0.12], fov: 42, look: 'antigo', blur: 9, focus: [0, 1.15, 0.05] },
     set: (s) => {
       stall(s, { bare: true }); const { lucas, ivo } = friends(s), box = s.put('arca', 0, 0.812, 0.02, 180, 0.80), lid = s.put('arca_tampa', 0, 0.812 + 0.344, 0.236, 180, 0.80); void box;
       const gold = s.light(0, 1.15, 0.0, 0, 0xffc050, 0.03, 3);
@@ -105,11 +105,11 @@ export const huila: Shot[] = [
     id: 'HS-06', at: [6.3, 13.9, 180], tunes: { calma: 0.4, tensao: 0.25 }, hear: [{ kind: 'vento', at: [0, 1, -6], r: 26 }, { kind: 'relogio', at: [0.8, 2, -3], r: 9 }],
     take: { from: [0.55, 1.66, 4.5], to: [0.10, 1.36, 2.45], at: [0, 1.10, 0], at2: [-0.18, 1.16, -0.2], fov: 36, look: 'hoje', key: 0.78, blur: 6, focus: [0, 1.1, 0] },
     set: (s) => {
-      s.put('cadeirao', 0, 0, -0.12, 0); const i = s.man('vip', 0, 0.02, 0, { act: 'sit', y: -0.04 }), a = s.man('convidada', -0.62, -0.52, 32, { talks: 0 }), m = s.put('taca', 0, 0.62, 0.40, 0, 0.92), rag = s.slab(0.12, 0.02, 0.10, 'pano', 0, 0.9, 0.4, 0, '#d8d4c8');
+      s.put('cadeirao', 0, 0, -0.12, 0); const i = s.man('vip', 0, 0.02, 0, { act: 'sit', y: 0.03 }), a = s.man('convidada', -0.62, -0.52, 32, { talks: 0 }), m = s.put('taca', 0, 0.62, 0.40, 0, 0.92), rag = s.slab(0.12, 0.02, 0.10, 'pano', 0, 0.9, 0.4, 0, '#d8d4c8');
       s.light(1.9, 2.0, 1.6, 5.2, 0xffd9a0, 0.01, 9);
       m.rotation.set(0.10, s.turn, 0, 'YXZ');
       return (t) => {
-        const q = 0.055 * Math.sin(t * 4.2), p = s.w(q, 0.86 + 0.025 * Math.cos(t * 4.2), 0.505);
+        const q = 0.055 * Math.sin(t * 4.2), p = s.w(-0.135, 0.84 + 0.025 * Math.cos(t * 4.2), 0.39 + q);
         rag.position.copy(p).y -= 0.015; i.touch('R', p.clone().add(V(0, 0.03, 0)), 1, { pole: [-0.8, -0.4, -0.3] }); i.touch('L', s.w(0.10, 0.78, 0.38), 1, { pole: [0.8, -0.4, -0.3] });
         a.touch('L', i.joint('armR', [-0.01, 0.075, 0.0]), ramp(t, 0.2, 1.2), { pole: [0.7, -0.6, -0.2] }); a.talks = t > 5.6 && t < 11 ? 1 : 0;
         i.eyes = s.w(0, 0.8, 0.45); a.eyes = t < 5.4 ? s.w(0, 0.9, 0.4) : i.joint('head', [0, 0.08, 0.08]);
@@ -120,13 +120,13 @@ export const huila: Shot[] = [
     id: 'HS-07', at: [0.6, -20, 180], tunes: { calma: 0.6 }, hear: [...WIND],
     take: { from: [-0.75, 1.42, 7.6], to: [-0.62, 1.46, 6.6], at: [0.35, 1.35, 0], fov: 34, look: 'antigo', key: 0.95, blur: 5, focus: [0.3, 1.2, 0.5], focus2: [0.2, 1.2, 4.2] },
     set: (s) => {
-      const a = s.man('convidada', 0.35, -3.6, 2, { speed: 0.92 }), bag = s.put('mala', 0, 0.5, 0, 0, 0.92);
+      const a = s.man('convidada', 0.35, -3.6, 2, { speed: 0.62 }), bag = s.put('mala', 0, 0.5, 0, 0, 0.92);
       return (t) => { const h = a.palm('R'); bag.position.copy(h).y -= 0.425; bag.rotation.y = a.yaw + Math.PI / 2; a.touch('R', a.joint('hips', [-0.235, -0.20, 0.02 + 0.07 * Math.sin(t * 5)]), 1, { pole: [-0.4, 0, -1] }); a.eyes = t > 5.2 && t < 6.6 ? s.w(4, 1.4, -4) : s.w(0, 1.1, 30); };
     },
   },
   {
     id: 'HS-08', at: [6.3, 13.9, 180], floor: 0.4, hear: [{ kind: 'relogio', at: [0, 1.5, 0], r: 7 }],
-    take: { from: [0.55, 1.62, 1.25], to: [0.26, 1.58, 0.82], at: [0, 1.50, 0], fov: 34, look: 'serao', key: 0.85, blur: 8, focus: [0, 1.5, 0.05] },
+    take: { from: [0.55, 1.62, 1.25], to: [0.26, 1.58, 0.82], at: [0, 1.50, 0], fov: 34, look: 'serao', key: 0.85, blur: 8, focus: [0, 1.5, 0.05], keep: true },
     set: (s) => {
       s.slab(4, 3.4, 0.06, 'parede', 0, 1.5, -0.12, 0, '#8d7f6e', 0.6);
       const c = s.put('relogio', 0, 1.55, 0, 0, 1.0), [h, m] = '10:20'.split(':').map(Number), H = hands(s, c, h, m), i = s.man('vip', 0.62, 0.62, 218);
@@ -162,8 +162,8 @@ export const huila: Shot[] = [
     },
   },
   {
-    id: 'HS-11', at: [270, 9, -140], tunes: { calma: 0.5, festa: 0.16 }, hear: [...WIND, { kind: 'grilos', at: [3, 0, 3], r: 20 }],
-    take: { from: [-1.05, 0.90, -0.75], to: [0.75, 1.45, -3.3], at: [-0.28, 0.72, 0.75], at2: [0.25, 2.55, 6], fov: 34, fov2: 40, look: 'alva', key: 0.95, blur: 9, focus: [-0.35, 0.8, 0.75], focus2: [0, 1.5, 0.7] },
+    id: 'HS-11', at: [263, 15, -140], tunes: { calma: 0.5, festa: 0.16 }, hear: [...WIND, { kind: 'grilos', at: [3, 0, 3], r: 20 }],
+    take: { from: [-1.05, 0.90, -0.75], to: [0.55, 1.45, -2.2], at: [-0.28, 0.72, 0.75], at2: [0.25, 2.55, 6], fov: 34, fov2: 40, look: 'alva', key: 0.95, blur: 9, focus: [-0.35, 0.8, 0.75], focus2: [0, 1.5, 0.7] },
     set: (s) => {
       const me = s.man('palanca', -0.15, 0.7, 0), car = s.put('jipe', 3.1, 0, 3.0, 40), lamp = s.small('candeeiro', 0, 0.7, 0, 20); void car;
       return (t) => { me.touch('R', me.joint('hips', [-0.24, -0.17, 0.05]), 1, { pole: [-0.4, 0, -1] }); lamp.position.copy(me.palm('R')).y -= 0.262; me.eyes = s.w(0.5, mix(1.5, 9, ramp(t, 3, 5.5)), 20); };
@@ -179,7 +179,7 @@ export const huila: Shot[] = [
         const z = v.pos.clone().sub(s.w(0, 0, 0)).dot(s.w(0, 0, 1).sub(s.w(0, 0, 0))); v.speed = z < 3.55 ? 0.95 : 0;
         // on the threshold he looks back, and the sun finds his glasses
         const k = ramp(t, 7.6, 8.6); v.eyes = k > 0 ? s.w(3.2, 1.7, -1.5) : s.w(0, 1.5, 12); v.yaw = s.turn + 1.2 * k;
-        glint.position.copy(v.joint('head', [0.045, 0.085, 0.16])); (glint.material as THREE.SpriteMaterial).color.setHex(0xffe0a8).multiplyScalar(3.4 * Math.max(0, ramp(t, 8.5, 9.2)) * (0.8 + 0.2 * Math.sin(t * 9))); glint.scale.setScalar(0.16 + 0.42 * ramp(t, 8.6, 9.8));
+        glint.position.copy(v.joint('head', [0.045, 0.085, 0.16])); (glint.material as THREE.SpriteMaterial).color.setHex(0xffe0a8).multiplyScalar(3.4 * Math.max(0, ramp(t, 8.5, 9.2)) * (0.8 + 0.2 * Math.sin(t * 9))); glint.scale.setScalar(0.08 + 0.12 * ramp(t, 8.6, 9.8));
         s.studio.door(s.w(0, 0, 3.6), s.w(0, 0, 6));
       };
     },

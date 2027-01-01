@@ -19,9 +19,9 @@ export const fim: Shot[] = [
     id: 'HF-01', at: VILLAGE, tunes: { calma: 0.5 }, hear: WIND,
     take: { from: [0.75, 1.35, 5.6], to: [0.55, 1.5, 4.7], at: [-0.1, 1.25, -1.5], fov: 34, look: 'alva', key: 0.95, blur: 7, focus: [0, 1.2, -6], focus2: [0, 1.3, 1.6], open: 2 },
     set: (s) => {
-      const me = s.man('palanca', -0.1, -8.4, 0, { speed: 0.82 }), pack = s.slab(0.34, 0.30, 0.26, 'pano', 0, 1, 0, 0, '#7e4a2f');
+      const me = s.man('palanca', -0.1, -8.4, 0, { speed: 0.82 }), pack = s.slab(0.13, 0.24, 0.32, 'pano', 0, 1, 0, 0, '#7e4a2f');
       s.put('cubata', -3.6, 0, -4.6, 40); s.put('cubata', 3.9, 0, -6.2, -30);
-      return () => { const h = me.joint('hips', [0.22, 0.22, 0.12]); pack.position.copy(h); pack.rotation.y = me.yaw; me.touch('L', h.clone().add(V(0.02, -0.12, 0.10)), 1, { pole: [0.8, -0.6, -0.3] }); me.eyes = s.w(0, 1.4, 20); };
+      return () => { const h = me.joint('hips', [0.265, 0.22, 0.06]); pack.position.copy(h); pack.rotation.y = me.yaw; me.touch('L', me.joint('hips', [0.37, 0.10, 0.19]), 1, { pole: [1, -0.1, -0.5] }); me.eyes = s.w(0, 1.4, 20); };
     },
   },
   {
@@ -34,12 +34,12 @@ export const fim: Shot[] = [
   },
   {
     id: 'HF-03', at: VILLAGE, tunes: { calma: 0.4, tensao: 0.2 }, hear: WIND,
-    take: { from: [-0.55, 1.12, 1.35], to: [0.48, 1.20, 1.38], at: [0, 1.14, -0.10], fov: 42, look: 'tarde', blur: 9, focus: [0, 1.0, 0.04] },
+    take: { keep: true, from: [-0.55, 1.12, 1.35], to: [0.48, 1.20, 1.38], at: [0, 1.14, -0.10], fov: 42, look: 'tarde', blur: 9, focus: [0, 1.0, 0.04] },
     set: (s) => { table(s, 0, 0, 1.7, 0.85, 0.78, 0, '#a67c56'); const all = folk(s); s.put('taca', 0, 0.78, 0.04, 0, 0.95); s.light(0.9, 1.7, 1.0, 1.6, 0xffd9a0, 0, 4); return (t) => { all.forEach((m, i) => { m.eyes = Math.sin(t * 0.5 + i * 2) > 0.3 ? s.w(0.9, 1.5, 1.6) : s.w(0, 0.95, 0); }); }; },
   },
   {
     id: 'HF-04', at: VILLAGE, tunes: { calma: 0.85 }, hear: WIND,
-    take: { from: [2.9, 1.75, 3.6], to: [2.2, 1.6, 3.0], at: [0.1, 1.08, -0.2], fov: 40, look: 'tarde', blur: 6, focus: [0.4, 1.2, 0.6], focus2: [-0.7, 0.8, -0.35] },
+    take: { from: [-2.7, 1.65, 3.3], to: [-2.1, 1.55, 2.7], at: [0.2, 1.10, 0], fov: 40, look: 'tarde', blur: 6, focus: [0.4, 1.2, 0.6], focus2: [-0.7, 0.8, -0.35] },
     set: (s) => {
       s.slab(5, 2.9, 0.16, 'barro', -0.4, 1.4, -1.0, 0, '#d8a27c', 0.9); s.slab(0.95, 2.05, 0.05, 'madeira', 0.55, 1.02, -0.90, 0, '#5d4029');
       seat(s, -0.75, -0.45, 1.1); s.small('chavena', -0.62, 0.47, -0.45, 0);

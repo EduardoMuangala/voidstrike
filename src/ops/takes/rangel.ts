@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mix, ramp, type P3, type Shot, type Stage } from '../cinema';
+import { type P3, type Shot, type Stage } from '../cinema';
 import { written } from './sets';
 
 /** Twenty minutes without light, and fourteen flasks that cannot wait for so long. */
@@ -36,8 +36,22 @@ export const rangel: Shot[] = [
     set: (s) => { chest(s); const g = s.glow(0.10, 0xffb040, 1.4), l = s.light(0.40, 0.95, 0.30, 0.6, 0xffb060, 0, 2), d = s.man('doutora', -0.86, 0.18, 96, { size: 0.95 }); s.light(0, 0.95, 0, 0.7, 0xa8d0ff, 0, 1.6); g.position.copy(s.w(0.44, 0.70, 0.325)); return (t) => { d.eyes = s.w(0.44, 0.70, 0.32); d.touch('R', s.w(-0.55, 0.85, 0.20), 1, { pole: [-0.7, -0.7, -0.3] }); const on = Math.sin(t * (4 + t)) > 0; g.visible = on; l.power = on ? 0.7 : 0.15; }; },
   },
   {
-    id: 'H3-05', at: [-6.4, 15, 90], tunes: { tensao: 0.5 }, hear: NIGHT, take: { from: [2.6, 1.1, 1.6], to: [2.2, 1.3, 1.4], at: [0.4, 2.0, 0], at2: [0.4, 0.5, 0.6], fov: 44, blur: 6, focus: [0.4, 1.6, 0.2], look: 'luar', key: 0.6 },
-    set: (s) => { const b = s.man('eletricista', 0.45, 0.10, 180, { act: 'work', y: 1.7 }), rails = [0.18, 0.72].map((x) => s.slab(0.05, 3.6, 0.05, 'madeira', x, 1.78, -0.06, 0, '#a98556')); for (let i = 0; i < 9; i++) s.slab(0.56, 0.035, 0.045, 'madeira', 0.45, 0.32 + i * 0.36, -0.06, 0, '#a98556'); s.slab(0.62, 0.8, 0.22, 'tinta', 0.45, 3.35, -0.42, 0, '#7c8a90'); rails[0].visible = true; s.on(3.3, () => { s.studio.snd.zap(s.w(0.4, 3, 0)); }); const f = s.light(0.3, 3.2, 0.2, 0, 0xc0dcff, 0, 9); return (t) => { b.eyes = s.w(0.4, 3.3, -0.4); if (t < 3.5) { b.touch('R', s.w(0.33, 3.12 + 0.02 * Math.sin(t * 6), -0.30), 1, { pole: [0.7, -0.7, 0.3] }); b.touch('L', s.w(0.72, 2.75, -0.08), 1, { pole: [-0.7, -0.7, 0.3] }); } else { b.touch('R', s.w(0.33, 3.1, -0.3), 0); b.touch('L', s.w(0.72, 2.75, -0.08), 0); } f.power = t > 3.25 && t < 3.7 ? 26 * Math.random() : 0; if (t > 3.6) { const k = ramp(t, 3.6, 4.3); b.y = mix(1.7, 0, k * k); b.act('up'); } }; },
+    id: 'H3-05', at: [-32, 27, 200], tunes: { tensao: 0.5 }, hear: NIGHT, take: { from: [2.5, 1.9, 1.9], to: [2.1, 2.3, 1.6], at: [0.42, 2.7, 0], fov: 46, blur: 6, focus: [0.4, 2.6, 0.1], look: 'luar', key: 0.75 },
+    set: (s) => {
+      const b = s.man('eletricista', 0.45, 0.14, 180, { act: 'work', y: 1.7 }), ladder = [0.18, 0.72].map((x) => s.slab(0.05, 3.0, 0.05, 'madeira', x, 1.48, -0.10, 0, '#a98556')); for (let i = 0; i < 8; i++) ladder.push(s.slab(0.56, 0.035, 0.045, 'madeira', 0.45, 0.30 + i * 0.345, -0.10, 0, '#a98556'));
+      // the post, with its box and the cable that should not be there
+      s.slab(0.20, 6.2, 0.20, 'madeira', 0.45, 3.0, -0.30, 0, '#6d5a46'); s.slab(1.7, 0.10, 0.10, 'madeira', 0.45, 5.6, -0.30, 0, '#6d5a46'); s.slab(0.46, 0.62, 0.20, 'tinta', 0.45, 3.45, -0.14, 0, '#7c8a90'); s.slab(0.035, 3.0, 0.035, 'tinta', 0.62, 1.5, -0.24, 0, '#15171a');
+      const f = s.light(0.3, 3.2, 0.2, 0, 0xc0dcff, 0, 9), zap = 7.5, wakes = 8.1;
+      s.on(zap, () => { s.studio.snd.zap(s.w(0.4, 3, 0)); });
+      // the next thing he knows is the ground, and his leg
+      s.on(wakes, () => { b.y = -0.42; b.pos.copy(s.g(0.45, 0, 1.0)); b.yaw = s.turn + 0.35; b.act('sit', true); s.cut({ from: [2.2, 1.15, 3.3], to: [1.95, 1.05, 3.0], at: [0.5, 0.52, 1.3], fov: 40, blur: 7, focus: [0.5, 0.7, 1.1], look: 'luar', key: 0.75 }); });
+      return (t) => {
+        f.power = t > zap && t < zap + 0.45 ? 26 * Math.random() : 0;
+        if (t < wakes) { b.eyes = s.w(0.4, 3.4, -0.1); b.touch('R', s.w(0.34, 3.22 + 0.02 * Math.sin(t * 6), -0.01), 1, { pole: [0.7, -0.7, 0.3] }); b.touch('L', s.w(0.75, 2.72, -0.04), 1, { pole: [-0.7, -0.7, 0.3] }); return; }
+        const q = b.joint('shinR', [0, -0.05, 0.10]); b.touch('R', q, 1, { pole: [-0.7, -0.4, -0.2] }); b.touch('L', b.joint('shinR', [0.05, -0.16, 0.10]), 1, { pole: [0.7, -0.4, -0.2] });
+        b.eyes = t < wakes + 1.6 ? q : s.w(2.6, 1.3, 4);
+      };
+    },
   },
   {
     id: 'H3-06', at: [30.4, 21.6, 180], tunes: { tensao: 0.7 }, hear: [{ kind: 'fogo', at: [1, 1, 1], r: 10 }], take: { from: [-2.0, 1.55, 2.2], to: [-1.5, 1.45, 1.8], at: [0, 1.1, 0], fov: 38, blur: 8, focus: [0, 1.2, 0], look: 'lume', key: 0.85 },

@@ -28,7 +28,7 @@ export const benguela: Shot[] = [
           dad.st.crouch = 0.9 * (1 - ramp(t, 2.4, 3.4)); dad.touch('R', s.w(0.14, 0.98, -0.12), 1 - ramp(t, 2.4, 3.4), { pole: [-0.8, -0.5, 0] }); dad.touch('L', s.w(-0.12, 0.92, -0.12), 1 - ramp(t, 2.4, 3.4), { pole: [0.8, -0.5, 0] });
           boy.touch('L', s.w(-0.12, 1.05, 0.50), 1 - ramp(t, 2.6, 3.4)); boy.touch('R', s.w(0.14, 1.05, 0.50), 1 - ramp(t, 2.6, 3.4));
         } else { dad.yaw = s.turn + mix(Math.PI, 0, ramp(t, 3.4, 4.5)); dad.speed = t > 4.4 ? 0.92 : 0; dad.st.crouch = 0; dad.touch('R', dad.joint('chest', [-0.10, 0.12, 0.12]), 1, { pole: [-0.9, -0.6, 0] }); boy.act({ up: 0, talk: 0 }); boy.touch('R', s.w(0.02 + 0.10 * Math.sin(t * 6), 1.38, 0.12), ramp(t, 5.4, 6.4), { pole: [-0.8, -0.2, 0] }); }
-        const b = dad.joint('chest', [-0.13, 0.06, -0.24]); bag.position.copy(b).y -= 0.22; bag.rotation.set(0.25, dad.yaw, 0.12, 'YXZ');
+        const b = dad.joint('chest', [-0.13, 0.06, -0.36]); bag.position.copy(b).y -= 0.22; bag.rotation.set(0.25, dad.yaw, 0.12, 'YXZ');
         boy.eyes = dad.joint('head', [0, 0.1, 0]); dad.eyes = go ? null : boy.joint('head', [0, 0.05, 0]);
       };
     },
@@ -48,12 +48,12 @@ export const benguela: Shot[] = [
   },
   {
     id: 'HB-03', at: [-34, -50.7, 90], tunes: { calma: 0.4 }, hear: [{ kind: 'gente', at: [0, 1, 6], r: 16 }],
-    take: { from: [0.95, 0.20, 3.7], to: [1.05, 0.34, 3.9], at: [0.05, 0.44, 0.6], at2: [0.0, 0.76, 2.4], fov: 40, look: 'antigo', blur: 10, focus: 2.6, focus2: 1.7, hand: 0.004 },
+    take: { from: [0.95, 0.20, 3.7], to: [1.05, 0.34, 3.9], at: [0.05, 0.44, 0.6], at2: [0.0, 1.02, 2.4], fov: 48, look: 'antigo', blur: 10, focus: 2.6, focus2: 1.7, hand: 0.004 },
     set: (s) => {
       const boy = s.man('candengue', 0, -2.9, 0, { child: true, speed: 0.50 }), sack = s.put('saca', 0, 1, 0, 0, 1.0);
       return (t) => {
         boy.st.pitch = 0.30; boy.speed = 0.50 + 0.12 * Math.sin(t * 3.3); boy.yaw = s.turn + 0.10 * Math.sin(t * 1.7);
-        const c = boy.joint('chest', [-0.10, 0.06, -0.44]); sack.position.copy(c).y -= 0.36; sack.rotation.set(0.22, boy.yaw, 0.08 * Math.sin(t * 3.3), 'YXZ');
+        const c = boy.joint('chest', [-0.10, 0.06, -0.54]); sack.position.copy(c).y -= 0.36; sack.rotation.set(0.22, boy.yaw, 0.08 * Math.sin(t * 3.3), 'YXZ');
         // one hand holds the sack over the shoulder, far enough from it that the arm can bend; the other swings as he walks
         boy.touch('R', boy.joint('chest', [-0.20, 0.17, 0.24]), 1, { pole: [-0.5, -1, 0.2] });
         boy.eyes = s.w(0, 0.4, 9);
@@ -133,17 +133,18 @@ export const benguela: Shot[] = [
         l.power = mix(0.3, 1.1, off);
         const e = s.w(0.48, h + 0.05 + 0.10 * k, -0.38); bar.position.copy(s.w(0.50, mix(1.05, 0.90, k), -0.05)); bar.lookAt(e); bar.visible = t < 3.0;
         man.touch('R', t < 3 ? s.w(0.56, mix(1.14, 0.94, k), 0.30) : s.w(0.72, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [-0.7, -0.3, -0.3] }); man.touch('L', t < 3 ? s.w(0.46, mix(1.20, 0.98, k), 0.42) : s.w(0.30, h + 0.35 + 0.45 * off, 0.62 + 0.5 * off), 1, { pole: [0.7, -0.3, -0.3] });
-        man.eyes = s.w(0.1, 0.5, 0);
+        // he steps back with the lid
+        man.pos.copy(s.g(0.52, 0, 0.94 + 0.72 * off)); man.eyes = s.w(0.1, 0.5, 0);
       };
     },
   },
   {
     id: 'HB-09', at: [8, 34], live: true, tunes: { tensao: 0.6, festa: 0.25 }, hear: [...QUAY, SHIP, { kind: 'gerador', at: [4, 1, -4], r: 18 }],
-    take: { from: [6.6, 1.15, -8.4], to: [6.2, 1.25, -8.0], at: [-0.4, 1.5, 0], at2: [1.2, 9.0, 6], fov: 40, look: 'tarde', blur: 5, focus: [-1, 2, 0], focus2: [1, 8, 6] },
+    take: { from: [6.6, 1.15, -8.4], to: [6.2, 1.25, -8.0], at: [-0.4, 1.5, 0], at2: [0.4, 3.6, 2.6], fov: 42, look: 'tarde', blur: 5, focus: [-1, 2, 0], focus2: [1, 8, 6] },
     set: (s) => {
       const crate = s.put('load', 0, 1, 0, 20, 0.85), rope = s.slab(0.035, 14, 0.035, 'tinta', 0, 9, 0, 0, '#161616');
       s.man('estivador', -3.0, -1.4, 40, { act: 'talk' }); const g = s.man('operario', -2.1, 0.8, 70); g.eyes = s.w(0, 6, 3);
-      return (t) => { const k = ramp(t, 0.4, 8.6), p = s.w(mix(-0.8, 1.6, k), mix(0.25, 10.4, k), mix(0, 6.5, k)); crate.position.copy(p); crate.rotation.y = 0.4 + t * 0.12; rope.position.copy(p).y += 8.1; g.touch('R', s.w(-1.9, 1.9 + 0.12 * Math.sin(t * 5), 1.1), 1, { pole: [-0.8, -0.2, 0] }); g.eyes = p; };
+      return (t) => { const k = ramp(t, 0.4, 8.6), p = s.w(mix(-0.8, 1.6, k), mix(0.25, 5.6, k), mix(0, 4.2, k)); crate.position.copy(p); crate.rotation.y = 0.4 + t * 0.12; rope.position.copy(p).y += 8.1; g.touch('R', s.w(-1.9, 1.9 + 0.12 * Math.sin(t * 5), 1.1), 1, { pole: [-0.8, -0.2, 0] }); g.eyes = p; };
     },
   },
   {

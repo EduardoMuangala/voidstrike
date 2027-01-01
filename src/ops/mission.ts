@@ -80,6 +80,8 @@ export interface Result { won: boolean; title: string; text: string[]; stars: nu
 export interface Action { /** Has to be in sight, not behind a wall. */ seen?: boolean; /** Comes after whatever else is at hand. */ last?: boolean; key: 'V' | 'X'; label: string; at: THREE.Vector3; reach?: number; hold?: number; plain?: boolean; /** Goes on while the key is held, every so many seconds. */ again?: number; run(): void }
 /** Rules that only one place has. */
 export interface Local {
+  /** What it brings along, if it is to be seen. */
+  readonly group?: THREE.Object3D;
   actions(): Action[];
   update(dt: number): void;
   /** How much reason a guard has to look twice; null leaves it to the usual rules. */

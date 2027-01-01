@@ -14,11 +14,11 @@ export const baia: Shot[] = [
   },
   {
     id: 'H5-03', at: on(20, 139, 90), tunes: { tensao: 0.5 }, hear: CROWD, take: { from: [-1.2, 1.35, -5.2], to: [-0.9, 1.30, -4.0], at: [0, 1.0, 3], fov: 36, blur: 6, focus: [0, 1.0, 0], even: true },
-    set: (s) => { const men = (['mala1', 'mala2', 'mala3', 'mala4'] as const).map((n, i) => s.man(n, -1.5 + i * 1.0, -1.4 + (i % 2) * 0.7, 0, { speed: 0.95 })), cases = men.map(() => s.put('mala', 0, 0, 0)); return (t) => { s.take.from = [-1.2, 1.35, -5.4 + t * 0.95]; s.take.to = undefined; s.take.at = [0, 1.0, 3 + t * 0.95]; s.take.focus = [0, 1.0, -1 + t * 0.95]; men.forEach((m, i) => { const h = m.joint(i % 2 ? 'handL' : 'handR', [0, 0, 0]); cases[i].position.copy(h).setY(h.y - 0.40); cases[i].rotation.y = m.yaw + Math.PI / 2; m.eyes = s.w(-1.5 + i, 1.5, 40); }); if (t > 4) men[2].eyes = s.w(6, 1.5, 4 + t); }; },
+    set: (s) => { const men = (['mala1', 'mala2', 'mala3', 'mala4'] as const).map((n, i) => s.man(n, -1.5 + i * 1.0, -1.4 + (i % 2) * 0.7, 0, { speed: 0.95 })), cases = men.map(() => s.put('mala', 0, 0, 0)); return (t) => { s.take.from = [-1.2, 1.35, -5.4 + t * 0.95]; s.take.to = undefined; s.take.at = [0, 1.0, 3 + t * 0.95]; s.take.focus = [0, 1.0, -1 + t * 0.95]; men.forEach((m, i) => { const h = m.joint(i % 2 ? 'handL' : 'handR', [0, 0, 0]); cases[i].position.copy(h).add(s.w(i % 2 ? 0.07 : -0.07, 0, 0).sub(s.w(0, 0, 0))).setY(h.y - 0.40); cases[i].rotation.y = m.yaw + Math.PI / 2; m.eyes = s.w(-1.5 + i, 1.5, 40); }); if (t > 4) men[2].eyes = s.w(6, 1.5, 4 + t); }; },
   },
   {
     id: 'H5-04', at: on(14, 162.6, 0), tunes: { tensao: 0.55 }, hear: CROWD, take: { from: [1.25, 1.62, 1.55], to: [0.95, 1.58, 1.25], at: [-0.02, 1.48, 0], fov: 34, blur: 9, focus: [0, 1.55, 0] },
-    set: (s) => { const f = s.man('faria', 0, 0, 20, { act: 'phone' }); return (t) => { f.eyes = t < 3.4 ? s.w(-4, 1.4, 9) : s.w(mix(5, 1.5, ramp(t, 3.4, 5.4)), 1.4, 9); f.talks = t > 1 && t < 3 ? 1 : 0; }; },
+    set: (s) => { const f = s.man('faria', 0, 0, 20, { act: 'phone', give: { phone: 'telemovel' } }); return (t) => { f.eyes = t < 3.4 ? s.w(-4, 1.4, 9) : s.w(mix(5, 1.5, ramp(t, 3.4, 5.4)), 1.4, 9); f.talks = t > 1 && t < 3 ? 1 : 0; }; },
   },
   { id: 'H5-05', at: on(-14, 138, 0), live: true, tunes: { festa: 0.9 }, hear: CROWD, take: { from: [9.5, 2.9, 6.5], to: [4.5, 2.2, 5.4], at: [0, 1.3, -2], fov: 44, blur: 3, even: true, focus: [0, 1.3, -1] } },
   {

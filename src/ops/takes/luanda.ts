@@ -23,7 +23,7 @@ function feast(s: Stage) {
   s.slab(0.46, 0.92, 0.46, 'madeira', 2.05, 0.46, 0.35, 20, '#7a5a40'); s.slab(0.60, 0.03, 0.60, 'pano', 2.05, 0.935, 0.35, 20, '#8e2c22'); s.put('taca', 2.05, 0.95, 0.35, 64, 1.05);
   s.put('cubata', -6.6, 0, -4.0, 60); s.put('cubata', -8.6, 0, 1.4, 96, 0.95); s.put('cubata', -1.4, 0, -7.2, 14, 1.04); s.put('cubata', 4.8, 0, -6.4, -28);
   s.fire(0, 0, 1.05, 58);
-  const ring: [string, number, number][] = [['convidado', 0.55, 0], ['cozinheira', 1.35, 0], ['estivador2', 2.2, 0], ['convidada2', 3.05, 0], ['marinheiro', 3.75, 0], ['conferente_', 0, 0]].filter(([m]) => m !== 'conferente_') as [string, number, number][];
+  const ring: [string, number, number][] = [['convidado', 0.55, 0], ['cozinheira', 1.02, 0], ['estivador2', 2.2, 0], ['convidada2', 3.05, 0], ['marinheiro', 5.15, 0], ['conferente_', 0, 0]].filter(([m]) => m !== 'conferente_') as [string, number, number][];
   const men = ring.map(([m, a]) => { const r = 2.75 + 0.25 * Math.sin(a * 5), p = s.man(m, Math.sin(a) * r, Math.cos(a) * r, 180 + (a * 180) / Math.PI, { act: 'dance' }); p.eyes = s.w(0, 1.3, 0); return p; });
   // two men at the drums
   const beat = [['operario2', -2.5, -1.3, 62], ['jardineiro', -1.7, -2.25, 40]].map(([m, x, z, a]) => {
@@ -129,9 +129,10 @@ export const luanda: Shot[] = [
       s.on(kick, () => s.studio.snd.thud(s.w(1.2, 0.2, 3.4)));
       s.on(kick + 0.8, () => { for (const m of [tom, ...crowd]) m.act('dance'); });
       let far = 0, was = -3.6;
+      s.on(0, () => { for (const m of [keeper, foe, ...crowd]) m.root.visible = true; });
       s.on(near, () => {
         s.cut({ from: [1.5, 1.12, 6.3], to: [2.35, 1.20, 5.05], at: [2.35, 0.95, 3.6], at2: [2.80, 1.10, 3.6], fov: 34, fov2: 24, look: 'lume', blur: 9, focus: [2.2, 1, 3.6], focus2: [2.86, 1.1, 3.6] });
-        s.beam = null; ball.visible = false; held.visible = true; for (const m of [keeper, foe, ...crowd]) { m.pos.copy(s.g(-30, 0, 0)); m.speed = 0; }
+        s.beam = null; ball.visible = false; held.visible = true; for (const m of [keeper, foe, ...crowd]) { m.root.visible = false; m.speed = 0; }
         tom.speed = 0; tom.pos.copy(s.g(2.86, 0, 3.62)); tom.yaw = s.turn - 0.14; tom.act('cross', true); boy.pos.copy(s.g(2.10, 0, 3.6)); boy.yaw = s.turn + 0.2;
         s.lights.unshift({ at: s.w(0.3, 1.0, 7.6), hex: 0xff8a3a, power: 34, reach: 15, flicker: 0.24 });
       });
@@ -188,7 +189,7 @@ export const luanda: Shot[] = [
     set: (s) => {
       s.put('cubata', 0, 0, -1.5, 0, 1.0);
       s.slab(1.7, 0.10, 0.36, 'madeira', 0.02, 0.40, 0.34); s.slab(0.10, 0.36, 0.30, 'madeira', -0.7, 0.18, 0.34); s.slab(0.10, 0.36, 0.30, 'madeira', 0.74, 0.18, 0.34);
-      const old = s.man('avo', -0.42, 0.40, 4, { act: 'sit' }), boy = s.man('menino', 0.42, 0.42, -6, { child: true, act: 'sit', y: 0.10 });
+      const old = s.man('avo', -0.42, 0.40, 4, { act: 'sit' }), boy = s.man('menino', 0.42, 0.42, -6, { child: true, act: 'sit', y: 0.17 });
       old.lids = 0.3;
       const by = [s.man('convidada2', -3.4, 2.3, 90, { speed: 1.0, size: 0.94 }), s.man('jardineiro', 4.4, 2.9, -90, { speed: 0.95 })];
       const sun = (s.beam = { from: s.w(-9, 5, 8), to: s.w(0, 0.8, 0), hex: 0xffd9a4, power: 5200, angle: 0.50, reach: 60, soft: 0.3 });
@@ -236,7 +237,7 @@ export const luanda: Shot[] = [
     },
   },
   {
-    id: 'HL-10', at: [-21, 13.2], tunes: { calma: 0.25, tensao: 0.55 }, hear: [{ kind: 'gente', at: [6, 1, 2], r: 18 }],
+    id: 'HL-10', at: [-20.3, 12.9], tunes: { calma: 0.25, tensao: 0.55 }, hear: [{ kind: 'gente', at: [6, 1, 2], r: 18 }],
     take: { from: [1.75, 1.56, 2.25], to: [1.5, 1.52, 2.0], at: [0, 1.36, 0], at2: [-0.2, 1.05, 0.40], fov: 38, look: 'hoje', blur: 9, focus: [0, 1.2, 0], focus2: [-0.4, 0.5, 0.8] },
     set: (s) => {
       const d = s.man('dario', -0.42, 0, 90, { talks: 1 }), c = s.man('convidado', 0.52, 0.02, -92);
@@ -259,27 +260,27 @@ export const luanda: Shot[] = [
     set: (s) => {
       // seen through a door that was left ajar
       s.slab(0.05, 2.3, 0.9, 'madeira', 2.12, 1.15, 2.42, 20, '#4a3426'); s.slab(0.12, 2.3, 0.12, 'madeira', 1.98, 1.15, 1.42, 20, '#4a3426');
-      const d = s.man('dario', 0, 0, 40, { act: { phone: 0 }, give: { phone: 'telemovel' } }), safe = s.put('cofre', 0.62, 0.55, -0.35, -10), door = s.put('cofre_porta', 0.62, 0.55, -0.35, -10), tel = s.small('telemovel', 0, 1.2, 0.3, 0);
-      s.slab(0.8, 0.55, 0.6, 'madeira', 0.62, 0.275, -0.35, -10, '#8a6a50');
+      const d = s.man('dario', 0.30, 0.16, 40, { act: { phone: 0 }, give: { phone: 'telemovel' } }), safe = s.put('cofre', 0.15, 0.55, -0.62, -10), door = s.put('cofre_porta', 0.15, 0.55, -0.62, -10), tel = s.small('telemovel', 0, 1.2, 0.3, 0);
+      s.slab(0.8, 0.55, 0.6, 'madeira', 0.15, 0.275, -0.62, -10, '#8a6a50');
       void safe;
       s.light(0.4, 2.3, 0.9, 7, 0xffe6c4, 0.01, 8);
       s.on(6.6, () => s.studio.snd.unlock());
       return (t) => {
         const shut = ramp(t, 6.0, 7.0), inn = ramp(t, 4.2, 5.4);
-        const c = Math.cos(s.turn - 0.1745), n = Math.sin(s.turn - 0.1745), hinge = s.g(0.62, 0.55, -0.35);
+        const c = Math.cos(s.turn - 0.1745), n = Math.sin(s.turn - 0.1745), hinge = s.g(0.15, 0.55, -0.62);
         door.position.set(hinge.x + c * -0.25 + n * 0.237, hinge.y, hinge.z + c * 0.237 - n * -0.25);
         door.rotation.y = s.turn - 0.1745 - 1.7 * (1 - shut);
-        const p = s.w(mix(0.10, 0.62, inn), mix(1.24, 0.86, inn), mix(0.32, -0.28, inn));
+        const p = s.w(mix(0.40, 0.17, inn), mix(1.24, 0.86, inn), mix(0.48, -0.46, inn));
         tel.position.copy(p); tel.rotation.set(-0.5, s.turn + 0.7, 0, 'YXZ'); tel.visible = t < 5.9;
-        d.touch('L', p.clone().add(s.w(0, 0, 0).sub(s.w(0.02, 0.05, -0.03))), 1 - ramp(t, 5.6, 6.4), { pole: [0.7, -0.8, -0.2] });
-        d.touch('R', t < 4 ? p.clone().add(s.w(0.02 * Math.sin(t * 13), 0.01 * Math.sin(t * 17), 0.03).sub(s.w(0, 0, 0))) : s.w(mix(0.30, 0.52, shut), 0.90, mix(0.34, -0.06, shut)), 1, { pole: [-0.7, -0.8, -0.2] });
-        d.yaw = s.turn + mix(0.7, 1.9, ramp(t, 3.6, 4.8));
-        d.eyes = t < 4 ? p : s.w(0.62, 0.86, -0.3);
+        d.touch('L', t < 5.9 ? p.clone().add(s.w(0, 0, 0).sub(s.w(0.02, 0.05, -0.03))) : s.w(mix(-0.08, 0.30, shut), 0.92, mix(0.14, -0.30, shut)), 1, { pole: [0.7, -0.8, -0.2] });
+        d.touch('R', t < 4 ? p.clone().add(s.w(0.02 * Math.sin(t * 13), 0.01 * Math.sin(t * 17), 0.03).sub(s.w(0, 0, 0))) : null, 1, { pole: [-0.7, -0.8, -0.2] });
+        d.yaw = s.turn + mix(0.7, 3.25, ramp(t, 3.4, 4.6));
+        d.eyes = t < 4 ? p : s.w(0.15, 0.80, -0.6);
       };
     },
   },
   {
-    id: 'HL-12', at: [0, -41.5], live: true, tunes: { tensao: 0.45, festa: 0.25 },
+    id: 'HL-12', at: [0, -41.5], live: true, veil: ['carros'], tunes: { tensao: 0.45, festa: 0.25 },
     take: { from: [0.42, 1.10, -1.05], to: [-0.7, 2.7, -5.2], at: [0.10, 0.96, 0], at2: [0.1, 2.0, 12], fov: 34, fov2: 40, blur: 6, focus: [0.1, 1.0, -0.14], focus2: [0, 1.4, 0], close: 0.25, hand: 0.008 },
     set: (s) => {
       // the key, behind his back
