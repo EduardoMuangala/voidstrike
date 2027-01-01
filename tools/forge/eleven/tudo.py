@@ -1,5 +1,6 @@
 """One pack with every line that is heard in the game as it is now, for whoever records all of it anew: `python -m eleven.tudo lines.json <outdir>`.
-Three languages, each in a folder of its own: Portugal, Brazil and English. What the game no longer says is left out."""
+Three languages, each in a folder of its own: Portugal, Brazil and English. What the game no longer says is left out.
+With `novas` at the end it holds only those that nobody has recorded yet."""
 import csv, json, os, shutil, sys, zipfile
 sys.dont_write_bytecode = True
 import falas, pack
@@ -56,23 +57,36 @@ OS CÓDIGOS
 
 {CODES}
 """
-def main(lines, out):
-    L = json.load(open(lines)); T = {l['code']: l for l in falas.lines()}; code = pack.coded(os.path.dirname(os.path.abspath(__file__)) + '/../guiao.csv')[1]; own, seen, lost = [], set(), []
+NOVAS = """PALANCA: FALAS NOVAS, AINDA SEM VOZ
+
+São {N} falas em cada língua: português de Portugal, português do Brasil e inglês.
+São só as que ainda não têm voz, e cinco do filme da Baía (H5) que mudaram de texto. As que já têm a voz certa não estão cá.
+
+
+"""
+def main(lines, out, new=False):
+    L = json.load(open(lines)); called = 'palanca_falas_novas' if new else 'palanca_todas_as_falas'
+    if new:
+        made = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/../../../public/ops/voz/pt/index.json'))
+        # a picture of a film keeps its code when it is written anew, so what was recorded is compared with what is said now
+        def owed(s, l): e = made.get(s, {}).get(f"{pack.V.who(l)}|{l['text']}") or [0, 0]; return not e[1] or ('say' in l and len(e) > 3 and e[3] != falas.europeu(l['say']))
+        L = {s: [l for l in ls if owed(s, l)] for s, ls in L.items()}
+    T = {l['code']: l for l in falas.lines()}; code = pack.coded(os.path.dirname(os.path.abspath(__file__)) + '/../guiao.csv')[1]; own, seen, lost = [], set(), []
     for s, ls in L.items():
         for l in ls:
             c = code(s, l) or next((k for k, x in T.items() if x['part'] == pack.SETS[s][1] and False), None)
             if not c or c not in T: lost.append((s, l['text'])); continue
             if c not in seen: seen.add(c); own.append(T[c])
     assert not lost, lost[:10]
-    root = f'{out}/palanca_todas_as_falas'; shutil.rmtree(root, ignore_errors=True); os.makedirs(root)
+    root = f'{out}/{called}'; shutil.rmtree(root, ignore_errors=True); os.makedirs(root)
     parts = list(dict.fromkeys(l['part'] for l in own)); codes = '\n'.join(f"{next(l['code'] for l in own if l['part'] == p).split('-')[0]:4} {p} ({sum(l['part'] == p for l in own)} falas)" for p in parts)
-    open(root + '/LEIA-ME.txt', 'w', encoding='utf-8-sig', newline='\r\n').write(LEIA.replace('{N}', str(len(own))).replace('{C}', str(sum(l['code'][0] == 'C' for l in own))).replace('{CODES}', codes))
+    open(root + '/LEIA-ME.txt', 'w', encoding='utf-8-sig', newline='\r\n').write((NOVAS + LEIA[LEIA.index('O CAMINHO RÁPIDO'):].replace('todas_as_falas.', 'falas_novas.') if new else LEIA).replace('{N}', str(len(own))).replace('{C}', str(sum(l['code'][0] == 'C' for l in own))).replace('{CODES}', codes))
     K.LINGUAS = [x for x in K.LINGUAS if x[0] in {t[0] for t in THREE}]; open(root + '/gerador_de_vozes.html', 'w', encoding='utf-8').write(K.page(own))
     for k, folder, name in THREE:
         d = f'{root}/{folder}'; os.makedirs(d + '/por_personagem'); os.makedirs(d + '/por_missao'); row = lambda l: [l['code'], l['part'], l['who'], OF[l['who']], HOW.get(l['how'], l['how']), K.secs(l, k), K.quote(l['text'][k])]; heads = ['Código', 'Onde', 'Quem fala', 'Voz', 'Como se diz', 'Tempo, cerca de (s)', name]
-        with open(d + '/todas_as_falas.csv', 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f, delimiter=';'); w.writerow(heads); w.writerows(row(l) for l in own)
+        with open(d + ('/falas_novas.csv' if new else '/todas_as_falas.csv'), 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f, delimiter=';'); w.writerow(heads); w.writerows(row(l) for l in own)
         wb = Workbook(); wb.remove(wb.active); w = K.sheet(wb, 'Falas', heads, [11, 24, 20, 7, 26, 11, 110]); K.rows(w, [row(l) for l in own], 2, bold=(1,)); w.auto_filter.ref = f'A1:G{len(own) + 1}'
-        v = K.sheet(wb, 'Vozes', ['Voz', 'Papel', 'Quem fala', 'Idade', 'Jeito', 'Falas'], [7, 22, 60, 12, 70, 8]); K.rows(v, [[x[0], x[1], ', '.join(p for p in x[5] if any(l['who'] == p for l in own)), x[4], x[6], sum(OF[l['who']] == x[0] for l in own)] for x in VOZES if any(OF[l['who']] == x[0] for l in own)], 2, bold=(1, 2)); wb.save(d + '/todas_as_falas.xlsx')
+        v = K.sheet(wb, 'Vozes', ['Voz', 'Papel', 'Quem fala', 'Idade', 'Jeito', 'Falas'], [7, 22, 60, 12, 70, 8]); K.rows(v, [[x[0], x[1], ', '.join(p for p in x[5] if any(l['who'] == p for l in own)), x[4], x[6], sum(OF[l['who']] == x[0] for l in own)] for x in VOZES if any(OF[l['who']] == x[0] for l in own)], 2, bold=(1, 2)); wb.save(d + ('/falas_novas.xlsx' if new else '/todas_as_falas.xlsx'))
         say = lambda l: f"{l['code']}   {l['who']}   (cerca de {str(K.secs(l, k)).replace('.', ',')} s)\n" + (f"[{HOW.get(l['how'], l['how'])}] " if l['how'] else '') + K.quote(l['text'][k]) + '\n'
         put = lambda p, head, ls: open(p, 'w', encoding='utf-8-sig', newline='\r\n').write(f'{head}\n{name}: {len(ls)} falas\n\n' + '\n'.join(map(say, ls)))
         for x in VOZES:
@@ -83,4 +97,4 @@ def main(lines, out):
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as f:
         for a, _, fs in sorted(os.walk(root)): [f.write(os.path.join(a, x), os.path.relpath(os.path.join(a, x), out)) for x in sorted(fs)]
     print(len(own), 'falas,', os.path.getsize(z) // 1024, 'KB', len(zipfile.ZipFile(z).namelist()), 'ficheiros'); print(codes)
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], 'novas' in sys.argv[3:])

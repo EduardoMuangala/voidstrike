@@ -19,7 +19,7 @@ export const SPOKEN = [
   ['conversa_mussulo', 'Dona Zita', 'f1', 'Esse não pode ser. Vê outra vez: a mão, os pés e o copo. Têm de bater as três.', 'calm'],
   ['conversa_mussulo', 'DJ Tarrafa', 't2', 'Silêncio na praia! O dono da casa faz anos!', 'loud'],
   ['conversa_baia', 'Senhor Tavares', 't1', 'Fotografei os quatro. Diz-me qual é, e eu dou-te a dele.', 'calm'],
-  ['conversa_baia', 'Senhor Tavares', 't1', 'Também me parecia. Toma a fotografia, e vê-a à lupa: até se lê o número da etiqueta. Agora vai atrás dele, que já está a olhar para o relógio.', 'calm'],
+  ['conversa_baia', 'Senhor Tavares', 't1', 'Também me parecia. Toma a fotografia, e agora vai atrás dele, que já está a olhar para o relógio.', 'calm'],
   ['conversa_baia', 'Senhor Tavares', 't1', 'Não bate certo. Vê outra vez a mão, os sapatos, e como é que ele pousa a mala. Têm de bater as três coisas.', 'calm'],
   ['conversa_baia', 'Rato', 't2', 'Está bem, está bem! Eu nem sabia o que era! Vi quatro homens de fato a guardar uma mala, e pensei: aquilo é meu.', 'loud'],
   ['conversa_baia', 'Segurança 1', 'g1', 'Para o jornal? Com o grupo?', 'calm'],
@@ -36,4 +36,7 @@ export const SPOKEN = [
   ['conversa_huila', 'Mulher 1', 'f1', 'Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.', 'calm'],
   ['conversa_huila', 'Mulher 1', 'f1', 'O muro acaba na falésia, para lá das pedras. Os cabritos entram por ali e ninguém os vê.', 'calm'],
   ['conversa_huila', 'Mestre Inácio', 't2', 'Devagar com isso! Quem corre com uma caixa destas perde 500 Kz, e talvez a sobrancelha.', 'loud'],
+  ['conversa_huila', 'Ivo Sarmento', 'vip', 'Já vou, Glória. Já vou.', 'calm'],
+  ['conversa_maiombe', 'Segurança 1', 'g1', 'Alto! Desliga aí. A guia, se faz favor.', 'loud'],
+  ['conversa_maiombe', 'Segurança 1', 'g1', 'Hoje não é o Adriano? Deixa ver a guia. Bobinas, cartuchos... Está em ordem. Segue.', 'calm'],
 ];

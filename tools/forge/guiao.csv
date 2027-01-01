@@ -2212,13 +2212,13 @@ TF-032;O telefone;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do micr
 TF-033;O telefone;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Vai lá. Com cabeça.
 TF-034;O telefone;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Qualquer coisa, liga-me.
 H5-01;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Há uma hora do dia em que Luanda inteira cabe numa curva. O sol desce atrás da Fortaleza, e a baía fica da cor do ouro.
-H5-02;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Quatro malas iguais. A mesma cor, as mesmas fivelas, o mesmo peso ao olhar. Três levam jornais velhos. Uma leva a taça.
+H5-02;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Quatro malas iguais. A mesma cor, as mesmas fivelas, o mesmo peso ao olhar. Três levam jornais velhos. Uma leva um carimbo de bronze, com o meu nome.
 H5-03;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Quem inventou isto é esperto. Se alguém agarrar um dos quatro, os outros três continuam a andar.
-H5-04;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Chama-se Faria. Comprou as malas na mesma loja, e pagou a quatro homens para irem passear ao fim da tarde.
-H5-05;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Escolheu a quinta-feira. À quinta a avenida fecha, e os grupos de Carnaval vêm ensaiar. No meio de tanta gente, ninguém repara em ninguém.
+H5-04;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Chama-se Faria. Paga as taças e guarda os papéis. Hoje vai assinar com o Palanca, no décimo andar daquele prédio de vidro. Só que nunca lhe viu a cara.
+H5-05;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Escolheu o domingo. Ao domingo a avenida fecha, os grupos de Carnaval vêm ensaiar, e no prédio só está quem foi chamado.
 H5-06;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Mas há sempre quem repare. Um pescador, um engraxador, um rapaz de skate. E um fotógrafo que nunca se esqueceu de uma cara.
-H5-07;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Eu podia tirar-lhes a taça hoje. Ficava com ela na mão, e sem saber quem a encomendou. E é esse que eu procuro.
-H5-08;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Quatro homens de fato. Um deles vai mais cansado do que os outros. É esse.
+H5-07;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Eu podia ir à polícia. Mas o nome no contrato é o meu. Por isso vou eu à reunião.
+H5-08;Filme: Baía de Luanda;;;;;Narrador;;natural, em conversa;Doze andares. No décimo está um homem que diz que sou eu. E do telhado só se sai de uma maneira.
 BA-068;Baía de Luanda;;;;;Kota Bernardo;homem, 66 anos, pescador, seco e calmo;natural, em conversa;Diz lá.
 BA-069;Baía de Luanda;;;;;Kota Zé Graxa;homem, 58 anos, engraxador, falador e alegre;natural, em conversa;Diz lá.
 BA-070;Baía de Luanda;;;;;Toy;homem, 22 anos, anda de skate, despachado;natural, em conversa;Diz lá.
@@ -2461,3 +2461,342 @@ CS-029;Conversas: Huíla;;;;;A visita;homem, 45 anos. A mesma voz de Imbondeiro,
 CS-030;Conversas: Huíla;;;;;A visita;homem, 45 anos. A mesma voz de Imbondeiro, mas na sala;natural, em conversa;Vinte e cinco anos, Palanca. Podíamos ter ficado ricos os dois.
 CS-031;Conversas: Huíla;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;O muro acaba na falésia, para lá das pedras. Os cabritos entram por ali e ninguém os vê.
 CS-032;Conversas: Huíla;;;;;Mestre Inácio;homem, 45 anos;voz alta, em alerta;Devagar com isso! Quem corre com uma caixa destas perde 500 Kz, e talvez a sobrancelha.
+SP-138;São Paulo;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A gaveta abre com um cartão. O do Mestre está atrás da fotografia, na parede da oficina dele.
+SP-139;São Paulo;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se preferires, o Senhor Pena, das chaves, anda com uma cópia no bolso. Tira-lha por trás.
+SP-140;São Paulo;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Pergunta ao Nando pela gaveta.
+SP-141;São Paulo;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Vê atrás da fotografia, na oficina do Mestre, ou tira o cartão ao Senhor Pena.
+SP-142;São Paulo;;;;;Nando;homem, 26 anos;natural, em conversa;O caderno do Mestre, com as encomendas todas. Está na gaveta dele, na banca, e só abre com um cartão. O do Mestre está escondido na oficina, atrás da peça de que ele mais gosta.
+SP-143;São Paulo;;;;;Nando;homem, 26 anos;natural, em conversa;Está na fotografia que ele tem na parede. E o Pena, das chaves, foi quem fez o fecho. Esse anda com uma cópia no bolso, que eu bem vi.
+MU-101;Mussulo;;;;;Mestre Firmino;homem, 66 anos, ourives, cansado e irónico;natural, em conversa;Levou-a um senhor de óculos, numa mala castanha. É para um tal de Dário Fontes, que tem um clube na Ilha e faz anos na sexta-feira. O dos óculos mandou fazer quatro malas iguais, não sei para quê. Agora tira-me daqui, que já não aguento esta música.
+LU-170;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Lê o quadro que está na parede da cozinha: diz onde está o cartão da porta, e quem anda com o cartão do cofre.
+LU-171;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cofre abre com um cartão, e quem anda com ele é a Dona Alda. Quando ela estiver a ler, chega-te por trás e tira-lho do bolso.
+LU-172;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há um cartão suplente na mesa do Dário, no VIP, ao lado do copo. De bandeja na mão, ninguém te pára.
+LU-173;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Ela está ao telefone com ele. Fica por perto, e ouve o que ela diz.
+LU-174;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Lê o quadro da cozinha.
+LU-175;Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Tira o cartão à Dona Alda, por trás, ou vai buscar o suplente à mesa do VIP.
+LU-176;Luanda;;;;;Abílio;homem, 38 anos, barman;natural, em conversa;Papéis e um cofre. O cartão anda no bolso da Alda, e ela só o larga para dormir. E há outro na mesa dele, no VIP, que ninguém lhe mexe.
+BA-073;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Marginal, cinco da tarde. Quatro homens, quatro malas. Um deles diz que és tu.
+BA-074;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fica a uns dez passos dele, e anda no meio das pessoas. Quando ele olhar para trás, pára ou mistura-te com quem passa.
+BA-075;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Doze andares, uma receção, e cancelas com crachá. Aí dentro ninguém entra por ser simpático.
+BA-076;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Mas entra a limpeza, entra quem arranja os elevadores, e entram os convidados. Escolhe quem queres ser.
+BA-077;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Celeste está no passeio, a uns passos da torre, para o lado da Fortaleza, de braços cruzados.
+BA-078;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;As caixas estão no beco, atrás da torre. Leva-as à porta de serviço, e volta à Dona Celeste.
+BA-079;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O doutor Raimundo está na esplanada, ao pé do palácio cor-de-rosa, com um copo na mão e pouca vontade de subir.
+BA-080;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Entra pela porta da frente e fala com a Dona Marlene, ao balcão. Vai perguntar-te o nome, quem te convidou e ao que vens. Está tudo na credencial e no que o doutor te contou.
+BA-081;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O segurança das cancelas revista quem vem de fora. Pára à frente dele, e não te mexas.
+BA-082;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O homem anda no beco, atrás da torre. Quando ele parar ao telefone, chega-te por trás, devagar, e tira-lhe a chave.
+BA-083;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A porta de serviço dá para um corredor. O vestiário é a porta do lado esquerdo de quem entra. A farda está nos cacifos.
+BA-084;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O elevador fica atrás das cancelas, ao fundo, do lado direito de quem entra. Chama-o, entra, e carrega no 5: é o botão que está aceso.
+BA-085;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O quinto é onde guardam os papéis. Antes de estragares um negócio, convém saberes o que lá está escrito.
+BA-086;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O gabinete da Dona Graça é a porta ao fundo do corredor, do lado da avenida.
+BA-087;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Matias traz a chave no bolso. Quando ele parar na copa ou ao telefone, chega-te por trás. Se fores bem tratado pela Dona Graça, ela também tem uma.
+BA-088;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O arquivo é a porta em frente ao gabinete da Dona Graça. O contrato está em cima da mesa, no meio das estantes. Ninguém pode lá estar: entra quando o corredor estiver vazio.
+BA-089;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cartão está em cima da mesma mesa, ao lado do contrato.
+BA-090;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A máquina do café está na copa, a porta do meio do corredor.
+BA-091;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Chama o elevador, entra, e carrega no 10. Também podes ir pelas escadas: são cinco andares, e não há lá ninguém.
+BA-092;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;É aqui. A partir de agora anda devagar, e fala pouco. O Faria nunca viu a cara do Palanca. Isso pode servir-te.
+BA-093;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Isaura está ao balcão, mesmo em frente ao elevador.
+BA-094;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Está na sala de espera, ao telefone, ou a andar às voltas. Mostra-lhe que sabes quem ele é. Quem finge tem mais medo do que quem procura.
+BA-095;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Faria está na sala de reuniões. Vai perguntar-te quem marcou a taça, que defeito ela tem, e quantos homens mandaste. O Mestre Firmino contou-te as duas primeiras. A terceira, viste-a na Marginal.
+BA-096;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A folha está no arquivo do 5.º andar, em cima da mesa, ao lado do contrato. Desce no elevador: chama-o, entra, e carrega no 5.
+BA-097;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O contrato está no meio da mesa. O Faria anda entre a cabeceira, a janela e a porta. Troca-o quando ele estiver à janela, de costas.
+BA-098;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se não trouxeste a folha de anulação, ela está no arquivo do 5.º andar, em cima da mesa.
+BA-099;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A copa é a primeira porta do corredor. A chave está no balcão. O Senhor Abel não repara em nada, tem mais que fazer.
+BA-100;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A sala técnica fica a seguir à copa, no mesmo corredor. O quadro da água está na parede do fundo.
+BA-101;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Faria traz o cartão no bolso de trás. Quando ele estiver à janela, chega-te por trás.
+BA-102;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Graça, no 5.º andar, guarda outro na gaveta. Se lhe levares um café, ela conversa.
+BA-103;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O gabinete é a última porta do corredor, do lado da baía. A chave anda no bolso do Faria. Entra quando o corredor estiver vazio.
+BA-104;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cofre está no chão, encostado à parede, à direita de quem entra no gabinete. Passa o cartão e leva a pasta.
+BA-105;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Deram por ti, Palanca! Cortaram os elevadores, e a rua está cheia deles. Por baixo já não sais.
+BA-106;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O helicóptero pousa no terraço, no décimo segundo. Só pode esperar cinco minutos. Sobe!
+BA-107;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Sai do gabinete, volta ao elevador, e abre a porta ao lado: são as escadas. Sobem até ao 11.º andar, e acabam lá.
+BA-108;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quando cortaram os elevadores, cortaram também a porta do terraço. O gerador é a máquina grande do meio, do lado da baía.
+BA-109;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O gerador faz barulho, e demora vinte e cinco segundos a dar corrente. Não fiques ao pé dele.
+BA-110;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Um dos homens da ronda traz a chave no bolso. A outra está pendurada ao pé do depósito de água, ao fundo, do lado da baía.
+BA-111;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Está escuro para ti, mas também está para eles. Usa a visão noturna, e passa por trás das máquinas.
+BA-112;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fica atrás de uma máquina, longe do gerador, até a luz da porta ficar verde.
+BA-113;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A porta do terraço fica do outro lado do andar, por baixo da luz verde.
+BA-114;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Está mesmo à tua frente, em cima do círculo. A porta aberta é do lado das escadas.
+BA-115;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O negócio morreu. Agora sai daí.
+BA-116;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Vê as câmaras do 5.º andar, ou conversa com a Dona Graça.
+BA-117;Baía de Luanda;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Tira o cartão ao Faria, por trás, ou leva um café à Dona Graça.
+BA-118;Baía de Luanda;;;;;Toy;homem, 22 anos, anda de skate, despachado;natural, em conversa;Aquele prédio verde tem doze andares, e dizem que do telhado se vê a Ilha inteira. Um dia desço-o de skate.
+BA-119;Baía de Luanda;;;;;Dona Albertina;mulher, 60 anos, vende gelados, observadora;natural, em conversa;Na Torre Horizonte? Ao domingo, só a limpeza, os da segurança, e um senhor de óculos que vem de carro com vidros pretos. Hoje também lá vai um doutor. Está na esplanada há uma hora, a ganhar coragem para subir.
+BA-120;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;Doze andares, quatro mulheres, e o único homem que eu tinha ligou a dizer que lhe dói a unha. A unha! E o senhor Faria quer o décimo a brilhar às seis.
+BA-121;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;O dos óculos. Paga o andar todo e só usa uma mesa. Nunca bebe a água que lhe pomos à frente, e olha para o relógio como quem olha para uma panela ao lume.
+BA-122;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;O senhor tem ar de quem nunca torceu um pano. Mas tem braços. Estão quatro caixas de detergente no beco, atrás do prédio. Ponha-mas à porta de serviço, e a farda é sua até à noite.
+BA-123;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;As caixas estão no beco. É dar a volta ao prédio. E dobre os joelhos, que as costas são só umas!
+BA-124;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;Quatro caixas, e nem uma entornada. Tome: farda, crachá, e a chave da porta de serviço. O crachá só vai até ao quinto. Para cima, só quem o senhor Faria manda chamar. E se alguém lhe fizer perguntas, diga que falta papel. Falta sempre papel.
+BA-125;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;Ainda aqui? O chão não se lava com os olhos!
+BA-126;Baía de Luanda;;;;;Dona Celeste;mulher, 52 anos, manda na limpeza, divertida;natural, em conversa;Diz lá.
+BA-127;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Está a ver aquele prédio? Tenho de subir ao décimo andar. Ao décimo! Eu, que fico tonto em cima de um passeio.
+BA-128;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Já lá ia. Já me levantei duas vezes. As pernas é que não concordaram.
+BA-129;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Testemunha. Vou ver dois homens assinarem um papel, assino por baixo, e venho-me embora. Quem me convidou foi o senhor Faria. Nunca me viu, falámos só ao telefone. Disse-lhe que levava um casaco azul, para ele saber quem eu era.
+BA-130;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;O senhor? Com o meu casaco? Olhe que isto é uma pouca-vergonha. Pague-me o táxi para casa, que são três mil, e eu nunca aqui estive.
+BA-131;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Então vou a pé. Ao menos é tudo no chão. Leve o casaco, e a credencial.
+BA-132;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Tome o casaco e a credencial. Doutor Raimundo Freitas, testemunha. À receção perguntam sempre três coisas: o nome, quem o convidou, e ao que vem. E pelo amor de Deus, não olhe para baixo.
+BA-133;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Ainda aqui estou, bem sei. É que também tenho medo de táxis.
+BA-134;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Diz lá.
+BA-135;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Boa tarde. Hoje a torre só recebe quem está na lista. O senhor não está na lista, pois não?
+BA-136;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Um doutor, que está atrasado. Um senhor chamado Palanca, que já subiu. E mais ninguém. Nome esquisito, não é? Palanca.
+BA-137;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Finalmente! O chão do quinto está uma vergonha. O elevador é ao fundo. E não fale com o Matias, que ele nunca mais se cala.
+BA-138;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Ainda bem que veio. O elevador anda a parar no quinto sem ninguém lhe pedir. Veja-me isso, por favor.
+BA-139;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Boa tarde. O seu nome, por favor?
+BA-140;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Raimundo Freitas. E quem foi que o convidou, doutor?
+BA-141;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;E vem na qualidade de quê?
+BA-142;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Está certo. Aqui tem o crachá, doutor. O segurança das cancelas vai revistá-lo, é igual para todos. O elevador vai até ao quinto. Lá em cima, a Dona Graça trata do resto.
+BA-143;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Não é isso que aqui tenho. Olhe, sente-se um bocadinho, veja os seus papéis, e volte quando se lembrar.
+BA-144;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;O elevador é ao fundo, depois das cancelas. Boa reunião, doutor.
+BA-145;Baía de Luanda;;;;;Dona Marlene;mulher, 42 anos, receção, educada e firme;natural, em conversa;Diz lá.
+BA-146;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Se é para limpar, limpe. Se é para arranjar, arranje. Se é para esperar, espere sentado. Hoje tenho vinte folhas para copiar, e uma dor de cabeça.
+BA-147;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Outra vez? Olhe que eu cobro à palavra.
+BA-148;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Um contrato. O original está no arquivo, em frente, fechado à chave. A chave tem-na o Matias, que é homem para a perder. E o cartão do décimo está em cima da mesma mesa, porque ninguém nesta casa arruma nada.
+BA-149;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;De um café. Sem açúcar. Há seis anos que trabalho aqui, e nunca ninguém me trouxe um café. A máquina é na copa, a porta do meio.
+BA-150;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Para mim? Sem açúcar? Olhe, sente-se. O senhor Faria não merece metade do que eu sei. Tenho aqui o outro cartão do cofre dele, para quando perde o seu. Se alguém mo tirasse da gaveta, eu nem dava conta. E tome também a chave do arquivo, que o Matias nem sabe que há duas.
+BA-151;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Bom café. Agora vá, antes que me dê vontade de falar mais.
+BA-152;Baía de Luanda;;;;;Dona Graça;mulher, 58 anos, arquivo, cansada e irónica;natural, em conversa;Diz lá.
+BA-153;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;Só o corredor e a copa. Na sala de reuniões não se entra, e o gabinete do senhor Faria nem se olha.
+BA-154;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;O elevador? Está a funcionar. Mas já que veio, veja a sala técnica. Pinga água de um cano, e a chave anda pela copa.
+BA-155;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;Doutor Raimundo? Está atrasado. Sente-se com o outro senhor, na sala de espera. O senhor Faria chama quando estiver pronto.
+BA-156;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;É o Palanca. Um nome destes, e está ali a roer as unhas desde as quatro. O senhor Faria nunca o viu. Diz que lhe vai fazer três perguntas, e que só o verdadeiro sabe responder.
+BA-157;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;Quem marcou a taça, que defeito ela tem, e quantos homens mandou hoje para a Marginal. Mas não me pergunte as respostas, que eu só sei fazer café.
+BA-158;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;O senhor Faria está na sala de reuniões. Não levante a voz, que ele assusta-se.
+BA-159;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;Senhor Palanca! O senhor Faria já o espera. É a porta de madeira, a do meio.
+BA-160;Baía de Luanda;;;;;Dona Isaura;mulher, 50 anos, secretária, rigorosa, em voz baixa;natural, em conversa;Diz lá.
+BA-161;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;O senhor desculpe, mas estou à espera de uma reunião. Sou o Palanca. Já deve ter ouvido falar de mim.
+BA-162;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;Obrigado, obrigado. Olhe, por acaso não sabe que defeito tem a taça? É só para confirmar. Eu é que sei, claro.
+BA-163;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;O senhor é... Ai, minha mãe. Eu só sou ator! Pagaram-me vinte mil para vestir o fato, andar com a mala e escrever um nome. Disseram-me que o Palanca não existia!
+BA-164;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;Leve tudo! O casaco, o carimbo, a mala, tudo! Quem me contratou nunca me disse o nome. Só disse que o senhor era de confiança, e que nunca ia desconfiar de um amigo.
+BA-165;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;Já me vou embora, já me vou embora!
+BA-166;Baía de Luanda;;;;;O falso Palanca;homem, 30 anos, ator, vaidoso e assustado;natural, em conversa;Diz lá.
+BA-167;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Esta sala está ocupada. Fale com a Dona Isaura.
+BA-168;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Finalmente. O famoso Palanca. Não se ofenda, mas nesta terra há mais Palancas do que palmeiras. Três perguntas, e depois assinamos. Quem foi o mestre que marcou a taça?
+BA-169;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Certo. E que marca lhe deixou ele, para se vingar?
+BA-170;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Muito bem. Última. Quantos homens mandou hoje passear para a Marginal?
+BA-171;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Agora sim, é o senhor. Falta assinar e carimbar. Aqui, onde diz que tudo o que se vendeu até hoje é obra sua.
+BA-172;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;O que é que... Isto não é uma assinatura! Estragou-me o papel! Tenho outra cópia no gabinete. Tome a chave, vá buscá-la depressa, que eu ligo ao comprador a pedir mais dez minutos!
+BA-173;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Hum. Não era isso que eu esperava ouvir. Vou beber um copo de água, e o senhor pensa melhor.
+BA-174;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Então, essa cópia? O comprador está à espera!
+BA-175;Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Diz lá.
+BA-176;Baía de Luanda;;;;;Senhor Abel;homem, 60 anos, serve cafés, resignado;natural, em conversa;Sirvo cafés neste andar há onze anos, e nunca ninguém me perguntou nada.
+BA-177;Baía de Luanda;;;;;Senhor Abel;homem, 60 anos, serve cafés, resignado;natural, em conversa;O décimo primeiro é só máquinas, e às escuras. As escadas acabam lá. Para o terraço há outras, do lado oposto, e a porta está sempre fechada. Uma das chaves está pendurada ao pé do depósito da água.
+BA-178;Baía de Luanda;;;;;Senhor Abel;homem, 60 anos, serve cafés, resignado;natural, em conversa;Nunca sai. Vai da cabeceira à janela, e da janela à cabeceira. Quando está à janela, podia cair-lhe o teto em cima, que não se virava.
+BA-179;Baía de Luanda;;;;;Senhor Abel;homem, 60 anos, serve cafés, resignado;natural, em conversa;Diz lá.
+BA-180;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Tu és chato, mano. Dois mil e quinhentos, e bazas daqui contente.
+BA-181;Baía de Luanda;;;;;Doutor Raimundo;homem, 60 anos, doutor, medroso e pomposo;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+MA-175;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O estúdio está todo cercado. Antes do rio há uma aldeia: é lá que se arranja maneira de entrar.
+MA-176;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Adriano está ao pé do camião, à entrada da aldeia. É ele que leva as bobinas para o estúdio.
+MA-177;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Velho Simão sabe onde se passa o rio, e a Joana tem o crachá do marido.
+MA-178;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Adriano está encostado ao camião, à entrada da aldeia. Propõe-lhe que fique em casa hoje, e que vás tu.
+MA-179;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa. Faz os quatro, e carrega o camião: chega à conta.
+MA-180;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se carregares tu o camião, o Adriano desconta cinco mil. Quem repete um trabalho ganha menos: vai antes a outra porta.
+MA-181;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já tens o dinheiro. Vai ter com o Adriano, ao pé do camião: ele dá-te a roupa e a guia.
+MA-182;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Firmino está na cantina, e carimba o crachá por quinze mil. Se não chega, há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa.
+MA-183;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Senhor Arlindo vende um alicate de corte por nove mil. O Velho Simão empresta o dele a quem lhe levar os baldes de peixe.
+MA-184;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O camião está à entrada da aldeia. Entra, segue a estrada, e pára na cancela para mostrares a guia.
+MA-185;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já passaste pela revista. O portão abre-se sozinho quando te chegares.
+MA-186;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O vau fica a poente, longe da ponte. Depois é seguir o trilho, sempre por fora da cerca.
+MA-187;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Encosta-te à cerca com o alicate e segura X. Espera que a ronda passe: quem vir o buraco vem procurar.
+MA-188;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Leva o camião até ao fim da estrada, dentro do estúdio, e desliga o motor.
+MA-189;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O que queremos está no cofre do Moreira. Descobre quem é que anda com o cartão.
+MA-190;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Lina sai da cantina com o pequeno-almoço do produtor. Segue-a a uns dez passos: ela mostra-te a porta das traseiras e onde guarda a chave.
+MA-191;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fala com a Dona Lina, na cantina: ela sabe quem entra e sai de casa do Moreira.
+MA-192;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O plano das filmagens, na parede da cantina, tem um recado do Moreira. Lê-o.
+MA-193;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Evaristo fez o turno da noite: come e dorme sozinho no quarto, ao lado da cozinha. Eu ligo-te quando ele adormecer: entra devagar, tira-lhe o cartão e sai antes de o relógio chegar a zero.
+MA-194;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se tiveres pressa, chega-te por trás dele, no trabalho ou à mesa, quando ninguém estiver a olhar. No quarto também o podes agarrar até adormecer, e amarrá-lo.
+MA-195;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há um suplente no porta-luvas do camião dos troncos, ao pé da serração. Tira-o quando ninguém estiver a olhar para ti.
+MA-196;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cofre está na sala, em casa do Moreira. Passa-lhe o cartão que tiraste ao Evaristo, ou o do porta-luvas do camião dos troncos.
+MA-197;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Evaristo corre para a torre, do outro lado do acampamento. Corta caminho pela oficina, e agarra-o antes que lá chegue.
+MA-198;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Pergunta à Dona Lina o que ele guarda lá em cima.
+MA-199;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Tira o cartão ao Evaristo enquanto ele dorme, ou vai buscar o do porta-luvas do camião.
+MA-200;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Aquilo está todo cercado, meu filho. De carro só entra o Adriano, que lhes leva as bobinas no camião, e anda farto daquilo. A pé, só com crachá. A Joana guarda o do marido, que se zangou com o produtor.
+MA-201;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Há quem passe pelo rio, a nado ou por cima da árvore que caiu. O Velho Simão sabe por onde. Mas do outro lado há uma cerca de aço, e com as mãos não se abre.
+MA-202;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Preciso sempre. Sete pedidos, nove mil, e o que os clientes deixarem é teu.
+MA-203;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Um crachá com número, e o meu carimbo por cima. Sem carimbo, na ponte mandam-te para trás. E o carimbo são quinze mil.
+MA-204;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;O vinte e sete! Este está fora de prazo. Quinze mil, e volta a estar novo.
+MA-205;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Está carimbado, primo. O número é o vinte e sete: decora-o, que lá dentro perguntam.
+MA-206;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Bobinas, cartuchos, latas de filme. Todos os dias a mesma estrada, para um filme que ninguém vê. Queres alguma coisa?
+MA-207;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Na cancela pedem a guia, e olham para a roupa. Para a carga, nunca: têm medo de estragar as bobinas. Podia levar lá um elefante.
+MA-208;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu? Ao volante do meu camião? Se aquilo corre mal, fico sem emprego. Quarenta mil, e não se fala mais nisso. Não tens? Trabalha: a aldeia precisa de braços.
+MA-209;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;As latas estão ali ao lado da casa. Mete-mas na caixa do camião, e desconto-te cinco mil. Fica por trinta e cinco.
+MA-210;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Na traseira do camião. Com jeito, que as bobinas são sensíveis, e eu também.
+MA-211;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Então, já arranjaste o kumbu? O camião tem de sair hoje.
+MA-212;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Está certo. Toma a minha roupa, o crachá e a guia. Na cancela páras, mostras o papel, e não falas de futebol com o da direita. No estúdio, quem manda é o Mestre Rui. Eu hoje estou de cama, com febre.
+MA-213;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Ainda aqui estás? As bobinas não andam sozinhas. A chave está na ignição.
+MA-214;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Diz lá.
+MA-215;Maiombe;;;;;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Já bebeu. Já abriu os olhos. Toma o crachá do meu marido, e a roupa dele. O carimbo é que já passou do prazo, isso é com o Firmino. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.
+MA-216;Maiombe;;;;;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Lenha é que me falta. Seis molhos, dos que estão caídos à volta da aldeia. Sete mil, e uma bênção.
+MA-217;Maiombe;;;;;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Procura à beira dos caminhos. O que a árvore larga, ninguém reclama.
+MA-218;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;As caixas vieram na canoa, e estão lá em baixo, ao pé do Simão. Traz-mas aqui à porta.
+MA-219;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Seis caixas que chegaram na canoa. Estão em baixo, ao pé da casa do Simão, e as minhas costas já não são o que eram. Oito mil, se vierem todas.
+MA-220;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Um alicate de corte, dos bons. Nove mil. Corta cadeado, corta rede, e não corta conversa: não te pergunto para quê.
+MA-221;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;Com um alicate de corte, meu filho. Escolhe um sítio onde ninguém passe: lá para a esquerda, no trilho que vem do vau, a mata encosta à rede.
+MA-222;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;Os baldes do peixe ainda estão na margem, e eu já não subo isto carregado. Traz-mos à porta: dou-te sete mil, e ficas com um amigo.
+MA-223;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;Estão lá em baixo, à beira da água. Seis baldes. Não corras, que o peixe salta.
+MA-224;Maiombe;;;;;Velho Simão;homem, 68 anos;natural, em conversa;O das redes? Leva. Quem me sobe seis baldes não me rouba um alicate. Com isso, o aço deles é linha de pesca.
+MA-225;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Esse é o camião do Adriano. Tu é que não és o Adriano.
+MA-226;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;De cama. Pois. As latas são seis, do camião para a oficina de cenários. E passa longe daqueles troncos lá de cima: os calços estão podres, e o seguro não cobre.
+MA-227;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;As latas estão na traseira do teu camião. Deixa-as aqui, à entrada da oficina.
+MA-228;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Diz lá. Mas depressa, que eu tenho vinte pessoas à espera de ordenado.
+MA-229;Maiombe;;;;;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Um cofre, que só abre com um cartão. Quem anda com ele é o Evaristo, o ajudante, no bolso de trás. Come e dorme sozinho, aqui no quarto ao lado. O outro, só os papagaios é que sabem: passam o dia a repetir o que ele diz ao telefone. Homem rico é homem triste.
+MA-230;Maiombe;;;;;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;O Evaristo, o ajudante dele, mano. No bolso de trás. E aquele fez o turno da noite: come qualquer coisa e dorme no quarto que nem uma pedra.
+MA-231;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Tu és chato, mano. Onze mil e quinhentos, e bazas daqui contente.
+MA-232;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu és chato, mano. Undefined mil, e bazas daqui contente.
+MA-233;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+MA-234;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu és chato, mano. Undefined mil e quinhentos, e bazas daqui contente.
+MA-235;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Tens boca, ndengue. Undefined mil, e não se fala mais nisso.
+MA-236;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
+PO-150;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Fala com a Dulce, a da prancheta. É ela quem manda na carga, e está marcada no teu ecrã.
+PO-151;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dulce anda entre o armazém e o cais, com uma prancheta na mão. Está marcada no teu ecrã.
+PO-152;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cofre abre com um cartão, e quem anda com ele é o escriturário, nos Despachos. Não recebe há quatro meses: por cinco mil, dá-to.
+PO-153;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Sem dinheiro, tira-lho do bolso, por trás, quando ele se levantar. O Pimenta também anda com um.
+PO-154;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Lê o bilhete na secretária, à entrada dos Despachos.
+PO-155;Porto;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Compra o cartão ao escriturário, ou tira-lho do bolso.
+PO-156;Porto;;;;;Senhor Vasco;homem, 40 anos;natural, em conversa;O senhor é um homem sério. Se os guinchos do navio pararem, ele vem a correr. É a única coisa que o tira da cidade. E leve o cartão do cofre, que eu digo que o perdi.
+PO-157;Porto;;;;;Dulce;mulher, 45 anos;natural, em conversa;O Pimenta? Esse só sai da cidade se a carga parar. Os guinchos calam-se, o escriturário telefona-lhe, e ele vem a correr.
+SL-178;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Marta passa guias, o Armindo tem um cartão, o Martinho leva os bois, e a Dona Rita conhece os atalhos. Fala com pelo menos dois.
+SL-179;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Armindo está ao pé do camião, na estrada. Leva-lhe um prato de comida, ou três mil, e ele empresta-te o cartão.
+SL-180;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Pára na barreira, e fica quieto. Com o cartão do Armindo no bolso, só te revistam.
+SL-181;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Dona Glória foi bater à porta do quarto dele. Podes ir atrás dela, ou esperar na cozinha: ele vem cá fazer o café.
+SL-182;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O cofre e a galeria têm alarme. Desliga-se no andar de cima: há uma escada na sala, e outra por fora, do lado da cozinha.
+SL-183;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Quando o vigia sai para telefonar, a sala das câmaras fica vazia. Também podes cortar a luz da casa, no arrumo do corredor.
+SL-184;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A taça verdadeira está sozinha, no meio da galeria, no andar de cima. É da tua aldeia.
+SL-185;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O secretário está na copa, a ler, com o cartão no bolso. Chega-te por trás e tira-lho.
+SL-186;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;A Amélia deixou o cartão dela para trás. Procura na mesinha do quarto.
+SL-187;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Lê a agenda dele, ao pé da porta da cozinha.
+SL-188;Serra da Leba;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Procura o cartão da Amélia na mesinha do quarto, ou tira o do secretário.
+SL-189;Serra da Leba;;;;;Velho Lucas;homem, 68 anos;natural, em conversa;Depende do que tens mais, meu filho: kumbu, costas ou paciência. A Marta passa guias. O Armindo tem um cartão, por causa do leite. O Martinho tem uns bois para entregar lá em cima. E a Rita, essa, conhece os atalhos todos.
+SL-190;Serra da Leba;;;;;Velho Lucas;homem, 68 anos;natural, em conversa;Porque o VIP faz hoje um leilão. Só sobem convidados, e gente com cartão. Quem não tem, volta para trás.
+SL-191;Serra da Leba;;;;;Armindo;homem, 42 anos;natural, em conversa;Um cartão. Deram-me este por causa do leite. E isto não se empresta a um estranho.
+SL-192;Serra da Leba;;;;;Armindo;homem, 42 anos;natural, em conversa;Leva-o lá. Abre-te a barreira, e abre o portão da garganta. Mas amanhã quero-o aqui, inteiro, que o leite não sobe sozinho.
+EU-081;O Palanca;;;;;Palanca;;natural, em conversa;Já volto.
+EU-082;O Palanca;;;;;Palanca;;natural, em conversa;Vou buscá-las.
+EU-083;O Palanca;;;;;Palanca;;natural, em conversa;Obrigado.
+EU-084;O Palanca;;;;;Palanca;;natural, em conversa;Hoje não dá, kota.
+E9-036;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E naquele prédio verde, quem é que entra?
+E9-037;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Eu posso ajudar.
+E9-038;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Quem é o senhor Faria?
+E9-039;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;As melhoras da unha.
+E9-040;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Precisa de alguém?
+E9-041;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Bom trabalho, Dona Celeste.
+E9-042;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Falta papel. Entendido.
+E9-043;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E o que é que vai lá fazer?
+E9-044;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Coragem, doutor.
+E9-045;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O que é que vai lá fazer?
+E9-046;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E se fosse eu no seu lugar?
+E9-047;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Até já, doutor.
+E9-048;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Boa sorte, doutor.
+E9-049;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Aqui tem, para o táxi.
+E9-050;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Mano, baixa só pra dois mil. Somos da mesma banda.
+E9-051;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Estou sem dinheiro, doutor.
+E9-052;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Obrigado, doutor.
+E9-053;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Raimundo Freitas, testemunha. Já decorei.
+E9-054;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E quem é que está na lista?
+E9-055;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Enganei-me no prédio.
+E9-056;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Esquisitíssimo.
+E9-057;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Doutor Raimundo Freitas.
+E9-058;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Doutor Ramiro Fontes.
+E9-059;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Palanca.
+E9-060;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Senhor Tavares.
+E9-061;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Senhor Faria, pelo telefone.
+E9-062;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;A Dona Graça, do quinto.
+E9-063;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;De comprador.
+E9-064;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;De advogado do Palanca.
+E9-065;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;De testemunha.
+E9-066;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Muito obrigado.
+E9-067;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;É do calor. Já volto.
+E9-068;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Que folhas são essas?
+E9-069;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Precisa de alguma coisa?
+E9-070;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Não a incomodo mais.
+E9-071;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Já me vou embora.
+E9-072;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Obrigado, Dona Graça.
+E9-073;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Volto já com ele.
+E9-074;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Eu também não vi nada.
+E9-075;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E quem é o senhor que está à espera?
+E9-076;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Só o corredor. Entendido.
+E9-077;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Vou já ver.
+E9-078;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;E quem é o outro senhor?
+E9-079;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Eu espero.
+E9-080;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Que perguntas são?
+E9-081;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Que perguntas é que ele faz ao Palanca?
+E9-082;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Claro.
+E9-083;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Já. Todos os dias, ao espelho.
+E9-084;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;É uma honra.
+E9-085;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Mostro-lhe a fotografia que lhe tiraram à porta?
+E9-086;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Dê-me o fato e o carimbo, e vá para casa.
+E9-087;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Vá pelas escadas. E mude de profissão.
+E9-088;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Mestre Tomás, do São Paulo.
+E9-089;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Mestre Firmino. Contra vontade.
+E9-090;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Mestre Abel, já falecido.
+E9-091;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Um chifre partido.
+E9-092;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Uma letra ao contrário, no pé.
+E9-093;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Nenhuma. É perfeita.
+E9-094;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Três.
+E9-095;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Quatro, com quatro malas iguais.
+E9-096;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Um. Eu próprio.
+E9-097;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Escrever por cima: «Mentira. Palanca.»
+E9-098;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Vou já buscá-la.
+E9-099;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Está calor. Baralhei-me.
+E9-100;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O que é que há por cima deste andar?
+E9-101;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;O Faria sai muito da sala?
+E9-102;O Palanca: Baía de Luanda;;;;;Palanca;;natural, em conversa;Bom trabalho, Senhor Abel.
+E6-093;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Tenho aqui um crachá que precisa de carimbo.
+E6-094;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Toma lá os quinze.
+E6-095;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Mano, baixa só pra nove mil. Somos da mesma banda.
+E6-096;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Xé, isso é bué. Já volto.
+E6-097;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Hoje fica em casa. Vou eu no teu lugar.
+E6-098;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E eles revistam o camião?
+E6-099;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Só a admirar a máquina, mano.
+E6-100;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Então hoje fica em casa. Vou eu.
+E6-101;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E se eu te carregar o camião?
+E6-102;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Toma lá os quarenta.
+E6-103;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Mano, baixa só pra undefined mil. Somos da mesma banda.
+E6-104;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Deixa comigo. Já volto.
+E6-105;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Logo trato disso.
+E6-106;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Está aqui. Trinta e cinco, como combinámos.
+E6-107;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Está aqui. Quarenta mil, conta lá.
+E6-108;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Ainda falta um bocado.
+E6-109;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;As melhoras, mano.
+E6-110;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E trabalho, mãe, há?
+E6-111;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Há aí alguma coisa que corte aço?
+E6-112;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E salo, kota, há?
+E6-113;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Olha a birra que te levei, kota. Sete, e fica feito.
+E6-114;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E aquele alicate, o kota empresta-mo?
+E6-115;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;O kota precisa de uma mão?
+E6-116;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E a cerca, passa-se como?
+E6-117;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Descansa, mais velho. Vou lá eu.
+E6-118;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Agora não dá, kota.
+E6-119;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Está de cama, mestre. Hoje vim eu com as bobinas.
+E6-120;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;É já, mestre.
+E6-121;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Mestre, trouxe os ordenados da equipa. Estavam no cofre.
+E6-122;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Mestre, fiquei com os ordenados da equipa. Estão aqui.
+E6-123;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Ó kota, undefined mil e ficamos amigos. A vida tá cara, pá.
+E6-124;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;Nada, chefe.
+E6-125;O Palanca: Cabinda;;;;;Palanca;;natural, em conversa;E o cartão do cofre do produtor, quem é que o tem?
+E7-103;O Palanca: Lobito;;;;;Palanca;;natural, em conversa;E o cartão do cofre? Tenho aqui cinco paus.
+E7-104;O Palanca: Lobito;;;;;Palanca;;natural, em conversa;Bom salo, kota.
+E7-105;O Palanca: Lobito;;;;;Palanca;;natural, em conversa;E o Pimenta, quando é que aparece?
+E7-106;O Palanca: Lobito;;;;;Palanca;;natural, em conversa;Tá bem. Valeu.
+E8-102;O Palanca: Huíla;;;;;Palanca;;natural, em conversa;Come à vontade. E então, emprestas-me o tal cartão?
+E8-103;O Palanca: Huíla;;;;;Palanca;;natural, em conversa;Nunca falámos, mano.
+TF-035;O telefone;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Estás na Marginal, na Baía de Luanda. Às seis e meia, no décimo andar da Torre Horizonte, um homem vai assinar com o teu nome. Entra naquele prédio, estraga o negócio, e traz-me a pasta do Faria.
+TF-036;O telefone;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Andam quatro homens iguais na Marginal, e só um é o falso Palanca. Começa pelo Senhor Tavares, o fotógrafo. E não te preocupes com a saída: quando tiveres a pasta, vou buscar-te ao telhado.
+CL-026;Conversas: Ilha;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Dizem que o cofre do Dário só abre com um cartão. E quem anda com ele no bolso não é o Dário, é a Dona Alda.
+C5-012;Conversas: Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;O homem está cá em cima. Assina às seis e meia, e a partir daí é tudo dele, até a culpa.
+C5-013;Conversas: Baía de Luanda;;;;;Senhor Faria;homem, 55 anos, de fato, frio;natural, em conversa;Bonita vista. É pena ter de olhar para baixo.
+C5-014;Conversas: Baía de Luanda;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Doze andares, e eu a guardar a porta do lixo.
+C5-015;Conversas: Baía de Luanda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Quem sobe, identifica-se. Quem não se identifica, senta-se.
+C5-016;Conversas: Baía de Luanda;;;;;Senhora da limpeza;mulher, 30 anos, aborrecida;natural, em conversa;Acabo de passar o pano, e vem logo alguém com os sapatos da praia.
+C5-017;Conversas: Baía de Luanda;;;;;Matias;homem, 38 anos, segurança, aborrecido;natural, em conversa;Guardar papéis ao domingo. Nem os papéis cá queriam estar.
+C5-018;Conversas: Baía de Luanda;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Chamam-me ao domingo para fotocopiar uma folha. Uma. E nem me dizem o que é.
+C5-019;Conversas: Baía de Luanda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O senhor Faria não gosta de barulho. Nem de atrasos.
+C5-020;Conversas: Baía de Luanda;;;;;Senhor Tavares;homem, 74 anos, fotógrafo de rua, sereno e com graça;natural, em conversa;Também me parecia. Toma a fotografia, e agora vai atrás dele, que já está a olhar para o relógio.
+CM-025;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Há malta que passa o rio por cima do tronco caído. Mas depois dão com a cerca.
+CM-026;Conversas: Cabinda;;;;;Evaristo;homem, 35 anos, ajudante, fala baixo;natural, em conversa;O caderno das cópias tá em casa dele. É lá que ele guarda o jajão todo.
+CM-027;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;voz alta, em alerta;Alto! Desliga aí. A guia, se faz favor.
+CM-028;Conversas: Cabinda;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;Hoje não é o Adriano? Deixa ver a guia. Bobinas, cartuchos... Está em ordem. Segue.
+CS-033;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem um cartão. Deram-me um por causa do leite, e não o empresto a qualquer um.
+CS-034;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;Quadros, estátuas, taças. E a mim pagam-me em bolachas, tás a ver?
+CS-035;Conversas: Huíla;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;Os homens que arranjam a estrada passam em todo o lado. Ninguém pede cartão a quem traz um colete cor de laranja.
+CS-036;Conversas: Huíla;;;;;Homem 2;homem, 35 anos, trabalhador;natural, em conversa;O cofre dele só abre com este cartão que trago no bolso. Havia outro, o da mulher. Desde que ela se foi embora, nunca mais ninguém o viu.
+CS-037;Conversas: Huíla;;;;;Ivo Sarmento;homem, 65 anos. O VIP. Voz grave, educada, segura de si;natural, em conversa;Já vou, Glória. Já vou.
