@@ -1,3 +1,4 @@
+import type { Elevador } from './elevador';
 import type { Fact, Reasoning } from './cases';
 import { REACH } from './goggles';
 import { AIMS } from './aims';
@@ -29,7 +30,7 @@ export interface Armed { blink(on: boolean): void; gone(): void }
 export interface Stage {
   level: Level; player: Player; guards: Guard[]; targets: Guard[]; world: GuardWorld; snd: Sound; hud: Hud; things: Things;
   props: Record<string, THREE.Object3D>;
-  tree?: Tree; logs?: Logs; load?: Load; wagon?: Wagon; birds?: Birds;
+  lift?: Elevador; tree?: Tree; logs?: Logs; load?: Load; wagon?: Wagon; birds?: Birds;
   noise(p: THREE.Vector3, r: number, loud: boolean): void;
   /** How many passers-by there are within reach of a place. */
   folk?(p: THREE.Vector3, r: number): number;
@@ -251,7 +252,7 @@ export class Mission {
     return this.gate ? { p: this.gate.door.mid.clone().setY(this.gate.door.mid.y + 1.5), text: this.gate.text, kind: 'task', icon: 'porta' } : to;
   }
   /** Is that on another floor than he is, or in the house while he is not? */
-  private apart_(p: THREE.Vector3) { const l = this.s.level, a = l.inTower(p.x, p.z), b = l.inTower(this.s.player.pos.x, this.s.player.pos.z); return a !== b || (a && b && l.floorOf(p.y - 1.2) !== l.storey); }
+  private apart_(p: THREE.Vector3) { const l = this.s.level, a = l.inTower(p.x, p.z), b = l.inTower(this.s.player.pos.x, this.s.player.pos.z); return a !== b || (a && b && l.floorOf(p.y - 0.25) !== l.storey); }
   private told_ = '';
   private busy_ = false;
   private freshT = -99;
@@ -1229,10 +1230,11 @@ export class Mission {
     const m: Mark[] = [];
     const sea = !this.over && this.local?.moving && this.local.marks ? this.local : null;
     this.now = this.over ? '' : sea?.now ?? (this.story.job ? this.story.goals()[0]?.text ?? '' : this.story.next.text);
+    { const g = level.data.lift && !this.over && !this.story.job ? this.goal() : null; if (g && level.inTower(g.p.x, g.p.z)) { const n = level.floorOf(g.p.y - 0.25), name = n < 2 ? 'no rés do chão' : `no ${n - 1}.º andar`; if (this.apart_(g.p)) this.now = `${this.now.replace(/\.$/, '')}: ${name}`; } }
     hud.doing = this.now;
     if (!this.over && !(this.hot > 0 && this.clear)) {
       const one = this.goal();
-      if (sea) m.push(...sea.marks!); else if (one && d.stairs && !sea && this.apart_(one.p)) { const w = d.stairs(this, level.storey, level.inTower(one.p.x, one.p.z) ? level.floorOf(one.p.y - 1.2) : -1); m.push(w ? { p: V(...w.at), text: w.text, kind: 'task', icon: 'escada' } : one); } else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
+      if (sea) m.push(...sea.marks!); else if (one && d.stairs && !sea && this.apart_(one.p)) { const w = d.stairs(this, level.storey, level.inTower(one.p.x, one.p.z) ? level.floorOf(one.p.y - 0.25) : -1); m.push(w ? { p: V(...w.at), text: w.text, kind: 'task', icon: 'escada' } : one); } else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
     } else if (!this.over && this.clear) { const x = this.out(); if (x) m.push(x); }
     if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], (h.y ?? level.ground(...h.at)) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
     // what a job is about: tables that have ordered, boxes to carry

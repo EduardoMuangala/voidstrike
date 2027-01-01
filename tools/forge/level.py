@@ -572,7 +572,7 @@ def main():
     data = dict(sun=SUN.tolist(), sunE=(SUN_C * SUN_E).tolist(), flood=bool(flood), sky=SKY.tolist(), scale=SC, height=H, backdrop=CFG['backdrop'], look=CFG['look'], shadow=CFG['shadow'], zones=CFG['zones'], eyes=CFG['eyes'], inside=CFG['inside'], roofs=CFG.get('roofs', []), heavy=CFG['heavy'], tiles=tiles,
                 materials={k: [tiles.index(MAT[k]['tile']) if MAT[k]['tile'] else -1, MAT[k]['metal'], MAT[k]['rough'], MAT[k]['kind'], *(MAT[k]['emit'] or MAT[k]['tint'])] for k in used},
                 colliders=[[*[round(float(q), 4) for q in c[:7]], c[7]] for c in col], probes=probes, doors=doors, decks=decks, props=props, panes=[q for q in panes if q[3] > .35 and q[4] > .3 and q[1] - q[4] > .42])
-    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays', 'torre'):
+    for k in ('cell', 'fog', 'reach', 'tints', 'water', 'music', 'beams', 'sources', 'dry', 'green', 'lush', 'road', 'beyond', 'walk', 'bays', 'torre', 'lift'):
         if k in CFG: data[k] = CFG[k]
     if torres: data['torres'] = torres
     if bancas: data['bancas'] = bancas

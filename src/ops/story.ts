@@ -649,7 +649,7 @@ export class Story {
   }
   private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
     const l = this.s.level, { m } = this;
-    if (typeof at !== 'string') return { p: V(at[0], l.ground(...at) + 1.3, at[1]), text: '', known: true };
+    if (typeof at !== 'string') return { p: V(at[0], ((at as number[])[2] ?? l.ground(at[0], at[1])) + 1.3, at[1]), text: '', known: true };
     const told = m.done.has('sitio:' + at), g = this.person(at);
     // whoever has the card is told apart from everybody else
     const holds = !!g && !!m.def.carriers?.some((c) => c.who === at && !m.has.has(c.item) && (!c.when || c.when(m)));

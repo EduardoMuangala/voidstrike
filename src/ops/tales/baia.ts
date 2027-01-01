@@ -50,16 +50,30 @@ const steps = (m: Mission) => ['mao', 'sapatos', 'pousa'].filter((k) => m.done.h
 /** The same question to every witness; what he answers depends on who it was. */
 const seen = (k: 0 | 1 | 2, text: string, a: [string, string], when = (_: Mission) => true) => a.map((go, i) => ({ text, go, when: (m: Mission) => when(m) && WAYS[lot(m)][k] === i }));
 
-/** The lift goes where the card in the pocket lets it go. */
-const ride = (m: Mission, n: number) => {
-  const { player, level, snd } = m.s, [x, z] = T(-7.45, -3.35);
-  snd.beep();
-  m.s.veil(() => { player.pos.set(x, Y(n), z); level.climbed(player.pos); player.pos.y = level.ground(x, z); player.vel.set(0, 0, 0); player.yaw = turn(TA); player.pitch = 0; snd.beep(); m.note(n ? `${n}.º andar.` : 'Rés do chão.', 2.5); }, n ? `A subir para o ${n}.º andar` : 'A descer para o átrio');
+/** The lift stops at three floors, and the two above ask for something. What is written here is what the button says when it refuses. */
+const STOPS = [0, 5, 10], dead = (m: Mission) => m.story.act === 4 || (m.story.act === 3 && m.done.has('alarme'));
+const why = (m: Mission, n: number) => (n === 0 ? undefined : n === 5 ? (m.has.has('cracha') || m.has.has('decimo') || m.done.has('piso10') ? undefined : 'Para o 5.º andar, o elevador pede o crachá. Dão-to na receção.') : n === 10 ? (m.has.has('decimo') || m.done.has('piso10') ? undefined : 'Para o 10.º andar é preciso o cartão branco. Está no arquivo do 5.º andar, ao lado do contrato.') : n > 10 ? 'O elevador acaba no 10.º andar. Daí para cima, só pelas escadas.' : 'Esse andar está por alugar. O elevador não pára lá.');
+/** The floor that what he has to do next is on. */
+const wanted = (m: Mission) => {
+  if (m.story.act <= 1 && m.has.has('cracha')) return 5;
+  if (m.story.act === 2 && m.has.has('decimo')) return 10;
+  const g = m.goal()?.p, l = m.s.level; if (!g || !l.inTower(g.x, g.z)) return 0;
+  const k = l.floorOf(g.y - 0.25); return k < 2 ? 0 : Math.min(10, k - 1);
 };
-const lift = (from: number, to: number, side: number) => ({
-  id: `lift${from}_${to}`, at: T(-7.45 + side * 0.55, -4.1), y: Y(from) + 1.2, reach: 1.7, label: to ? `Elevador: subir ao ${to}.º andar` : 'Elevador: descer ao átrio', hold: 0.6, plain: true, mark: 'Elevador',
-  when: (m: Mission) => m.story.act < 4 && !(m.story.act === 3 && m.done.has('alarme')) && (to < 10 ? m.has.has('cracha') : m.has.has('decimo')), run: (m: Mission) => { m.done.delete(`lift${from}_${to}`); ride(m, to); },
-});
+const NAMES: Record<number, string> = { 0: 'Receção', 5: 'Escritórios e arquivo', 10: 'Direção', 11: 'Casa das máquinas', 12: 'Terraço' };
+const buttons = (m: Mission) => {
+  const l = m.s.lift!, now = l.floors[l.at].n, want = wanted(m);
+  m.s.player.vel.set(0, 0, 0);
+  m.s.riddle.show({ kind: 'floors', title: 'Elevador', about: want === now ? 'Escolhe o andar.' : `Escolhe o andar. Agora tens de ir ${want ? `ao ${want}.º` : 'à receção'}.`, want: want === now ? -1 : want,
+    floors: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => ({ n, name: NAMES[n] ?? 'Por alugar', here: n === now, why: why(m, n) })) }, [], (ok, n) => { if (ok) l.go(STOPS.indexOf(n)); });
+};
+const calls = ['lift0_5', 'lift5_10', 'lift10'];
+const lifts = STOPS.flatMap((n, i) => [
+  { id: calls[i], at: T(-6.42, -4.05), y: Y(n) + 1.15, reach: 2.0, label: 'Chamar o elevador', hold: 0.3, plain: true, mark: 'Elevador', when: (m: Mission) => !dead(m) && Math.abs(m.s.player.pos.y - Y(n)) < 2 && m.s.lift?.here !== i && !m.s.lift?.inside, run: (m: Mission) => { m.done.delete(calls[i]); m.s.lift!.entered = () => buttons(m); m.s.lift!.arrived = (k) => m.note(k ? `${k}.º andar.` : 'Rés do chão.', 2.5); m.s.lift!.call(i); } },
+  { id: 'painel' + n, at: T(-8.3, -4.5), y: Y(n) + 1.3, reach: 2.6, label: 'Escolher o andar', hold: 0.2, plain: true, mark: 'Botões do elevador', when: (m: Mission) => !!m.s.lift?.inside && m.s.lift.here === i, run: (m: Mission) => { m.done.delete('painel' + n); buttons(m); } },
+]);
+/** Where the sign of a climb hangs: at the button while it has to be called, in the doorway once it is open, and on the plate inside. */
+const liftAt = (m: Mission, n: number) => { const l = m.s.lift, i = STOPS.indexOf(n); return l?.inside ? 'painel' + n : calls[i]; };
 /** Is somebody in the room who would see it? */
 /** The five who walk the floor of the machines. */
 const ROUND = ['m1', 'm2', 'm3', 'm4', 'm5'];
@@ -181,10 +195,10 @@ export const BAIA: MissionDef = {
   uses: [
     ...MEN.map((name, i) => ({ id: 'olha' + i, at: P(POSTS[i][0], POSTS[i][1]) as P2, y: 1.2, reach: 7.5, label: 'Olhar com atenção para ' + name.replace(/^O /, 'o '), hold: 0.8, plain: true, once: true, when: (m: Mission) => m.story.act === 0 && m.story.spoke('tavares'), run: (m: Mission) => m.read(name, cases.MALAS.look(i)) })),
     { id: 'farda_tec', at: T(8.2, -0.3), y: 1.2, reach: 1.7, label: 'Vestir a farda do técnico dos elevadores', key: 'X', hold: 1.8, once: true, mark: 'Farda do técnico', when: (m) => m.story.act === 1 && plan(m, 'tecnico'), run: (m) => { m.wear('tecnico'); m.give('cracha', 'No bolso da farda está um crachá. Agora és o técnico dos elevadores.'); m.has.add('camaras'); } },
-    ...[lift(0, 5, 0), lift(5, 0, -1), lift(5, 10, 1), lift(0, 10, 1), lift(10, 5, 1), lift(10, 0, -1)],
-    { id: 'morto', at: T(-7.45, -4.1), y: Y(10) + 1.2, reach: 1.8, label: 'Chamar o elevador', hold: 0.4, plain: true, when: (m) => m.story.act === 4 || (m.story.act === 3 && m.done.has('alarme')), run: (m) => { m.done.delete('morto'); m.s.snd.tick(); m.note('Desligaram os elevadores. Só há as escadas.', 4); } },
+    ...lifts,
+    { id: 'morto', at: T(-7.45, -4.1), y: Y(10) + 1.2, reach: 1.8, label: 'Chamar o elevador', hold: 0.4, plain: true, when: (m) => dead(m) && !m.s.lift?.inside, run: (m) => { m.done.delete('morto'); m.s.snd.tick(); m.note('Desligaram os elevadores. Só há as escadas.', 4); } },
     { id: 'monitor', at: T(-3.2, -5.6), y: Y(5) + 1.3, reach: 2.2, label: 'Ver as câmaras do 10.º andar', hold: 1, plain: true, once: true, mark: 'Câmaras', when: (m) => m.story.act >= 2, run: (m) => m.read('O que as câmaras mostram', 'No 10.º andar há dois homens de pé: um à porta da sala de reuniões, outro a passear no corredor. O Faria anda à volta da mesa, e de vez em quando encosta-se à janela, de costas para tudo. O cartão do cofre anda no bolso de trás das calças.') },
-    { id: 'contrato', at: T(8.7, -4.3), y: Y(5) + 0.9, reach: 1.8, label: 'Ler o contrato', hold: 0.8, plain: true, once: true, mark: 'Contrato', when: (m) => m.story.act === 2, run: (m) => m.read('O contrato do Faria', '«O vendedor, conhecido por Palanca, declara que todas as taças, passadas e futuras, são obra sua, e entrega-as ao Senhor Faria.» Falta a assinatura, o carimbo e uma testemunha. Atrás está uma folha igual, com o contrário escrito: serve para anular tudo.') },
+    { id: 'contrato', at: T(8.7, -4.3), y: Y(5) + 0.9, reach: 1.8, label: 'Ler o contrato', hold: 0.8, plain: true, once: true, mark: 'Contrato, em cima da mesa', when: (m) => m.story.act === 2 || m.story.act === 3, run: (m) => m.read('O contrato do Faria', '«O vendedor, conhecido por Palanca, declara que todas as taças, passadas e futuras, são obra sua, e entrega-as ao Senhor Faria.» Falta a assinatura, o carimbo e uma testemunha. Atrás está uma folha igual, com o contrário escrito: serve para anular tudo.') },
     { id: 'cafe', at: T(1.6, -5.45), y: Y(5) + 1.1, reach: 1.9, label: 'Tirar um café', hold: 1.4, plain: true, mark: 'Máquina do café', when: (m) => m.done.has('graca:cafe') && !m.has.has('cafe') && !m.done.has('graca:contente'), run: (m) => m.give('cafe', 'Tens um café, sem açúcar.') },
     { id: 'troca', at: T(1.7, 2.9), y: Y(10) + 0.85, reach: 3.0, label: 'Trocar o contrato pela folha de anulação', hold: 1.6, once: true, mark: 'Mesa comprida', needs: 'minuta', when: (m) => m.story.act === 3 && !m.done.has(DEAL), run: (m) => {
       if (watched(m)) { m.done.delete('troca'); m.note('O Faria está a olhar para a mesa. Espera que ele se vire para a janela.', 5); return; }
@@ -214,14 +228,15 @@ export const BAIA: MissionDef = {
     { id: 'cofre10', model: 'cofre', at: T(10.7, 0.12), y: Y(10), turn: turn(TA), label: 'Abrir o cofre do Faria', mark: 'Cofre do Faria', case: cases.mala, card: 'cartao_pasta', frail: true, shut: 'Só abre com um cartão. O Faria não o larga, e a secretária dele, no 5.º andar, guarda outro.', when: (m) => m.story.act === 3 },
   ],
   stairs: (m, from, to) => {
-    const { level: l, player: p } = m.s, inside = l.inTower(p.pos.x, p.pos.z), up = to > from, go = (u: number, v: number, y: number, text: string) => { const q = T(u, v); return { at: [q[0], y, q[1]] as [number, number, number], text }; };
+    const { level: l, player: p } = m.s, inside = l.inTower(p.pos.x, p.pos.z), go = (u: number, v: number, y: number, text: string) => { const q = T(u, v); return { at: [q[0], y, q[1]] as [number, number, number], text }; };
     if (!inside) return m.has.has('servico') && !m.has.has('cracha') || m.suit === 'limpeza' && !m.done.has('entrou') ? go(4.0, -7.0, 1.5, 'Entra pela porta de serviço') : go(0, 7.0, 1.6, 'Entra na Torre Horizonte');
     const base = l.data.torre!.bases[from];
     if (from === 0 && to < 1) return go(0, 5.6, 1.6, 'Sai pela porta da frente');
     if (from === 11 && to > 11) return go(-8.6, -1.25, base + 1.3, 'Sobe pelas escadas');
     if (from === 12) return to === 13 ? (m.has.has('terraco') ? go(8.6, -1.25, base + 1.3, 'Abre a porta do terraço') : go(8.6, -1.25, base + 1.3, 'Porta do terraço')) : go(-8.6, -1.25, base + 1.3, 'Desce pelas escadas');
-    if ([0, 6, 11].includes(from) && m.story.act < 4 && !(m.story.act === 3 && m.done.has('alarme')) && (to < 7 ? m.has.has('cracha') : m.has.has('decimo'))) return go(-7.45, -4.1, base + 1.3, up ? 'Sobe no elevador' : 'Desce no elevador');
-    return go(-8.6, -1.25, base + 1.3, up ? 'Sobe pelas escadas' : 'Desce pelas escadas');
+    const n = to < 2 ? 0 : to - 1, dest = n ? `Vai ao ${n}.º andar` : 'Desce à receção';
+    if ([0, 6, 11].includes(from) && !dead(m) && !why(m, Math.min(n, 10))) return m.s.lift?.inside ? go(-8.3, -4.5, base + 1.3, n ? `Carrega no botão «${Math.min(n, 10)}.º»` : 'Carrega no botão «Receção»') : m.s.lift?.here === [0, 6, 11].indexOf(from) ? go(-7.45, -4.9, base + 1.3, `${dest}: entra no elevador`) : go(-6.42, -4.05, base + 1.3, `${dest}: chama o elevador`);
+    return go(-8.6, -1.25, base + 1.3, `${dest}, pelas escadas`);
   },
   signs: [
     { ...nameBoard([0, 0, 0], 0, 4.4, ['TORRE HORIZONTE'], '#0f2a2c', '#f2e3b3', 'casa'), at: [...((p) => [p[0], 3.72, p[1]])(T(0, 7.55 - 0.18))] as [number, number, number], turn: turn(TA) },
@@ -264,7 +279,7 @@ export const BAIA: MissionDef = {
         { id: 'cancelas', plan: 'convidado', text: 'Passa as cancelas', at: T(-2.95, -0.8), when: (m) => m.has.has('cracha'), done: (m) => m.free.has('Torre Horizonte') || m.done.has('piso5'), hints: ['O segurança das cancelas revista quem vem de fora. Pára à frente dele, e não te mexas.'] },
         { id: 'chave_s', plan: 'tecnico', text: 'Tira a chave da porta de serviço ao homem do beco', at: 'beco', done: (m) => m.has.has('servico') || out(m, 'beco') || floor(m) >= 0, hints: ['O homem anda no beco, atrás da torre. Quando ele parar ao telefone, chega-te por trás, devagar, e tira-lhe a chave.'] },
         { id: 'farda_t', plan: 'tecnico', text: 'Entra pelas traseiras, e veste a farda do técnico', at: 'farda_tec', when: (m) => m.has.has('servico') || out(m, 'beco') || floor(m) >= 0, done: (m) => m.suit === 'tecnico', hints: ['A porta de serviço dá para um corredor. O vestiário é a porta do lado esquerdo de quem entra. A farda está nos cacifos.'] },
-        { id: 'sobe5', text: 'Sobe ao 5.º andar', at: 'lift0_5', when: (m) => m.has.has('cracha'), done: (m) => m.done.has('piso5'), hints: ['O elevador fica atrás das cancelas, ao fundo, do lado direito de quem entra. O crachá leva-te até ao 5.º andar.'] },
+        { id: 'sobe5', text: 'Sobe ao 5.º andar', at: (m) => liftAt(m, 0), when: (m) => m.has.has('cracha'), done: (m) => m.done.has('piso5'), hints: ['O elevador fica atrás das cancelas, ao fundo, do lado direito de quem entra. Chama-o, entra, e carrega no 5: é o botão que está aceso.'] },
       ] },
     { title: 'O quinto andar', about: 'O contrato está no arquivo do quinto andar. Lê-o, e arranja o cartão que abre o décimo.',
       open: [{ who: 'Imbondeiro', text: 'O quinto é onde guardam os papéis. Antes de estragares um negócio, convém saberes o que lá está escrito.', s: 5.5 }],
@@ -276,7 +291,7 @@ export const BAIA: MissionDef = {
         { id: 'contrato', text: 'Entra no arquivo, e lê o contrato', at: 'contrato', when: (m) => m.has.has('arquivo') || out(m, 'matias') || m.zone.name === 'Arquivo', done: (m) => m.done.has('contrato'), hints: ['O arquivo é a porta em frente ao gabinete da Dona Graça. O contrato está em cima da mesa, no meio das estantes. Ninguém pode lá estar: entra quando o corredor estiver vazio.'] },
         { id: 'decimo', text: 'Leva o cartão do 10.º andar', at: 'decimo', when: (m) => m.done.has('contrato'), done: (m) => m.has.has('decimo') || m.done.has('piso10'), hints: ['O cartão está em cima da mesma mesa, ao lado do contrato.'] },
         { id: 'cafe', text: 'Leva um café à Dona Graça', extra: true, at: (m) => (m.has.has('cafe') ? 'graca' : 'cafe'), when: (m) => m.done.has('graca:cafe'), done: (m) => m.done.has('graca:contente'), hints: ['A máquina do café está na copa, a porta do meio do corredor.'] },
-        { id: 'sobe10', text: 'Sobe ao 10.º andar', at: 'lift5_10', when: (m) => m.has.has('decimo'), done: (m) => m.done.has('piso10'), hints: ['Passa o cartão no elevador. Também podes ir pelas escadas: são cinco andares, e não há lá ninguém.'] },
+        { id: 'sobe10', text: 'Sobe ao 10.º andar', at: (m) => liftAt(m, floor(m) < 5 ? 0 : 5), when: (m) => m.has.has('decimo'), done: (m) => m.done.has('piso10'), hints: ['Chama o elevador, entra, e carrega no 10. Também podes ir pelas escadas: são cinco andares, e não há lá ninguém.'] },
       ] },
     { title: 'O décimo andar', about: 'O Faria e o falso Palanca estão no mesmo andar que tu. Estraga o negócio, e traz a pasta que está no cofre do Faria.',
       open: [{ who: 'Imbondeiro', text: 'É aqui. A partir de agora anda devagar, e fala pouco. O Faria nunca viu a cara do Palanca. Isso pode servir-te.', s: 6 }],
@@ -295,11 +310,12 @@ export const BAIA: MissionDef = {
         { id: 'isaura', text: 'Diz quem és à Dona Isaura, à entrada do 10.º andar', at: 'assessora', done: (m) => m.story.spoke('assessora') || m.done.has(DEAL) || m.suit === 'fato', hints: ['A Dona Isaura está ao balcão, mesmo em frente ao elevador.'] },
         { id: 'falso', plan: 'cadeira', text: 'Tira o falso Palanca do caminho', at: (m) => falso(m), done: (m) => m.suit === 'fato' || m.done.has(DEAL), hints: ['Está na sala de espera, ao telefone, ou a andar às voltas. Mostra-lhe que sabes quem ele é. Quem finge tem mais medo do que quem procura.'] },
         { id: 'reuniao', plan: 'cadeira', text: 'Senta-te com o Faria, e assina à tua maneira', at: 'faria', when: (m) => m.suit === 'fato', done: (m) => m.done.has(DEAL), hints: ['O Faria está na sala de reuniões. Vai perguntar-te quem marcou a taça, que defeito ela tem, e quantos homens mandaste. O Mestre Firmino contou-te as duas primeiras. A terceira, viste-a na Marginal.'] },
-        { id: 'troca', plan: 'folha', text: 'Troca o contrato em cima da mesa comprida', at: 'troca', done: (m) => m.done.has(DEAL), hints: ['O contrato está no meio da mesa. O Faria anda entre a cabeceira, a janela e a porta. Troca-o quando ele estiver à janela, de costas.', 'Se não trouxeste a folha de anulação, ela está no arquivo do 5.º andar, em cima da mesa.'] },
+        { id: 'folha5', plan: 'folha', text: 'Vai ao 5.º andar buscar a folha de anulação', at: (m) => (m.done.has('contrato') ? 'minuta' : 'contrato'), when: (m) => !m.has.has('minuta'), done: (m) => m.has.has('minuta') || m.done.has(DEAL), hints: ['A folha está no arquivo do 5.º andar, em cima da mesa, ao lado do contrato. Desce no elevador: chama-o, entra, e carrega no 5.'] },
+        { id: 'troca', plan: 'folha', text: 'Troca o contrato em cima da mesa comprida', at: 'troca', when: (m) => m.has.has('minuta'), done: (m) => m.done.has(DEAL), hints: ['O contrato está no meio da mesa. O Faria anda entre a cabeceira, a janela e a porta. Troca-o quando ele estiver à janela, de costas.', 'Se não trouxeste a folha de anulação, ela está no arquivo do 5.º andar, em cima da mesa.'] },
         { id: 'tecnica', plan: 'chuva', text: 'Leva a chave da sala técnica, que está na copa', at: 'tecnica', done: (m) => m.has.has('tecnica') || m.done.has(DEAL), hints: ['A copa é a primeira porta do corredor. A chave está no balcão. O Senhor Abel não repara em nada, tem mais que fazer.'] },
         { id: 'alarme', plan: 'chuva', text: 'Abre a água dos tetos, na sala técnica', at: 'alarme', when: (m) => m.has.has('tecnica'), done: (m) => m.done.has(DEAL), hints: ['A sala técnica fica a seguir à copa, no mesmo corredor. O quadro da água está na parede do fundo.'] },
         { id: 'cartao_p', text: 'Arranja o cartão do cofre do Faria', at: (m) => (m.done.has('alarme') || out(m, 'faria') ? 'graca' : 'faria'), when: (m) => m.done.has(DEAL), done: (m) => m.has.has('cartao_pasta') || m.done.has('cofre10') || m.has.has('pasta'), hints: ['O Faria traz o cartão no bolso de trás. Quando ele estiver à janela, chega-te por trás.', 'A Dona Graça, no 5.º andar, guarda outro na gaveta. Se lhe levares um café, ela conversa.'] },
-        { id: 'gabinete', text: 'Entra no gabinete do Faria', at: T(9.0, 0.8), when: (m) => m.done.has(DEAL), done: (m) => m.zone.name === 'Gabinete do Faria' || m.done.has('cofre10'), hints: ['O gabinete é a última porta do corredor, do lado da baía. A chave anda no bolso do Faria. Entra quando o corredor estiver vazio.'] },
+        { id: 'gabinete', text: 'Entra no gabinete do Faria', at: [...T(9.0, 0.8), Y(10)] as unknown as P2, when: (m) => m.done.has(DEAL), done: (m) => m.zone.name === 'Gabinete do Faria' || m.done.has('cofre10'), hints: ['O gabinete é a última porta do corredor, do lado da baía. A chave anda no bolso do Faria. Entra quando o corredor estiver vazio.'] },
         { id: 'pasta', text: 'Abre o cofre, e leva a pasta', at: (m) => (m.done.has('cofre10') ? 'pasta' : 'cofre10'), when: (m) => m.done.has(DEAL), done: (m) => m.has.has('pasta'), hints: ['O cofre está no chão, encostado à parede, à direita de quem entra no gabinete. Passa o cartão e leva a pasta.'] },
       ] },
     { title: 'Cinco minutos', about: 'Deram pela falta da pasta, e cortaram os elevadores. O helicóptero só pode esperar cinco minutos no terraço, no 12.º andar.',

@@ -7,6 +7,7 @@ export type Secret = Record<string, string>;
 export type Puzzle =
   | { kind: 'talk'; /** A decision, not a conversation. */ plan?: boolean; title: string; about: string; purse: string; replies: { text: string; tag: string; off: boolean; /** What there is to say about it, below. */ note?: string }[] }
   | { kind: 'word'; title: string; about?: string; words: string[]; keys: string[]; /** Those that are out of the question, and why. */ out?: Record<string, string> }
+  | { kind: 'floors'; title: string; about?: string; /** The one he has to go to. */ want: number; floors: { n: number; name: string; /** It is where he stands. */ here?: boolean; /** Why it does not go there. */ why?: string }[] }
   | { kind: 'board'; title: string; about?: string; lamps: string[]; start: number; goal: number; flips: number[]; /** Bit that sets off the bell when it stays on. */ alarm?: number };
 export interface Clue { title: string; text: string }
 
@@ -75,12 +76,12 @@ export class Riddle {
     this.wrong = this.bell = 0;
     this.state = p.kind === 'board' ? p.start : 0;
     this.list(clues, cases);
-    this.root.classList.toggle('chat', p.kind === 'talk');
+    this.root.classList.toggle('chat', p.kind === 'talk'); this.root.classList.toggle('rise', p.kind === 'floors');
     this.draw();
     this.root.hidden = false;
     this.more();
   }
-  close() { this.now = null; this.root.hidden = true; this.root.classList.remove('chat'); }
+  close() { this.now = null; this.root.hidden = true; this.root.classList.remove('chat', 'rise'); }
   /** Another line below the title of the lock. */
   remark(t: string) { if (this.now && 'about' in this.now) { this.now.about = t; this.heard = true; this.draw(); } }
   private heard = false;
@@ -103,6 +104,12 @@ export class Riddle {
     L.className = 'lock ' + p.kind + (this.wrong > 0 ? ' wrong' : '');
     el('', L, 'h2').textContent = p.title;
     if (p.about) el('about' + (this.heard ? ' heard' : ''), L, 'p').textContent = p.about;
+    if (p.kind === 'floors') {
+      const ol = el('floors', L, 'ol'), w = p.floors.find((f) => f.n === p.want);
+      for (const f of p.floors) { const li = el(`${f.here ? 'here' : f.why ? 'off' : ''}${f.n === p.want ? ' want' : ''}`, ol, 'li'); li.dataset.code = 'Floor' + f.n; el('', li, 'kbd').textContent = String(f.n); const t = el('', li, 'span'); el('', t, 'b').textContent = f.name; if (f.here || f.n === p.want) el('', t, 'small').textContent = f.here ? 'Estás aqui' : f.why ?? 'É para aqui que tens de ir'; }
+      this.foot(L, `${w && !w.why ? `<kbd>V</kbd> ir para o ${w.n || 'átrio'}${w.n ? '.º' : ''} ` : ''}<kbd>0</kbd>–<kbd>12</kbd> escrever o andar <kbd>X</kbd> sair`, 'Sair');
+      return;
+    }
     if (p.kind === 'word') {
       const ol = el('words', L, 'ol');
       p.words.forEach((w, i) => { const why = p.out?.[w], li = el(why ? 'struck' : '', ol, 'li'); li.dataset.code = `Digit${i + 1}`; el('', li, 'kbd').textContent = String(i + 1); const t = el('', li, 'span'); el('', t, 'b').textContent = w; if (why) el('', t, 'small').textContent = why; });
@@ -119,6 +126,7 @@ export class Riddle {
   /** Returns true when the key belonged to the panel. */
   key(code: string): boolean {
     if (!this.now) return false;
+    if (this.now.kind === 'floors' && code !== 'KeyX') return this.floor(this.now, code);
     const p = this.now, d = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
     if (code === 'KeyX' || (code === 'KeyV' && p.kind !== 'talk')) { const f = this.done, s = this.state; this.close(); if (p.kind === 'board' || p.kind === 'talk') f?.(false, s); return true; }
     if (p.kind === 'talk') {
@@ -133,11 +141,26 @@ export class Riddle {
     }
     if (d === undefined) return true;
     if (p.kind === 'word') { const w = p.words[Number(d) - 1]; if (w) this.answer(p.keys.includes(w)); }
-    else if (p.flips[Number(d) - 1] !== undefined) {
+    else if (p.kind === 'board' && p.flips[Number(d) - 1] !== undefined) {
       this.state ^= p.flips[Number(d) - 1];
       this.snd.click(0, 900, 0.7);
       if (this.state === p.goal) this.answer(true); else this.draw();
     }
+    return true;
+  }
+  /** The first figure of ten, eleven and twelve waits for the second. */
+  private ten = 0;
+  private floor(p: Puzzle & { kind: 'floors' }, code: string) {
+    const d = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
+    let n = code.startsWith('Floor') ? Number(code.slice(5)) : code === 'KeyV' || code === 'Enter' ? p.want : d === undefined ? -1 : Number(d);
+    if (n < 0) return true;
+    if (d === '1' && !this.ten) { this.ten = 0.9; return true; }
+    if (d !== undefined && this.ten) n = 10 + n;
+    this.ten = 0;
+    const f = p.floors.find((q) => q.n === n);
+    if (!f || f.here) return true;
+    if (f.why) { this.snd.refuse(); p.about = f.why; this.heard = true; this.wrong = 0.5; this.draw(); return true; }
+    const done = this.done; this.snd.click(0, 1500, 0.4); this.close(); done?.(true, n);
     return true;
   }
   private answer(ok: boolean) {
@@ -152,6 +175,7 @@ export class Riddle {
     if (!this.now) return;
     if (this.wrong > 0 && (this.wrong -= dt) <= 0) this.draw();
     const p = this.now;
+    if (p.kind === 'floors' && this.ten && (this.ten -= dt) <= 0) { this.ten = 0; this.floor(p, 'Floor1'); return; }
     if (p.kind !== 'board' || p.alarm === undefined) return;
     if ((this.state >> p.alarm) & 1) { if ((this.bell += dt) > 3) { this.bell = -1e9; this.ring?.(); } } else if (this.bell > 0) this.bell = 0;
   }

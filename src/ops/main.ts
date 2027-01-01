@@ -1,3 +1,5 @@
+import { Elevador } from './elevador';
+import { Escadas } from './escadas';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -224,6 +226,7 @@ let loose: { o: THREE.Object3D; probe: THREE.Vector3[]; mat: THREE.Material; far
 const singles = new Loose();
 let life: Life | null = null;
 /** The helicopter, while there is one; and a curtain for what is not shown, such as a ride in a lift. */
+let lift: Elevador | null = null, stairs_: Escadas | null = null;
 let voo: Voo | null = null, veiled = 0;
 const shade = document.createElement('div');
 shade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;display:none;align-items:center;justify-content:center;color:#f2e3b3;font:600 clamp(15px,2.2vmin,22px)/1.4 inherit;letter-spacing:.04em';
@@ -329,7 +332,7 @@ function reset() {
   yard.clear();
   life = null;
   ceu?.dispose(); ceu = null;
-  voo?.dispose(); voo = null; hidden_ = null; veiled = 0; curtain(0);
+  voo?.dispose(); voo = null; lift?.dispose(); lift = null; stairs_?.dispose(); stairs_ = null; hidden_ = null; veiled = 0; curtain(0);
   crowd?.dispose();
   crowd = null;
   snd.passing(null, 0, false);
@@ -962,6 +965,8 @@ function step(dt: number, real = dt) {
   // blood comes back once nobody is after him
   player.safe = !mission ? !guards.some((g) => g.mood === 'combat') : mission.hot <= 0 && !guards.some((g) => g.alive && g.mood === 'combat' && g.sees);
   pant(dt);
+  if (play) lift?.update(dt);
+  stairs_?.update(player.pos);
   player.update(keys, cam, dt);
   outfit();
   { const j = mission?.story.job, on = state === 'play' && !sits && (player.bare || player.away) && player.hp > 0;
@@ -1427,6 +1432,7 @@ function stage(drawn?: Secret) {
   }
   life = d.life ? new Life(memory <= 4 && d.life.lanes ? { ...d.life, lanes: d.life.lanes.filter((l) => l.model !== 'turismo').map((l) => (l.model === 'mota_gente' ? { ...l, n: 1 } : l)) } : d.life, { street, level, player, snd, guards: () => guards, thing: s.thing }) : null;
   if (life) { s.life = life; yard.add(life.group); }
+  if (level.data.lift) { lift = s.lift = new Elevador(level, player, snd, level.data.lift.map((h) => ({ n: h < 2 ? 0 : Math.round((h - 5.2) / 3.4) + 1, y: h }))); stairs_ = new Escadas(level); scene.add(lift.group, stairs_.group); }
   if (d.map !== 'maiombe') { ceu = new Ceu(d.map, level, snd, level.data.sunE[0] < 2); scene.add(ceu.group); }
   if (d.tree && level.flora) s.tree = new Tree(y, level.flora, d.tree.at, d.tree.to);
   if (d.logs) { s.logs = new Logs(y, put, d.logs.at, d.logs.to); yard.add(s.logs.group); }

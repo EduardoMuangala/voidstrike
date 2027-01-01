@@ -1,3 +1,5 @@
+import { carve, holes, SHAFT } from './elevador';
+import { cleared } from './escadas';
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BOUNDS, Limits } from './bounds';
@@ -63,6 +65,8 @@ interface LevelData {
   /** A house whose floors lie one above the other: its middle, half its sides, how it is turned, the height of every floor, and what its rooms reflect. */
   torre?: { x: number; z: number; hx: number; hz: number; r: number; bases: number[]; /** -1: an open house; those outside go on with their day while the player is upstairs, and every room reflects what its own zone says. */ eye: number };
   /** Buildings of the far town, drawn while playing. */
+  /** Heights of the floors that a lift serves, in the tower. */
+  lift?: number[];
   torres?: number[][];
   /** Front doors one can knock at: where, and which way they look. */
   batentes?: number[][];
@@ -169,7 +173,7 @@ export class Level {
   /** The room under the floor that a point is in, if it is. */
   under(x: number, z: number, y: number) { for (const c of this.cellars) if (y < c[5] && x > c[0] && x < c[1] && z > c[2] && z < c[3]) return c; return null; }
   /** What lies under one's feet at this height. */
-  floorAt(x: number, z: number, y: number) { return this.under(x, z, y)?.[4] ?? this.ground(x, z); }
+  floorAt(x: number, z: number, y: number) { return this.under(x, z, y)?.[4] ?? this.lifted(x, z) ?? this.ground(x, z); }
   /** Ground lower than the floor: x0, x1, z0, z1, height. */
   pits: number[][] = [];
   private mat!: THREE.MeshStandardMaterial;
@@ -225,6 +229,7 @@ export class Level {
     const src: { m: THREE.Mesh; name: string }[] = [];
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) src.push({ m, name: (m.material as THREE.Material).name }); });
     this.mat = mat;
+    if (data.lift && data.torre) { const h = holes(data.lift); for (const q of src) q.m.geometry = carve(q.m.geometry, data.torre, [...h, ...cleared(q.name)]); }
     this.merge(src, mat);
 
     const [x0, x1, z0, z1] = data.inside, CELL = this.cell;
@@ -232,7 +237,13 @@ export class Level {
     this.bz = Math.floor(z0) - 6;
     this.bw = Math.ceil((x1 + 6 - this.bx) / BUCKET);
     this.bh = Math.ceil((z1 + 6 - this.bz) / BUCKET);
-    for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) this.add({ x, y, z, hx, hy, hz: hz < 0 ? hx : hz, c: Math.cos(r), s: Math.sin(r), mat, round: hz < 0, off: false, q: 0 });
+    for (const [x, y, z, hx, hy, hz, r, mat] of data.colliders) if (!this.shaft(x, y, z, hx, hy, hz, r, mat)) this.add({ x, y, z, hx, hy, hz: hz < 0 ? hx : hz, c: Math.cos(r), s: Math.sin(r), mat, round: hz < 0, off: false, q: 0 });
+    if (data.lift && data.torre) {
+      const S = SHAFT, y = S.top / 2, z = (S.front + S.back) / 2, d = (S.front - S.back) / 2 + 0.1;
+      for (const s of [-1, 1]) this.add(this.stood(S.u + s * (S.half + 0.06), y, z, 0.06, y, d, 'steel'));
+      this.add(this.stood(S.u, y, S.back - 0.02, S.half + 0.1, y, 0.06, 'steel'));
+      this.gate = this.add(this.stood(S.u, y, S.wall - 0.06, S.open, y, 0.12, 'steel'));
+    }
     for (const [x, z, hx, hz, r, y0, y1] of data.decks ?? []) {
       const d: Deck = { x, z, hx, hz, c: Math.cos(r), s: Math.sin(r), y0, y1 };
       if (data.torre && this.inTower(x, z)) d.f = this.floorOf(Math.min(y0, y1));
@@ -551,6 +562,22 @@ export class Level {
   // ---- a house with floors one above the other: everything that knows a place only by its plan knows the floor the player is on
   /** Which floor of it that is; 0 is the street. */
   storey = 0;
+  /** The car of the lift, in the axes of the tower: whoever stands in it goes where it goes. */
+  cabin: { u: number; half: number; front: number; back: number; y: number; moving: boolean } | null = null;
+  /** What stands in the doorway of the lift while it is shut. */
+  gate: Collider | null = null;
+  private stood(u: number, y: number, v: number, hx: number, hy: number, hz: number, mat: string): Collider { const t = this.data.torre!, c = Math.cos(t.r), s = Math.sin(t.r); return { x: t.x + u * c + v * s, y, z: t.z - u * s + v * c, hx, hy, hz, c, s, mat, round: false, off: false, q: 0 }; }
+  /** The wall that the lift stands behind is two walls, with a doorway between them. */
+  private shaft(x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number, mat: string) {
+    const t = this.data.torre; if (!this.data.lift || !t || Math.abs(r - t.r) > 0.01) return false;
+    const c = Math.cos(t.r), s = Math.sin(t.r), u = c * (x - t.x) - s * (z - t.z), v = s * (x - t.x) + c * (z - t.z), S = SHAFT;
+    if (Math.abs(v - S.wall) > 0.05 || hz > 0.1 || u - hx > S.u - S.open || u + hx < S.u + S.open || !this.data.lift.some((f) => Math.abs(y - hy - f) < 0.3)) return false;
+    const a = S.u - S.open - (u - hx), b = u + hx - S.u - S.open;
+    this.add(this.stood(u - hx + a / 2, y, v, a / 2, hy, hz, mat)); this.add(this.stood(u + hx - b / 2, y, v, b / 2, hy, hz, mat));
+    return true;
+  }
+  /** The floor of the car, for whoever stands in it. */
+  private lifted(x: number, z: number) { const q = this.cabin, t = this.data.torre; if (!q || !t) return null; const c = Math.cos(t.r), s = Math.sin(t.r), u = c * (x - t.x) - s * (z - t.z), v = s * (x - t.x) + c * (z - t.z); return Math.abs(u - q.u) < q.half + 0.1 && v < q.front && v > q.back - 0.3 ? q.y : null; }
   inTower(x: number, z: number, pad = 0) { const t = this.data.torre; if (!t) return false; const c = Math.cos(t.r), s = Math.sin(t.r), px = x - t.x, pz = z - t.z; return Math.abs(c * px - s * pz) < t.hx + pad && Math.abs(s * px + c * pz) < t.hz + pad; }
   /** The floor that somebody at this height stands on. */
   floorOf(y: number) { const b = this.data.torre!.bases; let i = 0; while (i + 1 < b.length && b[i + 1] <= y + 0.3) i++; return i; }
@@ -559,7 +586,7 @@ export class Level {
   private within(x: number, z: number, ...y: number[]) { if (!this.data.torre || !this.inTower(x, z, -0.45)) return -1; const lo = Math.min(...y), hi = Math.max(...y), i = this.floorOf(lo), top = this.data.torre.bases[i + 1]; return i > 1 && top !== undefined && hi < top + 0.05 ? i : -1; }
   /** Called whenever the player has moved. */
   climbed(p: THREE.Vector3) {
-    if (!this.data.torre) return;
+    if (!this.data.torre || this.cabin?.moving) return;
     const n = this.inTower(p.x, p.z, 0.4) ? this.floorOf(p.y) : 0;
     if (n === this.storey) return;
     this.storey = n;
@@ -817,6 +844,11 @@ export class Level {
 
   /** Push a vertical cylinder out of everything between y0 and y1. */
   resolve(p: THREE.Vector3, r: number, y0: number, y1: number, limp = false, plan = false) {
+    // on its way up the car passes through every floor: only its own walls count
+    if (this.cabin?.moving && !plan && this.lifted(p.x, p.z) !== null) {
+      const t = this.data.torre!, q = this.cabin, c = Math.cos(t.r), s = Math.sin(t.r), x = p.x - t.x, z = p.z - t.z, h = q.half - r, u = Math.max(q.u - h, Math.min(q.u + h, c * x - s * z)), v = Math.max(q.back + r, Math.min(q.front - r, s * x + c * z));
+      p.x = t.x + u * c + v * s; p.z = t.z - u * s + v * c; return;
+    }
     for (let it = 0; it < 2; it++) {
       const stamp = ++this.stamp, i0 = Math.max(0, Math.floor((p.x - r - this.bx) / BUCKET)), i1 = Math.min(this.bw - 1, Math.floor((p.x + r - this.bx) / BUCKET)), j0 = Math.max(0, Math.floor((p.z - r - this.bz) / BUCKET)), j1 = Math.min(this.bh - 1, Math.floor((p.z + r - this.bz) / BUCKET));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const c of this.buckets[j * this.bw + i] ?? NONE) {
@@ -859,6 +891,7 @@ export class Level {
   }
   /** Moves someone from `a` to p unless that is a climb no one makes in one step. Returns the height of the ground there. */
   tread(p: THREE.Vector3, ax: number, az: number, y: number, dry = false) {
+    { const c = this.lifted(p.x, p.z); if (c !== null && Math.abs(c - y) < 1) return c; }
     if (this.cellars.length && this.under(ax, az, y)) {
       const c = this.under(p.x, p.z, y) ?? this.under(p.x, az, y) ?? this.under(ax, p.z, y) ?? this.under(ax, az, y)!;
       if (!this.under(p.x, p.z, y)) { if (this.under(p.x, az, y)) p.z = az; else { p.x = ax; if (!this.under(ax, p.z, y)) p.z = az; } }
