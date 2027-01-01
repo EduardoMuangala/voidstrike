@@ -363,7 +363,7 @@ function reset() {
     if (who.safe) g.safe = who.safe;
     if (def) g.exit = def.flee;
     g.depth = who.y ?? null;
-    if (level.data.torre && level.inTower(who.stops[0].x, who.stops[0].z)) g.home = level.floorOf(who.y ?? 0);
+    if (level.data.torre && (who.y === 0 || level.inTower(who.stops[0].x, who.stops[0].z))) g.home = level.floorOf(who.y ?? 0);
     caster(man);
     if (parts[0] && who.gun !== 'pistola') caster(parts[0]);
     by.set(who.id, g);
@@ -925,7 +925,8 @@ function step(dt: number, real = dt) {
     // nobody plays while he is carried: the picture belongs to the flight
     player.rig.root.visible = player.gun.visible = false; if (player.phone) player.phone.visible = false; twin.root.visible = false; hud.root.hidden = true;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); world.alive = false; world.eye.set(0, -50, 0); curtain(voo.dark);
-    for (const g of guards) if (g.pos.distanceTo(cam.position) < 60) g.update(dt, world);
+    // whoever is far below is drawn as somebody far away
+    for (const g of guards) { const d = g.pos.distanceTo(cam.position); if (d < 60) g.update(dt, world); g.detail?.(d); }
     ceu?.update(dt, cam.position); snd.jet(null, voo.heli.group.position); life?.update(dt); crowd?.update(dt, cam.position, level.powered); fx.update(dt, cam.position);
     snd.listen(cam.position, new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion)); touch.show(now_());
     if (down.has('Space') || down.has('Enter') || keys.fire) voo.skip();

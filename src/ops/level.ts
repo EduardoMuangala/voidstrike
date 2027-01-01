@@ -3,7 +3,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BOUNDS, Limits } from './bounds';
 import { Flora, scans, type FloraData } from './flora';
 import { forget, type Press } from './press';
-import { Parts, lean, still, type Piece } from './sight';
+import { Parts, lean, sight, still, type Piece } from './sight';
 import { GRIME, depthOnly, grime, landMaterial, levelMaterial, plain, stack, type LevelMaps } from './surface';
 import { barred, type PaneData } from './panes';
 import { picture } from './fetching';
@@ -415,6 +415,7 @@ export class Level {
 
   /** The whole building becomes one mesh, plus a bare copy for depth and shadows. */
   private merge(src: { m: THREE.Mesh; name: string }[], mat: THREE.MeshStandardMaterial) {
+    sight.house = this.data.torre ? (e) => { const n = this.inTower(e.x, e.z, 0.3) ? this.floorOf(e.y - 0.5) : 0; return [n - 2, n + 2]; } : null;
     // a corner shared by two rooms is doubled, so that every triangle reflects only its own
     const parts = src.map(({ m, name }) => {
       const g = m.geometry, P = g.attributes.position, I = g.index!, from: number[] = [], seen = new Map<number, number>(), tri: number[] = [];
@@ -429,12 +430,12 @@ export class Level {
     // only as many bits as each number deserves: this goes past the card for every picture
     const pos = f(3), nor = new Int8Array(n * 4), uv = f(2), uv1 = new Uint16Array(n * 2), tan = f(3), bit = f(3), gr = f(2), am = new Uint8Array(n * 4), col = new Uint16Array(n * 4);
     // a piece for every square of the place and every size of thing in it: what is small need only be drawn from near by
-    const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], reach: number[] = [], keys = new Map<string, number>();
+    const all: number[][] = [], cast: number[][] = [], bare_: number[][] = [], reach: number[] = [], storeys: number[] = [], keys = new Map<string, number>();
     // the view beyond the edge of the place comes in larger squares, and throws no shadow on it
     const [ex0, ex1, ez0, ez1] = this.data.inside, near_ = this.data.walk ?? [[ex0, ex1, ez0, ez1]], away = (x: number, z: number) => this.big && !near_.some((w) => x > w[0] - 9 && x < w[1] + 9 && z > w[2] - 9 && z < w[3] + 9);
-    const piece = (x: number, z: number, size: number) => {
-      const f = away(x, z), o = Math.hypot(x - (ex0 + ex1) / 2, z - (ez0 + ez1) / 2), c = !f ? CHUNK : o < 420 ? 48 : o < 1500 ? 300 : 4000, k = this.big ? `${+f}${size} ${c} ${Math.floor(x / c)},${Math.floor(z / c)}` : '';
-      if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); reach.push(this.big ? (size < 3 && !f && this.indoors(x, z) ? 0.6 : 1) * SIZES[size][1] : Infinity); }
+    const piece = (x: number, z: number, size: number, floor = -1) => {
+      const f = away(x, z), o = Math.hypot(x - (ex0 + ex1) / 2, z - (ez0 + ez1) / 2), c = !f ? CHUNK : o < 420 ? 48 : o < 1500 ? 300 : 4000, k = this.big ? `${+f}${size} ${c} ${Math.floor(x / c)},${Math.floor(z / c)} ${floor}` : '';
+      if (!keys.has(k)) { keys.set(k, all.length); all.push([]); cast.push([]); bare_.push([]); storeys.push(floor); reach.push(this.big ? (size < 3 && !f && this.indoors(x, z) ? 0.6 : 1) * SIZES[size][1] : Infinity); }
       return keys.get(k)!;
     };
     const A = new THREE.Vector3(), B = new THREE.Vector3(), glazed = this.data.panes ?? [];
@@ -459,7 +460,7 @@ export class Level {
         const e = tri.slice(i, i + 3), t = e.map((v) => v + at), q = e.map((v) => from[v] >> 3);
         // the bars of a window go with its glass
         if (glazed.length) { const b = barred(glazed, P.getX(q[0]), P.getY(q[0]), P.getZ(q[0])); if (b && b === barred(glazed, P.getX(q[1]), P.getY(q[1]), P.getZ(q[1])) && b === barred(glazed, P.getX(q[2]), P.getY(q[2]), P.getZ(q[2]))) continue; }
-        const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, r = sizes ? sizes[i / 3] : 9, c = piece(cx, cz, kind === 2 || kind > 5.5 ? 3 : SIZES.findIndex((z) => r <= z[0]));
+        const cx = (P.getX(q[0]) + P.getX(q[1]) + P.getX(q[2])) / 3, cz = (P.getZ(q[0]) + P.getZ(q[1]) + P.getZ(q[2])) / 3, r = sizes ? sizes[i / 3] : 9, c = piece(cx, cz, kind === 2 || kind > 5.5 ? 3 : SIZES.findIndex((z) => r <= z[0]), this.within(cx, cz, P.getY(q[0]), P.getY(q[1]), P.getY(q[2])));
         all[c].push(...t);
         if (name !== 'paper' && kind !== 3 && !away(cx, cz)) cast[c].push(...t);
         if (kind !== 3) bare_[c].push(...t);
@@ -477,7 +478,7 @@ export class Level {
     const thin = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), dull = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
     const bounds = pos, box = new THREE.Box3(), balls = all.map((list) => { box.makeEmpty(); for (const k of list) box.expandByPoint(A.set(bounds[k * 3], bounds[k * 3 + 1], bounds[k * 3 + 2])); return box.getBoundingSphere(new THREE.Sphere()); });
     const geo = (names = Object.keys(attr)) => { const q = new THREE.BufferGeometry(); for (const k of names) q.setAttribute(k, attr[k]); return q; };
-    const parts_ = (lists: number[][], to: (i: number) => number): Piece[] => lists.map((list, i) => ({ list, ball: balls[i], to: to(i) }));
+    const parts_ = (lists: number[][], to: (i: number) => number): Piece[] => lists.map((list, i) => ({ list, ball: balls[i], to: to(i), floor: storeys[i] }));
     const mesh = new Parts(geo(), mat, parts_(all, (i) => reach[i])).mesh;
     mesh.receiveShadow = true;
     mesh.renderOrder = 1;
@@ -554,6 +555,8 @@ export class Level {
   /** The floor that somebody at this height stands on. */
   floorOf(y: number) { const b = this.data.torre!.bases; let i = 0; while (i + 1 < b.length && b[i + 1] <= y + 0.3) i++; return i; }
   private plans = new Map<number, { rise: Float32Array; grid: Uint8Array; brink: Uint8Array }>();
+  /** The floor of the tower that something stands on, if it is wholly inside it and does not reach up to the next; or -1. */
+  private within(x: number, z: number, ...y: number[]) { if (!this.data.torre || !this.inTower(x, z, -0.45)) return -1; const lo = Math.min(...y), hi = Math.max(...y), i = this.floorOf(lo), top = this.data.torre.bases[i + 1]; return i > 1 && top !== undefined && hi < top + 0.05 ? i : -1; }
   /** Called whenever the player has moved. */
   climbed(p: THREE.Vector3) {
     if (!this.data.torre) return;

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import * as cases from '../cases';
 import type { Mission } from '../mission';
 import type { MissionDef, Person } from '../missions';
@@ -60,6 +61,17 @@ const lift = (from: number, to: number, side: number) => ({
   when: (m: Mission) => m.story.act < 4 && !(m.story.act === 3 && m.done.has('alarme')) && (to < 10 ? m.has.has('cracha') : m.has.has('decimo')), run: (m: Mission) => { m.done.delete(`lift${from}_${to}`); ride(m, to); },
 });
 /** Is somebody in the room who would see it? */
+/** The five who walk the floor of the machines. */
+const ROUND = ['m1', 'm2', 'm3', 'm4', 'm5'];
+/** The generator: it is heard all over the floor, it takes its time, and one of them goes and stands before the way out. */
+const wakes = (m: Mission) => {
+  const at = new THREE.Vector3(T(-4.6, 4.2)[0], Y(11), T(-4.6, 4.2)[1]);
+  m.s.noise(at, 16, true);
+  m.moves('m3', [inT(7.4, -1.5, -90, { wait: 9999 })]);
+  m.note('O gerador ouve-se no andar todo. A corrente chega à porta do terraço daqui a 25 segundos. Esconde-te!', 7);
+
+  m.later(25, () => { m.flag('corrente'); m.s.snd.tick(); m.note('A luz da porta do terraço ficou verde.', 5); });
+};
 const watched = (m: Mission, r = 9) => { const p = m.s.player; return m.s.guards.some((g) => (g.role === 'guard' || g.id === 'faria') && g.calm && sees(m, g, { pos: p.pos, head: p.eye } as unknown as Guard, r)); };
 const DEAL = 'negocio';
 /** Nobody will sign any more. */
@@ -69,7 +81,7 @@ const falso = (m: Mission) => 'falso' + lot(m);
 const RECEPTION = 2;
 const doctor = (m: Mission) => { m.wear('convidado'); m.give('credencial', 'Tens o casaco e a credencial do doutor Raimundo.'); };
 
-const PALANCAS: Person[] = POSTS.map((_, i) => ({ id: 'falso' + i, role: 'civil', model: 'mala' + (i + 1), suit: 'fato', voice: ['t1', 't2', 't1', 't2'][i], name: 'O falso Palanca', from: 3, y: Y(10), safe: T(-10, 1), stops: [inT(-7.4, 4.0, 180, { act: 'phone', wait: 40 }), inT(-9.4, 1.2, 60, { act: 'back', wait: 18 })] }));
+const PALANCAS: Person[] = POSTS.map((_, i) => ({ id: 'falso' + i, role: 'civil', model: 'mala' + (i + 1), suit: 'fato', voice: ['t1', 't2', 't1', 't2'][i], name: 'O falso Palanca', from: 3, until: 3, chosen: (m) => lot(m) === i && !m.done.has('alarme'), y: Y(10), safe: T(-10, 1), stops: [inT(-7.4, 4.0, 180, { act: 'phone', wait: 40 }), inT(-9.4, 1.2, 60, { act: 'back', wait: 18 })] }));
 
 export const BAIA: MissionDef = {
   id: 'baia', map: 'baia', n: 6, province: 'Luanda', bairro: 'Baía de Luanda', title: 'Décimo andar', place: 'Torre Horizonte, Marginal', when: 'Domingo, 17:00',
@@ -120,7 +132,7 @@ export const BAIA: MissionDef = {
     { id: 'albertina', role: 'civil', model: 'peixeira', suit: 'mercado', voice: 'f1', name: 'Dona Albertina', size: 0.94, safe: P(25, 144), stops: [at(25, 141.6, 0, -1.05, 0, { act: 'work', wait: 60 })] },
     { id: 'raimundo', role: 'civil', model: 'henrique', suit: 'rua', voice: 't1', name: 'Doutor Raimundo', safe: P(9, 162), stops: [at(9.4, 162.6, 0, 0, -10, { act: 'drink', wait: 60 }), at(10.6, 162.4, 0, 0, 20, { act: 'phone', wait: 14 })] },
     { id: 'celeste', role: 'civil', model: 'empregada', suit: 'rua', voice: 'f1', name: 'Dona Celeste', size: 0.94, safe: P(24.6, 162), stops: [at(24.4, 162.8, 0, 0, 0, { act: 'cross', wait: 60 })] },
-    { id: 'beco', role: 'guard', model: 'capanga', suit: 'capanga', voice: 'g2', gun: 'pistola', size: 0.98, stops: [at(TA, 180.4, 1.6, 0, 200, { act: 'phone', wait: 24 }), at(TA, 181.2, 7.5, 0, 90, { act: 'back', wait: 14, say: 'Doze andares, e eu a guardar a porta do lixo.' }), at(TA, 180.8, -5.5, 0, -90, { wait: 9 })] },
+    { id: 'beco', y: 0, role: 'guard', model: 'capanga', suit: 'capanga', voice: 'g2', gun: 'pistola', size: 0.98, stops: [at(TA, 180.4, 1.6, 0, 200, { act: 'phone', wait: 24 }), at(TA, 181.2, 7.5, 0, 90, { act: 'back', wait: 14, say: 'Doze andares, e eu a guardar a porta do lixo.' }), at(TA, 180.8, -5.5, 0, -90, { wait: 9 })] },
     // ---- the hall
     { id: 'rececao', role: 'civil', model: 'rececao', suit: 'fardada', voice: 'f1', name: 'Dona Marlene', size: 0.95, safe: T(10, 1.0), stops: [inT(6.4, 1.45, 0, { act: 'work', wait: 60 })] },
     { id: 'cancela', role: 'guard', model: 'seguranca', suit: 'seguranca', voice: 'g1', gun: 'pistola', size: 1.04, stops: [inT(-0.1, 1.0, 0, { act: 'cross', wait: 60, say: 'Quem sobe, identifica-se. Quem não se identifica, senta-se.' })] },
@@ -133,25 +145,25 @@ export const BAIA: MissionDef = {
     { id: 'matias', role: 'guard', model: 'seguranca', suit: 'seguranca', voice: 'g3', name: 'Matias', gun: 'pistola', y: Y(5), stops: [inT(6.2, -1.25, 90, { act: 'back', wait: 22, say: 'Guardar papéis ao domingo. Nem os papéis cá queriam estar.' }), inT(1.5, -3.2, 180, { act: 'drink', wait: 20 }), inT(-5.4, -1.3, -90, { act: 'phone', wait: 14 })] },
     { id: 'ecras', role: 'guard', model: 'capanga2', suit: 'seguranca', voice: 'g1', gun: 'pistola', y: Y(5), hard: true, stops: [inT(-4.6, -1.3, 90, { act: 'cross', wait: 18 }), inT(-3.4, 1.0, 0, { wait: 12 })] },
     ...([['mauro', -9.6, 3.3, 0], ['ines', 0.4, 2.95, 180], ['convidado', 3.6, 3.3, 0]] as [string, number, number, number][]).map(([model, u, v, face], i): Person => ({ id: 'mesa' + i, role: 'civil', model, suit: 'cliente', voice: i === 1 ? 'f1' : 't2', y: Y(5), safe: T(-10, 5), stops: [inT(u, v, face, { act: 'work', wait: 60, ...(i ? {} : { say: 'Chamam-me ao domingo para fotocopiar uma folha. Uma. E nem me dizem o que é.' }) })] })),
-    { id: 'pano5', role: 'civil', model: 'limpeza', suit: 'limpeza', voice: 'f1', name: 'Senhora da limpeza', size: 0.94, y: Y(5), safe: T(1.5, -3.2), stops: [inT(-4.4, 1.4, 0, { act: 'work', wait: 20 }), inT(1.0, -4.0, 180, { act: 'work', wait: 18 })] },
+    { id: 'pano5', role: 'civil', model: 'limpeza', suit: 'limpeza', voice: 'f1', name: 'Senhora da limpeza', size: 0.94, y: Y(5), safe: T(1.5, -3.2), stops: [inT(-4.4, 1.4, 0, { act: 'work', wait: 20 }), inT(1.2, -3.3, 180, { act: 'work', wait: 18 })] },
     // ---- the tenth
     { id: 'assessora', role: 'civil', model: 'doutora', suit: 'fardada', voice: 'f1', name: 'Dona Isaura', size: 0.95, y: Y(10), safe: T(-10.6, 5.0), stops: [inT(-5.25, -3.1, 80, { act: 'work', wait: 60 })] },
     { id: 'hall10', role: 'guard', model: 'capanga', suit: 'capanga', voice: 'g1', gun: 'pistola', size: 1.04, y: Y(10), stops: [inT(-1.6, -1.6, 0, { act: 'cross', wait: 24, say: 'O senhor Faria não gosta de barulho. Nem de atrasos.' }), inT(4.6, -1.3, -90, { act: 'back', wait: 18 })] },
     { id: 'capa10', role: 'guard', model: 'capanga2', suit: 'capanga', voice: 'g3', gun: 'pistola', y: Y(10), stops: [inT(10.2, -1.3, -90, { act: 'phone', wait: 18 }), inT(6.2, -1.6, 180, { act: 'back', wait: 14 }), inT(-7.0, -1.6, 0, { wait: 12 })] },
     { id: 'copa10', role: 'civil', model: 'empregado', suit: 'empregado', voice: 't2', name: 'Senhor Abel', y: Y(10), safe: T(-4.8, -4.8), stops: [inT(-2.0, -4.9, 180, { act: 'work', wait: 40 }), inT(-9.4, 4.4, 160, { act: 'carry', wait: 10 })] },
     // ---- the eleventh, where nobody has any business
-    ...([['m1', [[-4.2, 0.4, 60], [2.6, 0.2, -90], [-7.6, 2.4, 0]]], ['m2', [[7.2, -1.4, -80], [7.6, 2.2, 180], [3.9, -5.6, 120]]], ['m3', [[-1.6, 5.4, -90], [-7.0, 5.4, 90], [-1.8, 0.8, 0]]], ['m4', [[-0.4, -2.9, 90], [5.2, 0.7, -60]]], ['m5', [[7.6, -4.6, 0], [7.9, 5.0, 200]]]] as [string, [number, number, number][]][]).map(([id, l], i): Person => ({ id, role: 'guard', model: i % 2 ? 'capanga2' : 'capanga', suit: 'capanga', voice: ['g1', 'g3', 'g2'][i % 3], gun: 'pistola', from: 4, hard: i > 2, y: Y(11), stops: l.map(([u, v, face], k) => inT(u, v, face, { wait: 5 + k * 2, ...(k ? {} : { act: 'cross' as const }) })) })),
+    ...([['m1', [[2.6, 0.2, 90], [-4.2, 0.4, 60], [-7.6, 2.4, 0]]], ['m2', [[7.2, -1.4, -80], [7.6, 2.2, 180], [3.9, -5.6, 120]]], ['m3', [[-1.6, 5.4, -90], [-7.0, 5.4, 90], [-1.8, 0.8, 0]]], ['m4', [[-0.4, -2.9, 90], [5.2, 0.7, -60]]], ['m5', [[7.6, -4.6, 0], [7.4, 5.0, 200]]]] as [string, [number, number, number][]][]).map(([id, l], i): Person => ({ id, role: 'guard', model: i % 2 ? 'capanga2' : 'capanga', suit: 'capanga', voice: ['g1', 'g3', 'g2'][i % 3], gun: 'pistola', from: 4, hard: i > 2, range: 8, y: Y(11), stops: l.map(([u, v, face], k) => inT(u, v, face, { wait: 5 + k * 2, ...(k ? {} : { act: 'cross' as const }) })) })),
   ],
   start: [...P(48.5, 141), turn(48.5) - Math.PI / 2] as [number, number, number], flee: P(-46, 162),
   pad: { at: [T(-3, 0)[0], Y(12) + 0.02, T(-3, 0)[1]], yaw: turn(TA) + Math.PI / 2 },
   exits: [{ at: T(-2.6, -2.2), y: Y(12), label: 'Subir para o helicóptero' }],
-  hides: [{ at: P(-2, 178.9), label: 'no contentor do lixo' }, { at: P(36, 178.9), label: 'no contentor do lixo' }, { at: T(7.8, -0.5), label: 'num cacifo' }, { at: T(-5.6, -3.6), y: Y(5), label: 'atrás do armário das câmaras' }, { at: T(1.6, -3.5), y: Y(5), label: 'atrás da porta da copa' }, { at: T(10.7, -3.2), y: Y(10), label: 'no armário' }, { at: T(0.0, -5.2), y: Y(10), label: 'na arca da copa' }, { at: T(-10.6, 4.4), y: Y(11), label: 'atrás das caixas' }],
+  hides: [{ at: P(-2, 178.9), label: 'no contentor do lixo' }, { at: [105.4, -13.9], label: 'no contentor do lixo' }, { at: T(7.8, -0.5), label: 'num cacifo' }, { at: T(-5.6, -3.6), y: Y(5), label: 'atrás do armário das câmaras' }, { at: T(1.6, -3.5), y: Y(5), label: 'atrás da porta da copa' }, { at: T(10.7, -3.2), y: Y(10), label: 'no armário' }, { at: T(0.0, -5.2), y: Y(10), label: 'na arca da copa' }, { at: T(-10.6, 4.4), y: Y(11), label: 'atrás das caixas' }],
   power: { at: [-900, -900], y: 0, label: '', on: 'Ligar', off: 'Desligar', left: true },
   items: [
     { id: 'minuta', model: 'folder', at: T(7.6, -4.3), y: Y(5) + 0.78, turn: turn(TA) + 0.2, label: 'Levar a folha de anulação', name: 'Folha de anulação', look: '«Se uma das partes não for quem diz ser, este contrato fica sem efeito.» Tem o mesmo papel, a mesma letra e o mesmo tamanho do contrato. Só diz o contrário.', when: (m) => m.done.has('contrato') },
     { id: 'decimo', model: 'cartao', at: T(8.2, -4.2), y: Y(5) + 0.78, turn: 0.5, label: 'Levar o cartão do 10.º andar', name: 'Cartão do 10.º andar', look: 'Branco, com um 10 dourado. Serve no elevador, e na porta das escadas.', opens: 'decimo', got: 'Serve no elevador, e na porta das escadas.', when: (m) => m.story.act >= 2 },
     { id: 'tecnica', model: 'chave', at: T(-0.6, -5.7), y: Y(10) + 0.95, turn: 1.1, label: 'Levar a chave da sala técnica', name: 'Chave da sala técnica', look: 'Tem uma etiqueta: «Água dos tetos. NÃO MEXER.»', opens: 'tecnica', when: (m) => m.story.act >= 3 },
-    { id: 'terraco', model: 'chave', at: T(10.9, 3.6), y: Y(11) + 1.0, turn: 0.4, label: 'Levar a chave do terraço', name: 'Chave do terraço', look: 'Tem uma bola de borracha vermelha, para não se perder. «12. Heliporto.»', opens: 'terraco', when: (m) => m.story.act >= 4 },
+    { id: 'chave12', model: 'chave', at: T(10.9, 3.6), y: Y(11) + 1.0, turn: 0.4, label: 'Levar a chave do terraço', name: 'Chave do terraço', look: 'Tem uma bola de borracha vermelha, para não se perder. «12. Heliporto.»', got: 'Tens a chave do terraço. Só roda com a corrente ligada.', when: (m) => m.story.act >= 4 },
     { id: 'pasta', model: 'folder', inside: 'cofre10', at: T(10.7, 0.12), y: Y(10) + 0.35, turn: turn(TA), label: 'Levar a pasta do Faria', goal: 'Leva a pasta que está no cofre do Faria', need: true, name: 'Pasta do Faria', look: '«Estúdio do Moreira, floresta do Maiombe, Cabinda. Segunda-feira: rodagem. Entram doze taças em cada viagem.» E um mapa do rio, com uma cruz do lado de lá.', say: '«Estúdio do Moreira, floresta do Maiombe, Cabinda.» E um mapa do rio, com uma cruz do lado de lá. É para aí que vamos a seguir.' },
   ],
   goods: {
@@ -184,12 +196,13 @@ export const BAIA: MissionDef = {
       ['faria', falso(m), 'assessora', 'copa10', 'hall10'].forEach((id, i) => { m.moves(id, [inT(-9.4, -1.2, -90, { wait: 9999 })]); m.later(9 + i * 1.5, () => { const g = man(m, id); if (g?.alive && !m.over) g.enter(false, m.s.level); }); });
       broken(m, 'Chove dentro do prédio. A tinta do contrato escorre pela mesa, e foge toda a gente para as escadas. O gabinete do Faria ficou aberto.');
     } },
+    { id: 'gerador', at: T(-4.6, 3.75), y: Y(11) + 1.1, reach: 1.9, label: 'Ligar o gerador da porta do terraço', hold: 3, plain: true, once: true, mark: 'Gerador', when: (m) => m.story.act === 4 && !m.done.has('corrente'), run: (m) => wakes(m) },
     { id: 'embarca', at: T(-2.6, -1.5), y: Y(12) + 1.1, reach: 2.6, label: 'Subir para o helicóptero', hold: 0.6, plain: true, once: true, mark: 'Helicóptero', when: (m) => m.story.act === 4, run: (m) => { m.uncount(); m.s.fly('parte', () => m.leave()); } },
   ],
   secrets: (r) => ({ vez: String(Math.floor(r() * 4)) }),
   carriers: [
     { who: 'faria', item: 'cartao_pasta', label: 'Tirar-lhe o cartão do cofre do bolso', got: 'Tens o cartão do cofre. O Faria continua a olhar para o relógio.', when: (m) => m.story.act === 3 },
-    { who: 'm2', item: 'terraco', label: 'Tirar-lhe a chave do terraço do bolso', got: 'Tens a chave do terraço. Corre!' },
+    { who: 'm2', item: 'chave12', label: 'Tirar-lhe a chave do terraço do bolso', got: 'Tens a chave do terraço. Só roda com a corrente ligada.' },
   ],
   locks: [
     { id: 'quem', at: P(12.5, 139, 0.95, -2.5), y: 1.1, reach: 2.8, plain: true, label: 'Dizer ao Senhor Tavares qual deles é o falso Palanca', mark: 'Senhor Tavares', case: cases.baia, when: (m) => m.story.act === 0 && steps(m) >= 2 && MEN.filter((n) => noted(m, n)).length >= 2,
@@ -297,13 +310,17 @@ export const BAIA: MissionDef = {
         for (const d of m.s.things.doors) if (d.data.lock === 'decimo' || d.data.lock === 'gabinete') d.locked = false;
         m.s.fly('espera'); m.s.snd.siren(m.s.player.eye, 0.25);
         m.countdown(300, 'O helicóptero parte', () => m.end(false, 'O helicóptero partiu', ['O piloto esperou os cinco minutos, e mais um. Depois as luzes da polícia do porto viraram para o terraço, e teve de levantar.', 'Ficaste a ouvi-lo afastar-se por cima da baía, com a pasta debaixo do braço e doze andares por baixo de ti. Tenta outra vez, a partir do décimo andar.']));
+        if (again && m.done.has('gerador') && !m.done.has('corrente')) wakes(m);
+        if (m.level.id === 'dificil') for (const id of ROUND) { const g = man(m, id); if (g) g.wary = true; }
         // those who are still on their feet up here know that something is wrong
         m.later(again ? 7 : 4, () => { for (const id of ['hall10', 'capa10']) { const g = man(m, id); if (g?.alive && !g.away && !g.hidden && g.calm) g.hear(m.s.player.pos.clone(), false, m.world); } });
       },
-      tick: (m) => { const n = floor(m); if (n >= 11) m.flag('piso11'); if (n >= 12) m.flag('piso12'); },
+      tick: (m) => { const n = floor(m); if (n >= 11) m.flag('piso11'); if (n >= 12) m.flag('piso12'); if (m.has.has('chave12') && m.done.has('corrente') && !m.has.has('terraco')) m.has.add('terraco'); },
       tasks: [
         { id: 'piso11', text: 'Sobe ao 11.º andar, pelas escadas', at: T(-9.4, -1.2), done: (m) => m.done.has('piso11'), hints: ['Sai do gabinete, volta ao elevador, e abre a porta ao lado: são as escadas. Sobem até ao 11.º andar, e acabam lá.'] },
-        { id: 'chave_t', text: 'Arranja a chave do terraço', at: ['terraco', 'm2'], when: (m) => m.done.has('piso11'), done: (m) => m.has.has('terraco') || m.done.has('piso12'), hints: ['Um dos homens da ronda traz a chave no bolso. A outra está pendurada ao pé do depósito de água, ao fundo, do lado da baía.', 'Está escuro para ti, mas também está para eles. Usa a visão noturna, e passa por trás das máquinas.'] },
+        { id: 'corrente', text: 'Liga o gerador da porta do terraço', at: 'gerador', when: (m) => m.done.has('piso11') && !m.done.has('gerador'), done: (m) => m.done.has('gerador') || m.done.has('piso12'), hints: ['Quando cortaram os elevadores, cortaram também a porta do terraço. O gerador é a máquina grande do meio, do lado da baía.', 'O gerador faz barulho, e demora vinte e cinco segundos a dar corrente. Não fiques ao pé dele.'] },
+        { id: 'chave_t', text: 'Arranja a chave do terraço', at: ['chave12', 'm2'], when: (m) => m.done.has('piso11'), done: (m) => m.has.has('chave12') || m.done.has('piso12'), hints: ['Um dos homens da ronda traz a chave no bolso. A outra está pendurada ao pé do depósito de água, ao fundo, do lado da baía.', 'Está escuro para ti, mas também está para eles. Usa a visão noturna, e passa por trás das máquinas.'] },
+        { id: 'espera_c', text: 'Esconde-te até a corrente chegar à porta', when: (m) => m.done.has('gerador') && m.has.has('chave12') && !m.done.has('corrente'), done: (m) => m.done.has('corrente') || m.done.has('piso12'), hints: ['Fica atrás de uma máquina, longe do gerador, até a luz da porta ficar verde.'] },
         { id: 'piso12', text: 'Atravessa a casa das máquinas, e sobe ao terraço', at: T(9.4, -1.2), when: (m) => m.has.has('terraco') || m.done.has('piso12'), done: (m) => m.done.has('piso12'), hints: ['A porta do terraço fica do outro lado do andar, por baixo da luz verde.'] },
         { id: 'embarca', text: 'Sobe para o helicóptero', at: 'embarca', when: (m) => m.done.has('piso12'), done: (m) => m.done.has('embarca'), hints: ['Está mesmo à tua frente, em cima do círculo. A porta aberta é do lado das escadas.'] },
       ] },

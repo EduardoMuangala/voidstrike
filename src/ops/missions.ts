@@ -30,6 +30,8 @@ export interface Person {
   id: string; role: 'target' | 'chief' | 'guard' | 'civil'; model: string; suit: string; voice: string; name?: string; stops: Stop[];
   /** The acts in which this person is there; always, when left out. */
   from?: number; until?: number;
+  /** Which of several it is this time: whoever is not, does not come. */
+  chosen?: (m: Mission) => boolean;
   /** Height of the floor, in a room under another. */
   y?: number;
   /** Where to hide when it gets bad. */

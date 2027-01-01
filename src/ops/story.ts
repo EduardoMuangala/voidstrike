@@ -239,7 +239,7 @@ export class Story {
       if (p.from === undefined && p.until === undefined) continue;
       const g = this.s.guards.find((q) => q.id === p.id);
       if (!g || !g.alive) continue;
-      const here = this.act >= (p.from ?? 0) && this.act <= (p.until ?? 99);
+      const here = this.act >= (p.from ?? 0) && this.act <= (p.until ?? 99) && (p.chosen?.(this.m) ?? true);
       // somebody who is on his way comes in his own time
       if (this.m.coming.has(p.id)) continue;
       if (here === g.away) g.enter(here, this.s.level);

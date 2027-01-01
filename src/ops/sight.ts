@@ -55,9 +55,13 @@ export class Sight {
   /** Where the picture is taken from, and how much closer a telescope brings things. */
   readonly eye = new THREE.Vector3();
   near = 1;
+  /** A house of many floors: only those round the eye are drawn, and from outside none but the lowest. */
+  house: ((eye: THREE.Vector3) => [number, number]) | null = null;
+  floors: [number, number] = [0, 99];
   set(cam: THREE.PerspectiveCamera) {
     cam.updateMatrixWorld();
     this.eye.setFromMatrixPosition(cam.matrixWorld);
+    this.floors = this.house?.(this.eye) ?? [0, 99];
     this.near = Math.max(1, 0.9 / Math.tan((cam.fov * Math.PI) / 360));
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     planes(this.vp, 1.015, this.full);
@@ -132,7 +136,7 @@ export function bundle(gl: WebGL2RenderingContext) {
 export function lean<T extends THREE.BufferAttribute>(a: T): T { a.onUpload(function (this: THREE.BufferAttribute) { this.array = new (this.array.constructor as Uint8ArrayConstructor)(0); }); return a; }
 
 /** A piece of a place: its triangles, the ball around them, and between which distances it is drawn. */
-export interface Piece { list: number[]; ball: THREE.Sphere; from?: number; to?: number }
+export interface Piece { list: number[]; ball: THREE.Sphere; from?: number; to?: number; /** The floor it belongs to, if it is inside a house of many. */ floor?: number }
 /**
  * Many pieces of a place in one mesh. Each view draws only the pieces in front of it that are near enough to matter, with
  * a single order, which is far less work for the browser than one order for each.
@@ -145,6 +149,7 @@ export class Parts {
   private from: Float64Array;
   private to: Float64Array;
   private n: number;
+  private floor: Int8Array;
   private cut: Cut;
   /** The parts in view by how far away they are, a few metres at a time. */
   private near: Int32Array;
@@ -158,6 +163,7 @@ export class Parts {
     const kind = (p: Piece) => (p.from ?? 0) * 1e4 + (p.to ?? 9e4), all_ = pieces.filter((p) => p.list.length).sort((a, b) => kind(b) - kind(a) || curve(a.ball) - curve(b.ball)), lists = all_.map((p) => p.list), balls = all_.map((p) => p.ball);
     this.from = Float64Array.from(all_, (p) => p.from || -1e9);
     this.to = Float64Array.from(all_, (p) => p.to ?? Infinity);
+    this.floor = Int8Array.from(all_, (p) => p.floor ?? -1);
     const n = (this.n = lists.length), all = lists.reduce((k, l) => k + l.length, 0), ix = new Uint32Array(all);
     this.first = new Int32Array(n);
     this.size = new Int32Array(n);
@@ -182,11 +188,12 @@ export class Parts {
   private choose(cam: THREE.Camera): Cut | null {
     const e = sight, mid = cam === e.a;
     if (!mid && cam !== e.b) return this.whole;
-    const { balls, first, size, cut, from, to } = this, P = mid ? e.mid : e.full, k_ = 1 / e.near;
+    const { balls, first, size, cut, from, to, floor } = this, [lo, hi] = e.floors, P = mid ? e.mid : e.full, k_ = 1 / e.near;
     const { near, step, rank } = this;
     let m = 0, n = 0, end = -1;
     step.fill(0);
     for (let i = 0; i < this.n; i++) {
+      if (floor[i] >= 0 && (floor[i] < lo || floor[i] > hi)) continue;
       const j = i * 4, x = balls[j], y = balls[j + 1], z = balls[j + 2], r = balls[j + 3], d = (e.away(x, y, z) - r) * k_;
       if (d >= to[i] || d < from[i]) continue;
       if (!within(P, x, y, z, r) || (!mid && within(e.hole, x, y, z, r) === 2)) continue;
