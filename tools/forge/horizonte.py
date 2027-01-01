@@ -141,10 +141,10 @@ def quinto():
     b = Y(5); slab('carpet_', b, top='caiado')
     with at(0, b, 0):
         h = 2.95; shell(b); lift(); leaf(SX1, -.74, 90, 1.02, 2.05, 'moderna', 1, name='escada5')
-        wall('x', -.3, SX1, 5.4, [(-7.6, -5.0, 0, 2.5), (-.4, 1.0, 0, 2.2)], t=.06, m='caiado', h=h, foot='dark'); wall('x', -.3, 5.4, W - .15, [(7.0, 7.95, 0, 2.1)], t=.06, m='walnut', h=h, foot='dark'); frame('x', -.3, 7.0, 7.95, 2.1, 'white'); leaf(7.0, -.3, 0, .95, 2.05, 'moderna', 1, name='secretaria')
+        wall('x', -.3, SX1, 5.4, [(-7.6, -5.0, 0, 2.5), (-.4, 1.0, 0, 2.2)], t=.06, m='caiado', h=h, foot='dark'); wall('x', -.3, 5.4, W - .15, [(7.0, 7.95, 0, 2.1)], t=.06, m='walnut', h=h, foot='dark'); frame('x', -.3, 7.0, 7.95, 2.1, 'white'); leaf(7.0, -.3, 0, .95, 2.05, 'moderna', -1, name='secretaria')
         wall('z', 5.4, -.3, D - .15, [(1.2, 4.6, 1.0, 2.4)], t=.06, m='walnut', h=h, foot='dark'); K.window('z', 5.4, 1.2, 4.6, 1.0, 2.4, 1, 'steel', 'steel', False)
         wall('x', -2.2, -6.2, W - .15, [(-2.6, -1.65, 0, 2.1), (1.9, 3.1, 0, 2.2), (7.0, 7.95, 0, 2.1)], t=.06, m='caiado', h=h, foot='dark')
-        frame('x', -2.2, -2.6, -1.65, 2.1, 'dark'); leaf(-2.6, -2.2, 0, .95, 2.05, 'moderna', -1, lock='camaras', name='camaras'); frame('x', -2.2, 7.0, 7.95, 2.1, 'dark'); leaf(7.0, -2.2, 0, .95, 2.05, 'moderna', -1, lock='arquivo', name='arquivo')
+        frame('x', -2.2, -2.6, -1.65, 2.1, 'dark'); leaf(-2.6, -2.2, 0, .95, 2.05, 'moderna', 1, lock='camaras', name='camaras'); frame('x', -2.2, 7.0, 7.95, 2.1, 'dark'); leaf(7.0, -2.2, 0, .95, 2.05, 'moderna', 1, lock='arquivo', name='arquivo')
         for x in (.6, 4.4): wall('z', x, -D + .15, -2.2, [], t=.06, m='caiado', h=h, foot='dark')
         # the cameras
         table(-3.2, -5.6, 0, 2.2, .36, .76); [monitor(-5.0 + (i % 6) * .72, 1.25 + (i // 6) * .52, -5.92, 0, .33) for i in range(12)]; chair(-3.6, -4.9, 180); chair(-2.0, -4.9, 170); box('dark', (-5.7, 1.0, -3.6), (.32, 1.0, .45)); [box('glow', (-5.36, .4 + i * .22, -3.6 + (i % 3) * .1), (.005, .012, .03), solid=False) for i in range(7)]
@@ -166,10 +166,10 @@ def decimo():
     with at(0, b, 0):
         h = 2.95; shell(b); lift(); leaf(SX1, -.74, 90, 1.02, 2.05, 'moderna', 1, lock='decimo', name='escada10')
         wall('x', -.3, SX1, -3.1, [(-7.9, -5.3, 0, 2.6)], t=.06, m='walnut', h=h, foot=None); wall('x', -.3, -3.1, 6.5, [(-.75, .85, 0, 2.3)], t=.06, m='walnut', h=h, foot=None); wall('x', -.3, 6.5, W - .15, [(7.4, 8.4, 0, 2.2)], t=.06, m='walnut', h=h, foot=None)
-        frame('x', -.3, -.75, .85, 2.3, 'brass'); leaf(-.75, -.3, 0, .8, 2.25, 'madeira', 1, name='reuniao_e'); leaf(.85, -.3, 180, .8, 2.25, 'madeira', -1, name='reuniao_d'); frame('x', -.3, 7.4, 8.4, 2.2, 'brass'); leaf(7.4, -.3, 0, 1.0, 2.15, 'madeira', 1, lock='gabinete', name='gabinete')
+        frame('x', -.3, -.75, .85, 2.3, 'brass'); leaf(-.75, -.3, 0, .8, 2.25, 'madeira', 1, name='reuniao_e'); leaf(.85, -.3, 180, .8, 2.25, 'madeira', -1, name='reuniao_d'); frame('x', -.3, 7.4, 8.4, 2.2, 'brass'); leaf(7.4, -.3, 0, 1.0, 2.15, 'madeira', -1, lock='gabinete', name='gabinete')
         wall('z', -3.1, -.3, D - .15, [(1.0, 5.2, .9, 2.5)], t=.06, m='walnut', h=h, foot=None); K.window('z', -3.1, 1.0, 5.2, .9, 2.5, 1, 'brass', 'walnut', False); wall('z', 6.5, -.3, D - .15, [], t=.06, m='walnut', h=h, foot=None)
         wall('x', -2.2, -6.2, W - .15, [(-3.9, -2.95, 0, 2.1), (2.0, 2.95, 0, 2.1), (7.4, 8.35, 0, 2.1)], t=.06, m='caiado', h=h, foot='walnut')
-        for x, k, lk in ((-3.9, 'moderna', None), (2.0, 'ferro', 'tecnica'), (7.4, 'moderna', None)): frame('x', -2.2, x, x + .95, 2.1, 'white'); leaf(x, -2.2, 0, .95, 2.05, k, -1, lock=lk, name=dict(moderna='copa' if x < 0 else 'espera', ferro='tecnica')[k])
+        for x, k, lk in ((-3.9, 'moderna', None), (2.0, 'ferro', 'tecnica'), (7.4, 'moderna', None)): frame('x', -2.2, x, x + .95, 2.1, 'white'); leaf(x, -2.2, 0, .95, 2.05, k, 1, lock=lk, name=dict(moderna='copa' if x < 0 else 'espera', ferro='tecnica')[k])
         for x in (.6, 5.2): wall('z', x, -D + .15, -2.2, [], t=.06, m='caiado', h=h, foot='walnut')
         # hall: somebody asks for the name
         box('walnut', (-4.6, .52, -3.35), (.9, .52, .3), 90); box('marble', (-4.6, 1.06, -3.35), (.95, .02, .36), 90, solid=False); monitor(-4.65, 1.32, -3.1, 90); chair(-5.3, -3.35, 90)

@@ -1002,7 +1002,7 @@ function step(dt: number, real = dt) {
   for (const g of guards) {
     g.detail?.(g.pos.distanceTo(player.pos) * (player.scoped ? 1 / player.magnification : 1 - player.ads * 0.3));
     // people do not walk through each other
-    if (!g.alive || g.apart || g.mood === 'held' || player.busy || sits) continue;
+    if (!g.alive || g.hidden || g.away || g.mood === 'held' || player.busy || sits) continue;
     const x = player.pos.x - g.pos.x, z = player.pos.z - g.pos.z, d = Math.hypot(x, z);
     if (d >= 0.52 || d <= 1e-3) continue;
     // whoever has nothing against him steps out of his way, to the side he is standing on already
