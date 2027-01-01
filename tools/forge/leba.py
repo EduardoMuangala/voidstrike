@@ -3,9 +3,10 @@
 +z is north, +x the west, where the ground ends and the road goes down in loops. The sun comes up on the other side,
 behind the gate, so the house and the acacias throw their shadows towards the drop."""
 import numpy as np
-import level as K, venda, bairro as B
+import level as K, venda, bairro as B, villa
 from level import at, box, tube, cone, wall, solid, rod, leaf, deck, prop, chair, room, frame, window, seat, pot, picture, lamp, desk, bookcase, bench, table, hut, window_, quad, smooth as sm, value
 
+K.MAT['laca_'] = K.T((.60, .61, .62), rough=.45); K.MAT['carpet_'] = K.tinted('fabric', (3.4, 3.7, 4.0)); K.MAT['degrau_'] = K.tinted('concrete', (1.7, 1.7, 1.65)); K.MAT['luz_'] = K.T((.8, .8, .8), rough=.5, kind=2, emit=(13., 11.6, 9.2), boost=5.); K.MAT['lajes'] = K.T((.50, .455, .41), 'concrete', 2.6, tint=(1.86, 1.70, 1.55)); K.MAT['screen'] = K.T((.2, .3, .35), rough=.3, kind=2, emit=(.07, .16, .22)); K.MATS[:] = list(K.MAT)
 R = np.random.default_rng(57); rs = np.random.default_rng(12)
 def rim(z):
     """Where the plateau ends."""
@@ -43,7 +44,7 @@ def valley(x, z):
 # level ground beside the road: where the climb begins, an old quarry near the top, and the booth of his security
 PADS = [(275, 5.5, -109.75, 9.5), (206, -127, -19.95, 11.5), (104, -119.6, -9.15, 4.4)]
 # the village where everybody stops before the climb: terraces on both sides of the road, as x, z, height, radius and how far they take to give way
-TERRACES = [(299, 7.5, -111.6, 11.5, 13), (284.5, 39.5, -110.95, 9.5, 14), (296.5, 42.5, -111.4, 9.5, 14), (308, 45.5, -112.0, 8.5, 14)]
+TERRACES = [(268.0, 6.2, -109.35, 5.4, 5), (299, 7.5, -111.6, 11.5, 13), (284.5, 39.5, -110.95, 9.5, 14), (296.5, 42.5, -111.4, 9.5, 14), (308, 45.5, -112.0, 8.5, 14)]
 # what stands there: kind, x, z, turn
 VILLAGE = [('bar', 284.0, 37.6, 164.5), ('shop', 295.4, 40.6, 164.5), ('home', 305.6, 43.6, 164.5), ('workshop', 294.6, 13.2, -15.5), ('home2', 304.6, 13.6, -15.5)]
 SITES = PADS + [t[:4] for t in TERRACES]
@@ -97,21 +98,23 @@ def plants():
     town = [(290.0, 46.1), (278.1, 43.2), (301.8, 49.8), (312.6, 50.4), (287.4, 9.9), (299.4, 5.4), (310.6, 7.4), (276.6, 33.6)]
     return dict(acacia=np.concatenate([row(ac, .72, 1.28), row(np.array(keep), .5, 1.0), row(town, .75, 1.05)]), arbusto=np.concatenate([row(bush[:70], .45, 1.05), row(low[:520], .5, 1.35), row(screen, 1.0, 1.4)]), folha=row(beds[::2], .4, .62), feto=row(beds[1::2], .5, .7), alto=row([(-45, -16), (-47, -8), (-45.5, 2), (-47, 10), (-45, 18), (-47.5, 38), (-44, 45), (-30, 49), (-10, 50.5), (8, 51.5), (24, 50)], .5, .72), capim=np.concatenate([row(grass + edge, .45, 1.1), row(tuft, .5, 1.35)]), moita=np.concatenate([row(bush[70:], .5, 1.1), row(low[520:900], .6, 1.3)]))
 FLORA = plants()
+for k_, a_ in FLORA.items():  # nothing grows on the pad, in the paved square or where cars are filled up
+    a_ = np.asarray(a_); FLORA[k_] = a_[(np.hypot(a_[:, 0] - villa.PAD[0], a_[:, 1] - villa.PAD[1]) > 7.0) & ~((np.abs(a_[:, 0]) < 9.8) & (a_[:, 1] > -11) & (a_[:, 1] < 6.2)) & (np.hypot(a_[:, 0] - 268.0, a_[:, 1] - 6.2) > 5.2)]
 
 def house():
     """The rooms: hall, living room and kitchen in front, study, bedroom and bath behind, terrace and pool to the north."""
     H = 3.; K.H = H; W = 'stucco'; w = dict(m=W, foot='white')
     [room('stone', None, *q) for q in ((-14, 14, 24, 26.6), (-14, 14, 31, 34), (-14, -7.72, 26.6, 31), (1.72, 14, 26.6, 31), (-14, -12, 7, 24), (12, 14, 7, 24), (-12, 12, 6.2, 8))]
     # house
-    room('marble', W, -2.5, 2.5, 8, 13); room('parquet', W, 2.5, 12, 8, 17); room('marble', W, -12, -2.5, 8, 15); room('parquet', W, -1.2, 1.2, 13, 24); room('stone', W, 1.2, 2.5, 13, 17); room('parquet', W, 1.2, 12, 17, 24); room('parquet', W, -12, -4.5, 15, 24); room('marble', W, -4.5, -1.2, 15, 19.5); room('parquet', W, -4.5, -1.2, 19.5, 24); room('marble', W, -2.5, -1.2, 13, 15)
-    S = [(-10.6, -7.6, .9, 2.3), (-6.4, -4.0, .9, 2.3), (-1.0, 1.0, 0, 2.4), (4.0, 7.0, .1, 2.6), (8.0, 11.0, .1, 2.6)]; wall('x', 8, -12, 12, S, **w)
+    room('lajes', W, -2.5, 2.5, 8, 13); room('lajes', None, 2.5, 12, 8, 17); [(box(W, ((a + b) / 2, H + .05, (c + d) / 2), ((b - a) / 2, .05, (d - c) / 2), skip='unpbf')) for a, b, c, d in ((2.5, 6.2, 8, 17), (6.2, 11.3, 8, 15.38), (11.3, 12, 8, 17), (6.2, 11.3, 16.66, 17))]; room('lajes', W, -12, -2.5, 8, 15); room('parquet', W, -1.2, 1.2, 13, 24); room('stone', W, 1.2, 2.5, 13, 17); room('parquet', W, 1.2, 12, 17, 24); room('parquet', W, -12, -4.5, 15, 24); room('marble', W, -4.5, -1.2, 15, 19.5); room('parquet', W, -4.5, -1.2, 19.5, 24); room('marble', W, -2.5, -1.2, 13, 15)
+    S = [(-10.8, -7.5, .35, 2.6), (-6.7, -3.9, .35, 2.6), (-1.0, 1.0, 0, 2.4), (4.0, 7.0, .1, 2.6), (8.0, 11.0, .1, 2.6)]; wall('x', 8, -12, 12, S, **w)
     N = [(-9.6, -7.0, 0, 2.5), (-.95, .95, 0, 2.5), (6.6, 9.4, 0, 2.5)]; wall('x', 24, -12, 12, N, **w)
     wall('z', -12, 7.9, 24.1, [(11.8, 12.8, 0, 2.1), (17.5, 20.5, .8, 2.4)], **w); wall('z', 12, 7.9, 24.1, [(9.4, 12.4, .5, 2.5), (13.4, 16.0, .5, 2.5), (18.4, 21.4, .7, 2.4)], **w)
     wall('z', 2.5, 8.1, 16.9, [(9.4, 12.0, 0, 2.4)], **w); wall('z', -2.5, 8.1, 14.9, [(9.6, 10.8, 0, 2.2)], **w); wall('x', 13, -2.4, 2.4, [(-1.05, 1.05, 0, 2.4)], **w)
     wall('z', 1.2, 13.1, 23.9, [(14.0, 15.0, 0, 2.1), (19.0, 20.0, 0, 2.1)], **w); wall('z', -1.2, 13.1, 23.9, [(16.4, 17.4, 0, 2.1), (21.0, 22.0, 0, 2.1)], **w); wall('x', 17, 1.3, 11.9, **w); wall('x', 15, -11.9, -1.3, **w)
     wall('z', -4.5, 15.1, 23.9, [(17.6, 18.6, 0, 2.1), (21.4, 22.4, 0, 2.1)], **w); wall('x', 19.5, -4.4, -1.3, **w)
     for a, b, y0, y1 in S:
-        if y0: window('x', 8, a, b, y0, y1, -1, 'black', 'stone', y0 > .5)
+        if y0: window('x', 8, a, b, y0, y1, -1, 'black', 'stone', False)
     for a, b, y0, y1 in N: frame('x', 24, a, b, y1, 'black')
     for a, b, y0, y1 in ((9.4, 12.4, .5, 2.5), (13.4, 16.0, .5, 2.5), (18.4, 21.4, .7, 2.4)): window('z', 12, a, b, y0, y1, 1, 'black', 'stone', False)
     window('z', -12, 17.5, 20.5, .8, 2.4, -1, 'black', 'stone', False); frame('z', -12, 11.8, 12.8, 2.1, 'black'); frame('x', 8, -1, 1, 2.4, 'black'); frame('z', 2.5, 9.4, 12, 2.4, 'white'); frame('z', -2.5, 9.6, 10.8, 2.2, 'white'); frame('x', 13, -1.05, 1.05, 2.4, 'white')
@@ -121,15 +124,16 @@ def house():
     # living room
     seat(7.4, 10.2, 0, 'cream', 1.25); seat(5.0, 12.2, 90, 'cream', .85); seat(9.8, 12.4, -90, 'cream', .85); box('rug', (7.4, .006, 12.2), (2.0, .006, 1.5), solid=False); box('walnut', (7.4, .36, 12.2), (.65, .025, .38)); [box('black', (7.4 + a * .55, .17, 12.2 + b * .3), (.02, .17, .02), solid=False) for a in (-1, 1) for b in (-1, 1)]
     for x, z, c in ((6.8, 10.05, 'rug'), (8.1, 10.05, 'navy'), (4.8, 11.7, 'navy')): box('fabric' if c == 'navy' else c, (x, .64, z), (.18, .16, .06), rs.uniform(-15, 15), solid=False)
-    box('stone', (7.4, 1.5, 16.72), (1.1, 1.5, .18)); box('black', (7.4, .48, 16.53), (.55, .34, .012), solid=False); box('walnut', (7.4, 1.12, 16.48), (1.2, .04, .14), solid=False); picture(7.4, 1.95, 16.52, .55, .4, 180, ['navy', 'rug', 'brass', 'dark']); [tube('walnut', (7.1 + i * .16, .22, 16.50), (7.35 + i * .16, .22, 16.50), .035, 7, True) for i in range(3)]
-    bookcase(4.4, 16.72, 180); bookcase(10.4, 16.72, 180); bookcase(2.72, 14.6, 90)
+    villa.stairs(); bookcase(4.0, 16.72, 180)
+    box('dark', (2.70, 1.35, 14.5), (.10, 1.35, 1.9)); box('screen', (2.806, 1.75, 14.5), (.004, .52, .95), solid=False); box('black', (2.806, .48, 14.5), (.006, .16, 1.5), solid=False); box('ember', (2.814, .40, 14.5), (.004, .035, 1.35), solid=False); box('luz_', (2.72, 2.72, 14.5), (.05, .010, 1.85), solid=False)
     box('black', (11.2, .62, 13.0), (.32, .62, .75)); box('black', (10.75, .72, 13.0), (.16, .02, .70), solid=False); [box('white', (10.70, .742, 12.36 + i * .0915), (.10, .006, .042), solid=False) for i in range(15)]; box('walnut', (10.2, .46, 13.0), (.18, .03, .34))
     box('walnut', (3.0, .45, 9.0 - .35), (.35, .45, .22)); box('dark', (3.0, .95, 8.65), (.24, .05, .18), solid=False); tube('black', (3.0, 1.0, 8.65), (3.0, 1.008, 8.65), .14, 18, True)
     for x, z in ((11.3, 8.6), (2.95, 12.6), (11.4, 16.3)): pot(x, z, 1.25)
     for x, z in ((5.0, 9.2), (9.8, 14.6)): tube('brass', (x, 0, z), (x, 1.45, z), .012, 6); cone('cream', (x, 1.45, z), (x, 1.75, z), .20, .13, 14); tube('lampw', (x, 1.52, z), (x, 1.60, z), .04, 8, True); box('black', (x, .012, z), (.13, .012, .13), solid=False)
+    villa.strip(5.6, 11.6, .03, 2.6, H - .006); villa.strip(9.4, 11.6, .03, 2.6, H - .006); villa.strip(-9.9, 11.0, .03, 2.2, H - .006); villa.strip(-9.0, 14.20, 2.4, .02, 1.48); villa.strip(-3.3, 11.0, .03, 2.2, H - .006); [villa.strip(q, 10.5, .03, 2.0, H - .006) for q in (-1.6, 1.6)]; [villa.strip(0, z, .30, .03, H - .006) for z in (14.0, 16.2, 18.4, 20.6, 22.8)]; villa.strip(6.8, 19.0, 3.6, .03, H - .006); villa.strip(6.8, 22.4, 3.6, .03, H - .006); villa.strip(-8.3, 19.0, 2.6, .03, H - .006)
     # kitchen
     box('white', (-9.0, .44, 14.62), (2.6, .44, .30)); box('marble', (-9.0, .90, 14.60), (2.62, .02, .33)); box('white', (-9.6, 1.85, 14.76), (1.9, .36, .17)); box('steel', (-6.05, 1.0, 14.60), (.36, 1.0, .33)); box('dark', (-6.05, 1.2, 14.265), (.34, .003, .003), solid=False); box('black', (-8.0, .924, 14.60), (.30, .004, .24), solid=False); box('steel', (-10.2, .923, 14.60), (.32, .004, .22), solid=False); tube('steel', (-10.2, .92, 14.82), (-10.2, 1.22, 14.82), .013, 8); tube('steel', (-10.2, 1.22, 14.82), (-10.2, 1.22, 14.62), .011, 8, True)
-    [box('dark', (-11.4 + i * .6, .46, 14.318), (.003, .38, .002), solid=False) for i in range(9)]; box('walnut', (-7.4, .45, 11.6), (1.3, .45, .45)); box('marble', (-7.4, .92, 11.6), (1.4, .025, .55)); [(tube('steel', (-8.4 + i * .7, 0, 10.7), (-8.4 + i * .7, .66, 10.7), .02, 8), tube('walnut', (-8.4 + i * .7, .66, 10.7), (-8.4 + i * .7, .70, 10.7), .17, 14, True), solid(-8.4 + i * .7, .35, 10.7, .14, .35, .14, 'wood')) for i in range(4)]
+    [box('dark', (-11.4 + i * .6, .46, 14.318), (.003, .38, .002), solid=False) for i in range(9)]; box('laca_', (-7.4, .45, 11.6), (1.3, .45, .45)); box('luz_', (-7.4, .05, 11.145), (1.25, .012, .004), solid=False); box('marble', (-7.4, .92, 11.6), (1.5, .025, .58)); [box('marble', (-7.4 + q * 1.48, .46, 11.6), (.025, .46, .58), solid=False) for q in (-1, 1)]; [(tube('steel', (-8.4 + i * .7, 0, 10.7), (-8.4 + i * .7, .66, 10.7), .02, 8), tube('walnut', (-8.4 + i * .7, .66, 10.7), (-8.4 + i * .7, .70, 10.7), .17, 14, True), solid(-8.4 + i * .7, .35, 10.7, .14, .35, .14, 'wood')) for i in range(4)]
     box('steel', (-11.0, 1.10, 14.66), (.17, .18, .16)); box('black', (-11.0, 1.06, 14.49), (.12, .06, .02), solid=False)
     box('walnut', (-4.6, .74, 12.9), (.55, .02, 1.0)); [box('walnut', (-4.6 + a * .48, .36, 12.9 + b * .9), (.03, .36, .03), solid=False) for a in (-1, 1) for b in (-1, 1)]
     for x, z, r in ((-5.5, 12.4, 90), (-5.5, 13.4, 90), (-3.7, 12.4, -90), (-3.7, 13.4, -90)): box('walnut', (x, .45, z), (.21, .02, .21), r); a = np.radians(r); box('walnut', (x - .20 * np.sin(a), .72, z - .20 * np.cos(a)), (.20, .26, .015), r); [box('walnut', (x + i * .17, .22, z + j * .17), (.015, .22, .015), solid=False) for i in (-1, 1) for j in (-1, 1)]
@@ -162,35 +166,29 @@ def house():
     box('walnut', (.75, 1.17, 8), (.25, 1.17, .03)); leaf(-1.0, 8, 0, 1.5, 2.34, 'madeira', 1, name='entrada'); leaf(-12, 11.8, -90, 1.0, 2.05, 'branca', -1, name='cozinha'); leaf(1.2, 14, -90, 1.0, 2.05, 'branca', 1, name='arrumo'); leaf(1.2, 19, -90, 1.0, 2.05, 'madeira', 1, name='escritorio'); leaf(-1.2, 16.4, -90, 1.0, 2.05, 'branca', -1, name='banho'); leaf(-1.2, 21, -90, 1.0, 2.05, 'branca', -1, name='roupeiro'); leaf(-4.5, 17.6, -90, 1.0, 2.05, 'branca', -1, name='quarto1'); leaf(-4.5, 21.4, -90, 1.0, 2.05, 'branca', -1, name='quarto2')
     leaf(-.95, 24, 0, 1.0, 2.44, 'vidro', 1, name='terraco'); box('black', (.98, 1.22, 24), (.03, 1.22, .04), solid=False); box('glassy', (.52, 1.22, 24), (.44, 1.20, .012)); leaf(6.6, 24, 0, 1.3, 2.44, 'vidro', 1, name='escritorio_terraco'); box('glassy', (8.65, 1.22, 24), (.74, 1.20, .012)); leaf(-9.6, 24, 0, 1.3, 2.44, 'vidro', 1, name='quarto_terraco'); box('glassy', (-7.6, 1.22, 24), (.60, 1.20, .012)); [box('black', (x, 1.22, 24), (.03, 1.22, .04), solid=False) for x in (7.92, -8.28)]
     # upper room and roof edge, to be seen from below
-    [box(W, c, h, solid=False) for c, h in (((0, 3.62, 7.86), (12.3, .28, .14)), ((0, 3.62, 24.14), (12.3, .28, .14)), ((-12.16, 3.62, 16), (.14, .28, 8.3)), ((12.16, 3.62, 16), (.14, .28, 8.3)))]; box(W, (-2.2, 4.75, 14.6), (4.6, 1.5, 4.2), solid=False); box('stone', (-2.2, 6.3, 14.6), (5.2, .09, 4.8), solid=False); box('glass', (-2.2, 4.85, 10.38), (3.2, .75, .02), solid=False); box('glass', (2.42, 4.85, 14.6), (.02, .75, 2.8), solid=False); [box('black', (-5.4 + i * 1.6, 4.85, 10.36), (.03, .78, .03), solid=False) for i in range(5)]
+    [box(W, c, h, solid=False) for c, h in (((0, 3.16, 24.14), (12.3, .15, .10)), ((-12.16, 3.16, 16), (.10, .15, 8.3)), ((12.16, 3.16, 16), (.10, .15, 8.3)), ((-9.3, 3.16, 7.86), (2.9, .15, .10)))]; villa.upper()
     # porch
-    [(box('walnut', (x, 1.45, 5.2), (.09, 1.45, .09)),) for x in (-2.6, 2.6)]; box('stone', (0, 2.98, 6.4), (3.0, .10, 1.65), solid=False); box('stone', (0, .02, 5.9), (3.0, .05, 1.4), solid=False); [pot(x, 5.0, 1.6) for x in (-3.4, 3.4)]
+    [box('dark', (x, 1.42, 5.75), (.07, 1.42, .07)) for x in (-6.3, 11.75)]; box('stone', (0, .02, 5.9), (3.0, .05, 1.4), solid=False); [pot(x, 5.0, 1.6) for x in (-3.4, 3.4)]
     # what the architect added: stone at the corners, laths of wood beside the door, a roof of beams over the terrace, light under the eaves, panels for the sun
     with at(0, 0, 8, 180): [B.ripado(a, b, .05, 2.95, 'walnut', .10) for a, b in ((-3.75, -1.25), (1.25, 3.75))]
     for x in (-11.45, 11.6): box('pedra_', (x, 1.6, 7.84), (.55 if x < 0 else .5, 1.66, .06), solid=False)
     for x, za, zb in ((-12.16, 14.0, 17.2), (12.16, 16.3, 18.1)): box('pedra_', (x, 1.6, (za + zb) / 2), (.05, 1.66, (zb - za) / 2), solid=False)
     [box('walnut', (4.2 + i * .62, 2.86, 26.1), (.045, .10, 1.95), solid=False) for i in range(15)]; [box('dark', (8.55, 2.72, z), (4.75, .06, .05), solid=False) for z in (24.5, 27.7)]; [tube('dark', (x, 0, 27.7), (x, 2.7, 27.7), .045, 7) for x in (3.95, 13.2)]
-    [box('lantern', (x, 3.32, 7.76), (.16, .012, .05), solid=False) for x in (-10.2, -6.4, -2.4, 2.4, 6.4, 10.2)]
-    with at(6.6, 3.34, 17.2, 180): [B.painel(x, 0, z, 0, 4) for x in (-2.4, 2.4) for z in (-2.2, 0, 2.2)]
     # the pump of the pool, and the bare wire
     box('metal', (4.4, .45, 33.2), (.34, .45, .30)); tube('dark', (4.4, .06, 32.9), (2.2, .05, 31.4), .018, 6); tube('steel', (1.9, .0, 29.4), (1.9, .95, 29.4), .025, 8); tube('steel', (1.9, .0, 28.2), (1.9, .95, 28.2), .025, 8); tube('steel', (1.9, .95, 28.2), (1.9, .95, 29.4), .025, 8); [tube('steel', (1.9, .95, z), (1.2, .1, z), .025, 8) for z in (28.2, 29.4)]
-    for x in np.arange(-13.6, 14, 1.7): box('steel', (x, .5, 34), (.02, .5, .02), solid=False)
-    tube('steel', (-14, 1.0, 34), (14, 1.0, 34), .022, 8); solid(-7.8, .5, 34, 6.2, .5, .05, 'metal'); solid(8.6, .5, 34, 5.4, .5, .05, 'metal')
+    for x in np.arange(-13.2, 14, 1.9): villa.glass(x, .52, 34, .91, .44)
+    tube('steel', (-14, 1.0, 34), (14, 1.0, 34), .022, 8); box('whitewood', (-4.0, .012, 32.5), (9.8, .012, 1.25), solid=False); box('whitewood', (-4.9, .012, 25.35), (4.6, .012, 1.0), solid=False); [box('luz_', (-3, .0, z), (4.6, .014, .006), solid=False) for z in (26.705, 30.895)]; box('black', (9.4, .345, 29.0), (.34, .02, .10), solid=False); box('ember', (9.4, .368, 29.0), (.30, .012, .06), solid=False); [villa.strip(x, 26.1, .02, 1.8, 2.74) for x in (5.6, 8.6, 11.6)]; solid(-7.8, .5, 34, 6.2, .5, .05, 'metal'); solid(8.6, .5, 34, 5.4, .5, .05, 'metal')
 
 def garden():
     """Gate, drive and fountain; garage, the house of the staff, kitchen garden, the owner's viewpoint over the drop."""
     # wall and gate
-    st = dict(m='pedra_', h=1.7, foot=None, t=.22); [wall('x', -44, a, b, **st) for a, b in ((-42, -2.7), (2.7, 38.4))]; wall('z', -42, -44, 24.4, **st); wall('z', -42, 27.4, 50, **st); wall('x', 50, -42, 45.5, **st); [box('stucco', (s * 3.0, 1.35, -44), (.38, 1.35, .38)) for s in (-1, 1)]; [box('stone', (s * 3.0, 2.75, -44), (.46, .06, .46), solid=False) for s in (-1, 1)]; [tube('lantern', (s * 3.0, 2.81, -44), (s * 3.0, 3.05, -44), .10, 10, True) for s in (-1, 1)]
-    # gate leaves folded open against the drive
-    for s in (-1, 1): box('black', (s * 2.62, .95, -42.4), (.03, .06, 1.3), solid=False); box('black', (s * 2.62, 1.75, -42.4), (.03, .04, 1.3), solid=False); [box('black', (s * 2.62, .95, -43.6 + i * .22), (.014, .85, .014), solid=False) for i in range(12)]; solid(s * 2.62, .9, -42.4, .05, .9, 1.3, 'metal')
-    with at(5.6, 0, -40.6, 0): k = dict(m='stucco', h=2.6, foot=None, t=.08); wall('x', -1.5, -1.4, 1.4, [(-.9, .9, 1.0, 2.0)], **k); wall('x', 1.5, -1.4, 1.4, **k); wall('z', -1.4, -1.4, 1.4, [(-.2, .8, 0, 2.06)], **k); wall('z', 1.4, -1.4, 1.4, [(-.7, .7, 1.0, 2.0)], **k); box('stone', (0, 2.68, 0), (1.8, .07, 1.9)); box('walnut', (0, .95, -1.15), (1.1, .02, .26)); chair(0, -.3, 180); tube('lampw', (0, 2.5, 0), (0, 2.58, 0), .08, 10, True); leaf(-1.4, -.2, -90, 1.0, 2.04, 'madeira', -1, name='guarita'); room('floor', None, -1.4, 1.4, -1.5, 1.5, y=.02)
-    # stones along the drive, fountain
-    for z in np.arange(-41, -12, 1.5): [box('stone', (s * 3.05, .05, z), (.10, .11, .30), R.uniform(-8, 8), solid=False) for s in (-1, 1)]
-    for z in (-34, -26, -18): [(tube('dark', (s * 3.7, 0, z), (s * 3.7, .75, z), .035, 7), tube('lantern', (s * 3.7, .75, z), (s * 3.7, .93, z), .06, 9, True)) for s in (-1, 1)]
-    tube('stone', (0, 0, -4), (0, .5, -4), 1.7, 26, True); tube('pool', (0, .5, -4), (0, .506, -4), 1.5, 26, True); tube('stone', (0, .5, -4), (0, 1.35, -4), .13, 12); cone('stone', (0, 1.25, -4), (0, 1.45, -4), .16, .70, 20); tube('pool', (0, 1.44, -4), (0, 1.445, -4), .62, 20, True); rod(0, .3, -4, 1.62, .4, 'stone'); prop('jipe', 5.6, 0, -.6, 64); solid(5.6, .9, -.6, .92, .9, 2.42, 'metal', np.radians(64))
+    st = dict(m='pedra_', h=1.7, foot=None, t=.22); [wall('x', -44, a, b, **st) for a, b in ((-42, -2.7), (2.7, 38.4))]; wall('z', -42, -44, 24.4, **st); wall('z', -42, 27.4, 50, **st); wall('x', 50, -42, 45.5, **st); villa.gate()
+    with at(5.6, 0, -40.6, 0): k = dict(m='stucco', h=2.6, foot=None, t=.08); wall('x', -1.5, -1.4, 1.4, [(-.9, .9, 1.0, 2.0)], **k); wall('x', 1.5, -1.4, 1.4, **k); wall('z', -1.4, -1.4, 1.4, [(-.2, .8, 0, 2.06)], **k); wall('z', 1.4, -1.4, 1.4, [(-.7, .7, 1.0, 2.0)], **k); box('white', (0, 2.72, 0), (2.0, .09, 2.1)); box('luz_', (0, 2.64, -2.105), (1.9, .010, .005), solid=False); box('walnut', (0, .95, -1.15), (1.1, .02, .26)); chair(0, -.3, 180); tube('lampw', (0, 2.5, 0), (0, 2.58, 0), .08, 10, True); leaf(-1.4, -.2, -90, 1.0, 2.04, 'madeira', -1, name='guarita'); room('floor', None, -1.4, 1.4, -1.5, 1.5, y=.02)
+    # paved square with its water
+    villa.square(); villa.pad(g(*villa.PAD)); prop('jipe', 5.6, 0, -.6, 64); solid(5.6, .9, -.6, .92, .9, 2.42, 'metal', np.radians(64))
     # garage, open in front
     with at(-29, 0, -4.4, 0):
-        k = dict(m='stucco', h=3.0, foot=None, t=.12); wall('x', -3.2, -7, 7, [(-5, -3, 1.6, 2.4), (3, 5, 1.6, 2.4)], **k); wall('z', -7, -3.2, 3.2, **k); wall('z', 7, -3.2, 3.2, [(-1.4, -.3, 0, 2.08)], **k); [box('stucco', (x, 1.5, 3.1), (.18, 1.5, .18)) for x in (-7, -2.4, 2.4, 7)]; box('stucco', (0, 2.8, 3.1), (7, .22, .14), solid=False); box('zinc', (0, 3.10, 0), (7.5, .05, 3.8)); room('concrete', None, -7, 7, -3.2, 3.2, y=.02); leaf(7, -1.4, -90, 1.1, 2.05, 'ferro', 1, name='garagem'); prop('jipe', -4.6, .02, -.2, 4); solid(-4.6, .9, -.2, .92, .9, 2.42, 'metal', np.radians(4)); box('metal', (5.4, .45, -2.7), (1.3, .45, .36)); box('timber', (5.4, .92, -2.7), (1.35, .025, .4), solid=False); [box(m, (u, 1.02, -2.7), h, r_, solid=False) for u, m, h, r_ in ((4.6, 'red', (.22, .09, .12), 12), (5.6, 'dark', (.10, .06, .16), -20), (6.2, 'steel', (.03, .02, .16), 35))]; prop('jerrican', 6.4, .02, -1.9, 30); prop('tambor', .6, .02, -2.6); rod(.6, .44, -2.6, .29, .44, 'metal'); [box('walnut', (-.4 + i * .25, 1.7, -3.05), (.03, .22, .02), solid=False) for i in range(5)]; lamp(0, 0, True, 'x', H=3.0); [tube('black', (2.0 + i * .02, .10 + i * .2, -2.7), (2.0 + i * .02, .28 + i * .2, -2.7), .34, 16, True) for i in range(3)]; rod(2.0, .4, -2.7, .34, .4, 'metal')
+        k = dict(m='stucco', h=3.0, foot=None, t=.12); wall('x', -3.2, -7, 7, [(-5, -3, 1.6, 2.4), (3, 5, 1.6, 2.4)], **k); wall('z', -7, -3.2, 3.2, **k); wall('z', 7, -3.2, 3.2, [(-1.4, -.3, 0, 2.08)], **k); [box('stucco', (x, 1.5, 3.1), (.18, 1.5, .18)) for x in (-7, -2.4, 2.4, 7)]; box('stucco', (0, 2.8, 3.1), (7, .22, .14), solid=False); box('white', (0, 3.12, 0), (7.5, .10, 3.9)); box('luz_', (0, 3.04, 3.905), (7.3, .012, .005), solid=False); [villa.strip(x, 0, .05, 2.2, 2.96) for x in (-4.6, 0, 4.6)]; B.ripado(-7.1, 7.1, 2.62, 3.0, 'walnut', 3.26) if 0 else None; room('concrete', None, -7, 7, -3.2, 3.2, y=.02); leaf(7, -1.4, -90, 1.1, 2.05, 'ferro', 1, name='garagem'); prop('jipe', -4.6, .02, -.2, 4); solid(-4.6, .9, -.2, .92, .9, 2.42, 'metal', np.radians(4)); box('metal', (5.4, .45, -2.7), (1.3, .45, .36)); box('timber', (5.4, .92, -2.7), (1.35, .025, .4), solid=False); [box(m, (u, 1.02, -2.7), h, r_, solid=False) for u, m, h, r_ in ((4.6, 'red', (.22, .09, .12), 12), (5.6, 'dark', (.10, .06, .16), -20), (6.2, 'steel', (.03, .02, .16), 35))]; prop('jerrican', 6.4, .02, -1.9, 30); prop('tambor', .6, .02, -2.6); rod(.6, .44, -2.6, .29, .44, 'metal'); [box('walnut', (-.4 + i * .25, 1.7, -3.05), (.03, .22, .02), solid=False) for i in range(5)]; lamp(0, 0, True, 'x', H=3.0); [tube('black', (2.0 + i * .02, .10 + i * .2, -2.7), (2.0 + i * .02, .28 + i * .2, -2.7), .34, 16, True) for i in range(3)]; rod(2.0, .4, -2.7, .34, .4, 'metal')
     prop('jipe', -22.6, 0, 6.8, 96); solid(-22.6, .9, 6.8, 2.42, .9, .92, 'metal')
     # where the staff live, their washing and the kitchen garden
     with at(-34, 0, 27, 0):
@@ -319,8 +317,11 @@ def village():
         box('dark', (0, 6.75, 4.29), (.42, .55, .01), solid=False); cone('brass', (0, 6.45, 4.36), (0, 6.95, 4.36), .26, .10, 12); box('white', (0, 8.35, 4.0), (.05, .55, .05), solid=False); box('white', (0, 8.5, 4.0), (.28, .05, .05), solid=False)
         box('walnut', (0, 1.25, 4.29), (.75, 1.25, .03), solid=False); box('dark', (0, 1.25, 4.325), (.008, 1.25, .004), solid=False); [box('glass', (s * 1.75, 2.6, 4.29), (.28, .75, .01), solid=False) for s in (-1, 1)]; [box('white', (s * 1.75, 1.78, 4.32), (.36, .05, .06), solid=False) for s in (-1, 1)]; [box('concrete', (0, -.05 - i * .14, 4.7 + i * .3), (1.3, .07, .35 + i * .1), solid=False) for i in range(3)]
     for x, z in ((281.4, 15.0), (308.4, 38.6), (296.4, 9.0)): y = float(g(x, z)); tube('steel', (x, y - .3, z), (x, y + 4.6, z), .055, 8); rod(x, y + 1.2, z, .08, 1.3, 'metal'); B.luminaria(x, y, z, 75)
+    with at(*POSTO): villa.station()
+    with at(*PARAGEM): villa.shelter()
     for i, (x, z) in enumerate(((277.4, 34.0), (278.0, 35.2))): B.carro('mota_gente' if i else 'mota', x, z, 70 + 9 * i, float(g(x, z)) + .02)
     B.carro('turismo', 309.4, 18.4, 74, float(g(309.4, 18.4)) + .02); [B.painel(x, float(g(x, z)) + h, z, 165, 2) for x, z, h in ((299.2, 8.2, .02),)]
+POSTO = (268.0, -109.32, 6.2, 16); PARAGEM = (304.2, float(g(304.2, 34.9)) + .05, 34.9, 164)
 WELL = (291.4, 38.0 - 1.0)
 
 def outpost():
@@ -328,7 +329,7 @@ def outpost():
     # ---- the booth
     x0, z0, y0, _ = PADS[2]; ry = lambda x: float(lane(x)[1]); rz = lambda x: float(lane(x)[2])
     with at(x0, y0, z0 - .2, 0):
-        k = dict(m='caiado', h=2.5, foot=None, t=.08); wall('x', -1.4, -1.4, 1.4, **k); wall('x', 1.4, -1.4, 1.4, [(-1.0, 1.0, 1.0, 2.0)], **k); wall('z', -1.4, -1.4, 1.4, [(-.5, .5, 0, 2.06)], **k); wall('z', 1.4, -1.4, 1.4, [(-.8, .8, 1.0, 2.0)], **k); box('zinc', (0, 2.56, .15), (1.75, .05, 1.9)); box('walnut', (.2, .95, 1.05), (1.0, .02, .30)); tube('lampw', (0, 2.42, 0), (0, 2.5, 0), .08, 10, True); box('dark', (.7, 1.09, 1.1), (.16, .11, .10), solid=False); tube('steel', (.82, 1.2, 1.1), (.82, 1.75, 1.1), .004, 4)
+        k = dict(m='caiado', h=2.5, foot=None, t=.08); wall('x', -1.4, -1.4, 1.4, **k); wall('x', 1.4, -1.4, 1.4, [(-1.0, 1.0, 1.0, 2.0)], **k); wall('z', -1.4, -1.4, 1.4, [(-.5, .5, 0, 2.06)], **k); wall('z', 1.4, -1.4, 1.4, [(-.8, .8, 1.0, 2.0)], **k); box('white', (0, 2.60, .15), (1.9, .09, 2.0)); box('luz_', (1.905, 2.54, .15), (.005, .012, 1.9), solid=False); box('walnut', (.2, .95, 1.05), (1.0, .02, .30)); tube('lampw', (0, 2.42, 0), (0, 2.5, 0), .08, 10, True); box('dark', (.7, 1.09, 1.1), (.16, .11, .10), solid=False); tube('steel', (.82, 1.2, 1.1), (.82, 1.75, 1.1), .004, 4)
     z1, z2 = rz(104) - 5.3, rz(104) + 5.2
     for z in (z1, z2): tube('yellow', (108, ry(108) - .3, z), (108, ry(108) + 1.12, z), .09, 10, True); rod(108, ry(108) + .5, z, .12, .62, 'metal')
     box('concrete', (108, ry(108) + .35, z1 - .75), (.28, .42, .28))
@@ -379,9 +380,9 @@ def build():
     # the end of the world, except where the gorge comes up
     for x, z, hx, hz, r in ((-67, 0, .4, 60, 0), (-33, -58.4, 37, .4, 0), (4, -85, .4, 27, 0), (20, -112, 16, .4, 0), (50, -122.5, 17.5, .4, .6435), (0, 56.5, 60, .4, 0)): solid(x, 2, z, hx, 5, hz, 'edge', r)
 
-PLACE = dict(build=build, H=3., sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 4.4, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 319, -152, 55), walk=[(252, 318, -7, 54), (-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(.90, 1.06, .80),
+PLACE = dict(build=build, H=3., torre=villa.HOUSE, sun=(-.92, .30, -.25), sunE=11.5, sunC=(1, .66, .40), sky=(.80, .86, 1.10), scale=4.8, look=(.42, 4.4, .05, .10, 1.0), backdrop=6, shadow=[-6, 1, 0, 62, 60], inside=(-65, 319, -152, 55), walk=[(252, 318, -7, 54), (-65, 48, -57, 55), (44, 224, -152, -96), (22, 66, -128, -50)], heavy=(0, 1.7, -30, 0), cell=.36, reach=30., fog=(.60, .60, .74, .0019), dry=True, green=(.90, 1.06, .80),
     zones=[(1.2, 12, 17, 24, 1), (-2.5, 12, 8, 17, 2), (-12, -2.5, 8, 24, 3), (-2.5, 1.2, 13, 24, 2), (-14, 14, 24, 35, 4), (36, 60, 8, 20, 5), (-90, 340, -170, 90, 0)], eyes=[(0, 1.8, -20), (7.0, 1.6, 20.6), (4.6, 1.6, 12.4), (-7.0, 1.6, 12.8), (6.5, 1.7, 30), (44.0, 1.8, 14)], roofs=[(-12, 12, 8, 24), (-36, -22, -7.6, -1.2), (-39, -29, 23.8, 30.2)],
     ground=ground, extent=(-68, 320.5, -165, 60, 1.5), groundpx=1160, splat=splat, splatpx=1600, layers=['grass', 'mud', 'grass'], tiles=['capim', 'mud', 'grass', 'bark'], lush=True, tints=[(1.18, 1.02, .62), (.95, .92, .90), (1.3, 1.25, .55)], flora=FLORA, floraextent=(-68, 320.5, -165, 60), road=np.round(ROAD, 3).tolist(), beyond=.03, bays=[(275.5, 8.5, 6.5), (204.5, -125.5, 7.2)], soil=(.17, .105, .050),
     sources=[dict(kind='vento', at=[60, 4, 14], r=46), dict(kind='agua', at=[0, 1, -4], r=9), dict(kind='galo', at=[-34, 1, 34], r=60), dict(kind='bois', at=[-53, 1, -35], r=42)],
-    probes=[dict(box=(-67, 319, -163, 58), step=5.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(276, 312, 6, 48), step=2.2, ys=(.4, 1.5, 3.2)), dict(box=(50, 200, -148, -125), step=2.6, ys=(.4, 1.5, 3.2)), dict(box=(210.3, 215.3, -134.5, -130.7), step=1.2, ys=(.4, 1.4, 2.2)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
+    probes=[dict(box=(-67, 319, -163, 58), step=5.6, ys=(.4, 1.5, 3.4, 7.)), dict(box=(276, 312, 6, 48), step=2.2, ys=(.4, 1.5, 3.2)), dict(box=(50, 200, -148, -125), step=2.6, ys=(.4, 1.5, 3.2)), dict(box=(210.3, 215.3, -134.5, -130.7), step=1.2, ys=(.4, 1.4, 2.2)), dict(box=(-12, 12, 8, 24), step=1.0, ys=(.4, 1.3, 2.2)), dict(box=(-13.8, 12, 8, 24), step=1.2, ys=(.4, 1.3, 2.2), base=villa.UP), dict(box=(-14, 14, 24, 35), step=1.4, ys=(.4, 1.4, 2.6)), dict(box=(-40, -20, -9, 32), step=1.4, ys=(.4, 1.4, 2.4))],
     far=lambda c: np.select([np.hypot(c[:, 0] - 40, c[:, 2]) > 480, (c[:, 0] > 320) | (c[:, 2] < -164) | (c[:, 2] > 59.5) | (c[:, 0] < -68), road_at(c[:, 0], c[:, 2])[0] < 9], [.0025, .035, .30], 1.) * np.where((c[:, 2] < -46) & (c[:, 0] < 40) | (c[:, 0] < -46), .5, 1.))

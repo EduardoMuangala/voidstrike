@@ -1,7 +1,7 @@
 import { hunt, type Hunt } from './acao';
 import { man } from './ajuda';
 import type { Mission } from '../mission';
-import type { Person, Tale } from '../missions';
+import type { MissionDef, Person, Tale } from '../missions';
 import { nameBoard } from '../signs';
 
 const f = (x: number, z: number, o: object = {}) => ({ x, z, ...o });
@@ -36,6 +36,52 @@ const VOICE: Hunt = {
   lost: (m) => { m.flag('varela:fugiu'); m.note('Chegou ao portão e meteu-se num carro. Mas a gravação ficou contigo, e uma voz não se nega.', 6); man(m, 'visita')?.enter(false, m.s.level); },
 };
 const since = new WeakMap<Mission, number>();
+/** Height of the upper floor, as the map has it. */
+const UP = 3.3;
+/** What opening the safe or lifting the cup sets off, unless somebody has seen to it in the room of the screens, or the house is dark. */
+const quiet = (m: Mission) => m.done.has('alarme') || !m.powered;
+const rings = (m: Mission, what: string) => {
+  if (quiet(m)) return;
+  m.s.snd.siren(m.s.player.eye); m.s.noise(m.s.player.pos, 40, false);
+  m.note(`${what} tinha alarme, e a casa inteira ouviu. Sai daí!`, 7);
+};
+/** The cup has been lifted from its stand. */
+const lifted = (m: Mission) => { if (m.has.has('taca') && !m.done.has('taca:levada')) { m.done.add('taca:levada'); rings(m, 'A taça'); } };
+/** The gallery, the room of the sale and the room of the screens, with who keeps them. */
+function upstairs(d: MissionDef, p: (id: string) => Person) {
+  for (const z of d.zones) if (['Escritório do VIP', 'Quarto do VIP', 'Casa do VIP'].includes(z.name)) z.y = [-1, 3.0];
+  d.zones.unshift(
+    { name: 'Sala de segurança', box: [4, 12.2, 17, 20.6], y: [3.0, 7], suits: ['guarda'], grave: true },
+    { name: 'Galeria', box: [1.5, 12.2, 7.9, 17], y: [3.0, 7], suits: ['guarda'], grave: true },
+    { name: 'Andar de cima', box: [-13.9, 12.2, 7.7, 24.3], y: [3.0, 7], suits: ['pessoal', 'guarda'], grave: true },
+  );
+  // out of the way of the stair outside
+  p('leste').stops = [f(-24.0, 20.2, { face: E, wait: 7 }), f(-15.6, 10.4, { face: S, wait: 10 }), f(-15.6, 21.8, { face: N, wait: 8 })];
+  p('teles').stops[3].z = 14.3;
+  const up = (id: string, model: string, voice: string, stops: Person['stops'], hard = false): Person => ({ id, role: 'guard', model, suit: 'guarda', voice, gun: 'ak', y: UP, stops, ...(hard ? { hard } : {}) });
+  d.people.push(
+    up('galeria', 'guarda2', 'g1', [f(2.7, 9.2, { face: E, wait: 12 }), f(9.6, 12.6, { face: W, act: 'back', wait: 16 }), f(3.0, 15.8, { face: S, wait: 9 }), f(-2.8, 18.5, { face: N, wait: 8 })]),
+    up('vigia', 'guarda1', 'g2', [f(8.4, 18.9, { face: S, act: 'back', wait: 46 }), f(0.6, 18.6, { face: E, act: 'phone', wait: 26 }), f(-9.2, 18.4, { face: W, wait: 22 })]),
+    up('telhado', 'guarda2', 'g3', [f(-9.4, 15.0, { face: W, wait: 12 }), f(4.0, 22.2, { face: N, wait: 14 }), f(-10.6, 22.6, { face: N, wait: 9 })], true),
+  );
+  d.cams!.push({ at: [-6.2, UP + 2.62, 17.3], turn: 1.25, sweep: 0.35, reach: 9 }, { at: [11.55, UP + 2.62, 8.5], turn: -0.75, sweep: 0.55, reach: 11 });
+  d.hides!.push({ at: [-5.9, 15.6], y: UP, label: 'atrás da copa do leilão' }, { at: [7.6, 20.0], y: UP, label: 'atrás do armário das câmaras' });
+  d.items.push({ id: 'taca', model: 'taca', at: [6.9, 11.3], y: UP + 1.06, turn: 0.4, label: 'Levar a Taça da Palanca', name: 'Taça da Palanca', look: 'De ouro, com dois chifres no lugar das asas. No pé está gravado o nome da tua aldeia.', got: 'A taça verdadeira. Vinte e cinco anos depois, vai voltar para casa.' });
+  d.uses.push({ id: 'alarme', at: [4.9, 20.1], y: UP + 1.4, reach: 1.7, label: 'Desligar os alarmes da casa', hold: 2.4, once: true, mark: 'Quadro dos alarmes', run: (m) => m.note('Desligaste os alarmes da galeria e do cofre. As câmaras continuam ligadas.', 6) });
+  const safe = d.locks!.find((l) => l.id === 'cofre')!, was = safe.run;
+  safe.run = (m, ok) => { was?.(m, ok); if (ok) rings(m, 'O cofre'); };
+  d.signs!.push(
+    { at: [3.55, UP + 1.55, 17.1], turn: 0, size: [0.44, 0.34], look: 'papel', text: ['GALERIA', 'Peças com alarme.', 'Desliga-se só na', 'sala de segurança.'], note: { title: 'Papel à porta da galeria', text: '«Galeria. Todas as peças têm alarme, e o cofre do escritório também. Desliga-se só na sala de segurança, ao fundo do corredor.»' } },
+    { at: [4.9, UP + 2.15, 20.27], turn: Math.PI, size: [0.5, 0.2], look: 'placa', ink: '#9c1c14', text: ['ALARMES'] },
+  );
+  d.stairs = (m, from, to) => {
+    const { level: l, player: q } = m.s, go = (x: number, y: number, z: number, text: string) => ({ at: [x, y, z] as [number, number, number], text });
+    if (to >= 2 && from < 2) return l.inTower(q.pos.x, q.pos.z) ? go(11.1, 1.3, 16.0, 'Sobe as escadas da sala') : go(-13.0, 1.3, 13.2, 'Sobe as escadas de fora');
+    if (to < 2 && from >= 2) return go(6.0, UP + 1.3, 16.0, 'Desce as escadas');
+    return null;
+  };
+}
+
 export const HUILA: Tale = {
   money: 3000,
   brief: [
@@ -97,6 +143,7 @@ export const HUILA: Tale = {
     d.checks![0].warn = 'Barreira à frente: pedem um cartão ou uma guia de entrega, e revistam o jipe. Ou procura outro trilho no mapa (M).';
     d.checks![0].bans = { carga: ['cantoneiro'] };
     d.tank = 'atestado';
+    upstairs(d, p);
     d.uses.push(
       { id: 'carga_leste', at: [33.6, -46.8], reach: 2.4, label: 'Montar a carga neste canto do muro', hold: 2.4, needs: 'carga', when: (m) => !m.done.has('carga:posta'), mark: 'Canto do muro, lado da falésia', run: charge(33.6, -46.6) },
       { id: 'carga_oeste', at: [-37.4, -46.4], reach: 2.4, label: 'Montar a carga neste canto do muro', hold: 2.4, needs: 'carga', when: (m) => !m.done.has('carga:posta'), mark: 'Canto do muro, lado do curral', run: charge(-37.4, -46.2) },
@@ -155,6 +202,7 @@ export const HUILA: Tale = {
         { id: 'chega', text: 'Chega à casa do VIP', at: [0, -46], done: (m) => m.where.x < 42 && m.where.z > -60 && m.where.y > -12, hints: ['A casa do VIP fica no fim da estrada. Entra pelo portão, ou dá a volta pelo lado da falésia, onde o muro acaba.'] },
       ] },
     { title: 'A quinta', about: 'O VIP ainda dorme. Torna-te da casa, descobre os hábitos dele, e deixa que o acordem quando estiveres pronto.',
+      tick: lifted,
       open: [{ who: 'Imbondeiro', text: 'Ele ainda dorme. Entra, faz-te útil, e aprende a casa.', s: 4.5 }],
       plans: { must: true, ask: 'O VIP faz tudo pela mesma ordem, todas as manhãs. Onde é que o apanhas?', list: [
         { id: 'miradouro', way: 0, name: 'No miradouro', about: 'Vai ver a serra sozinho, e falta lá um bocado de grade. O Teles fica uns passos atrás dele.', cost: 'Tens de lá estar primeiro', known: (m) => m.done.has('sabe:miradouro') },
@@ -179,9 +227,11 @@ export const HUILA: Tale = {
     { title: 'O VIP', about: 'O VIP acordou. Café, miradouro, piscina, música, escritório: por esta ordem, todas as manhãs. A visita espera por ele.',
       set: (m, again) => m.comes(['sarmento', 'teles'], again),
       open: [{ who: 'Imbondeiro', text: 'Está acordado. Faz o que tens a fazer, e não fiques a ouvir conversas.', s: 4.5 }],
-      tick: (m) => { if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
+      tick: (m) => { lifted(m); if (!m.has.has('gravacao') || m.over) return; if (!since.has(m)) since.set(m, m.time); if (m.time - since.get(m)! > 7 && !m.done.has('varela:fugiu')) hunt(m, VOICE); },
       tasks: [
         { id: 'varela', text: 'Apanha o Imbondeiro, antes que ele chegue ao portão', extra: true, at: 'visita', when: (m) => m.has.has('gravacao') && !m.done.has('varela:fugiu'), done: (m) => m.has.has('pasta'), hints: [] },
+        { id: 'alarme', text: 'Desliga os alarmes, na sala de segurança do andar de cima', extra: true, at: 'alarme', when: (m) => !m.done.has('cofre') && !quiet(m), done: (m) => m.done.has('alarme'), hints: ['O cofre e a galeria têm alarme. Desliga-se no andar de cima: há uma escada na sala, e outra por fora, do lado da cozinha.', 'Quando o vigia sai para telefonar, a sala das câmaras fica vazia. Também podes cortar a luz da casa, no arrumo do corredor.'] },
+        { id: 'taca', text: 'Traz a Taça da Palanca, que está na galeria', extra: true, at: 'taca', done: (m) => m.has.has('taca'), hints: ['A taça verdadeira está sozinha, no meio da galeria, no andar de cima. É da tua aldeia.'] },
         { id: 'hora', text: 'Arranja o cartão do cofre do Sarmento, e abre-o', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O secretário está na copa, a ler, com o cartão no bolso. Chega-te por trás e tira-lho.', 'A Amélia deixou o cartão dela para trás. Procura na mesinha do quarto.'] },
       ] },
   ],

@@ -522,7 +522,7 @@ const huila: MissionDef = {
     { id: 'posto2', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g2', gun: 'ak', stops: [f(104.8, -115.0, { face: 2.5, act: 'back', wait: 38, say: 'Xé, que frio! E o VIP a dormir no quentinho. Nesta fogueira ninguém mexe.' }), f(102.0, -110.6, { face: E, wait: 9 })] },
     { id: 'posto3', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(113.4, -110.6, { face: W, wait: 14 }), f(154.0, -113.0, { face: W, wait: 6 }), f(199.6, -116.6, { face: 2.4, wait: 9, say: 'A escala tá na casa dos cantoneiros. Se alguém se atrasa, quem leva a boca sou eu.' }), f(150.0, -116.4, { face: E, wait: 5 })] },
     { id: 'posto4', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g2', gun: 'ak', hard: true, stops: [f(90.0, -110.0, { face: E, wait: 12 }), f(126.0, -116.8, { face: W, wait: 10 })] },
-    { id: 'garganta', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(141.6, -137.2, { face: 2.6, act: 'back', wait: 30, say: 'Quadros, estátuas, máscaras. E a mim pagam-me em bolachas, tás a ver?' }), f(153.4, -141.6, { face: W, wait: 12 }), f(127.0, -137.6, { face: E, wait: 9 })] },
+    { id: 'garganta', role: 'guard', model: 'guarda2', suit: 'guarda', voice: 'g3', gun: 'ak', stops: [f(141.6, -137.2, { face: 2.6, act: 'back', wait: 30, say: 'Quadros, estátuas, taças. E a mim pagam-me em bolachas, tás a ver?' }), f(153.4, -141.6, { face: W, wait: 12 }), f(127.0, -137.6, { face: E, wait: 9 })] },
     { id: 'garganta2', role: 'guard', model: 'guarda1', suit: 'guarda', voice: 'g1', gun: 'ak', hard: true, stops: [f(100.0, -141.6, { face: W, wait: 12 }), f(74.0, -133.6, { face: E, wait: 10 })] },
     { id: 'pastor', role: 'civil', model: 'jardineiro', suit: 'pastor', voice: 't2', safe: [-60, -48], stops: [f(-46.0, -46.2, { face: 2.6, act: 'back', wait: 30, say: 'O muro acaba na falésia. Os cabritos passam por ali todos os dias, na boa.' }), f(-53.0, -43.6, { face: N, act: 'back', wait: 18 })] },
   ],
@@ -550,7 +550,7 @@ const huila: MissionDef = {
   hides: [{ at: [-8.2, 16.1], label: 'no roupeiro' }, { at: [-2.85, 22.6], label: 'no armário' }, { at: [1.85, 15.5], label: 'no arrumo' }, { at: [-26.6, -6.0], label: 'atrás dos pneus' }, { at: [-29.6, 29.3], label: 'na casa do pessoal' }, { at: [24.0, -20.0], label: 'no mato' }, { at: [211.4, -133.1], label: 'no armário dos cantoneiros' }, { at: [199.6, -122.8], label: 'atrás das rochas da pedreira' }, { at: [279.4, -1.8], label: 'atrás da barraca' }],
   power: { at: [1.95, 14.6], y: 1.2, label: 'o quadro da casa', on: 'Ligar', off: 'Desligar' },
   items: [
-    { id: 'ordem', model: 'folder', inside: 'cofre', at: [1.72, 23.5], turn: 0.9, label: 'Sacar o contrato assinado', goal: 'Saca o contrato assinado, do cofre do VIP', need: true, say: '«Calar D. Fontes, B. Moreira e D. Pimenta. Por fim, o Palanca. A máscara fica com T. V.» És o último da lista.' },
+    { id: 'ordem', model: 'folder', inside: 'cofre', at: [1.72, 23.5], turn: 0.9, label: 'Sacar o contrato assinado', goal: 'Saca o contrato assinado, do cofre do VIP', need: true, say: '«Calar D. Fontes, B. Moreira e D. Pimenta. Por fim, o Palanca. A taça fica com T. V.» És o último da lista.' },
     { id: 'veneno', model: 'vial', at: [-23.0, -7.05], y: 0.96, label: 'Levar o remédio das roseiras', got: 'O VIP faz o café sozinho, e deixa a chávena na bancada.' },
   ],
   locks: [

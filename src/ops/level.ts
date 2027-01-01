@@ -61,7 +61,7 @@ interface LevelData {
   /** Colour cast of everything that grows; also says that nothing is mossy. */
   green?: number[];
   /** A house whose floors lie one above the other: its middle, half its sides, how it is turned, the height of every floor, and what its rooms reflect. */
-  torre?: { x: number; z: number; hx: number; hz: number; r: number; bases: number[]; eye: number };
+  torre?: { x: number; z: number; hx: number; hz: number; r: number; bases: number[]; /** -1: an open house; those outside go on with their day while the player is upstairs, and every room reflects what its own zone says. */ eye: number };
   /** Buildings of the far town, drawn while playing. */
   torres?: number[][];
   /** Front doors one can knock at: where, and which way they look. */
@@ -538,7 +538,7 @@ export class Level {
 
   /** Room of a point, and the reflection it uses. */
   zoneOf(x: number, z: number) { return this.data.zones.findIndex((b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3]); }
-  reflects(x: number, z: number) { if (this.data.torre && this.inTower(x, z)) return this.data.torre.eye; const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
+  reflects(x: number, z: number) { if (this.data.torre && this.data.torre.eye >= 0 && this.inTower(x, z)) return this.data.torre.eye; const i = this.zoneOf(x, z); return i < 0 ? 0 : this.data.zones[i][4]; }
   outside(x: number, z: number) { const b = this.data.inside; if (this.data.walk && !this.data.walk.some((w) => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; return x < b[0] || x > b[1] || z < b[2] || z > b[3] || this.zoneOf(x, z) < 0; }
   /** Height of the bare ground. */
   land(x: number, z: number) {
@@ -569,7 +569,7 @@ export class Level {
     if (!q) {
       this.plans.set(n, (q = { rise: new Float32Array(w * h), grid: new Uint8Array(w * h), brink: new Uint8Array(w * h) }));
       const at = (i: number, j: number): [number, number] => [this.gx + (i0 + i + 0.5) * C, this.gz + (j0 + j + 0.5) * C];
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, z] = at(i, j), inside = this.inTower(x, z); q.rise[j * w + i] = this.ground(x, z); q.grid[j * w + i] = (n > 0 && !inside) || this.blocked(x, z, 0.3) ? 1 : 0; }
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, z] = at(i, j), inside = this.inTower(x, z); q.rise[j * w + i] = this.ground(x, z); q.grid[j * w + i] = (n > 0 && !inside && t.eye >= 0) || this.blocked(x, z, 0.3) ? 1 : 0; }
       const top = C * 1.05 + 0.06;
       for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; for (const o of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) if (Math.abs(q.rise[k + o] - q.rise[k]) > top) { q.brink[k] = 1; break; } }
     }
