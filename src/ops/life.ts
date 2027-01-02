@@ -108,6 +108,7 @@ export class Life {
   /** Where all that has wheels is. */
   get wheels() { return this.cars.filter((c) => !c.d.boat && c.rest <= 0).map((c) => c.o.position); }
   /** Stops a crane for good. */
+  hook(name: string) { const h = this.hooks.find((q) => q.d.name === name); return h ? Object.defineProperty(h, 'k', { configurable: true, get: () => (h.t % 46) / 46 }) as typeof h & { readonly k: number } : null; }
   halt(what: string) { for (const h of this.hooks) if (h.d.name === what) h.on = false; }
   /** A car brings somebody. Says no when there is no way for it. */
   bring(_ids: string[], then: () => void) {

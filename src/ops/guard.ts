@@ -693,6 +693,8 @@ export class Guard {
     }
     return { speed: t.speed, face: this.yaw };
   }
+  /** Does not notice who comes up behind him. */
+  unaware = false;
   /** The usual round, stop by stop. */
   private routine(dt: number, w: GuardWorld): Move {
     const h = this.st.hands, s = this.stop;

@@ -119,6 +119,8 @@ export interface MissionDef {
   sail?: SailDef;
   /** A lorry to be driven in. */
   haul?: import('./camiao').HaulDef;
+  /** A moment of its own: up with the crane, or a lamp that calls a boat. */
+  scene?: 'grua' | 'farol';
   start: [number, number, number];
   /** Where the helicopter stands, and whether it brings him. */
   pad?: Pad; arrives?: boolean;

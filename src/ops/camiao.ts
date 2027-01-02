@@ -78,14 +78,16 @@ export class Lorry implements Local {
     const [x, z] = this.open ? this.d.path[this.d.path.length - 1] : this.d.pole.at;
     return [{ p: V(x, this.g.level.ground(x, z) + 2, z), text: this.open ? 'Pátio do estúdio' : 'Cancela', kind: 'task', icon: this.open ? 'trabalho' : 'porta' }];
   }
-  place(id: string) { return id === 'camiao' ? this.pos.clone().setY(this.pos.y + 2.2) : null; }
+  /** The door on the side he comes from. */
+  private get door() { const l = this.spot(V(1.7, 0.8, 2.4)), r = this.spot(V(-1.7, 0.8, 2.4)), p = this.g.player.pos; return l.distanceTo(p) <= r.distanceTo(p) ? l : r; }
+  place(id: string) { return id === 'camiao' ? this.state === 'waits' ? this.door.setY(this.pos.y + 1.9) : this.pos.clone().setY(this.pos.y + 2.2) : null; }
   save(): Record<string, number> { return { feito: this.state === 'done' ? 1 : 0 }; }
   load(k: Record<string, number>) { if (!k.feito) return; this.s = this.len; this.open = true; this.state = 'done'; this.pose(1); this.park(); }
 
   private get man() { return this.g.guards.find((g) => this.d.pole.men.includes(g.id) && g.alive && !g.hidden) ?? null; }
   actions(): Action[] {
     const p = this.g.player, { m } = this;
-    if (this.state === 'waits') return m.done.has(this.d.key) && !m.story.job ? [{ key: 'V', label: 'Entrar no camião', at: this.spot(V(1.6, 0.8, 2.4)), reach: 3, hold: 0.5, plain: true, run: () => this.board() }] : [];
+    if (this.state === 'waits') return m.done.has(this.d.key) && !m.story.job ? [{ key: 'V', label: 'Entrar no camião', at: this.door, reach: 3.2, hold: 0.5, plain: true, run: () => this.board() }] : [];
     if (this.state !== 'drives') return [];
     if (this.held) return this.man ? [{ key: 'V', label: 'Mostrar a guia', at: p.pos, reach: 9, hold: 0.6, plain: true, run: () => this.show() }] : [{ key: 'V', label: 'Levantar a cancela', at: p.pos, reach: 9, hold: 1.2, plain: true, run: () => this.lift() }];
     return this.open && this.len - this.s < 3 && this.v < 0.4 ? [{ key: 'V', label: 'Sair do camião', at: p.pos, reach: 9, hold: 0.4, plain: true, run: () => this.leave() }] : [];

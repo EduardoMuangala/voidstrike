@@ -614,6 +614,8 @@ export class Level {
     }
     return y > -Infinity ? y : this.storey && this.inTower(x, z) ? this.data.torre!.bases[this.storey] : this.land(x, z);
   }
+  /** Height of a thing whose floor is not said: in a house with floors that is the lowest, wherever the player happens to be. */
+  base(x: number, z: number) { const on = this.storey; if (!on || !this.inTower(x, z)) return this.ground(x, z); this.storey = 0; const y = this.ground(x, z); this.storey = on; return y; }
   /** The highest slope or floor here that is not above `top`. */
   private stair(x: number, z: number, top: number) {
     const f = this.floors[Math.floor((z - this.bz) / BUCKET) * this.bw + Math.floor((x - this.bx) / BUCKET)];

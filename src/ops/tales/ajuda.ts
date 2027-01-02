@@ -9,7 +9,15 @@ export const man = (m: Mission, id: string) => m.s.guards.find((g) => g.id === i
 export const out = (m: Mission, id: string) => { const g = man(m, id); return !g || g.away || !g.alive; };
 export const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
 /** The guard who is closest to the player and still on his feet. */
-export const nearest = (m: Mission) => m.s.guards.filter((g) => g.role === 'guard' && g.alive && !g.away && !g.hidden).sort((a, b) => a.pos.distanceToSquared(m.s.player.pos) - b.pos.distanceToSquared(m.s.player.pos))[0]?.id;
+export const nearest = (m: Mission) => {
+  const l = m.s.guards.filter((g) => g.role === 'guard' && !g.away && !g.hidden), { level, player } = m.s, d = (g: Guard) => Math.hypot(g.pos.x - player.pos.x, g.pos.z - player.pos.z);
+  // one who already sleeps and still has his clothes on comes first
+  const out = l.filter((g) => !g.alive && !g.stripped && d(g) < 30).sort((a, b) => d(a) - d(b))[0];
+  if (out) return out.id;
+  // then whoever stands on the ground with nobody else around: not the man on the tower, and not one of three
+  const cost = (g: Guard) => d(g) + 14 * l.filter((q) => q !== g && q.alive && q.pos.distanceTo(g.pos) < 9).length;
+  return l.filter((g) => g.alive && g.pos.y - level.ground(g.pos.x, g.pos.z) < 1).sort((a, b) => cost(a) - cost(b))[0]?.id;
+};
 export const noted = (m: Mission, t: string) => m.notes.some((n) => n.title === t);
 export const lot = (m: Mission) => Number(m.s.secret.vez ?? 0);
 /** Those of the other side who are still on their feet leave by the nearest of these ways. */
@@ -43,7 +51,7 @@ export function follow(m: Mission, c: Convoy) {
   if (g.there && g.stop.tag === 'fim') { m.done.delete('anda:' + c.who); c.safe(m); return; }
   // whoever was frightened on the way, or got stuck, waits to be told again
   const s = stood.get(g);
-  if (!s || Math.hypot(s.x - g.pos.x, s.z - g.pos.z) > 0.4) stood.set(g, { x: g.pos.x, z: g.pos.z, t: m.time });
+  if (!s || m.story.talking || Math.hypot(s.x - g.pos.x, s.z - g.pos.z) > 0.4) stood.set(g, { x: g.pos.x, z: g.pos.z, t: m.time });
   else if (m.time - s.t > 7) { stood.delete(g); m.done.delete('anda:' + c.who); return; }
   for (const id of c.foes) {
     const q = man(m, id);
@@ -56,3 +64,5 @@ export function follow(m: Mission, c: Convoy) {
     return;
   }
 }
+/** Those of these people who have not told him yet what they know: whom, and which flags that sets. */
+export const left = (m: Mission, ...l: [string, ...string[]][]) => { const q = l.filter(([, ...f]) => !f.some((x) => m.done.has(x))).map(([id]) => id); return q.length ? q : [l[0][0]]; };

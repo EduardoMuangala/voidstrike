@@ -1,5 +1,6 @@
 import { hunt, tail, type Hunt, type Tail } from './acao';
-import { nearest, f as at_, man } from './ajuda';
+import { film, mark, order } from '../cenas';
+import { left, nearest, f as at_, man } from './ajuda';
 import { routine, whereabouts, type Routine } from './rotina';
 import type { Mission } from '../mission';
 import type { Person, Tale } from '../missions';
@@ -29,7 +30,8 @@ const plan = (m: Mission, id: string) => m.done.has('plano:' + id);
 const read = (m: Mission, title: string) => m.notes.some((n) => n.title === title);
 /** Does he know the place he has settled on well enough? */
 const ready = (m: Mission) => (plan(m, 'vinho') ? m.has.has('veneno') || m.dosed : plan(m, 'arvore') ? m.done.has('visto:cunha') : plan(m, 'troncos') ? m.done.has('visto:calcos') : plan(m, 'pontao') ? m.done.has('visto:pontao') : false);
-const inHouse = (m: Mission) => m.zone.name === 'Casa do produtor' || m.done.has('cofre');
+/** Once he has found a way in, that is done with, even if he steps out again. */
+const inHouse = (m: Mission) => { if (m.zone.name === 'Casa do produtor') m.done.add('entrou:casa'); return m.done.has('entrou:casa') || m.done.has('cofre'); };
 /** Three months for twenty people. */
 const WAGES = 1800000;
 const keeps = (m: Mission) => m.done.has('escolha:dinheiro:fica') && !friends(m);
@@ -173,7 +175,7 @@ export const MAIOMBE: Tale = {
       ] },
       tasks: [
         { id: 'bia', text: 'Senta-te na cantina e puxa conversa com a Dona Bia', at: 'bia', done: (m) => m.story.spoke('bia') || inside(m), hints: ['A Dona Bia tem a cantina da aldeia, e sabe os nomes de toda a gente. Senta-te e pergunta-lhe pelo estúdio do outro lado do rio.'] },
-        { id: 'pistas', text: 'Pergunta a dois deles como se entra no estúdio: Adriano, Simão ou Joana', at: ['Camião do Adriano', 'Casa do Simão', 'firmino'], when: (m) => m.story.spoke('bia'), done: (m) => ['motorista', 'joana', 'rio'].filter((w) => m.done.has('sabe:' + w) || (w === 'rio' && read(m, 'Placa à beira do rio'))).length >= 2 || !!m.story.plan || inside(m), hints: ['O Adriano está ao pé do camião, à entrada da aldeia. É ele que leva as bobinas para o estúdio.', 'O Velho Simão sabe onde se passa o rio, e a Joana tem o crachá do marido.'] },
+        { id: 'pistas', text: 'Pergunta a dois deles como se entra no estúdio: Adriano, Simão ou Joana', at: (m) => left(m, ['adriano', 'sabe:motorista'], ['simao', 'sabe:rio'], ['joana', 'sabe:joana']), when: (m) => m.story.spoke('bia'), done: (m) => ['motorista', 'joana', 'rio'].filter((w) => m.done.has('sabe:' + w) || (w === 'rio' && read(m, 'Placa à beira do rio'))).length >= 2 || !!m.story.plan || inside(m), hints: ['O Adriano está ao pé do camião, à entrada da aldeia. É ele que leva as bobinas para o estúdio.', 'O Velho Simão sabe onde se passa o rio, e a Joana tem o crachá do marido.'] },
         { id: 'preco', plan: 'motorista', text: 'Fala com o Adriano, ao pé do camião, e acerta o preço', at: 'adriano', done: (m) => m.done.has('adriano:preco') || hired(m) || inside(m), hints: ['O Adriano está encostado ao camião, à entrada da aldeia. Propõe-lhe que fique em casa hoje, e que vás tu.'] },
         { id: 'junta', plan: 'motorista', text: 'Trabalha na aldeia até juntares o dinheiro do Adriano', at: (m) => WORK.find(([w]) => !m.done.has('trabalho:' + w))?.[1] ?? 'bia', when: (m) => m.done.has('adriano:preco') && !hired(m), done: (m) => m.story.money >= fare(m) || hired(m) || inside(m), hints: ['Há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa. Faz os quatro, e carrega o camião: chega à conta.', 'Se carregares tu o camião, o Adriano desconta cinco mil. Quem repete um trabalho ganha menos: vai antes a outra porta.'] },
         { id: 'paga', plan: 'motorista', text: 'Paga ao Adriano, e veste a roupa dele', at: 'adriano', when: (m) => m.done.has('adriano:preco'), done: (m) => hired(m) || inside(m), hints: ['Já tens o dinheiro. Vai ter com o Adriano, ao pé do camião: ele dá-te a roupa e a guia.'] },
@@ -194,13 +196,15 @@ export const MAIOMBE: Tale = {
         { id: 'tronco', text: 'Atravessa por cima da árvore caída', at: [5.9, -20], when: (m) => plan(m, 'tronco'), done: over, hints: ['A árvore caída fica rio acima, a direito. Passa por cima dela quando a ronda estiver de costas.'] },
         { id: 'rede', text: 'Corta a rede da cerca, longe dos olhos dos guardas, e entra', at: (m) => (plan(m, 'tronco') ? [7.4, 1.4] : [51.0, 45.2]), when: (m) => sly(m) && (over(m) || m.done.has('cortou:rede')), done: inside, hints: ['Encosta-te à cerca com o alicate e segura X. Espera que a ronda passe: quem vir o buraco vem procurar.'] },
       ] },
-    { title: 'Silêncio, vamos filmar', about: 'Trabalha, come com a equipa, e descobre o que é que traz o Moreira ao estúdio.',
+    { title: 'Silêncio, vamos filmar', about: 'Trabalha, come com a equipa, faz de figurante, e descobre o que é que traz o Moreira ao estúdio.',
+      tick: (m) => { if (m.done.has('trabalho:almoco') && !m.done.has('cena') && m.hot <= 0) film(m); },
       open: [{ who: 'Imbondeiro', text: 'Estás do lado de lá. Não olhes para as armas dos seguranças. Trabalha, como os outros.', s: 5 }],
       tasks: [
         { id: 'patio', text: 'Deixa o camião no pátio, e sai', at: 'camiao', when: (m) => m.done.has('conduz'), done: (m) => m.done.has('camiao:patio'), hints: ['Leva o camião até ao fim da estrada, dentro do estúdio, e desliga o motor.'] },
         { id: 'roupa', text: 'Tira roupa de trabalho do estendal, antes que te topem', at: 'roupa', when: (m) => !worker(m) || m.done.has('roupa'), done: worker, hints: ['Há roupa de trabalho no estendal, ao lado das camaratas. Veste-a antes que um guarda te veja.'] },
         { id: 'nome', text: 'Dá o nome ao Mestre Rui, que manda na equipa', at: 'capataz', done: (m) => m.done.has('trabalho:latas'), hints: ['O Mestre Rui anda na oficina de cenários, com um papel na mão. Dá-lhe o nome, e faz o trabalho que ele mandar.'] },
         { id: 'almoco', text: 'Ajuda a Dona Lina a dar de pitar à malta', at: 'cozinheira', when: (m) => m.done.has('trabalho:latas'), done: (m) => m.done.has('trabalho:almoco'), hints: ['A Dona Lina está na cantina. Ajuda-a a servir o almoço, e ouve o que a equipa diz do Moreira.'] },
+        { id: 'cena', text: 'Faz de figurante', say: order, at: mark, mark: 'Marca do figurante', when: (m) => m.done.has('trabalho:almoco'), done: (m) => m.done.has('cena'), hints: ['O cenário é na clareira, ao pé da árvore grande. Põe-te na marca, e faz o que o megafone disser.', 'Quando gritarem «Ação!», quem se mexe estraga a cena. Na última, anda devagar até à árvore.'] },
         { id: 'sabe', text: 'Descobre o que é que traz o Moreira ao estúdio', at: 'lenhador', done: (m) => m.done.has('sabe:arvore'), hints: ['O Bernardo está sozinho na clareira, ao pé da árvore grande. Pergunta-lhe o que é que traz o Moreira ao estúdio.'] },
       ] },
     { title: 'Três meses sem kumbu', about: 'A equipa trabalha e não recebe. O dinheiro dela, o caderno das cópias e a verdade estão todos no mesmo cofre, em casa do Moreira.',
@@ -218,7 +222,7 @@ export const MAIOMBE: Tale = {
         { id: 'cartao', text: 'Tira o cartão do cofre ao Evaristo, quando ele estiver a dormir no quarto', at: (m) => whereabouts(m, NAP), when: (m) => m.has.has('cartao_cofre') || m.done.has('cofre') || CARD.some((t) => read(m, t)), done: (m) => m.has.has('cartao_cofre') || m.done.has('cofre'), hints: ['O Evaristo fez o turno da noite: come e dorme sozinho no quarto, ao lado da cozinha. Eu ligo-te quando ele adormecer: entra devagar, tira-lhe o cartão e sai antes de o relógio chegar a zero.', 'Se tiveres pressa, chega-te por trás dele, no trabalho ou à mesa, quando ninguém estiver a olhar. No quarto também o podes agarrar até adormecer, e amarrá-lo.', 'Há um suplente no porta-luvas do camião dos troncos, ao pé da serração. Tira-o quando ninguém estiver a olhar para ti.'] },
         { id: 'p_chave', plan: 'chave', text: 'Saca a chave que a Dona Lina pendura na trave', at: 'chave', done: (m) => m.has.has('chave') || inHouse(m), hints: ['A Dona Lina pendura a chave numa trave da cantina, por cima do fogão. Tira-a quando ela estiver de costas.'] },
         { id: 'p_luz', plan: 'luz', text: 'Desliga o gerador, atrás da casa', at: [-0.35, 46.55], done: (m) => m.done.has('visto:escuro') || (!m.powered && !!m.done.add('visto:escuro')) || inHouse(m), hints: ['O gerador está atrás da casa do Moreira. Desliga-o, e entra pela frente enquanto os guardas o vão ver.'] },
-        { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', at: (m) => nearest(m), done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
+        { id: 'p_farda', plan: 'farda', text: 'Adormece um segurança e veste a farda dele', say: (m) => (m.s.guards.some((g) => g.id === nearest(m) && !g.alive) ? 'Veste a farda do segurança que adormeceste' : ''), at: (m) => nearest(m), done: (m) => m.suit === 'guarda' || inHouse(m), hints: ['Espera que um segurança fique sozinho, adormece-o por trás, e veste a farda dele.'] },
         { id: 'casa', text: 'Entra na casa do Moreira', at: [14.8, 44.0], done: inHouse, hints: ['Entra pelas traseiras com a chave, pela frente às escuras, ou de farda pela varanda. Sobe até à sala do cofre.'] },
         { id: 'cofre', text: 'Abre o cofre do Moreira', at: 'cofre', lock: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre está na sala, em casa do Moreira. Passa-lhe o cartão que tiraste ao Evaristo, ou o do porta-luvas do camião dos troncos.'] },
         { id: 'envelope', text: 'Tira do cofre o envelope dos ordenados', at: 'envelope', when: (m) => m.done.has('cofre'), done: (m) => m.has.has('envelope') || friends(m), hints: ['O envelope dos ordenados está dentro do cofre, ao lado do caderno das cópias. Leva os dois.'] },

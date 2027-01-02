@@ -28,13 +28,15 @@ export interface Say { /** Places and people it speaks of: from then on they are
 /** Everything one person has to say. */
 export interface Talk { who: string; /** Calls out to the player when he walks by, in the words with which the talk begins. */ calls?: boolean; label?: string; reach?: number; when?: (m: Mission) => boolean; start: string | ((m: Mission) => string); nodes: Record<string, Say> }
 
-export type Spot = string | string[] | [number, number];
+export type Spot = string | string[] | [number, number] | [number, number, number];
 /** Something to be done before the story goes on. */
 export interface Task {
   id: string;
   text: string;
   /** What is marked for it: a person, a use, a lock, a thing, a job, a place on the plan, or a point. With several, each until he has been there. Where it depends on what has happened, it is worked out. */
   at?: Spot | ((m: Mission) => Spot | undefined);
+  /** Its text as things stand, where that changes on the way. */
+  say?: (m: Mission) => string;
   /** How it reads from then on, once this has happened: the work is done, and what was promised for it is still to be had. */
   then?: [string, string];
   done: (m: Mission) => boolean;
@@ -168,6 +170,8 @@ export class Story {
   consult(before: string[] = []) {
     const { m } = this, c = this.open_choice, due = c && !this.chosen(c);
     if (!due && !this.torn) return false;
+    // not while something carries him: he has his hands full, and would sit there unable to act
+    if (m.local?.moving) return false;
     this.calling = m.time + 45;
     const act = this.act;
     m.phone([...before, due ? 'Palanca, há aqui uma coisa que só tu podes decidir.' : this.offer()], undefined, () => { if (act === this.act && !m.over && !(due ? this.decide() : this.choose(true))) this.calling = m.time + 3; });
@@ -176,7 +180,7 @@ export class Story {
   /** Asks it. Whoever puts it off is taken to his plans, when `on`. */
   decide(on = false) {
     const c = this.open_choice, { m, s } = this;
-    if (!c || this.now || s.riddle.open || m.hot > 0 || this.laden) return false;
+    if (!c || this.now || s.riddle.open || m.hot > 0 || this.laden || m.local?.moving) return false;
     const was = this.chosen(c);
     m.done.add('perguntou:' + c.id);
     s.riddle.show({ kind: 'talk', plan: true, title: c.title, about: c.about, purse: this.money ? kz(this.money) : '', replies: [...c.list.map((q) => ({ text: `${q === was ? '✓ ' : ''}${q.name}`, note: q.about, tag: q.cost, off: false })), { text: was ? 'Fica como está.' : 'Decido depois.', note: '', tag: '', off: false }] }, [], (ok, i) => {
@@ -196,6 +200,7 @@ export class Story {
   choose(plans = false) {
     if (!plans && this.open_choice) return this.decide(true);
     const a = this.chapter, { m, s } = this;
+    if (m.local?.moving) return false;
     if (!a?.plans || this.now || s.riddle.open || m.hot > 0 || this.laden) return false;
     const list = this.ways, more = a.plans.list.length - list.length;
     if (!list.length) { m.note('Ainda não sabes de caminho nenhum. Puxa conversa com o pessoal e abre bem os olhos.', 5); return false; }
@@ -505,7 +510,7 @@ export class Story {
       const g = this.guard(t.who);
       if (!g || !g.calm || m.done.has('anda:' + t.who)) continue; // whoever has to be off does not stop for a look
       const x = g.pos.x - p.pos.x, z = g.pos.z - p.pos.z, l = Math.hypot(x, z);
-      if (l < 3.4 && Math.abs(g.pos.y - p.pos.y) < 1.6 && (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (l || 1) > 0.8) g.heed = 0.5;
+      if (l < 3.4 && Math.abs(g.pos.y - p.pos.y) < 1.6 && (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (l || 1) > 0.8 && !(g.unaware && g.heed <= 0 && x * Math.sin(g.yaw) + z * Math.cos(g.yaw) > -0.15 * l)) g.heed = 0.5;
     }
     // ---- the job
     if (j) {
@@ -598,14 +603,14 @@ export class Story {
   about(lock: string) { return !!this.chapter?.tasks.some((t) => t.lock === lock && this.mine(t) && !t.done(this.m)); }
   /** What a task is called by now. */
   /** What to do, and with whom: nobody is sent to look for somebody he has not been told of. */
-  private whole(t: Task, at: string | [number, number], text = this.word(t)) {
+  private whole(t: Task, at: string | [number, number] | [number, number, number], text = this.word(t)) {
     if (typeof at !== 'string') return text;
     const g = this.person(at), name = g ? (g.role === 'civil' ? this.m.called(g) : '') : this.m.def.places?.find((p) => p.name === at)?.name ?? '';
     const bare = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), said = bare(text);
     if (!name || bare(name).split(/[^a-z0-9]+/).some((w) => w.length > 2 && !['dona', 'mestre', 'senhor', 'velho', 'casa', 'loja', 'kota', 'dos', 'das', 'bar', 'tia', 'tio', 'mae'].includes(w) && said.includes(w))) return text;
     return `${text}. ${g ? 'Vai ter com' : 'Vai a'}: ${name}`;
   }
-  private word(t: Task) { return t.then && this.m.done.has(t.then[0]) ? t.then[1] : t.text; }
+  private word(t: Task) { const now = t.say?.(this.m); if (now) return now; return t.then && this.m.done.has(t.then[0]) ? t.then[1] : t.text; }
   /** What is still to be found out about a lock, one question after the other. */
   private open_(id: string) { const l = this.m.def.locks?.find((q) => q.id === id); return l?.case && (!l.case.when || l.case.when(this.m)) ? this.m.asked(l).filter((f) => !f.side && !this.m.knows(f)) : []; }
   /** What is marked for the tasks at hand, and what people have spoken of. With `known` only what he can know of: what he has been told, whom he has met, and what anybody can see from the street. */
@@ -637,9 +642,9 @@ export class Story {
   /** The one place or person he has to go to now, and why. Never more than one. */
   get next(): { mark: Mark | null; text: string } {
     const { m } = this, wait = this.torn || (!!this.chapter?.plans?.must && !this.plan && !this.moot) ? 'Escolhe como queres avançar: liga ao Imbondeiro (tecla L)' : '', open = (this.chapter?.tasks ?? []).filter((t) => (!t.extra || t.first) && this.mine(t) && !t.done(m));
-    const mark = (id: string | [number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
+    const mark = (id: string | [number, number] | [number, number, number], text: string): Mark | null => { const q = this.where(id); return q ? { p: q.p, text: q.text || text, kind: 'task', icon: q.icon } : null; };
     for (const t of open) {
-      if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: this.word(t) }; }
+      if (t.lock) for (const f of this.open_(t.lock)) if (f.at && m.done.has('ajuda:' + f.id)) { const q = mark(f.at, f.ask); if (q) return { mark: q, text: f.where ?? this.word(t) }; }
       // what is still to be found out, one thing after the other, and then the safe
       const l = t.lock ? m.def.locks?.find((q) => q.id === t.lock) : undefined, f = l?.case?.guide && m.level.trail ? this.open_(t.lock!).find((q) => q.at) : undefined;
       if (f) { const q = mark(f.at!, f.mark ?? f.ask); if (q) return { mark: q, text: f.where ?? f.ask }; }
@@ -651,15 +656,18 @@ export class Story {
     }
     return { mark: null, text: open[0] ? this.word(open[0]) : wait };
   }
-  private where(at: string | [number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
+  private where(at: string | [number, number] | [number, number, number]): { p: THREE.Vector3; text: string; icon?: string; known: boolean } | null {
     const l = this.s.level, { m } = this;
     if (typeof at !== 'string') return { p: V(at[0], ((at as number[])[2] ?? l.ground(at[0], at[1])) + 1.3, at[1]), text: '', known: true };
     const told = m.done.has('sitio:' + at), g = this.person(at);
     // whoever has the card is told apart from everybody else
     const holds = !!g && !!m.def.carriers?.some((c) => c.who === at && !m.has.has(c.item) && (!c.when || c.when(m)));
     if (g) return { p: g.pos.clone().setY(g.pos.y + (g.bed ? 0.7 : 1.95)), text: holds ? `${m.called(g)}: tem o cartão` : m.called(g), icon: holds ? 'cartao' : 'fala', known: told || this.spoke(at) || !!m.def.places?.some((q) => (!q.after || m.done.has('sitio:' + q.name)) && flat({ x: q.at[0], z: q.at[1] }, g.pos) < 5) };
+    // a guard who has been put to sleep for his clothes still has them on
+    const z = this.s.guards.find((q) => q.id === at && q.role === 'guard' && !q.alive && !q.away && !q.hidden && !q.stripped);
+    if (z) return { p: z.pos.clone().setY(z.pos.y + 0.7), text: 'A farda dele', icon: 'roupa', known: true };
     const q = m.def.places?.find((p) => p.name === at);
-    if (q) return { p: V(q.at[0], (q.y ?? l.ground(...q.at)) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
+    if (q) return { p: V(q.at[0], (q.y ?? l.base(...q.at)) + 1.6, q.at[1]), text: q.name, icon: q.icon, known: told || !q.after || m.done.has(q.after) || m.has.has(q.after) };
     const s = m.spot(at);
     return s && { ...s, known: told };
   }

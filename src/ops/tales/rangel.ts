@@ -10,9 +10,12 @@ import { E, N, S, W, f, lot, man, noted, out, plan } from './ajuda';
  * with the name of a neighbour, get warm. A cable that is on nobody's bill leads to a furnace. The light in this mission really goes out.
  */
 const TAP = (m: Mission) => cases.TAPS[lot(m)];
+const gauged = (m: Mission, id: string) => m.notes.some((n) => n.title === `Medida no poste ${id}`);
+/** The next of these poles he has not measured yet. */
+const gaugeAt = (m: Mission, ...ids: string[]) => 'mede_' + (ids.find((id) => !gauged(m, id)) ?? ids[0]);
 /** Reads what flows past a pole. */
 const gauge = (id: string): Use => ({
-  id: 'mede_' + id, at: cases.POLES[id].at, y: 1.6, reach: 1.9, label: `Medir a corrente no poste ${id}`, hold: 1.2, plain: true, when: (m) => m.has.has('pinca') && m.story.act === 1 && m.powered,
+  id: 'mede_' + id, at: cases.POLES[id].at, y: 1.6, reach: 1.9, label: `Medir a corrente no poste ${id}`, mark: `Poste ${id}`, hold: 1.2, plain: true, when: (m) => m.has.has('pinca') && m.story.act === 1 && m.powered,
   run: (m) => { m.s.snd.tick(); m.read(`Medida no poste ${id}`, `A pinça marca ${cases.flow(id, TAP(m))} ampères.`); },
 });
 const CUT = 'Vai ao poste da puxada com o alicate, e corta o cabo preto de uma só vez. A luz do bairro volta logo.';
@@ -142,15 +145,18 @@ export const RANGEL: MissionDef = {
       tasks: [
         { id: 'doutora', text: 'Fala com a Doutora Esperança, no posto médico', at: 'doutora', done: (m) => m.story.spoke('doutora'), hints: ['O posto médico é a casa branca e azul, com a cruz vermelha, do lado esquerdo da rua. Fala com a Doutora Esperança.'] },
         { id: 'gasolina', text: 'Arranja gasolina para o gerador', at: 'taxista', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('gasolina') || m.done.has('gerador'), hints: ['O Man Gasosa, o taxista da avenida, vende vinte litros por três mil. Diz-lhe que é para o posto médico.'] },
-        { id: 'vela', text: 'Arranja uma vela para o gerador', at: 'Casa do Bento', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('vela') || m.done.has('gerador'), hints: ['O Bento, o eletricista, mora atrás da padaria. Tem uma vela nova para o gerador: pede-lha.'] },
+        { id: 'vela', text: 'Pede ao Bento uma vela para o gerador', at: 'bento', when: (m) => m.story.spoke('doutora'), done: (m) => m.has.has('vela') || m.done.has('gerador'), hints: ['O Bento, o eletricista, mora atrás da padaria. Tem uma vela nova para o gerador: pede-lha.'] },
         { id: 'gerador', text: 'Põe o gerador a trabalhar', at: 'gerador', when: (m) => m.has.has('vela') && m.has.has('gasolina'), done: (m) => m.done.has('gerador'), hints: ['O gerador está nas traseiras do posto. Põe-lhe a vela e a gasolina, e ele pega.'] },
       ] },
     { title: 'A conta que não dá', about: 'Alguém tem uma puxada num dos nove postes. Mede a corrente, vê o que as casas gastam, e descobre em que poste é que a conta não dá certa.',
       open: [{ who: 'Imbondeiro', text: 'O posto aguenta. Agora quero saber quem é que bebe a luz deste bairro.', s: 4.5 }],
       tasks: [
         { id: 'pinca', text: 'Pede ao Bento que te ensine a medir', at: 'bento', done: (m) => m.has.has('pinca'), hints: ['Fala com o Bento, na casa atrás da padaria. Ele empresta-te a pinça e ensina-te a conta.'] },
-        { id: 'puxada', text: 'Descobre em que poste está a puxada, e diz ao Bento', at: 'bento', lock: 'puxada', when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada'), hints: ['Mede os três postes de cada linha com a pinça. O que passa num poste, menos o que passa no seguinte, tem de ser igual ao que está ligado a ele.', 'A chapa de cada poste diz quantas casas são, e a tabela na parede do Bento diz quanto gasta cada uma. Faz a conta poste a poste.', 'O poste em que a conta não dá certa é o da puxada. Diz a letra e o número ao Bento.'] },
-        { id: 'cabo', text: 'Segue o homem do beco: ele vai ver do cabo', at: 'beco', when: (m) => m.done.has('puxada'), done: (m) => m.done.has('achou:fundicao'), hints: ['O homem do beco vai todas as noites ver do cabo. Segue-o a uns dez passos, e pára quando ele olhar para trás.'] },
+        { id: 'linha', text: 'Mede o primeiro poste de cada linha: A1, B1 e C1', at: (m) => gaugeAt(m, 'A1', 'B1', 'C1'), when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada') || cases.rangel.facts[2].known!(m), hints: ['No primeiro poste passa tudo o que a linha gasta. Aperta a pinça no A1, no B1 e no C1, e vê no caderno em qual é que passa corrente a mais.'] },
+        { id: 'tabela', text: 'Vê quanto gasta cada casa, na tabela da parede do Bento', at: [9.0, 18.9], when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada') || m.notes.some((n) => n.title === 'Tabela do Bento'), hints: ['A tabela está na parede do Bento, por cima da bancada.'] },
+        { id: 'poste', text: 'Mede os outros postes da linha onde passa corrente a mais', at: (m) => { const l = TAP(m)[0]; return gaugeAt(m, l + '1', l + '2', l + '3'); }, when: (m) => m.has.has('pinca'), done: (m) => { const l = TAP(m)[0]; return m.done.has('puxada') || [1, 2, 3].every((k) => gauged(m, l + k)); }, hints: ['O que passa num poste, menos o que passa no seguinte, tem de ser igual ao que está ligado a ele.'] },
+        { id: 'puxada', text: 'Faz a conta, e diz ao Bento em que poste está a puxada', at: 'bento', lock: 'puxada', when: (m) => m.has.has('pinca'), done: (m) => m.done.has('puxada'), hints: ['Mede os três postes de cada linha com a pinça. O que passa num poste, menos o que passa no seguinte, tem de ser igual ao que está ligado a ele.', 'A chapa de cada poste diz quantas casas são, e a tabela na parede do Bento diz quanto gasta cada uma. Faz a conta poste a poste.', 'O poste em que a conta não dá certa é o da puxada. Diz a letra e o número ao Bento.'] },
+        { id: 'cabo', text: 'Segue o homem do beco: ele vai ver do cabo', mark: 'Homem do beco', at: 'beco', when: (m) => m.done.has('puxada'), done: (m) => m.done.has('achou:fundicao'), hints: ['O homem do beco vai todas as noites ver do cabo. Segue-o a uns dez passos, e pára quando ele olhar para trás.'] },
       ],
       tick: (m) => { if (m.done.has('puxada') && !m.done.has('achou:fundicao')) tail(m, WATCH); } },
     { title: 'Portões e grades', about: 'O forno está atrás da serralharia que fecha às seis. Escolhe a tua maneira de entrar, antes das oito e meia.',
@@ -165,9 +171,9 @@ export const RANGEL: MissionDef = {
         { id: 'alicate', text: 'Pede um alicate isolado ao Bento, para cortares a puxada', at: 'bento', done: (m) => m.has.has('alicate'), hints: ['Volta a casa do Bento, e pede-lhe um alicate isolado. Só com ele cortas o cabo sem apanhares um choque.'] },
         { id: 'fato', plan: 'fato', text: 'Veste o fato do Bento e leva a ordem de serviço', at: 'bento', done: (m) => m.suit === 'eletricista' && m.has.has('ordem'), hints: ['Pede ao Bento o fato de eletricista e a ordem de serviço. Com isso, eles próprios te abrem a porta.'] },
         { id: 'pao', plan: 'pao', text: 'Convence o Senhor Arnaldo a deixar-te levar o pão', then: ['trabalho:farinha', 'Pede o cesto do pão ao Senhor Arnaldo'], at: 'padeiro', done: (m) => m.has.has('pao'), hints: ['O Senhor Arnaldo só te deixa levar o pão se lhe trouxeres a farinha. São quatro sacas, na passagem que vem da avenida.'] },
-        { id: 'corta', plan: 'cortar', text: 'Vai até ao poste da puxada', at: 'bento', done: (m) => { const p = cases.POLES[TAP(m)].at; return m.has.has('alicate') && Math.hypot(m.where.x - p[0], m.where.z - p[1]) < 5; }, hints: ['Vai até ao poste da puxada, o que disseste ao Bento. A letra e o número estão no teu caderno.'] },
-        { id: 'k_beco', plan: 'calada', text: 'Põe a dormir o homem do beco', at: 'beco', done: (m) => out(m, 'beco'), hints: ['O homem do beco pára muitas vezes ao telefone, virado para a parede. Chega-te por trás, agachado, e adormece-o.'] },
-        { id: 'k_porta', plan: 'calada', text: 'Põe a dormir o homem da porta', at: 'porta', done: (m) => out(m, 'porta'), hints: ['O homem da porta da fundição vai telefonar ao fundo do beco. É aí que o apanhas pelas costas.'] },
+        { id: 'corta', plan: 'cortar', text: 'Vai até ao poste da puxada', mark: 'Poste da puxada', at: (m) => cases.POLES[TAP(m)].at, done: (m) => { const p = cases.POLES[TAP(m)].at; return m.has.has('alicate') && Math.hypot(m.where.x - p[0], m.where.z - p[1]) < 5; }, hints: ['Vai até ao poste da puxada, o que disseste ao Bento. A letra e o número estão no teu caderno.'] },
+        { id: 'k_beco', plan: 'calada', text: 'Põe a dormir o homem do beco', mark: 'Homem do beco', at: 'beco', done: (m) => out(m, 'beco'), hints: ['O homem do beco pára muitas vezes ao telefone, virado para a parede. Chega-te por trás, agachado, e adormece-o.'] },
+        { id: 'k_porta', plan: 'calada', text: 'Põe a dormir o homem da porta', mark: 'Homem da porta', at: 'porta', done: (m) => out(m, 'porta'), hints: ['O homem da porta da fundição vai telefonar ao fundo do beco. É aí que o apanhas pelas costas.'] },
       ] },
     { title: 'Vinte minutos', about: 'O forno arrancou, e o bairro ficou às escuras. Tens vinte minutos para entrar, apagar o forno, levar o molde e cortar a puxada.',
       open: [{ who: 'Imbondeiro', text: 'Oito e meia. Lá se foi a luz.', s: 3 }, { who: 'Imbondeiro', text: 'Vinte minutos, Palanca. O forno, a puxada, e o molde. Por qualquer ordem.', s: 4.5 }],
@@ -179,11 +185,11 @@ export const RANGEL: MissionDef = {
       tick: (m) => { if ((m.done.has('forno') || m.done.has('cortou')) && !m.has.has('guia') && (m.time - (starts.get(m) ?? (starts.set(m, m.time), m.time)) > 5)) hunt(m, FLEES); },
       hands: (m) => [pick(m, { who: 'porta', flag: 'chave:patio', label: 'Tirar-lhe a chave do portão', run: (m) => { for (const d of m.s.things.doors) if (d.data.lock === 'fundicao' || d.data.lock === 'serralharia') d.locked = false; m.note('Tens a chave dele. As portas da fundição já se abrem.', 5); } })],
       tasks: [
-        { id: 'entra', text: 'Entra na fundição', at: 'Fundição', done: (m) => m.zone.name === 'Fundição' || m.done.has('forno'), hints: ['De fato ou de cesto, entra pela porta do beco. Pela calada, entra pelo portão do pátio.'] },
+        { id: 'entra', text: 'Entra na fundição', mark: 'Fundição', at: [21, 22], done: (m) => m.zone.name === 'Fundição' || m.done.has('forno'), hints: ['De fato ou de cesto, entra pela porta do beco. Pela calada, entra pelo portão do pátio.'] },
         { id: 'forno', text: 'Desliga o forno', at: 'forno', done: (m) => m.done.has('forno'), hints: ['O quadro do forno está na parede do fundo da fundição, ao lado do forno. Baixa a alavanca.'] },
         { id: 'corta0', text: 'Corta a puxada no poste', at: 'corta0', when: (m) => lot(m) === 0, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta1', text: 'Corta a puxada no poste', at: 'corta1', when: (m) => lot(m) === 1, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta2', text: 'Corta a puxada no poste', at: 'corta2', when: (m) => lot(m) === 2, done: (m) => m.done.has('cortou'), hints: [CUT] }, { id: 'corta3', text: 'Corta a puxada no poste', at: 'corta3', when: (m) => lot(m) === 3, done: (m) => m.done.has('cortou'), hints: [CUT] },
         { id: 'molde', text: 'Leva o molde de gesso', at: 'molde', done: (m) => m.has.has('molde'), hints: ['O molde de gesso está na bancada da fundição, ao lado do forno. Leva-o: é a prova de que fazem taças falsas.'] },
-        { id: 'guia', text: 'Apanha o homem que fugiu com a guia de transporte', at: 'turma1', when: (m) => m.done.has('forno') || m.done.has('cortou'), done: (m) => m.has.has('guia'), hints: ['Quando a luz mudar, um dos homens foge com os papéis para a rua do fontanário. Corre atrás dele e apanha-o.'] },
+        { id: 'guia', text: 'Apanha o homem que fugiu com a guia de transporte', mark: 'Foge com a guia', at: 'turma1', when: (m) => m.done.has('forno') || m.done.has('cortou'), done: (m) => m.has.has('guia'), hints: ['Quando a luz mudar, um dos homens foge com os papéis para a rua do fontanário. Corre atrás dele e apanha-o.'] },
         { id: 'fim', text: 'Volta ao posto médico', at: 'doutora', when: (m) => m.done.has('forno') && m.done.has('cortou') && m.has.has('molde') && m.has.has('guia'), done: (m) => m.done.has('fim:doutora'), hints: ['Volta ao posto médico e fala com a Doutora Esperança. Ela tem novidades da arca.'] },
       ] },
   ],

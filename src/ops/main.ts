@@ -77,6 +77,7 @@ import { Ceu } from './ceu';
 import { Voo } from './voo';
 import { Mexe } from './mexe';
 import { Cartazes } from './cartazes';
+import { Farol, Grua } from './cenas';
 
 const BASE = import.meta.env.BASE_URL + 'ops/';
 steady(BASE);
@@ -1562,6 +1563,8 @@ function stage(drawn?: Secret) {
   if (ride) mission.local = new Serra(ride, mission, s);
   if (d.sail) { const sail = new Sail(d.sail, mission, s, put('bote'), put('motor'), pedals, menu.level.n > 1); yard.add(sail.group); mission.local = sail; sail.launch = () => single('lancha'); }
   if (d.haul) { const lorry = new Lorry(d.haul, mission, s, { body: put('camiao'), inside: put('cabine'), wheel: put('volante') }, pedals); yard.add(lorry.group); mission.local = lorry; }
+  if (d.scene === 'grua') mission.local = new Grua(mission, s);
+  if (d.scene === 'farol') { const f = new Farol(mission, s); yard.add(f.group); mission.local = f; }
   cartazes = new Cartazes(d.map, level, level.data.sunE[0] < 2, lightAt); scene.add(cartazes.group);
   mexe = mission.mexe = new Mexe(d.map, { level, snd, hud, player, night, light: lightAt, noise }); yard.add(mexe.group);
   if (CERCA[d.map]) { fence = mission.fence = new Cerca(level, CERCA[d.map]); fence.cars = () => [...(life?.wheels ?? []), ...(mission?.local instanceof Lorry && mission.local.moving ? [mission.local.pos] : [])]; yard.add(fence.group); }

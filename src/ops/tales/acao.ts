@@ -49,12 +49,14 @@ export function tail(m: Mission, t: Tail) {
   if (m.hot > 0 || !g.calm) { over(); w.pause = 14; return; }
   // he turns round now and then: whoever stands in the open then is remembered
   const looks = !!g.trek && g.trek.hold > 0, blend = mixed(m), open = looks && d < 17 && !blend && sees(m, g, { pos: p.pos, head: p.eye } as unknown as Guard, 17), moving = p.speed > 0.4;
-  w.wary = Math.max(0, Math.min(1, w.wary + DT * (d < close * 0.55 ? 0.8 : d < close ? 0.34 : open ? (moving ? 0.62 : 0.24) : p.speed > 3.3 && d < 13 ? 0.35 : -0.16)));
+  // whoever stands there while he comes by is a passer-by, and not somebody at his heels
+  const by = !moving && ((p.pos.x - g.pos.x) * Math.sin(g.yaw) + (p.pos.z - g.pos.z) * Math.cos(g.yaw)) / (d || 1) > 0.2;
+  w.wary = Math.max(0, Math.min(1, w.wary + DT * (d < close * 0.55 && moving ? 0.8 : d < close && !by ? (moving ? 0.34 : 0.17) : open ? (moving ? 0.62 : 0.14) : p.speed > 3.3 && d < 13 ? 0.35 : -0.16)));
   w.gone = d > far ? w.gone + DT : Math.max(0, w.gone - DT);
   if (g.trek?.done) { over(false); m.flag(flag); t.end(m); return; }
   if (w.wary >= 1) { over(); w.pause = 16; m.time += t.cost ?? 60; m.s.snd.tick(); m.note(t.seen, 7); return; }
   if (w.gone > 7) { over(); w.pause = 8; m.time += (t.cost ?? 60) / 2; m.note(t.lost, 7); return; }
-  const word = w.wary > 0.55 ? 'Está a desconfiar' : looks && !blend ? 'Olhou para trás! Pára, ou mistura-te' : d < close ? 'Perto demais' : d > far * 0.82 ? 'Estás a perdê-lo' : blend ? 'Misturado com as pessoas' : 'Boa distância';
+  const word = w.wary > 0.55 ? 'Está a desconfiar' : by && !looks && d < 9 ? 'Vem na tua direção: fica quieto' : looks && !blend ? 'Olhou para trás! Pára, ou mistura-te' : d < close ? 'Perto demais' : d > far * 0.82 ? 'Estás a perdê-lo' : blend ? 'Misturado com as pessoas' : 'Boa distância';
   hud.gauge(word, w.wary, w.wary > 0.55 || (looks && !blend) ? 'bad' : d < close || d > far * 0.82 ? 'warn' : 'ok');
 }
 
@@ -86,8 +88,10 @@ export function hunt(m: Mission, h: Hunt) {
 /** Something in somebody's pocket. From behind, while he looks elsewhere and nobody else looks here. */
 export interface Pocket { who: string; flag: string; label: string; hold?: number; when?: (m: Mission) => boolean; run: (m: Mission) => void }
 export function pick(m: Mission, k: Pocket): Action | null {
-  if (m.done.has(k.flag) || (k.when && !k.when(m))) return null;
-  const g = man(m, k.who), p = m.s.player;
+  const g = man(m, k.who), p = m.s.player, on = !m.done.has(k.flag) && !(k.when && !k.when(m));
+  // as long as there is something to be had from him, he does not turn round to whoever comes up behind him
+  if (g) g.unaware = on;
+  if (!on) return null;
   if (!g?.alive || g.away || g.hidden || !g.calm || flat(g.pos, p.pos) > (g.bed ? 1.7 : 1.45)) return null;
   const x = p.pos.x - g.pos.x, z = p.pos.z - g.pos.z, l = Math.hypot(x, z) || 1;
   // his back is where the pockets are

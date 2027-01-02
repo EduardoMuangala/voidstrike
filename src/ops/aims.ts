@@ -64,7 +64,7 @@ export const AIMS: Record<string, Aim> = {
       [n('Saber como funciona o clube', 'guida pistas'), n('Uma maneira de entrar', '*')],
       [n('Passar por empregado', 'gelo sala'), n('Ouvir o que se diz nas mesas', 'escuta1 escuta2 escuta3'), n('Saber como se abre o escritório', 'escritorio')],
       [n('Entrar no escritório', 'cartao'), n('O que está no cofre', 'cofre'), n('Saber onde o Dário fica sozinho', 'agenda prepara'), n('Preparar o que escolheste', '*')],
-      [n('Uma razão para ires ao pontão', 'faixa pontao'), n('Fazer o Dário aparecer', 'mala chama')],
+      [n('Uma razão para ires ao pontão', 'faixa pontao'), n('Chamar a lancha', 'sinal'), n('Fazer o Dário aparecer', 'mala chama')],
       [n('Esperar que o Dário chegue', 'chega')],
     ],
   },

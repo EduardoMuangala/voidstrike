@@ -56,7 +56,7 @@ export interface Stage {
   /** Has the player been here before? */
   known: boolean;
   /** Cars, boats and machines on the move. */
-  life?: { clear(model: string, away: boolean): void; stay: boolean; halt(what: string): void; bring(ids: string[], then: () => void): boolean };
+  life?: { clear(model: string, away: boolean): void; stay: boolean; halt(what: string): void; /** A crane, and how far it is in its round. */ hook?(name: string): { d: import('./life').Hook; o: THREE.Object3D; t: number; on: boolean; readonly k: number } | null; bring(ids: string[], then: () => void): boolean };
   /** Are the goggles on that show everybody through the walls? */
   goggles?(): boolean;
   /** Is it played at night? */
@@ -217,14 +217,20 @@ export class Mission {
   marks: Mark[] = [];
   /** What he is doing now, in a few words. */
   now = '';
+  /** The next step of the way he chose for the last part. */
+  private get turn() {
+    const d = this.def, own = d.acts?.flatMap((a) => a.plans?.list ?? []).find((w) => w.way !== undefined && this.done.has('plano:' + w.id));
+    // whatever he skipped before the last thing he did was not needed after all
+    const l = own ? d.ways[own.way!]?.steps ?? [] : [], from = l.reduce((n, q, i) => (q.done(this) ? i + 1 : n), 0);
+    return l[from];
+  }
   /** What is left once every step of the last part is done: the one it is about, what he still has to carry away, and then the way out. */
   private rest() {
     const d = this.def, s = this.story;
     if (!d.acts || !s.last || s.torn) return '';
     if (!this.settled) {
       if (d.mercy) return d.mercy.goal;
-      const own = d.acts.flatMap((a) => a.plans?.list ?? []).find((w) => w.way !== undefined && this.done.has('plano:' + w.id)), step = own && d.ways[own.way!]?.steps.find((q) => !q.done(this));
-      return step?.text ?? (this.hidden ? '' : `Trata de ${this.target.name}, sem barulho`);
+      return this.turn?.text ?? (this.hidden ? '' : `Trata de ${this.target.name}, sem barulho`);
     }
     const i = this.needs[0];
     return i ? i.goal ?? i.label : 'Já tens tudo. Baza daqui';
@@ -238,6 +244,8 @@ export class Mission {
     if (a) return a;
     if (d.acts && !this.story.last) return null;
     if (this.clear) return this.out();
+    // where his own plan wants his hands comes before the man it is meant for
+    if (!this.settled && T.alive && this.turn?.at) { const q = this.spot(this.turn.at); if (q) return { ...q, kind: 'task' }; }
     if (!this.settled && T.alive && !T.away && !this.hidden) return { p: T.head.add(V(0, 0.3, 0)), text: d.mercy ? T.name : 'Alvo', kind: 'target' };
     for (const i of this.needs) { const q = this.spot(i.id); if (q) return { ...q, kind: 'thing' }; }
     return null;
@@ -266,6 +274,15 @@ export class Mission {
     return this.gate ? { p: this.gate.door.mid.clone().setY(this.gate.door.mid.y + 1.5), text: this.gate.text, kind: 'task', icon: 'porta' } : to;
   }
   /** Is that on another floor than he is, or in the house while he is not? */
+  /** What is up a ladder, or down one, is reached by the ladder: that is where the mark goes. */
+  private ladder(one: Mark): Mark | null {
+    const y = this.s.player.pos.y;
+    for (const c of this.def.climbs ?? []) {
+      const up = (p: THREE.Vector3) => p.y > c.top[1] - 0.4 && flat(p, { x: c.top[0], z: c.top[2] }) < 9, me = y > c.top[1] - 0.8 && up(this.s.player.pos.clone().setY(y + 1)), it = up(one.p);
+      if (it !== me) { const [x, h, z] = me ? c.top : c.foot; return { p: V(x, h + 1.3, z), text: me ? c.down : c.up, kind: 'task', icon: 'escada' }; }
+    }
+    return null;
+  }
   private apart_(p: THREE.Vector3) { const l = this.s.level, a = l.inTower(p.x, p.z), b = l.inTower(this.s.player.pos.x, this.s.player.pos.z); return a !== b || (a && b && l.floorOf(p.y - 0.25) !== l.storey); }
   private told_ = '';
   private busy_ = false;
@@ -371,7 +388,8 @@ export class Mission {
   tellAs(id: string, text: string) { const g = this.near(id, 12); if (g) this.aloud(g, text, true, true); }
   /** Counts a mistake. */
   slip(id: string) { const n = (this.slips.get(id) ?? 0) + 1; this.slips.set(id, n); return n; }
-  get powered() { return this.s.level.powered; }
+  /** Lamps that only flicker are not out. */
+  get powered() { return this.flick > 0 || this.s.level.powered; }
   /** Blows are not something one can explain. */
   violence() { this.crimeT = Math.max(this.crimeT, 1.4); }
   // ---- small things that happen in a story
@@ -759,7 +777,7 @@ export class Mission {
     if (this.local) { out.push(...this.local.actions()); if (player.seat) return out; }
     if (this.fence) out.push(...this.fence.actions(this));
     if (this.mexe && !this.carried) out.push(...this.mexe.actions(this));
-    const y = (x: number, z: number) => level.ground(x, z);
+    const y = (x: number, z: number) => level.base(x, z);
     if (this.carried) {
       const g = this.carried;
       d.hides.forEach((h, i) => { if (this.hides[i] < 2) out.push({ key: 'V', label: `Esconder ${h.label}`, at: V(h.at[0], h.y ?? 0, h.at[1]), reach: 1.8, hold: 0.55, run: () => { this.hides[i]++; this.drop(); g.hide(); snd.locker(); } }); });
@@ -900,7 +918,9 @@ export class Mission {
   /** A door that is shut, that no riddle belongs to, and that a bomb would open. */
   private barred_(at: THREE.Vector3, r: number) { return this.s.things.doors.filter((o) => o.locked && !this.def.locks?.some((l) => l.opens && l.opens === o.data.lock) && Math.abs(o.mid.y - at.y - 1) < 2 && flat(o.mid, at) < r); }
   /** Safes and other locks that want a card, and that a bomb opens just as well. */
-  private strong_(at: THREE.Vector3, r: number) { return (this.def.locks ?? []).filter((l) => l.card && !l.frail && !this.done.has(l.id) && !(l.when && !l.when(this)) && Math.hypot(l.at[0] - at.x, l.at[1] - at.z) < r && Math.abs((l.y ?? this.s.level.ground(...l.at)) - at.y) < 2.4); }
+  private strong_(at: THREE.Vector3, r: number) { return (this.def.locks ?? []).filter((l) => l.card && !l.frail && !this.done.has(l.id) && !(l.when && !l.when(this)) && Math.hypot(l.at[0] - at.x, l.at[1] - at.z) < r && Math.abs((l.y ?? this.s.level.base(...l.at)) - at.y) < 2.4 && this.bare(l, at)); }
+  /** No wall between a safe and whoever stands here. */
+  private bare(l: { model?: string; at: [number, number] }, at: THREE.Vector3) { const x = l.at[0] - at.x, z = l.at[1] - at.z, n = Math.hypot(x, z); return l.model !== 'cofre' || n < 0.5 || !this.s.level.raycast(V(at.x, at.y + 1.5, at.z), V(x / n, 0, z / n), n - 0.2); }
   /** How far the nearest of them is from him. */
   get gap() { return Math.min(Infinity, ...this.charges.map((q) => q.at.distanceTo(this.s.player.pos))); }
   /** Sends one of them up, or all. */
@@ -1003,7 +1023,7 @@ export class Mission {
 
   /** Where the marker of a step points. */
   spot(id: string): { p: THREE.Vector3; text: string } | null {
-    const d = this.def, y = (x: number, z: number) => this.s.level.ground(x, z);
+    const d = this.def, y = (x: number, z: number) => this.s.level.base(x, z);
     if (id === 'copo') return { p: V(...d.cup.at), text: d.cup.label };
     const own = this.local?.place?.(id);
     if (own) return { p: own, text: '' };
@@ -1060,7 +1080,7 @@ export class Mission {
       const x = a.at.x - player.pos.x, z = a.at.z - player.pos.z, l = Math.hypot(x, z), dot = l < 0.35 ? 0.6 : (x * fwd.x + z * fwd.z) / l;
       if (l > (a.reach ?? 1.4) || dot < 0.35) continue;
       // nothing reaches through a deck
-      if (level.data.torre && Math.abs(a.at.y - player.pos.y) > 2.7 && (level.storey > 0 || level.inTower(a.at.x, a.at.z))) continue;
+      if (level.data.torre && (Math.abs(a.at.y - player.pos.y) > 2.7 || (a.seen && a.at.y < player.pos.y - 1)) && (level.storey > 0 || level.inTower(a.at.x, a.at.z))) continue;
       if (low !== (level.cellars.length > 0 && !!level.under(a.at.x, a.at.z, a.at.y))) continue;
       // what is looked at counts for more than what is closest
       const s = l * 0.75 - dot * 2 + (a.last ? 0.7 : 0);
@@ -1252,7 +1272,7 @@ export class Mission {
     hud.doing = this.now;
     if (!this.over && !(this.hot > 0 && this.clear)) {
       const one = this.goal();
-      if (sea) m.push(...sea.marks!); else if (one && d.stairs && !sea && this.apart_(one.p)) { const w = d.stairs(this, level.storey, level.inTower(one.p.x, one.p.z) ? level.floorOf(one.p.y - 0.25) : -1); m.push(w ? { p: V(...w.at), text: w.text, kind: 'task', icon: 'escada' } : one); } else if (one) m.push(this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one);
+      if (sea) m.push(...sea.marks!); else if (one && d.stairs && !sea && this.apart_(one.p)) { const w = d.stairs(this, level.storey, level.inTower(one.p.x, one.p.z) ? level.floorOf(one.p.y - 0.25) : -1); m.push(w ? { p: V(...w.at), text: w.text, kind: 'task', icon: 'escada' } : one); } else if (one) m.push(this.ladder(one) ?? (this.level.scan && one.kind === 'task' && !this.story.job ? this.entry(one, dt) : one));
     } else if (!this.over && this.clear) { const x = this.out(); if (x) m.push(x); }
     if (!this.over && this.carried) { const h = d.hides.map((q) => ({ q, l: flat({ x: q.at[0], z: q.at[1] }, player.pos) })).filter((q) => q.l < 30).sort((a, b) => a.l - b.l)[0]?.q; if (h) m.splice(0, 9, { p: V(h.at[0], (h.y ?? level.ground(...h.at)) + 1.1, h.at[1]), text: 'Esconder ' + h.label, kind: 'thing' }); }
     // what a job is about: tables that have ordered, boxes to carry
