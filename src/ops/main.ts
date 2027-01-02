@@ -891,7 +891,7 @@ function pant(dt: number) {
 function now_(): Now {
   const p = player, sits = aboard(), busy = phone.open || riddle.reading || chart.open || satchel.open || !!voo?.films || state !== 'play', gun = !p.bare && !p.away && !p.free, t = THROWS.find((x) => x.id === held)!, s = gun ? p.stock[p.weapon.id] : null;
   return {
-    mode: busy ? '' : sits ? 'carro' : 'pe', gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
+    mode: busy ? '' : sits ? 'carro' : 'pe', idle: !!mission?.local?.passenger, gun, away: !p.bare && p.away && !p.free, fists: !gun && !mission?.story.job && fists.due,
     arm: p.weapon.name, left: s ? `${s.ammo} / ${s.reserve}` : '', dry: !!s && s.reserve > 0 && s.ammo < p.weapon.size, two: p.carry.length > 1, aiming: keys.ads, scoped: gun && p.scoped, low: keys.crouch, torch: p.torch, goggles: goggles.on, run: keys.run,
     toss: t.name, tosses: p.free || p.busy ? 0 : bag[held] ?? 0, kinds: THROWS.filter((x) => bag[x.id] > 0).length > 1, bomb: !!mission && mission.bombs > 0 && !p.free && !mission.story.job, armed: !!mission?.charges.length, plans: !!mission?.story.chapter?.plans,
   };
@@ -903,7 +903,7 @@ function shelf_() {
   if (n.plans) list.push({ key: 'O', pic: 'planos', name: 'Planos' });
   list.push({ key: 'T', pic: 'dica', name: 'Pedir dica' });
   if (n.mode === 'pe') list.push({ key: 'U', pic: 'oculos', name: 'Visão noturna', on: n.goggles, call: night && !goggled });
-  list.push({ key: 'F', pic: n.mode === 'carro' ? 'farois' : 'lanterna', name: n.mode === 'carro' ? 'Faróis' : 'Lanterna', on: n.torch });
+  if (!n.idle) list.push({ key: 'F', pic: n.mode === 'carro' ? 'farois' : 'lanterna', name: n.mode === 'carro' ? 'Faróis' : 'Lanterna', on: n.torch });
   if (n.mode === 'pe') { list.push({ key: 'C', pic: 'agachar', name: 'Agachar', on: n.low }); if (n.gun || n.away) list.push({ key: 'Z', pic: 'arma', name: n.gun ? 'Guardar arma' : 'Tirar arma', on: n.gun }); if (n.gun) list.push({ key: '1 a 4', pic: 'trocar', name: 'Trocar de arma' }); if (n.bomb) list.push({ key: 'B', pic: 'bomba', name: 'Montar bomba' }); if (n.armed) list.push({ key: 'K', pic: 'comando', name: 'Rebentar bomba', call: true }); if (n.tosses) list.push({ key: 'G', pic: 'atirar', name: `Atirar: ${n.toss.toLowerCase()}` }); }
   list.push({ key: 'Y', pic: 'vista', name: save.third ? 'Ver pelos olhos' : 'Ver por trás' }, { key: 'Esc', pic: 'pausa', name: 'Pausa' });
   return list;

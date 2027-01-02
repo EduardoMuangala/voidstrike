@@ -19,6 +19,7 @@ export class Grua implements Local {
   constructor(m: Mission, s: Stage) { this.m = m; this.s = s; }
   private get hook() { return this.s.life?.hook?.('grua') ?? null; }
   get moving() { return this.up; }
+  get passenger() { return this.up; }
   get marks(): Mark[] { return []; }
   get now() { const i = this.look; return i >= 0 && this.low <= 0 ? 'Um marinheiro olha para cima: encolhe-te atrás das caixas' : 'Segura-te: a grua leva-te para dentro do navio'; }
   /** The one who is looking now, or is about to. */
@@ -59,7 +60,7 @@ export class Grua implements Local {
     p.pos.copy(c);
     if (i >= 0) {
       const [a, b] = LOOKS[i], on = h.k > a;
-      if (this.told !== i) { this.told = i; this.seen = 0; m.note(i ? 'Outro marinheiro, na ponte. Encolhe-te outra vez.' : 'Um marinheiro vai olhar para cima. Segura a tecla para te encolheres.', 4); }
+      if (this.told !== i) { this.told = i; this.seen = 0; m.note(i ? 'Outro marinheiro, na ponte. Encolhe-te outra vez.' : 'Um marinheiro vai olhar para cima. Segura em «Encolher-te», até ele deixar de olhar.', 4); }
       if (on && this.low <= 0) { this.seen += dt; if (this.seen > 0.9 && this.seen - dt <= 0.9) { this.spotted = true; m.flagged.bump(0.22); s.snd.refuse(); m.note('Ele viu qualquer coisa a mexer. Não faças isso outra vez.', 4); } }
       s.hud.gauge(this.low > 0 ? 'Escondido' : on ? 'Ele está a olhar!' : 'Ele vai olhar', on ? 1 - (h.k - a) / (b - a) : 1, this.low > 0 ? 'ok' : on ? 'bad' : 'warn');
     } else s.hud.gauge(null);

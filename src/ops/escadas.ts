@@ -9,6 +9,9 @@ import type { Level } from './level';
 const X0 = -11.45, X1 = -8.72, MID = -10.09, NEAR = -1.9, FAR = -4.7, TOP = 39.15;
 export const cleared = (name: string): number[][] => (name === 'escada_' ? [[MID - 0.056, MID + 0.056, 0.03, TOP, FAR - 0.01, NEAR + 0.01]] : name === 'steel' ? [[MID - 0.15, MID + 0.15, 0.03, TOP + 1.5, -4.75, -1.85]] : name === 'dark' ? [[-11.3, -10.1, 1, TOP + 3, -0.66, -0.60]] : []);
 
+/** Under the last flight, the one up to the terrace, nothing was ever built: it is shut, or whoever turns the wrong way falls to the street. */
+export const CLOSED = { u0: 8.72, u1: 10.12, y0: 39.2, y1: 42.25, v: -2.02 };
+
 type P = [number, number, number];
 class Pile {
   p: number[] = []; c: number[] = []; uv: number[] = [];
@@ -27,6 +30,8 @@ const NAMES: Record<number, string> = { 5: 'ESCRITÓRIOS', 10: 'DIREÇÃO', 11: 
 export class Escadas {
   readonly group = new THREE.Group();
   private level: Level;
+  private low = new THREE.Group();
+  private high = new THREE.Group();
   constructor(level: Level) {
     this.level = level;
     const t = level.data.torre!, L = 0.42, BRASS = [0.72 * L, 0.50 * L, 0.22 * L], OAK = [0.44 * L, 0.27 * L, 0.14 * L], DARK = [0.05 * L, 0.052 * L, 0.06 * L], GLOW = [1.9, 1.35, 0.78];
@@ -64,9 +69,14 @@ export class Escadas {
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     const side = THREE.DoubleSide, pane = glass.mesh(new THREE.MeshBasicMaterial({ color: 0x8fb8b4, transparent: true, opacity: 0.13, depthWrite: false, side })); pane.renderOrder = 12;
     const sign = text.mesh(new THREE.MeshBasicMaterial({ map, color: new THREE.Color(L, L, L), transparent: true, depthWrite: false, side })); sign.renderOrder = 11;
-    this.group.add(solid.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side })), edge.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side })), pane, sign);
+    const wall = new Pile(), { u0, u1, y0, y1, v } = CLOSED, face = v + 0.05, GREY = [0.2, 0.205, 0.2];
+    wall.quad([u0, y0, face], [u1, y0, face], [u1, y1, face], [u0, y1, face], GREY); wall.quad([u0, y1, v - 0.05], [u1, y1, v - 0.05], [u1, y1, face], [u0, y1, face], GREY);
+    // a plain wall, with a skirting: nothing that looks as if it could be opened
+    wall.quad([u0, y0, face + 0.01], [u1, y0, face + 0.01], [u1, y0 + 0.14, face + 0.01], [u0, y0 + 0.14, face + 0.01], DARK);
+    this.high.add(wall.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side }))); this.group.add(this.low, this.high);
+    this.low.add(solid.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side })), edge.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side })), pane, sign);
   }
   /** Only whoever is in the stairwell, or looks into it from a hall, has to have it drawn. */
-  update(p: THREE.Vector3) { const t = this.level.data.torre!, c = Math.cos(t.r), s = Math.sin(t.r), x = p.x - t.x, z = p.z - t.z, u = c * x - s * z, v = s * x + c * z; this.group.visible = u < -4 && u > -13 && Math.abs(v) < 7; }
+  update(p: THREE.Vector3) { const t = this.level.data.torre!, c = Math.cos(t.r), s = Math.sin(t.r), x = p.x - t.x, z = p.z - t.z, u = c * x - s * z, v = s * x + c * z; const near = Math.abs(v) < 7; this.low.visible = near && u < -4 && u > -13; this.high.visible = near && u > 4 && u < 13 && p.y > 30; }
   dispose() { this.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const q = m.material as THREE.MeshBasicMaterial; q.map?.dispose(); q.dispose(); } }); this.group.removeFromParent(); }
 }

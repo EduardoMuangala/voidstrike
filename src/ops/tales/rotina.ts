@@ -35,7 +35,7 @@ export function routine(m: Mission, r: Routine) {
   if (r.over(m) || !g.alive || g.tied) { s.end = true; m.phone([]); const rest = s.phase === 'sleeps' ? m.counted : 0; m.uncount(); leave(m, r, g, s, rest); return; }
   const upset = m.hot > 0 || !g.calm;
   if (upset) {
-    if (s.phase !== 'work') { s.phase = 'work'; m.uncount(); g.rise(m.s.level, ...r.up); g.reroute(s.day); m.note('O Evaristo assustou-se e saiu do quarto. O Imbondeiro liga-te quando ele voltar.', 6); }
+    if (s.phase !== 'work') { s.phase = 'work'; m.uncount(); g.rise(m.s.level, ...r.up); g.reroute(s.day); m.flag('assustou:' + r.who); m.note('O Evaristo assustou-se e saiu do quarto. O Imbondeiro liga-te quando ele voltar.', 6); }
     else if (m.counted) m.uncount();
     s.wait = 25;
     return;

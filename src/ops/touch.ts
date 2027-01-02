@@ -36,6 +36,8 @@ export const icon = (n: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">
 export interface Now {
   /** On foot, at a wheel, or with something else on the screen. */
   mode: 'pe' | 'carro' | '';
+  /** Carried by something he does not steer. */
+  idle: boolean;
   /** A gun is in his hands; or on his back; or he has bare hands and somebody within reach. */
   gun: boolean; away: boolean; fists: boolean;
   /** Its name and what is left in it. */
@@ -222,14 +224,15 @@ export class Touch {
     if (this.root.hidden !== off) { this.root.hidden = off; if (off) this.drop(); }
     if (off) return;
     if (this.mode !== n.mode) { this.mode = n.mode; this.root.dataset.mode = n.mode; this.drop(); }
-    const sig = [n.gun, n.away, n.fists, n.arm, n.left, n.dry, n.two, n.aiming, n.scoped, n.low, n.torch, n.goggles, n.toss, n.tosses, n.kinds, n.bomb, n.armed, n.plans, n.mode].join();
+    const sig = [n.gun, n.away, n.fists, n.arm, n.left, n.dry, n.two, n.aiming, n.scoped, n.low, n.torch, n.goggles, n.toss, n.tosses, n.kinds, n.bomb, n.armed, n.plans, n.mode, n.idle].join();
     if (this.sig === sig) return;
     this.sig = sig;
     // without a trigger, what can be done here moves down to where the thumb is
+    this.root.classList.toggle('idle', n.idle);
     this.home[0].classList.toggle('calm', !n.gun && !n.fists && n.mode === 'pe');
     this.home[0].classList.toggle('full', n.mode === 'pe' && (n.gun || n.low));
     for (const b of BUTTONS) {
-      const e = this.at.get(b.id)!, there = b.mode === n.mode && b.on(n);
+      const e = this.at.get(b.id)!, there = b.mode === n.mode && !(n.idle && n.mode === 'carro') && b.on(n);
       if (e.hidden === there) { e.hidden = !there; if (!there) this.lose(b.id); }
     }
     for (const d of DRAWER) this.at.get(d.id)!.hidden = !d.on(n);

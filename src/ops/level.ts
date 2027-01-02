@@ -1,5 +1,5 @@
 import { carve, holes, SHAFT } from './elevador';
-import { cleared } from './escadas';
+import { cleared, CLOSED } from './escadas';
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BOUNDS, Limits } from './bounds';
@@ -242,6 +242,7 @@ export class Level {
       const S = SHAFT, y = S.top / 2, z = (S.front + S.back) / 2, d = (S.front - S.back) / 2 + 0.1;
       for (const s of [-1, 1]) this.add(this.stood(S.u + s * (S.half + 0.06), y, z, 0.06, y, d, 'steel'));
       this.add(this.stood(S.u, y, S.back - 0.02, S.half + 0.1, y, 0.06, 'steel'));
+      { const k = CLOSED; this.add(this.stood((k.u0 + k.u1) / 2, (k.y0 + k.y1) / 2, k.v, (k.u1 - k.u0) / 2, (k.y1 - k.y0) / 2, 0.05, 'steel')); }
       this.gate = this.add(this.stood(S.u, y, S.wall - 0.06, S.open, y, 0.12, 'steel'));
     }
     for (const [x, z, hx, hz, r, y0, y1] of data.decks ?? []) {

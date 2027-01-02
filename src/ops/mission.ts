@@ -92,6 +92,8 @@ export interface Local {
   place?(id: string): THREE.Vector3 | null;
   /** Is what carries the player on the move? */
   readonly moving?: boolean;
+  /** He is carried, and has nothing to steer. */
+  readonly passenger?: boolean;
   /** How much water comes over the side, 0..1. */
   readonly spray?: number;
   /** Said to somebody whose business can be seen from afar, who is not searched. */
