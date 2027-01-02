@@ -66,6 +66,7 @@ import { Signs } from './signs';
 import { Sound, type Cut } from './sound';
 import { planta } from './planta';
 import { Barraca } from './barraca';
+import { snap } from './chifre';
 import { BEYOND, RICH, actorMaterial, depthOnly, direct3d, forgeMaterial, setAniso, varnished } from './surface';
 import { isPistol, pistol } from './pistols';
 import { Things } from './things';
@@ -1428,7 +1429,7 @@ async function visit(m: MissionDef | null) {
   });
   heavy = new Map(trunk.map((src, i) => { const probe = cube(); return [drops[i], { src, probe, mat: material(src, probe, { metal: true, coat: varnished(drops[i]) }) }]; }));
   for (const [n, p] of props) if (!stuff_.some(([k]) => k === n)) { things_.remove(p.root); props.delete(n); }
-  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true, coat: varnished(n) }), root = dress(stuff[i].scene.clone(), mat); if (m?.items[i - 1]?.ring) bunch(root); things_.add(root); props.set(n, { root, probe, mat }); });
+  stuff_.forEach(([n], i) => { const q = props.get(n); if (q) things_.remove(q.root); const probe = cube(), mat = material(stuff[i], probe, { metal: true, coat: varnished(n) }), root = dress(stuff[i].scene.clone(), mat); if (m?.items[i - 1]?.ring) bunch(root); if (n === 'taca_falsa') snap(root); things_.add(root); props.set(n, { root, probe, mat }); });
   const all = [hands.skin, hands.gun, hands.mag, hands.forge, ...Object.values(rack).map((r) => r.mat), ...cast.flatMap((a) => [a.skin, ...a.gun.map((g) => g.mat)]), ...[...props.values()].map((p) => p.mat), ...[...heavy.values()].map((h) => h.mat)] as THREE.MeshStandardMaterial[];
   for (const x of all) x.envMap = level.env[0];
   for (const n of ['cabine', 'volante']) if (heavy.has(n)) heavy.get(n)!.mat.envMapIntensity = 0.4;
@@ -1555,7 +1556,7 @@ function stage(drawn?: Secret) {
     yard.add(g);
   }
   mission = new Mission(d, menu.level, s);
-  mission.story.calls = (k) => !ringer.bad() && ringer.ring(k);
+  mission.story.calls = (k) => (mission!.lone ? mission!.story.tip() || true : !ringer.bad() && ringer.ring(k));
   mission.hang = () => ringer.quiet();
   mission.phone = (lines, then, last) => ringer.urge(lines, then, last);
   if (ride) mission.local = new Serra(ride, mission, s);
@@ -1678,7 +1679,7 @@ const phone = new Phone(snd, (t) => hud.words(t));
 /** The same one, in his pocket, once the mission is under way. */
 const ringer = new Pocket(snd, hud);
 ringer.advice = () => { const s = mission?.story; return s ? [...(s.near && ringer.state === 'talks' ? [AGAIN.perto[Math.floor(clock) % AGAIN.perto.length][0]] : []), ...s.advice()] : []; };
-ringer.matter = () => !!mission?.story.consult();
+ringer.matter = () => { if (!mission?.lone) return !!mission?.story.consult(); mission.note('Ninguém atende.', 2.5); mission.story.tip(); return true; };
 ringer.bad = () => state !== 'play' || !mission || mission.hot > 0 || mission.over || mission.story.talking || riddle.open || phone.open || player.hp <= 0
   // nobody rings in the middle of a chase; and once his voice has been heard behind a door he has nothing more to say
   || guards.some((g) => g.alive && !g.hidden && g.trek && !g.trek.done && g.trek.speed > 3) || mission.has.has('gravacao');

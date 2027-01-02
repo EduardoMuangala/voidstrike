@@ -33,7 +33,7 @@ export const SPOKEN = [
   ['conversa_benguela', 'Imbondeiro', 'controlo', 'A senhora da fruta foi à cancela fazer queixa. Já conhecem a tua cara.', 'firm'],
   ['conversa_benguela', 'Zeferino', 't2', 'Pronto, pronto! Toma lá os dois mil da velha!', 'loud'],
   ['conversa_huila', 'A visita', 'controlo', 'Vinte e cinco anos, Palanca. Podíamos ter ficado ricos os dois.', 'calm'],
-  ['conversa_huila', 'Mulher 1', 'f1', 'Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.', 'calm'],
+  ['conversa_huila', 'Mulher 1', 'f1', 'Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão que só abre com cartão.', 'calm'],
   ['conversa_huila', 'Mulher 1', 'f1', 'O muro acaba na falésia, para lá das pedras. Os cabritos entram por ali e ninguém os vê.', 'calm'],
   ['conversa_huila', 'Mestre Inácio', 't2', 'Devagar com isso! Quem corre com uma caixa destas perde 500 Kz, e talvez a sobrancelha.', 'loud'],
   ['conversa_huila', 'Ivo Sarmento', 'vip', 'Já vou, Glória. Já vou.', 'calm'],

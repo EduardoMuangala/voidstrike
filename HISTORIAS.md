@@ -171,7 +171,7 @@ Lê só o texto. O tom que está em cada plano é para ti, não se lê em voz al
 |---|---|
 | `HF-01` | Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado. |
 | `HF-02` | Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra. |
-| `HF-03` | Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo. |
+| `HF-03` | Contei tudo. O cofre da Dona Luzia, os frascos do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo. |
 | `HF-04` | Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um. |
 | `HF-05` | Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira. |
 | `HF-06` | O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau. |

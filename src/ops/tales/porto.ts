@@ -30,13 +30,13 @@ const OWES: Hunt = {
 export const PORTO: Tale = {
   money: 3000,
   brief: [
-    'O Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
+    'O Duarte Pimenta é transportador no porto do Lobito. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'Ele não está lá. Trabalha da cidade, agarrado ao telefone, e só aparece quando a carga pára. O navio Estrela do Sul larga hoje: arranja maneira de o prender ao cais, e o Pimenta vem a correr.',
     'Na cancela pedem colete ou passe, e revistam quem entra. Na avenida há um bar, uma loja e uma oficina, e gente que sabe bué e ganha pouco.',
   ],
   intro: {
     story: [
-      'O caderno do Moreira diz para onde vão as taças: para o Porto, em nome do Duarte Pimenta, transportes. Viajam em caixas de cenários, e ninguém as abre.',
+      'O caderno do Moreira diz para onde vão as taças: para o porto do Lobito, em nome do Duarte Pimenta, transportes. Viajam em caixas de cenários, e ninguém as abre.',
       'Hoje ao fim do dia larga o Estrela do Sul, com o maior carregamento de todos. O Pimenta deve kumbu a meio porto, não paga salários há quatro meses, e se este navio sair, sai ele também.',
       'Só que ele não põe cá os pés. Fica na cidade, ao telefone, e só vem quando a carga pára. Por isso tens de entrar no porto, subir ao navio, e fazer com que tudo pare.',
     ],
@@ -128,7 +128,7 @@ export const PORTO: Tale = {
       tick: (m) => { const g = man(m, 'camionista'); if (m.done.has('rosa:cobrar') && !m.done.has('zeferino:pago') && !m.story.job && !m.story.talking && (m.done.has('corre:zeferino') || (g?.calm && Math.hypot(g.pos.x - m.where.x, g.pos.z - m.where.z) < 9))) { m.flag('corre:zeferino'); hunt(m, OWES); } },
       tasks: [
         { id: 'rosa', text: 'Fala com a Dona Rosa, que vende fruta ao pé da cancela', at: 'quitandeira', done: (m) => m.story.spoke('quitandeira') || inside(m), hints: ['A Dona Rosa vende fruta ao pé da cancela, e entra no porto todos os dias. Pergunta-lhe como é que se entra.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: ['Bar O Cais', 'Loja do Amílcar', 'Oficina do Abel', 'Camião'], when: (m) => m.story.spoke('quitandeira'), done: (m) => ['sabe:passe', 'sabe:colete', 'sabe:marujo', 'buraco'].filter((w) => m.done.has(w) || (w === 'buraco' && read(m, 'Aviso colado no muro'))).length >= 2 || !!m.story.plan || inside(m), hints: ['Fala com o Zeferino, no camião azul, com o Amílcar, na loja, e com a Celeste, no bar. Cada um conhece uma maneira de entrar.'] },
+        { id: 'pistas', text: 'Pergunta a dois deles como se entra no porto: Zeferino, Amílcar ou Celeste', at: ['Bar O Cais', 'Loja do Amílcar', 'Oficina do Abel', 'Camião'], when: (m) => m.story.spoke('quitandeira'), done: (m) => ['sabe:passe', 'sabe:colete', 'sabe:marujo', 'buraco'].filter((w) => m.done.has(w) || (w === 'buraco' && read(m, 'Aviso colado no muro'))).length >= 2 || !!m.story.plan || inside(m), hints: ['Fala com o Zeferino, no camião azul, com o Amílcar, na loja, e com a Celeste, no bar. Cada um conhece uma maneira de entrar.'] },
         { id: 'p_passe', plan: 'passe', text: 'Paga o passe à Dona Rosa, ou cobra a dívida ao Zeferino', at: 'quitandeira', done: (m) => m.has.has('passe') || inside(m), hints: ['O passe da Dona Rosa custa doze mil. Ou então cobra os dois mil que o Zeferino lhe deve: ele está no camião azul, e vai fugir.'] },
         { id: 'p_colete', plan: 'colete', text: 'Arranja o colete que está no camião do Zeferino', then: ['trabalho:camiao', 'Fala com o Zeferino e fica com o colete'], at: 'camionista', done: (m) => m.suit !== 'rua' || inside(m), hints: ['O colete está no camião azul do Zeferino. Compra-lho por cinco mil, ou tira-o quando ele estiver ao telefone.'] },
         { id: 'p_marujo', plan: 'marujo', text: 'Compra a roupa de marinheiro ao Amílcar', at: 'amilcar', done: (m) => m.suit === 'marinheiro' || inside(m), hints: ['O Amílcar, na loja em frente ao portão, vende a roupa de marinheiro por nove mil.'] },
@@ -177,8 +177,8 @@ export const PORTO: Tale = {
         { id: 'cafe', way: 3, name: 'No café das cinco', about: 'Bebe sempre na varanda, virado para o navio. Umas gotas para dormir no café, e ninguém pergunta nada.', cost: 'Uma ida ao fundo do armazém', known: (m) => m.done.has('quadro') || m.has.has('veneno') },
       ] },
       tasks: [
-        { id: 'chega', text: 'Espera que o Pimenta chegue', at: (m) => (plan(m, 'grua') ? [-16.4, 27.9] : plan(m, 'linha') ? [52.6, 23.2] : plan(m, 'porao') ? 'Escada do navio' : plan(m, 'cafe') ? [-29.7, 8.0] : 'Despachos'), done: (m) => m.done.has('chegou'), hints: ['O Pimenta vem de carro com o Valadas. Vai já para o sítio que escolheste, e espera por ele.'] },
-        { id: 'codigo', text: 'Arranja o cartão do cofre, e abre-o', extra: true, lock: 'cofre', at: 'cofre', done: (m) => m.done.has('cofre'), hints: ['O cofre abre com um cartão, e quem anda com ele é o escriturário, nos Despachos. Não recebe há quatro meses: por cinco mil, dá-to.', 'Sem dinheiro, tira-lho do bolso, por trás, quando ele se levantar. O Pimenta também anda com um.'] },
+        { id: 'chega', text: 'Espera que o Pimenta chegue', at: (m) => (plan(m, 'grua') ? [-16.4, 27.9] : plan(m, 'linha') ? [52.6, 23.2] : plan(m, 'porao') ? 'Escada do navio' : plan(m, 'cafe') ? [-29.7, 8.0] : 'Despachos'), done: (m) => m.done.has('chegou') || !m.target.alive, hints: ['O Pimenta vem de carro com o Valadas. Vai já para o sítio que escolheste, e espera por ele.'] },
+        { id: 'codigo', text: 'Arranja o cartão do cofre do Pimenta, e tira de lá a lista de carga', lock: 'cofre', at: (m) => (m.done.has('cofre') ? 'manifesto' : 'cofre'), when: (m) => !m.target.alive, done: (m) => m.has.has('manifesto'), hints: ['O cofre abre com um cartão, e quem anda com ele é o escriturário, nos Despachos. Não recebe há quatro meses: por cinco mil, dá-to.', 'Sem dinheiro, tira-lho do bolso, por trás, quando ele se levantar. O Pimenta também anda com um.'] },
       ] },
   ],
   talks: [

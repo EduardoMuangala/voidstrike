@@ -153,7 +153,7 @@ export const FILMS: Record<string, Film> = {
     told: [
       { id: 'HF-01', say: 'Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado.' },
       { id: 'HF-02', say: 'Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra.' },
-      { id: 'HF-03', say: 'Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.' },
+      { id: 'HF-03', say: 'Contei tudo. O cofre da Dona Luzia, os frascos do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.' },
       { id: 'HF-04', say: 'Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um.' },
       { id: 'HF-05', say: 'Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira.' },
       { id: 'HF-06', say: 'O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau.' },

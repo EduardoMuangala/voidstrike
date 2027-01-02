@@ -31,18 +31,18 @@ const ready = (m: Mission) => (plan(m, 'copo') ? m.has.has('veneno') || m.dosed 
 export const LUANDA: Tale = {
   money: 2000,
   brief: [
-    'Há uma taça de ouro com dois chifres no lugar das asas: a Taça da Palanca. Era a poupança de uma aldeia inteira, e roubaram-na há vinte e cinco anos. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
-    'O Dário Fontes anda a vender essas cópias no clube dele, na Ilha, a gente com bué de kumbu que paga para guardar segredo. Hoje a casa faz anos, mas ele só aparece quando a pista está cheia. Tens até lá para seres da casa.',
-    'À porta revistam toda a gente. Pelo beco entra o pessoal, e hoje faltam empregados. O telemóvel das contas está no cofre do escritório.',
+    'O Mestre Firmino contou-te: obrigaram-no a marcar uma cópia da Taça da Palanca, e ele partiu-lhe um chifre de propósito. Um homem de óculos levou-a ao Dário Fontes, numa mala castanha.',
+    'O Dário anda a vender as cópias no clube dele, na Ilha, a gente com bué de kumbu que paga para guardar segredo. Hoje a casa faz anos, mas ele só aparece quando a pista está cheia. Tens até lá para seres da casa.',
+    'À porta revistam toda a gente. Pelo beco entra o pessoal, e hoje faltam empregados. No escritório dele, a taça marcada está à vista, em cima do cofre. O telemóvel das contas está lá dentro.',
   ],
   intro: {
     story: [
-      'Há uma taça de ouro com dois chifres no lugar das asas, a Taça da Palanca. Era a poupança de uma aldeia inteira, e roubaram-na há vinte e cinco anos. Meio mundo jura que já a viu. Quase todos viram uma cópia.',
-      'Quem anda a vender as cópias em Luanda é o Dário Fontes, dono do clube Maré Alta, na Ilha. Cada cliente paga bué de kumbu e jura segredo, porque acha que a dele é a única. Hoje o clube faz anos, e a casa vai rebentar.',
+      'Tiraste o Mestre Firmino do Mussulo, e ele contou-te o resto. Obrigaram-no a marcar uma cópia da Taça da Palanca, para enganar ao perto. Marcou-a com um chifre partido. Quem souber ler, sabe que é falsa. Levou-a um homem de óculos, para esta casa.',
+      'O dono é o Dário Fontes, do clube Maré Alta, na Ilha. É ele quem vende as cópias em Luanda. Cada cliente paga bué de kumbu e jura segredo, porque acha que a dele é a única. Hoje o clube faz anos, e a casa vai rebentar.',
       'O Dário só aparece quando a pista está cheia. À porta revistam até a alma. Mas a gerente despediu dois empregados ontem, e quem anda de bandeja na mão passa por todo o lado.',
     ],
-    you: 'Trabalhas por encomenda. Chamam-te Palanca, e a voz que te passa os salos chama-se Imbondeiro. Nunca lhe viste a cara. Diz que te escolheu porque nesta banda ninguém te conhece.',
-    goal: 'Entra para o pessoal do clube, saca o telemóvel das contas do cofre do escritório, e faz com que o Dário não acabe a noite.',
+    you: 'O Imbondeiro quer o telemóvel das contas, sem o abrires. Tu queres mais: a taça do chifre partido, que é a prova de que as outras são falsas, e um nome. Alguém as manda fazer.',
+    goal: 'Entra para o pessoal do clube, leva do escritório a taça do chifre partido, que está em cima do cofre, e o telemóvel das contas, que está lá dentro, e faz com que o Dário não acabe a noite.',
     lead: 'Estás na avenida, em frente ao clube. A Tia Guida tem o quiosque, e é lá que o pessoal do clube bebe o café. Vai falar com ela.',
   },
   limit: { min: [80, 65, 50], by: 'A festa está quase a acabar', why: 'Depois do bolo, o Dário mete-se na lancha com o kumbu da noite, e só volta para o mês que vem.', late: 'A música parou, os convidados foram para o cubico, e o Dário já vai longe, na lancha.' },
@@ -84,6 +84,7 @@ export const LUANDA: Tale = {
     Object.assign(p('barman'), { name: 'Abílio' });
     Object.assign(p('dj'), { name: 'DJ Fernando' });
     Object.assign(p('servico'), { name: 'Januário' });
+    d.items.push({ id: 'taca_falsa', model: 'taca', at: [-26.3, 18.3], y: 0.66, turn: 2.36, need: true, goal: 'Leva a taça do chifre partido, de cima do cofre do escritório', label: 'Levar a taça do chifre partido', name: 'Taça do chifre partido', look: 'Brilha como ouro, e pesa como lata. Um dos chifres está partido na ponta, de propósito: é a assinatura do Mestre Firmino. Com ela provas que as outras são falsas.', got: 'É a taça que o Mestre Firmino marcou.' });
     d.items.push({ id: 'mala_chao', model: 'saco', at: [13.3, 59.9], y: 0.2, label: 'Levar a mala', name: 'Mala do homem da lancha', look: 'Notas novas, e uma folha: «Moreira, Maiombe. Doze.» Doze quê, não diz.', when: (m) => m.story.act === 3 && m.done.has('lancha:zangado') && !m.near('estafeta', 30) });
     d.items.push({ id: 'cartao_cofre', model: 'cartao', at: [21.2, 14.35], y: 1.245, turn: 0.9, label: 'Levar o cartão do cofre', got: 'Tens o suplente do cofre. Estava ao lado do copo dele, à vista de toda a gente.' });
     const act = (n: number) => (m: Mission) => m.story.act >= n && m.has.has('escutas');
@@ -113,7 +114,7 @@ export const LUANDA: Tale = {
       ] },
       tasks: [
         { id: 'guida', text: 'Vai ao quiosque e puxa conversa com a Tia Guida', at: 'guida', done: (m) => m.story.spoke('guida') || staff(m), hints: ['A Tia Guida serve café no quiosque da avenida, e conhece os empregados todos do clube. Pergunta-lhe como se arranja lá trabalho.'] },
-        { id: 'pistas', text: 'Descobre pelo menos duas maneiras de entrar', at: ['Peixe da Dona Fátima', 'Dona Alda'], when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Fala com a Tia Guida, com o Mestre Joaquim, o alfaiate, e com o Adão, que vende na rua. Cada um conhece uma maneira de entrar.'] },
+        { id: 'pistas', text: 'Pergunta a dois deles como se entra no clube: Guida, Joaquim ou Adão', at: ['Peixe da Dona Fátima', 'Dona Alda'], when: (m) => m.story.spoke('guida'), done: (m) => ['vaga', 'alda', 'beco'].filter((w) => m.done.has('sabe:' + w) || (w === 'vaga' && read(m, 'Anúncio na parede do clube'))).length >= 2 || !!m.story.plan || staff(m), hints: ['Fala com a Tia Guida, com o Mestre Joaquim, o alfaiate, e com o Adão, que vende na rua. Cada um conhece uma maneira de entrar.'] },
         { id: 'camisa', plan: 'referencias gasosa', text: 'Arranja a camisa: paga ao Mestre Joaquim, ou carrega os rolos dele', then: ['trabalho:tecido', 'Pede a camisa ao Mestre Joaquim, que os rolos já lá estão'], at: 'quim', done: (m) => m.has.has('camisa') || staff(m), hints: ['O Mestre Joaquim, o alfaiate, tem uma camisa branca do teu tamanho. Custa nove mil, ou quatro rolos de pano que estão ao pé do candongueiro vermelho.'] },
         { id: 'bilhete', plan: 'referencias', text: 'Mostra à Tia Guida que sabes servir, e ganha o bilhete dela', then: ['trabalho:quiosque', 'Pede o bilhete à Tia Guida'], at: 'guida', done: (m) => m.has.has('bilhete') || staff(m), hints: ['Serve os pedidos da Tia Guida, no quiosque, sem trocar nenhum. No fim ela dá-te um bilhete para a Dona Alda.'] },
         { id: 'emprego', plan: 'referencias', text: 'Leva a camisa e o bilhete à Dona Alda', at: 'alda', done: staff, hints: ['A Dona Alda está à esquina do clube, ao telefone. Vai ter com ela com a camisa branca e com o bilhete da Tia Guida.'] },
@@ -169,7 +170,7 @@ export const LUANDA: Tale = {
       set: (m, again) => m.comes(['dario', 'teixeira'], again),
       open: [{ who: 'Imbondeiro', text: 'Vem aí. Fato branco, e o Teixeira colado às costas.', s: 4 }, { who: 'Imbondeiro', text: 'Já o ouvimos nas escutas. Diz que hoje telefona do pontão, e que não quer ninguém por perto.', s: 5 }],
       tasks: [
-        { id: 'chega', text: 'Espera que o Dário entre', at: (m) => (plan(m, 'copo') ? [21.4, 13.2] : plan(m, 'palco') ? [-9.9, 15.1] : plan(m, 'pontao') ? 'Pontão' : plan(m, 'contas') ? [-26.4, 19.8] : 'Balcão'), done: (m) => m.done.has('chegou'), hints: ['O Dário vem a caminho. Vai para o sítio que escolheste, e espera por ele com calma.'] },
+        { id: 'chega', text: 'Espera que o Dário entre', at: (m) => (plan(m, 'copo') ? [21.4, 13.2] : plan(m, 'palco') ? [-9.9, 15.1] : plan(m, 'pontao') ? 'Pontão' : plan(m, 'contas') ? [-26.4, 19.8] : 'Balcão'), done: (m) => m.done.has('chegou') || !m.target.alive, hints: ['O Dário vem a caminho. Vai para o sítio que escolheste, e espera por ele com calma.'] },
         { id: 'lure', text: 'Pede a música dele ao DJ', extra: true, when: (m) => m.done.has('musica'), at: 'dj', done: (m) => m.done.has('tocou') },
       ] },
   ],

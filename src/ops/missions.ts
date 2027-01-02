@@ -207,7 +207,7 @@ export interface Intro { story: string[]; you: string; goal: string; lead: strin
 export interface Limit { min: [number, number, number]; by: string; why: string; late: string }
 /** What turns a contract into a longer story. */
 export interface Tale {
-  intro?: Intro; limit?: Limit; epilogue?: MissionDef['epilogue']; loot?: MissionDef['loot'];
+  intro?: Intro; limit?: Limit; mercy?: MissionDef['mercy']; epilogue?: MissionDef['epilogue']; loot?: MissionDef['loot'];
   money: number; quiet?: boolean; brief?: string[]; acts: Act[]; talks: Talk[]; jobs: Job[]; places: Place[]; people: Person[];
   herd?: HerdDef; builds?: MissionDef['builds'];
   cellars?: MissionDef['cellars']; sway?: MissionDef['sway']; climbs?: MissionDef['climbs']; life?: LifeDef; misses?: Miss[]; goods?: MissionDef['goods']; ties?: MissionDef['ties'];
@@ -334,7 +334,7 @@ const luanda: MissionDef = {
   after: [{ who: 'Imbondeiro', text: 'Acabou-se a festa. Sai com calma, como quem vai apanhar ar.', s: 4 }],
   won: [
     'A música só parou às quatro da manhã. No dia seguinte o clube abriu na mesma, com outro nome à porta, e ninguém fez perguntas.',
-    'O telemóvel nem palavra-passe tinha. Quem lhe vende as cópias é um tal de Moreira, e quem as paga é um homem de óculos.',
+    'Tens a taça do chifre partido, e o telemóvel, que nem palavra-passe tinha. Quem lhe vende as cópias é um tal de Moreira, e quem as paga é um homem de óculos.',
     'E lá no meio, três pagamentos a «Palanca», e uma reunião: domingo, seis e meia, Torre Horizonte, décimo andar, com um senhor Faria. O Palanca és tu. E ninguém te convidou.',
   ],
 };
@@ -346,7 +346,7 @@ const YARD: [number, number, number][] = [[-46.8, -27.36, 0], [-40, -27.36, 0], 
 const benguela: MissionDef = {
   id: 'benguela', map: 'porto', n: 9, province: 'Benguela', bairro: 'Lobito', title: 'Porto do Lobito', place: 'Cais comercial do Lobito', when: 'Quinta-feira, 17:15',
   brief: [
-    'Duarte Pimenta é transportador no Porto. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
+    'Duarte Pimenta é transportador no porto do Lobito. As cópias da taça viajam com ele, em caixas que dizem «cenários de cinema». Ninguém as abre, porque ninguém quer ver cenários.',
     'O navio Estrela do Sul larga hoje. O Pimenta anda de um lado para o outro para ver a carga subir: o escritório cor-de-rosa, o armazém, a grua, o navio e a linha do comboio.',
     'No porto toda a gente traz colete e capacete. Sem isso não passas da cancela. E revistam quem entra. O navio não pode levar o Pimenta. Traz a lista de carga que ele fecha no cofre: ali diz quem encomendou tudo.',
   ],
@@ -455,7 +455,7 @@ const benguela: MissionDef = {
   won: [
     'O Estrela do Sul não largou. De manhã, alguém abriu as caixas no cais: quarenta taças iguaizinhas, e cada uma jurava que era a única.',
     'A lista diz quem compra tudo: Ivo Sarmento, um VIP que ninguém vê, com casa na Serra da Leba. E diz que o transporte foi pago pela Casa, a mesma que te passa os salos. As iniciais: T. V.',
-    'O VIP vai fazer um leilão privado, e recebe uma visita ao nascer do sol. O Imbondeiro quer o VIP fora do caminho. Tu queres saber quem é a visita.',
+    'O VIP vai fazer um leilão privado, e recebe uma visita ao nascer do sol. Diz-se que a peça do leilão é a Taça da Palanca, a verdadeira. O Imbondeiro quer o VIP fora do caminho. Tu queres a taça, e queres saber quem é a visita.',
   ],
 };
 
@@ -550,7 +550,7 @@ const huila: MissionDef = {
   hides: [{ at: [-8.2, 16.1], label: 'no roupeiro' }, { at: [-2.85, 22.6], label: 'no armário' }, { at: [1.85, 15.5], label: 'no arrumo' }, { at: [-26.6, -6.0], label: 'atrás dos pneus' }, { at: [-29.6, 29.3], label: 'na casa do pessoal' }, { at: [24.0, -20.0], label: 'no mato' }, { at: [211.4, -133.1], label: 'no armário dos cantoneiros' }, { at: [199.6, -122.8], label: 'atrás das rochas da pedreira' }, { at: [279.4, -1.8], label: 'atrás da barraca' }],
   power: { at: [1.95, 14.6], y: 1.2, label: 'o quadro da casa', on: 'Ligar', off: 'Desligar' },
   items: [
-    { id: 'ordem', model: 'folder', inside: 'cofre', at: [1.72, 23.5], turn: 0.9, label: 'Sacar o contrato assinado', goal: 'Saca o contrato assinado, do cofre do VIP', need: true, say: '«Calar D. Fontes, B. Moreira e D. Pimenta. Por fim, o Palanca. A taça fica com T. V.» És o último da lista.' },
+    { id: 'ordem', model: 'folder', inside: 'cofre', at: [1.72, 23.5], turn: 0.9, label: 'Sacar o contrato assinado', goal: 'Saca o contrato assinado, do cofre do VIP', need: true, name: 'Contrato do Sarmento', say: '«D. Fontes vende, B. Moreira faz, D. Pimenta transporta, e o Faria paga, em nome de I. Sarmento. Quando não forem precisos, o Palanca afasta-os. Por fim, afasta-se o Palanca. A taça fica com T. V.» Trabalhaste quinze dias para esta folha.' },
     { id: 'veneno', model: 'vial', at: [-23.0, -7.05], y: 0.96, label: 'Levar o remédio das roseiras', got: 'O VIP faz o café sozinho, e deixa a chávena na bancada.' },
   ],
   locks: [
@@ -559,7 +559,7 @@ const huila: MissionDef = {
     { id: 'cofre', model: 'cofre', at: [1.72, 23.5], turn: Math.PI / 2 + 0.6, label: 'Abrir o cofre', mark: 'Cofre do VIP', case: cases.huila, card: 'cartao_cofre', shut: 'Não tem botões nem números: só abre com um cartão. Descobre quem anda com ele.' },
   ],
   signs: [
-    { at: [213.7, -18.32, -134.42], turn: 0, size: [0.46, 0.60], look: 'papel', text: ['ESCALA DA BARREIRA', 'Lima: cancela', 'Matos: fogueira', 'Reis: ronda da pedreira', '', 'Só a ronda leva cartão.'], note: { title: 'Escala da barreira, na casa dos cantoneiros', text: 'Quem faz a ronda até à pedreira leva o cartão no bolso. Abre a barreira, e abre o portão da garganta.' } },
+    { at: [213.7, -18.32, -134.42], turn: 0, size: [0.46, 0.60], look: 'papel', text: ['ESCALA DA BARREIRA', 'Lima: cancela', 'Matos: fogueira', 'Nunes: ronda da pedreira', '', 'Só a ronda leva cartão.'], note: { title: 'Escala da barreira, na casa dos cantoneiros', text: 'Quem faz a ronda até à pedreira leva o cartão no bolso. Abre a barreira, e abre o portão da garganta.' } },
     { at: [179.366, -15.55, -140.891], turn: 1.276, size: [0.62, 0.40], look: 'lata', text: ['ENTRADA PROIBIDA', 'Só com o cartão', 'da barreira.'], note: { title: 'Chapa no portão da garganta', text: 'Só abre com o cartão da barreira.' } },
     { at: [197.6, -18.1, -117.6], turn: 0.5, size: [1.1, 0.62], look: 'placa', text: ['PEDREIRA', 'desativada'] },
     { at: [113.6, -8.75, -117.3], turn: Math.PI / 2, size: [1.0, 0.62], look: 'placa', ink: '#9c1c14', text: ['LEILÃO PRIVADO', 'Cartão ou guia'] },
@@ -710,8 +710,8 @@ const maiombe: MissionDef = {
   after: [{ who: 'Imbondeiro', text: 'Menos um. Sai daí antes que contem os homens.', s: 4 }],
   won: [
     'Nessa tarde ninguém gritou «ação». A equipa arrumou as ferramentas, e o filme acabou de vez.',
-    'No caderno, as cópias fazem todas a mesma viagem: Duarte Pimenta, transportes, Porto. E ao lado de cada uma, a mesma assinatura: «Palanca».',
-    'Alguém anda a brincar com o teu nome. O próximo carregamento sai de Benguela.',
+    'No caderno, as cópias fazem todas a mesma viagem: Duarte Pimenta, transportes, porto do Lobito. E ao lado de cada uma, a mesma assinatura: «Palanca».',
+    'Alguém anda a brincar com o teu nome. O próximo carregamento sai do Lobito, na quinta-feira. E numa página solta: «A verdadeira não sai da serra.»',
   ],
 };
 
@@ -721,9 +721,12 @@ export const MISSIONS: MissionDef[] = [MAIANGA, SAOPAULO, RANGEL, MUSSULO, told(
 
 /** How it all ends, by what was done in the last house. */
 export const ENDINGS: Record<string, { title: string; text: string[] }> = {
-  ordem: { title: 'Contrato cumprido', text: ['O VIP não desceu para o leilão, e a taça ficou sem dono. Durou uma semana.', 'O Tomás Varela ficou com ela, e com as cópias todas. E continuou a assinar «Imbondeiro».', 'Na segunda-feira, outro madié recebeu um salo. Na fotografia estás tu.'] },
-  corte: { title: 'Conta fechada', text: ['O rádio calou-se a meio da serra. Nunca mais ninguém te chamou «Palanca».', 'A Casa deu o Tomás Varela como desaparecido. No leilão, os convidados secaram duas horas à espera de um dono que não desceu.', 'Ficaste com as contas, o caderno, a lista de carga e a gravação. E com uma taça de ouro embrulhada num cobertor, no banco de trás do jipe. Uma semana depois, na tua aldeia, alguém começou a medir um terreno a passos.'] },
-  verdade: { title: 'À luz do dia', text: ['Nessa manhã não morreu ninguém. Saíste da serra com o que te faltava: a voz do Imbondeiro a dizer quem é.', 'As contas, o caderno, a lista e a gravação saíram em todos os jornais no mesmo dia. Quarenta kotas cheios de kumbu descobriram que a taça deles era de lata.', 'No fim da notícia falavam de uma fonte sem nome. A taça verdadeira vendeu-se uma vez só, com recibo. Hoje há uma escola à beira-mar, com o nome do teu avô por cima da porta.'] },
+  // he got away with his papers, and there is nothing to hold against him
+  ordem: { title: 'Falta uma prova', text: ['A taça veio contigo, e já sabes quem a tirou da arca: o Tomás Varela, que cresceu contigo, e que assina «Imbondeiro».', 'Mas ele fugiu com a pasta, e tu não gravaste nada. É a tua palavra contra a dele, e os papéis dizem todos «Palanca».', 'Na segunda-feira, outro homem recebeu uma chamada do Imbondeiro. Na fotografia estás tu.'] },
+  // he was caught, with everything he had signed
+  corte: { title: 'Conta fechada', text: ['A taça veio no banco de trás do jipe, embrulhada num cobertor. Ao lado vinha a pasta do Tomás Varela: vinte e cinco anos de contas, todas assinadas «Imbondeiro».', 'O telemóvel do Dário, a pasta do Faria, o caderno do Moreira, a lista do Pimenta e o contrato do Sarmento contavam cada um o seu bocado. A pasta do Varela juntou-os todos. Com papéis assim, ninguém precisou da tua palavra.', 'O leilão não se fez. E tu tinhas vinte e cinco anos de atraso, e uma aldeia à espera.'] },
+  // he got away, but his voice did not
+  verdade: { title: 'À luz do dia', text: ['A taça veio contigo. O Tomás Varela chegou primeiro ao carro, e desapareceu na estrada. Só que a voz dele ficou, gravada do princípio ao fim.', 'O telemóvel do Dário, a pasta do Faria, o caderno do Moreira, a lista do Pimenta, o contrato e a gravação saíram em todos os jornais no mesmo dia. Quarenta compradores cheios de kumbu descobriram que a taça deles era de lata.', 'Um homem que toda a gente procura não vai longe. E tu tinhas vinte e cinco anos de atraso, e uma aldeia à espera.'] },
 };
 
 /** Missions that can be played by day and by night. */

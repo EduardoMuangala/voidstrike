@@ -23,14 +23,14 @@ export const THREAD: Record<string, { day: string; before: string; after: string
     after: 'O Mestre está livre, e contou-te que a taça que o obrigaram a marcar tem um chifre partido. Levou-a um homem de óculos, para a festa de anos do Dário Fontes, no clube Maré Alta, na Ilha.' },
   baia: { day: 'Dia 9, domingo', before: 'O telemóvel do Dário marcava uma reunião no décimo andar da Torre Horizonte. O Faria vai assinar a venda das taças com o Palanca. O Palanca és tu, e ninguém te convidou.',
     after: 'O negócio não se fez. Na pasta do Faria estava a morada do Baltazar Moreira, no meio da floresta do Maiombe. O helicóptero que te tirou do terraço já vai a caminho.' },
-  luanda: { day: 'Dia 7, sexta-feira', before: 'A taça do chifre partido foi parar ao clube do Dário Fontes. Ele já vendeu várias, e jura a cada cliente que a dele é a única.',
-    after: 'No telemóvel do Dário há três pagamentos ao Palanca. O teu nome. Dinheiro que nunca viste. E uma reunião: domingo, seis e meia, Torre Horizonte, décimo andar, com um senhor Faria.' },
+  luanda: { day: 'Dia 7, sexta-feira', before: 'A taça que o Mestre Firmino marcou está no clube do Dário Fontes, na Ilha. Com ela provas que as outras são falsas. Ele já vendeu várias, e jura a cada cliente que a dele é a única.',
+    after: 'Tens a taça do chifre partido, e o telemóvel do Dário. Lá dentro há três pagamentos ao Palanca. O teu nome. Dinheiro que nunca viste. E uma reunião: domingo, seis e meia, Torre Horizonte, décimo andar, com um senhor Faria.' },
   maiombe: { day: 'Dia 10, segunda-feira', before: 'O Dário só as vendia, e o Faria só as pagava. Quem as faz trabalha em Cabinda, num estúdio de cinema no meio da floresta. O helicóptero deixou-te na aldeia, do lado de cá do rio.',
     after: 'O caderno do Moreira diz por onde saem as cópias: o porto do Lobito, no navio Estrela do Sul, com o Duarte Pimenta. Cada carga vai assinada: Palanca.' },
   benguela: { day: 'Dia 13, quinta-feira', before: 'As cópias descem da floresta para o Lobito, e embarcam hoje à tarde. As cargas vão assinadas com o teu nome, por alguém que te conhece.',
-    after: 'Na lista de carga, os três sócios estão riscados. Quem os riscou encomendou-te os três. Só faltam dois nomes: Ivo Sarmento, na Serra da Leba, e o teu.' },
-  huila: { day: 'Dia 15, sábado', before: 'O Imbondeiro mandou-te atrás do Dário, do Moreira e do Pimenta. Só agora percebes que andaste a limpar o caminho a alguém. O último nome da lista é o teu.',
-    after: 'Já sabes quem abriu a arca. O que fizeste com isso está feito.' },
+    after: 'A lista de carga diz quem compra tudo: Ivo Sarmento, na Serra da Leba. E diz quem dá o visto: T. V., da mesma casa que te passa os trabalhos. No sábado o Sarmento vende a taça verdadeira.' },
+  huila: { day: 'Dia 15, sábado', before: 'A taça verdadeira está na serra, e vai hoje a leilão. O T. V. que assina os papéis todos passou lá a noite. É a única manhã em que apanhas a taça e quem a roubou na mesma casa.',
+    after: 'A taça saiu da serra contigo, e já sabes quem abriu a arca. Falta levá-la a casa.' },
 };
 /** Where a mission stands in the story, beginning with 1. */
 export const place = (list: readonly MissionDef[], m: MissionDef) => list.indexOf(m) + 1;

@@ -188,6 +188,7 @@ export const MAIANGA: MissionDef = {
   trails: [{ name: 'A volta pelas traseiras', path: [[33, -12.6], [40, -12.6], [40, 14.6], [0, 15.0], [-40, 14.6], [-40, -13.4], [-33, -13.4]] }],
   places: [
     { name: 'Casa de costura', at: [-17.4, -12.6], icon: 'roupa' }, { name: 'Bar', at: [-16.4, 0.2], icon: 'bar' }, { name: 'Barbearia', at: [17.2, -2.8], icon: 'pessoa' }, { name: 'Banca do Edson', at: [17.0, 4.2], icon: 'loja' }, { name: 'Mesa do dominó', at: [5.6, 1.4], icon: 'pessoa' }, { name: 'Fruta da Dona Fina', at: [-3.6, 8.4], icon: 'loja' },
+    { name: 'Grades de gasosa', at: [-10.4, -21.9], icon: 'trabalho', after: 'sitio:Grades de gasosa' },
     { name: 'Oficina fechada', at: [17.2, -12.4], icon: 'oficina', after: 'sitio:Oficina fechada' }, { name: 'Portão do quintal', at: [-38.6, -13.4], icon: 'porta', after: 'sitio:Portão do quintal' }, { name: 'Carro no beco', at: [-39.4, -17.2], icon: 'camiao', after: 'sitio:Carro no beco' }, { name: 'Pátio das grades', at: [27, -5.4], icon: 'porta', after: 'sitio:Pátio das grades' }, { name: 'Jante da mulemba', at: [2.9, -5.4], icon: 'trabalho', after: 'sitio:Jante da mulemba' },
   ],
   jobs: [

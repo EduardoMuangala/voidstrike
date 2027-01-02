@@ -150,7 +150,7 @@ export class Story {
   /** What he could settle on by now. */
   private get ways() { return (this.chapter?.plans?.list ?? []).filter((p) => p.known(this.m)); }
   /** Is there something to choose, and has he not chosen yet? */
-  get torn() { return !this.plan && this.ways.length > 0 && !this.moot; }
+  get torn() { return !this.plan && this.ways.length > 0 && !this.moot && !(this.last && !this.m.target.alive); }
   /** Has he done without a plan what the plans are for? Then there is nothing left to ask, and nothing waits for the answer. */
   private get moot() { const a = this.chapter; return !!a?.plans && !this.plan && a.plans.list.some((w) => { const l = a.tasks.filter((t) => !t.extra && !!t.plan?.split(' ').includes(w.id)); return l.length > 0 && l.every((t) => t.done(this.m)); }); }
   /** The matter that is still open here, if there is one. */

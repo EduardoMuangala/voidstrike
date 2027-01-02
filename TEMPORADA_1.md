@@ -37,10 +37,10 @@ O Domingos fez-lhe prometer duas coisas: trazer a taça de volta, e nunca pegar 
 | 2 | 3, segunda | Luanda, São Paulo | Dois chifres | O dono do punção tem banca no mercado | O caderno do Mestre, e a luz que falta no Rangel |
 | 3 | 4, terça | Luanda, Rangel | Vinte minutos | Onde houver um forno, está quem levou o Mestre | O molde da taça, e uma morada no Mussulo |
 | 4 | 5, quarta | Luanda, Mussulo | Enquanto houver música | O Mestre está lá preso | A taça falsa marcada vai ser vendida na Ilha |
-| 5 | 7, sexta | Luanda, Ilha | Noite na Ilha | Segue a taça do chifre partido | O telemóvel do Dário: o Moreira, e pagamentos ao «Palanca» |
-| 6 | 10, segunda | Cabinda, Maiombe | O filme que nunca acaba | É lá que se fazem as cópias | O caderno: saem pelo Lobito, em nome do Palanca |
-| 7 | 13, quinta | Lobito | Porto do Lobito | Quarenta taças embarcam hoje | A lista com os três riscados, e o nome dele em último |
-| 8 | 15, sábado | Huíla | Serra da Leba | Já percebeu que andou a limpar o caminho a alguém | Quem abriu a arca |
+| 5 | 7, sexta | Luanda, Ilha | Noite na Ilha | Segue a taça do chifre partido | A taça do chifre partido, e o telemóvel do Dário: o Moreira, e pagamentos ao «Palanca» |
+| 6 | 10, segunda | Cabinda, Maiombe | O filme que nunca acaba | É lá que se fazem as cópias | O caderno: saem pelo Lobito, em nome do Palanca, e a verdadeira está na serra |
+| 7 | 13, quinta | Lobito | Porto do Lobito | Quarenta taças embarcam hoje | A lista de carga: quem compra tudo é o Ivo Sarmento, e quem dá o visto é «T. V.» |
+| 8 | 15, sábado | Huíla | Serra da Leba | A taça verdadeira vai a leilão, e quem a roubou passou lá a noite | A taça, o contrato, e quem abriu a arca |
 | Fim | 16, domingo | A aldeia | Os bons-dias | Leva a taça para casa | A escola |
 
 ## Como a verdade aparece
@@ -48,15 +48,17 @@ O Domingos fez-lhe prometer duas coisas: trazer a taça de volta, e nunca pegar 
 - **1 a 4:** parece uma história de ladrões de ouro. O Controlo interessa-se demais pela caixinha da missão 1. É a primeira pista.
 - **5:** o nome dele aparece em pagamentos que nunca recebeu.
 - **6 e 7:** percebe-se que as cargas vão assinadas por alguém que o conhece.
-- **8:** ouve a voz do Controlo na sala do Sarmento, sem rádio. E decide o que fazer.
+- **8:** ouve a voz do Imbondeiro à porta do escritório do Sarmento, sem rádio, ou apanha-o com os papéis na mão. A partir daí o telefone dele cala-se, e o Palanca decide sozinho.
 
 ## Os três finais da missão 8
 
-| O que fazes | Como acaba |
+Nos três, a taça sai da serra com ele. O que muda é o que ele leva contra o Tomás.
+
+| O que levas | Como acaba |
 |---|---|
-| Cumpres a ordem e apagas o Sarmento | O Tomás fica com a taça, e o próximo da lista és tu. Não há filme final: a história pede que voltes atrás |
-| Vais atrás do Tomás | A taça volta para casa no banco de trás do jipe |
-| Não matas ninguém e mostras tudo | Sai nos jornais, e a taça vende-se uma vez só, com recibo |
+| A pasta do Tomás, porque o apanhaste | Conta fechada: os papéis falam por ti, e o leilão não se faz |
+| Só a gravação da conversa | À luz do dia: a voz dele sai em todos os jornais |
+| Nada, porque ele fugiu e não gravaste | Falta uma prova: é a tua palavra contra a dele. Não há filme final: a história pede que voltes atrás |
 
 Nos dois últimos passa o filme do fim: ele pousa a taça na mesa, conta quem abriu a arca, e o mais velho da aldeia vai dar os bons-dias ao banco vazio do avô. Depois todos os outros, um por um. A escola fica com o nome do Domingos.
 

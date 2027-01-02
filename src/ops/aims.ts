@@ -59,7 +59,7 @@ export const AIMS: Record<string, Aim> = {
   },
   luanda: {
     short: 'Tratar do Dário, sem ninguém dar por ti',
-    today: 'O Dário vende cópias da taça esta noite, no clube dele. Trata dele e traz o telemóvel das contas, sem ninguém dar por ti.',
+    today: 'O Dário tem no escritório a taça do chifre partido, e um telemóvel com as contas todas. Traz as duas coisas, e trata dele sem ninguém dar por ti.',
     needs: [
       [n('Saber como funciona o clube', 'guida pistas'), n('Uma maneira de entrar', '*')],
       [n('Passar por empregado', 'gelo sala'), n('Ouvir o que se diz nas mesas', 'escuta1 escuta2 escuta3'), n('Saber como se abre o escritório', 'escritorio')],
@@ -91,12 +91,12 @@ export const AIMS: Record<string, Aim> = {
     ],
   },
   huila: {
-    short: 'Subir à serra e chegar ao VIP',
-    today: 'Hoje subimos à serra. O VIP está lá em cima, com a taça verdadeira. Chega até ele, e resolve tudo sem chamar a atenção de ninguém.',
+    short: 'Trazer a taça, e saber quem a roubou',
+    today: 'A taça verdadeira está na casa do VIP, e quem a roubou passou lá a noite. Traz a taça e o contrato, e descobre quem foi.',
     needs: [
-      [n('Gasolina para o jipe', 'gasolina atesta'), n('Saber o que há na estrada e na casa', 'lucas caminhos'), n('Uma maneira de passar a barreira', '*')],
+      [n('Gasolina para o jipe', 'gasolina atesta'), n('Saber quem sobe à casa, e como', 'lucas caminhos'), n('Uma maneira de passar a barreira', '*')],
       [n('Passar a barreira', 'sobe * colete bois guarda_guia diz_senha volta'), n('Chegar à casa do VIP', 'chega')],
-      [n('Entrar na quinta sem dar nas vistas', 'entra farda'), n('Saber os hábitos do VIP', 'habitos sabe'), n('Preparar o que escolheste', '* acorda')],
+      [n('Passar por alguém da casa', 'boiada corre beira entra farda'), n('Saber quem é a visita', 'quem'), n('Saber do cofre e das horas do VIP', 'mesa habitos sabe'), n('Preparar o que escolheste, e mandar acordá-lo', '* acorda avisado')],
       [],
     ],
   },

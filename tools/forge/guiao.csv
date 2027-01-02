@@ -263,15 +263,15 @@ MA-034;Maiombe;205.93;214.74;1388.31;1397.12;Dona Bia;mulher, 50 anos, dona da c
 MA-035;Maiombe;218.71;225.38;1401.09;1407.76;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Trabalhou seis meses, e o produtor pagou-lhe com um autógrafo. Agora o miúdo está com febre, e ela não sai daquela porta.
 MA-036;Maiombe;228.38;233.84;1410.76;1416.22;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;A Mãe Zefa ajudava, se ainda pudesse ir ao mato buscar as raízes. Sozinha já não vai.
 MA-037;Maiombe;236.29;240.85;1418.67;1423.23;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Preciso sempre. Sete pedidos, seis mil, e o que os clientes deixarem é teu.
-MA-038;Maiombe;242.89;247.54;1425.27;1429.92;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Está tudo no balcão. Vê bem qual é a mesa, que o Firmino não gosta de esperar.
+MA-038;Maiombe;242.89;247.54;1425.27;1429.92;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Está tudo no balcão. Vê bem qual é a mesa, que o Jacinto não gosta de esperar.
 MA-039;Maiombe;249.63;257.57;1432.01;1439.95;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Tens boas mãos. Se fores ao outro lado, cuidado com o que comes. A Lina cozinha bem, mas o produtor não come da panela dos outros.
 MA-040;Maiombe;261.14;269.04;1443.52;1451.42;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Vinho de palma, do meu. Vai um garrafão por semana. Senta-se na varanda e bebe sozinho, a ensaiar o discurso para quando ganhar um prémio.
 MA-041;Maiombe;272.6;273.36;1454.98;1455.74;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Diz lá.
-MA-042;Maiombe;274.76;279.47;1457.14;1461.85;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Eu é que escolho quem atravessa a ponte. Tu, assim de repente, não me lembras ninguém.
-MA-043;Maiombe;281.58;287.05;1463.96;1469.43;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Um crachá com número, e alguém que responda por ti. Ou doze mil, que respondem por toda a gente.
-MA-044;Maiombe;289.51;296.24;1471.89;1478.62;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Toma lá o crachá, primo. A roupa está aí nesse saco.
-MA-045;Maiombe;299.27;303.49;1481.65;1485.87;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Na ponte mostras o crachá e ficas calado. No cinema mudo é que se está bem.
-MA-046;Maiombe;305.39;306.17;1487.77;1488.55;Firmino;homem, 42 anos, espertalhão;natural, em conversa;Diz lá.
+MA-042;Maiombe;274.76;279.47;1457.14;1461.85;Jacinto;homem, 42 anos, espertalhão;natural, em conversa;Eu é que escolho quem atravessa a ponte. Tu, assim de repente, não me lembras ninguém.
+MA-043;Maiombe;281.58;287.05;1463.96;1469.43;Jacinto;homem, 42 anos, espertalhão;natural, em conversa;Um crachá com número, e alguém que responda por ti. Ou doze mil, que respondem por toda a gente.
+MA-044;Maiombe;289.51;296.24;1471.89;1478.62;Jacinto;homem, 42 anos, espertalhão;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Toma lá o crachá, primo. A roupa está aí nesse saco.
+MA-045;Maiombe;299.27;303.49;1481.65;1485.87;Jacinto;homem, 42 anos, espertalhão;natural, em conversa;Na ponte mostras o crachá e ficas calado. No cinema mudo é que se está bem.
+MA-046;Maiombe;305.39;306.17;1487.77;1488.55;Jacinto;homem, 42 anos, espertalhão;natural, em conversa;Diz lá.
 MA-047;Maiombe;307.57;312.32;1489.95;1494.7;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Se vens por causa do crachá do meu marido, já cá vieram dois. Não o vendo.
 MA-048;Maiombe;314.46;318.5;1496.84;1500.89;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Guarda o teu dinheiro. O produtor também me quis dar um autógrafo.
 MA-049;Maiombe;320.32;327.3;1502.7;1509.68;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;O meu filho está a arder em febre há três noites. A Mãe Zefa conhece a raiz que cura isto. Mas quem é que lha vai buscar?
@@ -511,9 +511,9 @@ SL-071;Serra da Leba;475.34;479.86;3045.27;3049.78;Armindo;homem, 42 anos, camio
 SL-072;Serra da Leba;481.89;486.95;3051.81;3056.87;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Já te disse mais do que devia. Se te perguntarem, estivemos a falar de pneus.
 SL-073;Serra da Leba;489.22;490.12;3059.15;3060.05;Armindo;homem, 42 anos, camionista, cansado;natural, em conversa;Diz lá.
 SL-074;Serra da Leba;491.52;496.38;3061.45;3066.31;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Leva água, meu filho. E buzina aos bois, que eles dormem no meio da estrada!
-SL-075;Serra da Leba;498.57;506.7;3068.5;3076.62;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão com números.
+SL-075;Serra da Leba;498.57;506.7;3068.5;3076.62;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Fecharam a estrada lá em cima. Mas há quem passe por trás, pela garganta. Entra-se pela pedreira velha, e há um portão que só abre com cartão.
 SL-076;Serra da Leba;510.36;514.35;3080.28;3084.28;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Há sempre outro caminho. Mas de garganta seca não me lembro.
-SL-077;Serra da Leba;516.15;521.87;3086.07;3091.79;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Os seguranças trocam de turno e trocam de números. São tão esquecidos que os puseram iguais.
+SL-077;Serra da Leba;516.15;521.87;3086.07;3091.79;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Quem não tem cartão vai atrás dos cabritos. Há um trilho entre as pedras, mesmo ao lado da pedreira. Fala com o cabreiro, que ele mostra-te onde começa.
 SL-078;Serra da Leba;524.44;525.29;3094.37;3095.21;Dona Rita;mulher, 55 anos, vende água na estrada;natural, em conversa;Diz lá.
 SL-079;Serra da Leba;526.69;529.96;3096.61;3099.89;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;De jipe até aqui? Os meus cabritos chegaram primeiro.
 SL-080;Serra da Leba;531.44;538.57;3101.36;3108.5;O cabreiro;homem, 60 anos, pastor, fala pouco;natural, em conversa;Por aqui, entre as pedras. Vão dar mesmo por baixo do muro da estrada de cima. Os seguranças olham para a estrada, nunca para o chão.
@@ -522,12 +522,12 @@ SL-082;Serra da Leba;545.75;553.72;3115.68;3123.65;Reis;homem, 30 anos, seguran�
 SL-083;Serra da Leba;557.31;564.72;3127.23;3134.65;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Onde é que arranjaste isso? O meu pai tem uma fotografia com essa medalha. Entra. Mas não te demores, e não digas a ninguém que fui eu.
 SL-084;Serra da Leba;568.06;571.99;3137.99;3141.92;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Eu não vi nada. Aliás, eu nunca vejo nada, é por isso que ainda cá estou.
 SL-085;Serra da Leba;573.76;574.51;3143.68;3144.44;Reis;homem, 30 anos, segurança do portão;natural, em conversa;Diz lá.
-SL-086;Serra da Leba;575.91;580.27;3145.84;3150.19;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Hoje é dia de lençóis. E de visitas, que é a mesma coisa.
-SL-087;Serra da Leba;582.23;590.54;3152.15;3160.46;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Mandam-nos sempre sem nada. Tira a que está na ponta do estendal. Ainda está húmida, mas o senhor Sarmento também não abraça ninguém.
-SL-088;Serra da Leba;594.28;601.44;3164.2;3171.37;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Um senhor da cidade, de óculos. Chegou de noite e não disse o nome. Tem uma voz bonita, dessas da rádio.
-SL-089;Serra da Leba;604.67;605.48;3174.59;3175.41;Dona Luzia;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Diz lá.
+SL-086;Serra da Leba;575.91;580.27;3145.84;3150.19;Dona Branca;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Hoje é dia de lençóis. E de visitas, que é a mesma coisa.
+SL-087;Serra da Leba;582.23;590.54;3152.15;3160.46;Dona Branca;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Mandam-nos sempre sem nada. Tira a que está na ponta do estendal. Ainda está húmida, mas o senhor Sarmento também não abraça ninguém.
+SL-088;Serra da Leba;594.28;601.44;3164.2;3171.37;Dona Branca;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Um senhor da cidade, de óculos. Chegou de noite e não disse o nome. Tem uma voz bonita, dessas da rádio.
+SL-089;Serra da Leba;604.67;605.48;3174.59;3175.41;Dona Branca;mulher, 60 anos, lavadeira, bisbilhoteira;natural, em conversa;Diz lá.
 SL-090;Serra da Leba;606.88;610.16;3176.81;3180.08;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Não pises as roseiras. Custam mais do que eu.
-SL-091;Serra da Leba;611.63;618.01;3181.55;3187.94;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Um remédio que é veneno puro. Uma gota a mais, e morre a planta, o bicho e o jardineiro. Está na garagem, na bancada.
+SL-091;Serra da Leba;611.63;618.01;3181.55;3187.94;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Um remédio que não cheira a nada e dá um sono dos diabos. Uma vez caiu-me uma gota no chá, e dormi a tarde toda em cima das roseiras. Está na garagem, na bancada.
 SL-092;Serra da Leba;620.88;628.48;3190.81;3198.41;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;A senhora Amélia é que gostava. Foi-se embora há nove anos, a meio de uma manhã. Desde esse dia, há um relógio naquela casa que não anda.
 SL-093;Serra da Leba;631.9;632.74;3201.83;3202.67;Senhor Tiago;homem, 62 anos, jardineiro;natural, em conversa;Diz lá.
 SL-094;Serra da Leba;634.14;641.13;3204.07;3211.06;Dona Glória;mulher, 50 anos, governanta;natural, em conversa;És o novo? Chegas tarde. O secretário já tocou duas vezes, e os hóspedes estão na varanda sem nada na mão.
@@ -1032,8 +1032,8 @@ LU-130;Luanda;;;;;Dona Alda;mulher, 45 anos;natural, em conversa;Aiué, este men
 LU-131;Luanda;;;;;Dona Alda;mulher, 45 anos;natural, em conversa;Ó filho, com isso nem pago o candongueiro. O preço é esse.
 LU-132;Luanda;;;;;Januário;homem, 35 anos;natural, em conversa;Fala baixo. Quatro mil, e nunca te vi.
 LU-133;Luanda;;;;;Januário;homem, 35 anos;natural, em conversa;Tás a me ofender. O preço é esse, ou dá meia-volta.
-MA-105;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Tu és chato, mano. Nove mil, e bazas daqui contente.
-MA-106;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
+MA-105;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;Tu és chato, mano. Nove mil, e bazas daqui contente.
+MA-106;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
 MA-107;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Tens boca, ndengue. Dois mil, e não se fala mais nisso.
 MA-108;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Amigos, amigos, negócios à parte. O preço é esse.
 MA-109;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;Tens boca, ndengue. Quatro mil e quinhentos, e não se fala mais nisso.
@@ -1758,7 +1758,7 @@ E8-100;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Nem lhe
 E8-101;O Palanca: Huíla;;;;;Palanca;homem, 35 anos;natural, em conversa;Vai lá, que ele não gosta de esperar.
 HF-01;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Cheguei à aldeia num domingo, a pé, com um embrulho debaixo do braço. Vinte e cinco anos atrasado.
 HF-02;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Pousei a taça em cima da mesa. Ninguém disse nada. A Avó Catarina passou o dedo pelo nome da aldeia, letra a letra.
-HF-03;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Contei tudo. O cofre da Dona Luzia, a menina do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.
+HF-03;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Contei tudo. O cofre da Dona Luzia, os frascos do Rangel, o martelo do Mussulo. E contei quem abriu a arca: o Tomás, o rapaz do golo.
 HF-04;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Então o mais velho levantou-se, foi até à porta do meu avô, e deu-lhe os bons-dias. Ao banco vazio. Depois foram todos, um por um.
 HF-05;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;Vendemos a taça uma vez só, com recibo. Assinou a aldeia inteira.
 HF-06;Filme: O fim;;;;;Narrador;homem, 35 anos;a contar, perto do microfone;O Mestre Firmino fez outra, de madeira, para se jogar à bola. Esta, toda a gente sabe que é de pau.
@@ -2438,7 +2438,7 @@ CS-006;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conv
 CS-007;Conversas: Huíla;;;;;Segurança 1;homem, 35 anos, seco;natural, em conversa;O velho agarra-se sempre àquele corrimão da piscina. E o fio da bomba tá mesmo ali.
 CS-008;Conversas: Huíla;;;;;Segurança 2;homem, 28 anos, rápido;natural, em conversa;Quando ele tá com a visita, no escritório não entra nem mosca.
 CS-009;Conversas: Huíla;;;;;Segurança 3;homem, 45 anos, grave;natural, em conversa;No miradouro falta um bocado de grade. Meteram lá uma corda, e tá a andar.
-CS-010;Conversas: Huíla;;;;;Dona Luzia;mulher, 60 anos;natural, em conversa;A roupa da casa ainda tá molhada. Leva a que tá na ponta, meu filho.
+CS-010;Conversas: Huíla;;;;;Dona Branca;mulher, 60 anos;natural, em conversa;A roupa da casa ainda tá molhada. Leva a que tá na ponta, meu filho.
 CS-011;Conversas: Huíla;;;;;Homem 1;homem, 50 anos, trabalhador;natural, em conversa;Aquele carro veio de Luanda a noite toda. E o homem nem um café quis.
 CS-012;Conversas: Huíla;;;;;Mulher 1;mulher, 50 anos;natural, em conversa;Mel da serra, meu filho! O dono da casa só vai ao miradouro quando nasce o sol. Fica lá sozinho, a falar com os pensamentos dele.
 CS-013;Conversas: Huíla;;;;;Armindo;homem, 42 anos;natural, em conversa;Lá em cima pedem a senha. Ontem era um peixe, hoje é uma árvore.
@@ -2591,7 +2591,7 @@ MA-178;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfo
 MA-179;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa. Faz os quatro, e carrega o camião: chega à conta.
 MA-180;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Se carregares tu o camião, o Adriano desconta cinco mil. Quem repete um trabalho ganha menos: vai antes a outra porta.
 MA-181;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já tens o dinheiro. Vai ter com o Adriano, ao pé do camião: ele dá-te a roupa e a guia.
-MA-182;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Firmino está na cantina, e carimba o crachá por quinze mil. Se não chega, há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa.
+MA-182;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Jacinto está na cantina, e carimba o crachá por quinze mil. Se não chega, há trabalho com a Dona Bia, o Senhor Arlindo, o Velho Simão e a Mãe Zefa.
 MA-183;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O Senhor Arlindo vende um alicate de corte por nove mil. O Velho Simão empresta o dele a quem lhe levar os baldes de peixe.
 MA-184;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;O camião está à entrada da aldeia. Entra, segue a estrada, e pára na cancela para mostrares a guia.
 MA-185;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfone, fala pelo auricular;baixo e claro, ao ouvido;Já passaste pela revista. O portão abre-se sozinho quando te chegares.
@@ -2612,9 +2612,9 @@ MA-199;Maiombe;;;;;Imbondeiro;homem, 45 anos. O guia. Calmo, próximo do microfo
 MA-200;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Aquilo está todo cercado, meu filho. De carro só entra o Adriano, que lhes leva as bobinas no camião, e anda farto daquilo. A pé, só com crachá. A Joana guarda o do marido, que se zangou com o produtor.
 MA-201;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Há quem passe pelo rio, a nado ou por cima da árvore que caiu. O Velho Simão sabe por onde. Mas do outro lado há uma cerca de aço, e com as mãos não se abre.
 MA-202;Maiombe;;;;;Dona Bia;mulher, 50 anos, dona da cantina;natural, em conversa;Preciso sempre. Sete pedidos, nove mil, e o que os clientes deixarem é teu.
-MA-203;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Um crachá com número, e o meu carimbo por cima. Sem carimbo, na ponte mandam-te para trás. E o carimbo são quinze mil.
-MA-204;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;O vinte e sete! Este está fora de prazo. Quinze mil, e volta a estar novo.
-MA-205;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Está carimbado, primo. O número é o vinte e sete: decora-o, que lá dentro perguntam.
+MA-203;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;Um crachá com número, e o meu carimbo por cima. Sem carimbo, na ponte mandam-te para trás. E o carimbo são quinze mil.
+MA-204;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;O vinte e sete! Este está fora de prazo. Quinze mil, e volta a estar novo.
+MA-205;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;Agora já me lembro! És o meu primo, o dos figurinos. Está carimbado, primo. O número é o vinte e sete: decora-o, que lá dentro perguntam.
 MA-206;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Bobinas, cartuchos, latas de filme. Todos os dias a mesma estrada, para um filme que ninguém vê. Queres alguma coisa?
 MA-207;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Na cancela pedem a guia, e olham para a roupa. Para a carga, nunca: têm medo de estragar as bobinas. Podia levar lá um elefante.
 MA-208;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu? Ao volante do meu camião? Se aquilo corre mal, fico sem emprego. Quarenta mil, e não se fala mais nisso. Não tens? Trabalha: a aldeia precisa de braços.
@@ -2624,7 +2624,7 @@ MA-211;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural
 MA-212;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Está certo. Toma a minha roupa, o crachá e a guia. Na cancela páras, mostras o papel, e não falas de futebol com o da direita. No estúdio, quem manda é o Mestre Rui. Eu hoje estou de cama, com febre.
 MA-213;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Ainda aqui estás? As bobinas não andam sozinhas. A chave está na ignição.
 MA-214;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Diz lá.
-MA-215;Maiombe;;;;;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Já bebeu. Já abriu os olhos. Toma o crachá do meu marido, e a roupa dele. O carimbo é que já passou do prazo, isso é com o Firmino. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.
+MA-215;Maiombe;;;;;Joana;mulher, 30 anos, magoada, orgulhosa;natural, em conversa;Já bebeu. Já abriu os olhos. Toma o crachá do meu marido, e a roupa dele. O carimbo é que já passou do prazo, isso é com o Jacinto. Se vires o produtor, diz-lhe que o autógrafo está a servir de base para o tacho.
 MA-216;Maiombe;;;;;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Lenha é que me falta. Seis molhos, dos que estão caídos à volta da aldeia. Sete mil, e uma bênção.
 MA-217;Maiombe;;;;;Mãe Zefa;mulher, 75 anos, curandeira, fala devagar;natural, em conversa;Procura à beira dos caminhos. O que a árvore larga, ninguém reclama.
 MA-218;Maiombe;;;;;Senhor Arlindo;homem, 50 anos;natural, em conversa;As caixas vieram na canoa, e estão lá em baixo, ao pé do Simão. Traz-mas aqui à porta.
@@ -2640,7 +2640,7 @@ MA-227;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em 
 MA-228;Maiombe;;;;;Mestre Rui;homem, 50 anos, chefe de equipa, seco;natural, em conversa;Diz lá. Mas depressa, que eu tenho vinte pessoas à espera de ordenado.
 MA-229;Maiombe;;;;;Dona Lina;mulher, 52 anos, cozinheira;natural, em conversa;Um cofre, que só abre com um cartão. Quem anda com ele é o Evaristo, o ajudante, no bolso de trás. Come e dorme sozinho, aqui no quarto ao lado. O outro, só os papagaios é que sabem: passam o dia a repetir o que ele diz ao telefone. Homem rico é homem triste.
 MA-230;Maiombe;;;;;Paulino;homem, 45 anos, fala alto porque ouve mal;natural, em conversa;O Evaristo, o ajudante dele, mano. No bolso de trás. E aquele fez o turno da noite: come qualquer coisa e dorme no quarto que nem uma pedra.
-MA-231;Maiombe;;;;;Firmino;homem, 42 anos;natural, em conversa;Tu és chato, mano. Onze mil e quinhentos, e bazas daqui contente.
+MA-231;Maiombe;;;;;Jacinto;homem, 42 anos;natural, em conversa;Tu és chato, mano. Onze mil e quinhentos, e bazas daqui contente.
 MA-232;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu és chato, mano. Undefined mil, e bazas daqui contente.
 MA-233;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Somos da mesma banda, mas a minha barriga é só minha. Não dá.
 MA-234;Maiombe;;;;;Adriano;homem, 42 anos, camionista, cansado e esperto;natural, em conversa;Tu és chato, mano. Undefined mil e quinhentos, e bazas daqui contente.

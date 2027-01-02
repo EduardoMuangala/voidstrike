@@ -217,6 +217,18 @@ export class Mission {
   marks: Mark[] = [];
   /** What he is doing now, in a few words. */
   now = '';
+  /** What is left once every step of the last part is done: the one it is about, what he still has to carry away, and then the way out. */
+  private rest() {
+    const d = this.def, s = this.story;
+    if (!d.acts || !s.last || s.torn) return '';
+    if (!this.settled) {
+      if (d.mercy) return d.mercy.goal;
+      const own = d.acts.flatMap((a) => a.plans?.list ?? []).find((w) => w.way !== undefined && this.done.has('plano:' + w.id)), step = own && d.ways[own.way!]?.steps.find((q) => !q.done(this));
+      return step?.text ?? (this.hidden ? '' : `Trata de ${this.target.name}, sem barulho`);
+    }
+    const i = this.needs[0];
+    return i ? i.goal ?? i.label : 'Já tens tudo. Baza daqui';
+  }
   /** The one thing to go to next. */
   goal(): Mark | null {
     if (this.over) return null;
@@ -342,8 +354,12 @@ export class Mission {
   called(g: Guard) { return g.name || (TRADE[g.suit] ?? 'Guarda'); }
   /** Somebody says something that was not meant for the player: it is heard all the same. */
   overhear(who: string, text: string, voice = '') { this.s.hud.say(who, text, undefined, true, voice ? () => this.s.snd.line([voice], text) : undefined); }
-  private radio(l: Line, now = false, keep = 0) { this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true }), keep); }
-  private control(k: keyof typeof CONTROL_LINES, now = false) { this.radio({ who: 'Imbondeiro', text: CONTROL_LINES[k] }, now); }
+  /** Nobody is at the other end any more: what there is to know he tells himself, in writing. */
+  get lone() { return this.mute || this.done.has('imbondeiro:calado'); }
+  private radio(l: Line, now = false, keep = 0) {
+    if (l.who === 'Imbondeiro' && this.lone) { this.s.hud.say('', l.text, l.s, now, undefined, keep); return; }
+    this.s.hud.say(l.who, l.text, l.s, now, () => this.s.snd.line([VOICES[l.who]], l.text, { radio: true }), keep); }
+  private control(k: keyof typeof CONTROL_LINES, now = false) { if (!this.lone) this.radio({ who: 'Imbondeiro', text: CONTROL_LINES[k] }, now); }
   /** Words in the subtitles. They are heard as well when they are said to the player. */
   aloud(g: Guard, text: string, now = false, heard = false) { this.s.hud.say(g.name ? (g.role === 'civil' ? g.name : short(g.name)) : TRADE[g.suit] ?? 'Segurança', text, undefined, now, !heard ? undefined : () => this.s.snd.line([g.name, g.voice], text, { p: g.head, wall: !this.s.level.clear(this.s.player.eye, g.head) })); }
   /** The player opens his mouth. Returns how long the other one has to listen. */
@@ -425,7 +441,7 @@ export class Mission {
   /** Something to be read. When it is somebody's words, and they have been recorded, they are heard, and only the rest is read. */
   note(text: string, s = 4) {
     const q = this.s.snd.spoken(text), guide = q?.who === 'controlo';
-    if (!q || (guide && q.whole && this.mute)) { this.s.hud.say('', text, s); return; }
+    if (!q || (guide && q.whole && this.lone)) { this.s.hud.say('', text, s); return; }
     this.says(guide ? 'Imbondeiro' : /^[gtf]\d$/.test(q.who) ? '' : q.who, q.who, q.text, guide && q.whole);
     const rest = q.whole ? '' : text.replace(`«${q.text}»`, '').trim();
     if (rest) this.s.hud.say('', rest, s);
@@ -455,7 +471,7 @@ export class Mission {
     else return this.s.hud.goals(g, flash);
     for (const i of d.items) if (i.goal) g.push({ text: i.goal, done: this.has.has(i.id), extra: !i.need });
     for (const e of d.extra ?? []) g.push({ text: e.text, done: e.done(this), extra: true });
-    if (d.talk) {
+    if (d.talk && !d.mercy) {
       g.push({ text: 'Ouve a conversa', done: this.has.has('gravacao'), extra: true });
       if (this.has.has('gravacao')) g.push({ text: 'O Imbondeiro é ele. A decisão é tua', done: !this.s.targets[1].alive, extra: true });
     }
@@ -617,7 +633,7 @@ export class Mission {
       return;
     }
     this.leaving = -1;
-    if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'fora do caminho'}`); for (const l of this.def.after) this.radio(l); }
+    if (g === targets[0]) { this.s.hud.stamp(`${g.name}: ${HOW[fate] ?? 'fora do caminho'}`); if (!this.lone) for (const l of this.def.after) this.radio(l); }
     else this.mute = true, this.s.hud.say('', 'O rádio ficou mudo. O Imbondeiro já não responde.', 5);
     this.goals(true);
   }
@@ -963,16 +979,16 @@ export class Mission {
   /** Nobody waves a stranger through while the whole place is looking for him. */
   private barred(x: { watched?: string; friend?: string }) { return !!x.watched && !(x.friend && this.done.has(x.friend)) && (this.hot > 0 || this.shady); }
   leave() {
-    const T = this.s.targets;
     if (!this.def.talk) return this.end(true, this.def.title, this.def.won);
-    const e = T[1].alive ? (T[0].alive ? 'verdade' : 'ordem') : 'corte';
+    // it ends by what he carries away: the man's own papers, his voice, or nothing but a name
+    const e = this.has.has('pasta') ? 'corte' : this.has.has('gravacao') ? 'verdade' : 'ordem';
     this.end(true, ENDINGS[e].title, ENDINGS[e].text, e);
   }
   end(won: boolean, title: string, text: string[], ending?: string) {
     if (this.over) return;
     this.over = true;
     this.drop();
-    const s = this.stats, t = this.target, mercy = !!this.def.mercy;
+    const s = this.stats, t = this.target, mercy = !!this.def.mercy && !this.def.talk;
     const checks = [
       { text: 'Ninguém te topou', ok: s.seen === 0 },
       { text: 'Não puseste as mãos em ninguém', ok: this.clean },
@@ -1197,7 +1213,7 @@ export class Mission {
       }
     }
     if (this.leaving > 0 && T.alive && (this.leaving -= dt) <= 0) { this.leaving = 0; for (const t of targets) if (t.alive) { t.warn(t.pos, world); t.fleeing = true; } this.control('running', true); }
-    if (!this.over && T.escaped && T.alive) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro e bazou. Amanhã já está longe, e sabe que andam atrás dele.`, 'Se te toparem, corta-lhe o caminho antes que o tempo acabe.']);
+    if (!this.over && T.escaped && T.alive && !(d.talk && this.settled)) this.end(false, 'O alvo fugiu', [`${T.name} chegou ao carro e bazou. Amanhã já está longe, e sabe que andam atrás dele.`, 'Se te toparem, corta-lhe o caminho antes que o tempo acabe.']);
 
     // ---- two people talking, if somebody listens
     const talk = d.talk;
@@ -1231,7 +1247,7 @@ export class Mission {
     // one thing at a time: whom he has to see now, or where he has to go. Everything else he finds in his notebook
     const m: Mark[] = [];
     const sea = !this.over && this.local?.moving && this.local.marks ? this.local : null;
-    this.now = this.over ? '' : sea?.now ?? (this.story.job ? this.story.goals()[0]?.text ?? '' : this.story.next.text);
+    this.now = this.over ? '' : sea?.now ?? (this.story.job ? this.story.goals()[0]?.text ?? '' : this.story.next.text || this.rest());
     { const g = level.data.lift && !this.over && !this.story.job ? this.goal() : null; if (g && level.inTower(g.p.x, g.p.z)) { const n = level.floorOf(g.p.y - 0.25), name = n < 2 ? 'no rés do chão' : `no ${n - 1}.º andar`; if (this.apart_(g.p)) this.now = `${this.now.replace(/\.$/, '')}: ${name}`; } }
     hud.doing = this.now;
     if (!this.over && !(this.hot > 0 && this.clear)) {

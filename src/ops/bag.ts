@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARSENAL, THROWS, type GunId, type ThrowId } from './arsenal';
+import { snap } from './chifre';
 import { FORMS, KINDS, WORN, type Kind } from './goods';
 import { Line } from './line';
 import type { Mission } from './mission';
@@ -203,7 +204,7 @@ export class Bag {
       const f = FORMS[b.form] ?? { kind: 'coisa', model: 'props/mala' };
       if (f.make) return this.show.thing(f.make(this.m!.s.secret), true);
       const o = await this.load(f.model!);
-      return this.show.thing(b.form === 'chaves' ? three(o) : o);
+      return this.show.thing(b.form === 'chaves' ? three(o) : b.form === 'taca_falsa' ? snap(o.clone()) : o);
     })()));
     return p;
   }
