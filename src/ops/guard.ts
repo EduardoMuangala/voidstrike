@@ -196,7 +196,7 @@ export class Guard {
   home: number | null = null;
   apart = false;
   /** Looked at before every step. */
-  part(l: Level) { const on = this.home === null || this.home === l.storey; if (!on) { if (!this.hidden) { this.apart = true; this.hidden = true; this.rig.root.visible = false; if (this.gun) this.gun.visible = false; } } else if (this.apart) { this.apart = false; if (!this.away) { this.hidden = false; this.rig.root.visible = true; if (this.gun) this.gun.visible = this.alive; } } return on; }
+  part(l: Level) { const on = this.home === null || this.home === l.storey; if (!on) { if (!this.hidden) { this.apart = true; this.hidden = true; this.rig.root.visible = false; if (this.gun) this.gun.visible = false; } const y = l.data.torre?.bases[this.home!]; /* so that whoever asks where he is hears the right floor */ if (y !== undefined && Math.abs(y - this.pos.y) > 0.5) { this.rig.root.position.y += y - this.pos.y; this.pos.y = y; } } else if (this.apart) { this.apart = false; if (!this.away) { this.hidden = false; this.rig.root.visible = true; if (this.gun) this.gun.visible = this.alive; } } return on; }
   found = false;
   /** Did not answer the radio, and somebody has gone to look. */
   missed = false;

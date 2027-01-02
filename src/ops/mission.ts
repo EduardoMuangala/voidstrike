@@ -1270,7 +1270,7 @@ export class Mission {
     const m: Mark[] = [];
     const sea = !this.over && this.local?.moving && this.local.marks ? this.local : null;
     this.now = this.over ? '' : sea?.now ?? (this.story.job ? this.story.goals()[0]?.text ?? '' : this.story.next.text || this.rest());
-    { const g = level.data.lift && !this.over && !this.story.job ? this.goal() : null; if (g && level.inTower(g.p.x, g.p.z)) { const n = level.floorOf(g.p.y - 0.25), name = n < 2 ? 'no rés do chão' : `no ${n - 1}.º andar`; if (this.apart_(g.p)) this.now = `${this.now.replace(/\.$/, '')}: ${name}`; } }
+    { const g = level.data.lift && !this.over && !this.story.job ? this.goal() : null; if (g && level.inTower(g.p.x, g.p.z)) { const n = level.floorOf(g.p.y - 0.25), name = n < 2 ? 'no rés do chão' : `no ${n - 1}.º andar`; if (this.apart_(g.p) && !this.now.includes(name.slice(3))) this.now = `${this.now.replace(/\.$/, '')}: ${name}`; } }
     hud.doing = this.now;
     if (!this.over && !(this.hot > 0 && this.clear)) {
       const one = this.goal();

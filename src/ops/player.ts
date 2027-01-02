@@ -358,6 +358,23 @@ export class Player {
   /** A pressure wave from something that went off. */
   rock(k: number) { this.jar = Math.min(2.4, this.jar + k * 2.4); this.roll += (Math.random() - 0.5) * 0.35 * k; this.jolt += (Math.random() - 0.3) * 0.20 * k; }
 
+  private trail: THREE.Vector3[] = [];
+  private wedged = 0;
+  /** Nobody is to be lost in a crack between two things: whoever pushes and cannot move to any side is put back where he last walked freely. */
+  private wedge(push: boolean, moved: number, dt: number) {
+    const last = this.trail[this.trail.length - 1], l = this.level;
+    if (moved > 0.01 && (!last || Math.hypot(last.x - this.pos.x, last.z - this.pos.z) > 1) && l.free(this.pos.x, this.pos.z)) { this.trail.push(this.pos.clone()); if (this.trail.length > 8) this.trail.shift(); }
+    this.wedged = push && moved < 0.2 * dt ? this.wedged + dt : Math.max(0, this.wedged - dt * 0.5);
+    if (this.wedged < 2.2) return;
+    this.wedged = 0;
+    const h = this.pos.y + 1.1;
+    for (let i = 0; i < 12; i++) {
+      const q = this.pos.clone(), a = (i * Math.PI) / 6;
+      for (let n = 0; n < 8; n++) { const x = q.x, z = q.z; q.x += Math.sin(a) * 0.08; q.z += Math.cos(a) * 0.08; l.resolve(q, 0.28, this.pos.y + 0.42, h, this.swims); l.tread(q, x, z, this.pos.y, !this.swims); }
+      if (Math.hypot(q.x - this.pos.x, q.z - this.pos.z) > 0.3) return;
+    }
+    for (let i = this.trail.length - 1; i >= 0; i--) { const q = this.trail[i], d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z); if (d > 0.5 && d < 9 && Math.abs(q.y - this.pos.y) < 2.5) { this.pos.copy(q); this.vel.set(0, 0, 0); this.trail.length = i; l.climbed(this.pos); return; } }
+  }
   update(k: Keys, cam: THREE.PerspectiveCamera, dt: number) {
     const w = this.weapon, alive = this.hp > 0;
     this.t += dt;
@@ -413,6 +430,7 @@ export class Player {
     else if (floor < this.pos.y - 0.45) { this.drop = Math.min(9, this.drop + 9.8 * dt); this.pos.y = Math.max(floor, this.pos.y - this.drop * dt); }
     else { if (this.drop > 3) { this.rock(Math.min(0.6, this.drop * 0.07)); this.snd.thud(this.pos); } this.drop = 0; this.pos.y = this.settled ? damp(this.pos.y, floor, 14, dt) : floor; }
     this.settled = true;
+    if (!this.air) this.wedge(go.lengthSq() > 0.5, Math.hypot(this.pos.x - ax, this.pos.z - az), dt);
     // inside a hull it is dry, though the sea stands higher outside
     this.wading = this.level.under(this.pos.x, this.pos.z, this.pos.y) ? 0 : this.level.wet(this.pos.x, this.pos.z);
     if (this.wading > 0.75) this.soaked = 80; else if (this.soaked > 0) this.soaked = Math.max(0, this.soaked - dt);

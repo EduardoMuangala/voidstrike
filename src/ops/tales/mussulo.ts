@@ -189,7 +189,7 @@ export const MUSSULO: MissionDef = {
       volta: { text: 'Então? Já sabes qual deles é? A mão, os pés e o copo: têm de bater as três coisas.' }, molho: { text: 'Coitadinho do senhor. Uma travessa inteira de molho de cebola. Foi lavar-se para as palmeiras, a dizer nomes feios.' },
     } },
     ...HOSTS.map((_, i) => ({ who: 'h' + i, reach: 2.8, start: 'ola', nodes: { ola: { text: ['Boa noite. Grande festa, não é? Não, não conheço o dono. Alguém conhece?', 'Bela noite. A areia está morna. Já não tenho idade para isto, mas os pés agradecem.', 'Com licença, estou à espera de uma pessoa. Bonita camisa.', 'Saúde! À saúde de quem paga, seja lá quem for!'][i], clue: look(i), ask: [{ text: 'Boa festa.' }] } } })),
-    { who: 'firmino', reach: 2.8, start: (m) => (!m.done.has('livre') ? 'preso' : m.done.has('acordado') ? 'pronto' : 'ola'), nodes: {
+    { who: 'firmino', reach: 2.8, when: (m) => !man(m, 'firmino')?.trek, start: (m) => (!m.done.has('livre') ? 'preso' : m.done.has('acordado') ? 'pronto' : 'ola'), nodes: {
       preso: { text: 'Mais uma hora, já disse. O ouro não tem pressa.' },
       ola: { text: 'O meu caderno! Onde é que… Foi o Nando, não foi? Está vivo? Então valeu a pena não ter assinado. E tu, quem és? Tens uns olhos que eu conheço.', ask: [{ text: 'Sou neto do Domingos. Da taça.', go: 'neto' }] },
       neto: { text: 'O Domingos. Veio a pé, com o ouro embrulhado num lenço. Eu não lhe levei nada pelo feitio. Ouve: as outras taças são de pau e enganam ao longe. Queriam uma que enganasse ao perto. Obrigaram-me a marcá-la. Marquei-a com um chifre partido. Quem souber ler, sabe que é falsa.', clue: 'O Mestre Firmino, sobre a taça marcada', ask: [{ text: 'E para onde foi essa taça?', go: 'malas' }] },
