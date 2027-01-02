@@ -157,6 +157,28 @@ export class Mato {
       }
       this.views.push(view);
     }
+    for (const l of this.views[2].meshes) for (const m of l) { const own = m.material as THREE.ShaderMaterial; let k = this.cast.get(own); if (!k) { const q = own.clone(); q.uniforms = own.uniforms; q.defines = { CAST: '' }; q.side = THREE.DoubleSide; this.cast.set(own, (k = q)); } m.material = k; }
+  }
+  /** Builds its shaders and sends its shapes to the card before anybody sees it, so that no picture has to wait for them. `to`: what the pictures are drawn into. */
+  async ready(scene: THREE.Scene, cam: THREE.Camera, to: THREE.WebGLRenderTarget) {
+    const r = this.r, g = new THREE.BufferGeometry(), all = [...this.group.children, ...this.stage.children];
+    // one triangle of no size stands for the soil, which is laid only where he comes by
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(6), 2)); g.setAttribute('aZone', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setIndex([0, 1, 2]);
+    const soil = new THREE.Mesh(g, this.soil); soil.receiveShadow = true; soil.frustumCulled = false; this.group.add(soil);
+    const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate;
+    r.setRenderTarget(to);
+    const made = Promise.all([r.compileAsync(this.group, cam, scene), r.compileAsync(this.stage, this.lamp)]);
+    r.setRenderTarget(was);
+    await made;
+    this.group.remove(soil); g.dispose();
+    const shown = all.map((o) => o.visible), tiny = new THREE.WebGLRenderTarget(1, 1), now = r.getRenderTarget(), eye = this.lamp.clone(), home = this.group.parent, hid = this.group.visible;
+    for (const o of all) o.visible = true;
+    eye.layers.enableAll(); this.group.visible = true; home?.remove(this.group);
+    r.shadowMap.autoUpdate = false; r.setRenderTarget(tiny);
+    r.render(this.stage, eye); r.render(this.group, eye);
+    r.setRenderTarget(now); r.shadowMap.autoUpdate = auto; tiny.dispose();
+    home?.add(this.group); this.group.visible = hid;
+    all.forEach((o, i) => { o.visible = shown[i]; });
   }
 
   private coat(kind: Kind | 'photo', both: boolean, far: number, pics?: THREE.Texture[]) {
@@ -358,7 +380,6 @@ export class Mato {
     v.has.clear();
     for (const l of [0, 1]) for (const p of this.patches[l].values()) if (Math.hypot(p.mid.x - eye.x, p.mid.z - eye.z) < 15 + SIDE[l] * 0.7) v.has.add(p);
     this.fill(v, 2);
-    for (const l of v.meshes) for (const m of l) { const own = m.material as THREE.ShaderMaterial; if (own.defines.CAST === undefined) { let k = this.cast.get(own); if (!k) { const q = own.clone(); q.uniforms = own.uniforms; q.defines = { CAST: '' }; q.side = THREE.DoubleSide; this.cast.set(own, (k = q)); } m.material = k; } }
     const mid = V(eye.x, this.level.land(eye.x, eye.z) + 0.5, eye.z);
     c.position.copy(mid).addScaledVector(this.level.sunDir, 35); c.lookAt(mid); c.updateMatrixWorld();
     this.fine.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);

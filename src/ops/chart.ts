@@ -90,8 +90,13 @@ export class Chart {
   private Y = (z: number) => (this.z1 - z) * this.s;
 
   /** What never changes during a mission. */
+  private sheet: { data: WeakRef<Level> | null; of: string } = { data: null, of: '' };
   load(level: Level, def: MissionDef, box?: number[] | null) {
     this.toggle(false);
+    // the same sheet as last time is still on the table
+    const sheet = `${def.id}|${JSON.stringify(box)}`;
+    if (this.sheet.data?.deref() === level && this.sheet.of === sheet) return;
+    this.sheet = { data: new WeakRef(level), of: sheet };
     const G0 = level.data.ground, far = box !== undefined && (!box || box[0] > 0), [x0, x1, z0, z1] = box ?? (box === null && G0 ? [G0.x, G0.x + (G0.nx - 1) * G0.step, G0.z, G0.z + (G0.nz - 1) * G0.step] : level.data.walk?.[0] ?? level.data.inside), s = (this.s = Math.min(1500 / (x1 - x0), 1050 / (z1 - z0), 14)), W = (x1 - x0) * s, H = (z1 - z0) * s;
     this.x1 = x1;
     this.z1 = z1;

@@ -51,6 +51,8 @@ export class Player {
   rig: Rig;
   probe = Array.from({ length: 6 }, () => V());
   spot = new THREE.SpotLight(0xf1f6ff, 0, 34, 0.40, 0.55, 2);
+  /** Carries the torch along with the gun without being a part of it: a light that comes and goes with the gun would have every shader of the place built anew. */
+  beacon = new THREE.Group();
   taste: Taste = { sens: 1, aim: 1, invert: false, fov: 86 };
   /** One shot: where it leaves, and where every pellet goes. */
   onFire?: (w: Weapon, muzzle: THREE.Vector3, dirs: THREE.Vector3[]) => void;
@@ -173,7 +175,8 @@ export class Player {
     this.spot.shadow.camera.layers.enable(MOVING);
     this.spot.position.set(0.034, 0.05, 0.42);
     this.spot.target.position.set(0.02, 0.05, 8);
-    this.gun.add(this.spot, this.spot.target);
+    this.beacon.matrixAutoUpdate = false;
+    this.beacon.add(this.spot, this.spot.target);
     this.show();
   }
 
@@ -550,6 +553,7 @@ export class Player {
     s.shadow.intensity = b ? 0 : 1;
     if (b) { s.position.copy(g.worldToLocal(b.at.clone())); s.target.position.copy(g.worldToLocal(b.to.clone())); } else { s.position.set(0.034, 0.05, 0.42); s.target.position.set(0.02, 0.05, 8); }
     s.shadow.needsUpdate = s.intensity > 0 && !b;
+    this.beacon.matrix.copy(g.matrixWorld); this.beacon.updateMatrixWorld(true);
     this.turned = 0;
   }
 

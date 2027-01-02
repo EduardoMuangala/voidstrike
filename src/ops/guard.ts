@@ -989,7 +989,9 @@ export class Guard {
     const ax = this.pos.x, az = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
     if (!seated) for (const o of w.people) if (o !== this && o.alive && !o.hidden && o.mood !== 'held') {
-      const x = this.pos.x - o.pos.x, z = this.pos.z - o.pos.z, d = Math.hypot(x, z);
+      const x = this.pos.x - o.pos.x, z = this.pos.z - o.pos.z;
+      if (x > 0.58 || x < -0.58 || z > 0.58 || z < -0.58) continue;
+      const d = Math.sqrt(x * x + z * z);
       if (d < 0.58 && d > 1e-3) { const k = ((0.58 - d) / d) * Math.min(1, dt * 6); this.pos.x += x * k + z * k * 0.5; this.pos.z += z * k - x * k * 0.5; }
     }
     if (seated) { this.pos.x += (this.stop.x - this.pos.x) * Math.min(1, dt * 3); this.pos.z += (this.stop.z - this.pos.z) * Math.min(1, dt * 3); }

@@ -52,7 +52,7 @@ export class Lens {
   private flat = this.quad.geometry;
   private cam = new THREE.Camera();
   private eyes: THREE.ArrayCamera;
-  private main: THREE.WebGLRenderTarget;
+  readonly main: THREE.WebGLRenderTarget;
   private vol: THREE.WebGLRenderTarget;
   private vol2: THREE.WebGLRenderTarget;
   private mips: THREE.WebGLRenderTarget[] = [];

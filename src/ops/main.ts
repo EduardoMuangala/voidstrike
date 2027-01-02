@@ -161,11 +161,20 @@ let time = 0, clock = 0, overT = 0, ambT = 0, lux = 0;
 let best: Plan = { look: 1, scale: 1, every: 1, cost: () => 10 }, shown = -1, zone = -1, stale = true;
 /** What lies and grows on the ground close by, for looks from "média" up; and the old shed in the forest. */
 let mato: import('./mato').Mato | null = null, sowing = false, shed_: Barraca | null = null;
-function sow() {
-  if (mato || sowing || pacer.look < 2 || !level.flora) return;
+/** It is asked for while a place loads, where nobody has to wait for it. Later on it is made ready behind the picture, and only then shown. */
+function sow(): Promise<void> {
+  if (mato || sowing || pacer.look < 2 || !level.flora) return Promise.resolve();
   const here = level, where = place.replace(DARK, '');
   sowing = true;
-  void import('./mato').then(async ({ Mato, FLOWERS }) => { const flowers = (await Promise.all(['arbusto', ...(FLOWERS[where] ?? []).map((q) => q[0])].map((n) => planta(n).catch(() => null)))).filter((p) => !!p); if (level === here && !mato) { level.chart(renderer); mato = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined, flowers); level.group.add(mato.group); } }).finally(() => { sowing = false; });
+  return (async () => {
+    const { Mato, FLOWERS } = await import('./mato'), flowers = (await Promise.all(['arbusto', ...(FLOWERS[where] ?? []).map((q) => q[0])].map((n) => planta(n).catch(() => null)))).filter((p) => !!p);
+    if (level !== here || mato) return;
+    level.chart(renderer);
+    const made = new Mato(renderer, level, where, shed_ ? Barraca.in : undefined, flowers);
+    await made.ready(scene, cam, lens.main);
+    if (level !== here || mato) { made.dispose(); return; }
+    mato = made; level.group.add(mato.group);
+  })().catch((e) => console.warn('mato', e)).finally(() => { sowing = false; });
 }
 const pacer = new Pacer(), lods = new Lods();
 lods.first = press.fine ? 0 : 1;
@@ -326,6 +335,7 @@ let night = false;
 if (new URLSearchParams(location.search).has('noite')) save.dark = true;
 /** Everybody takes their place for a new round. */
 function reset() {
+  heard = [];
   hero.reset();
   phone.drop(); ringer.quiet(); goggles.clear();
   panes?.reset();
@@ -390,7 +400,9 @@ function reset() {
   const gear: Partial<Record<GunId, Gear>> = { carbine: { root: main, mag: clip } };
   for (const k of SIDEARMS) if (isPistol(k)) { const moving = pistol(k, hands.forge); gear[k] = { root: moving.root, mag: moving.mag, moving }; }
   for (const k in rack) { if (isPistol(k)) continue; const g = rack[k as GunId]!, root = new THREE.Group(); root.add(dress(g.src.scene.clone(), g.mat)); gear[k as GunId] = { root, mag: null }; }
+  if (player) scene.remove(player.beacon);
   player = new Player(arms, gear, level, snd);
+  scene.add(player.beacon);
   player.probe = hands.probe;
   fists = new Fists(player, snd, () => guards, world);
   fists.onMiss = () => { elbow(); };
@@ -466,17 +478,23 @@ function lightThings() {
 
 const amb = (p: THREE.Vector3[]) => new THREE.Color((p[2].x + p[0].x + p[1].x) / 9.4, (p[2].y + p[0].y + p[1].y) / 9.4, (p[2].z + p[0].z + p[1].z) / 9.4);
 
+/** Who still has to make up his mind about what he heard. Each looks for a way through the whole place, so they do it a few at a time, nearest first. */
+let heard: { g: Guard; p: THREE.Vector3; loud: boolean }[] = [];
+const listen = (n: number) => { for (const q of heard.splice(0, n)) if (q.g.alive) q.g.hear(q.p, q.loud, world); };
 function noise(p: THREE.Vector3, r: number, loud: boolean) {
   if (r <= 0) return;
   if (loud && r > 20) crowd?.scare();
   if (def?.rain) r *= 0.65;
   // engines and music cover small sounds
   r *= 1 - 0.75 * snd.mask(p) * (r > 25 ? 0.5 : 1);
+  const near: { g: Guard; d: number }[] = [];
   for (const g of guards) {
     const d = g.pos.distanceTo(p);
     const walls = level.clear(g.pos.clone().setY(g.pos.y + 1.5), p.clone().setY(level.ground(p.x, p.z) + 1.5)) ? 1 : 0.6;
-    if (d < r * walls) g.hear(p, loud, world);
+    if (d < r * walls) near.push({ g, d });
   }
+  near.sort((a, b) => a.d - b.d);
+  near.forEach(({ g }, i) => { if (i < 2) g.hear(p, loud, world); else if (heard.length < 80) heard.push({ g, p: p.clone(), loud }); });
 }
 
 const facing = (g: Guard, p: THREE.Vector3) => { const a = Math.atan2(p.x - g.pos.x, p.z - g.pos.z) - g.yaw; return Math.cos(a) > 0.3 || g.pos.distanceTo(p) < 2; };
@@ -935,7 +953,7 @@ function step(dt: number, real = dt) {
   }
   if (voo?.films && state === 'play') {
     // nobody plays while he is carried: the picture belongs to the flight
-    player.rig.root.visible = player.gun.visible = false; if (player.phone) player.phone.visible = false; if (player.staff) player.staff.visible = player.hat!.visible = false; twin.root.visible = false; hud.root.hidden = true;
+    player.rig.root.visible = player.gun.visible = false; player.spot.intensity = 0; if (player.phone) player.phone.visible = false; if (player.staff) player.staff.visible = player.hat!.visible = false; twin.root.visible = false; hud.root.hidden = true;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); world.alive = false; world.eye.set(0, -50, 0); curtain(voo.dark);
     // whoever is far below is drawn as somebody far away
     for (const g of guards) { const d = g.pos.distanceTo(cam.position); if (d < 60) g.update(dt, world); g.detail?.(d); }
@@ -975,7 +993,9 @@ function step(dt: number, real = dt) {
     player.herds = !!mission && !!def?.suits[mission.suit].staff && player.hp > 0;
     const third = twin.follow(player, cam, level, dt, on, { carries: !!mission?.story.laden || !!j?.service, grabs: guards.some((g) => g.mood === 'held'), fists: fists.due, punch: fists.swing, talks: !!mission?.story.talking, phone: ringer.held, staff: player.herds && player.away && !player.free && !player.load && !player.reach && !sits && !guards.some((g) => g.mood === 'held') && !fists.due });
     if (third) { player.rig.root.visible = player.phone!.visible = false; if (player.staff) player.staff.visible = player.hat!.visible = false; }
-    player.gun.visible = !third; }
+    player.gun.visible = !third;
+    // whoever has put the gun away has put its lamp away too
+    if (third) { player.spot.intensity = 0; player.spot.shadow.needsUpdate = false; } }
   lens.scope = player.scoped ? 1 : 0;
   lens.shock = player.jar;
   lens.blind = Math.max(0, lens.blind - dt * (lens.blind > 0.6 ? 0.22 : 0.34));
@@ -1005,6 +1025,7 @@ function step(dt: number, real = dt) {
   // people far away are worked out less often, which nobody can see
   tick_++;
   level.climbed(player.pos);
+  listen(1);
   guards.forEach((g, i) => {
     if (!g.part(level)) return;
     const d = g.pos.distanceTo(player.pos);
@@ -1106,7 +1127,7 @@ function draw(dt: number) {
   level.tick(clock, cam);
   shed_?.update();
   fence?.show(cam.position);
-  if (state !== 'menu') { sow(); mato?.update(cam, pacer.look, !shown_); }
+  if (state !== 'menu') { void sow(); mato?.update(cam, pacer.look, !shown_); }
   things.show(cam.position);
   level.limits?.show(cam.position);
   singles.show(); crowd?.show();
@@ -1178,6 +1199,43 @@ async function warm() {
   drawn();
   for (const o of hidden) o.visible = false;
   for (const o of culled) o.frustumCulled = true;
+}
+
+/** Every shader of the place stays while the place does. A round that starts anew makes its signs, lamps and wires again, and would otherwise have their shaders built in the middle of its first pictures. */
+let keeper: THREE.Material | null = null, twins_: THREE.Material[] = [];
+function keep() {
+  type Made = { cacheKey: string; usedTimes: number };
+  const k = new THREE.MeshBasicMaterial(), g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), bag_ = renderer.properties as unknown as { get(m: THREE.Material): { programs?: Map<string, Made> } };
+  renderer.compile(new THREE.Mesh(g, k), cam);
+  // a shader of our own is known by a number that is lost with the last thing that wears it, so something always wears it
+  const gone = twins_, wore: [THREE.Mesh, THREE.Material][] = [], met = new Set<string>();
+  twins_ = [];
+  scene.traverse((o) => {
+    const q = o as THREE.Mesh, m = q.material as THREE.ShaderMaterial | undefined;
+    if (!m || Array.isArray(m) || !m.isShaderMaterial || met.has(m.vertexShader + m.fragmentShader)) return;
+    met.add(m.vertexShader + m.fragmentShader);
+    const t = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: m.fragmentShader });
+    THREE.Material.prototype.copy.call(t, m); t.uniforms = m.uniforms; t.defines = m.defines; t.glslVersion = m.glslVersion; t.lights = m.lights; t.fog = m.fog;
+    wore.push([q, m]); twins_.push(t); q.material = t;
+  });
+  const into = renderer.getRenderTarget();
+  renderer.setRenderTarget(lens.main); renderer.compile(scene, cam); renderer.setRenderTarget(into);
+  for (const [q, m] of wore) q.material = m;
+  for (const t of gone) t.dispose();
+  const has = bag_.get(k).programs, old = keeper && bag_.get(keeper).programs;
+  // those that only the last place needed go with it
+  if (has) for (const p of renderer.info.programs as unknown as Made[]) if (!has.has(p.cacheKey) && !(p.usedTimes === 1 && old?.has(p.cacheKey))) { p.usedTimes++; has.set(p.cacheKey, p); }
+  keeper?.dispose(); keeper = k;
+}
+
+/** Signs, screens and labels are painted anew for every round: they go to the card together at the start, not one by one when he first sees them. */
+function greet() {
+  const sent = renderer.properties as unknown as { get(t: THREE.Texture): { __webglInit?: boolean } };
+  const send = (t: unknown) => { const q = t as THREE.Texture | null; if (q?.isTexture && !q.isRenderTargetTexture && q.version > 0 && q.image && !sent.get(q).__webglInit) renderer.initTexture(q); };
+  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | THREE.Material[] | undefined; for (const k of Array.isArray(m) ? m : m ? [m] : []) {
+    // thin panes, nets and signs: three.js would draw both faces one after the other, and work out their shader anew each time
+    if (k.transparent && k.side === THREE.DoubleSide) k.forceSinglePass = true;
+    for (const v of Object.values(k)) send(v); const u = (k as THREE.ShaderMaterial).uniforms; if (u) for (const v of Object.values(u)) send(v?.value); } });
 }
 
 const dbg = context.getExtension('WEBGL_debug_renderer_info');
@@ -1342,7 +1400,6 @@ async function visit(m: MissionDef | null) {
     BEYOND.value = level.data.beyond ?? (level.big ? 0.22 : 1);
     lens.film(level.sun, level.look, level.fog, level.reach);
     lens.sea = level.data.water ?? null;
-    sow();
   }
   if (!fx) {
     fx = new Fx(level, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.28, emissive: 0x2a1a06, emissiveIntensity: 0.25 }));
@@ -1386,11 +1443,25 @@ async function visit(m: MissionDef | null) {
   mission = null;
   player.update(keys, cam, 0.001);
   lightThings();
+  // the helicopter comes at the very worst moment, so its shaders are there before it is
+  const wings = m?.pad ? new Voo(level, m.pad) : null;
+  if (wings) scene.add(wings.heli.group);
+  // and what the goggles show
+  goggles.on = true; for (const g of guards) goggles.update([g], g.pos);
+  greet();
   await warm();
   if (first) { void cloud.settle().then(() => cloud.me()).catch(() => undefined); nuvem.follow(save, () => store(save), () => { if (state === 'menu' && menu.visible && ['inicio', 'guardados', 'missoes', 'perfil'].includes(menu.page)) menu.open(menu.page); }); }
   if (first && beats.length > 11) pacer.period = rhythm(beats);
   booting = false;
   if (first || next) { benchmark(); choose(); }
+  // what grows on the ground is ready before he sets off, and so are its first steps
+  await sow();
+  if (mato && m) { const p = cam.position.clone(), q = cam.quaternion.clone(); cam.position.copy(player.eye); cam.rotation.set(0, player.yaw, 0, 'YXZ'); sight.set(cam); mato.update(cam, pacer.look, true); cam.position.copy(p); cam.quaternion.copy(q); lens.cut(); }
+  if (m) chart.load(level, m, plan_()); // the map takes a while to draw, and he opens it in the middle of things
+  drawn(); // and every pass of the picture, as rich as it will be
+  keep();
+  goggles.on = false; goggles.update(guards, player.pos);
+  if (wings) { scene.remove(wings.heli.group); wings.dispose(); }
   if (first) {
     const bad = refused();
     if (bad) warning = `A tua placa gráfica recusou um dos efeitos do jogo. Copia esta mensagem para eu o corrigir: ${card} · ${bad}`;
@@ -1659,13 +1730,13 @@ async function tell(m: MissionDef, then: (left: boolean) => void, id: string = m
   menu.close();
   hud.root.hidden = true;
   await cutting(id);
-  const { spot, gun, rig } = player, home = [spot.color.getHex(), spot.penumbra] as const;
+  const { spot, beacon, gun, rig } = player, home = [spot.color.getHex(), spot.penumbra] as const;
   scene.add(spot, spot.target);
   gun.visible = rig.root.visible = false;
   const over = (left: boolean) => {
     film = null;
     f.dispose();
-    gun.add(spot, spot.target);
+    beacon.add(spot, spot.target); spot.intensity = 0;
     spot.color.setHex(home[0]);
     spot.penumbra = home[1];
     fx.light.color.setHex(0xffb066);
@@ -1731,6 +1802,7 @@ function enter(m: MissionDef | null, from?: Keep, story = false) {
     }
   }
   else hud.course('', '', 0, () => ({ known: [], all: 0, now: '', notes: [] })), hud.goals([{ text: 'Neutraliza os cinco guardas', done: false }, { text: 'Volta à porta de entrada', done: false }], true);
+  greet();
   state = 'play';
   snd.beep();
   menu.playing(m);
@@ -1912,4 +1984,4 @@ addEventListener('keyup', (e) => lift_(e.code));
 
 prepare(HALL !== 'edificio' ? null : MISSIONS.find((m) => import.meta.env.DEV && m.id === new URLSearchParams(location.search).get('missao')) ?? MISSIONS.find((m) => !save.best[m.id]) ?? MISSIONS[0]).catch((e) => { console.error(e); menu.open('erro', { error: 'Um dos ficheiros do jogo não chegou. Verifica a ligação e recarrega a página.' }); });
 
-if (import.meta.env.DEV) Object.assign(window, { ops: { get ceu() { return ceu; }, get mexe() { return mexe; }, get mato() { return mato; }, sow, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
+if (import.meta.env.DEV) Object.assign(window, { ops: { noise, quit, get ceu() { return ceu; }, get mexe() { return mexe; }, get mato() { return mato; }, sow, speak, press_, get trail() { return trail_; }, get crowd() { return crowd; }, get street() { return street; }, twin, over, phone, wait, touch, chart, satchel, rummage, tell, get film() { return film; }, press, cache, cloud, get fists() { return fists; }, get life() { return life; }, step, keys, down, cam, get player() { return player; }, get things() { return things; }, get guards() { return guards; }, get targets() { return targets; }, get mission() { return mission; }, get ride() { return ride; }, get throws() { return throws; }, wind_, release_, bag, hold(t: ThrowId) { held = t; }, ARSENAL, menu, hud, save, snd, props, MISSIONS, prepare, enter(m: MissionDef | null, climb: boolean | 'liga' = false, from?: Keep) { enter(m, from); if (climb !== 'liga') phone.drop(); if (!climb && ride) { ride.move(1204); const p = ride.spot(new THREE.Vector3(1.8, 0, 0.2)); player.pos.copy(p); } }, riddle, signs, cams, get secret() { return secret; }, POST, start() { state = 'play'; menu.close(); }, render: (dt = 0.016) => draw(dt), setLevel(l: number, scale = 1) { pacer.look = l; pacer.scale = scale; apply(); }, scene, benchmark, drawn, pacer, reset, stage, get lens() { return lens; }, get fx() { return fx; }, world, renderer, get level() { return level; }, get state() { return state; }, get drag() { return drag; }, get best() { return best; }, get result() { return result; }, isReady: () => ready } });
